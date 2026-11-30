@@ -23,7 +23,8 @@ interface PopoverProps {
   title?: string;
   /**
    * "inline" opens the panel in the flow under its trigger on phones, so what it answers stays in
-   * view; the default is a sheet at the bottom of the screen.
+   * view, and scrolls it up when it opens below the fold; the default is a sheet at the bottom of the
+   * screen.
    */
   phone?: "sheet" | "inline";
   /** Names the trigger for screen readers when its visible label is ambiguous ("More actions for …"). */
@@ -101,6 +102,7 @@ export function Popover({
     opened.current = analytics;
   });
   const panel = useRef<HTMLDivElement>(null);
+  const inline = phone === "inline";
 
   const close = useCallback(() => {
     const details = ref.current;
@@ -137,6 +139,11 @@ export function Popover({
       if (!box) return;
       const target = box.querySelector<HTMLElement>(FOCUS_FIRST) ?? box.querySelector<HTMLElement>(FOCUSABLE) ?? box;
       target.focus({ preventScroll: true });
+      // In the flow (an inline panel on a phone), a trigger near the bottom of the screen opens the
+      // panel below the fold, where the field just focused cannot be seen; bring it up.
+      if (inline && getComputedStyle(box).position === "static") {
+        box.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
     };
     placeAcross();
     document.addEventListener("keydown", onKeyDown);
@@ -149,9 +156,8 @@ export function Popover({
       details.removeEventListener("toggle", onToggle);
       window.removeEventListener("resize", placeAcross);
     };
-  }, [close, align]);
+  }, [close, align, inline]);
 
-  const inline = phone === "inline";
   return (
     <details ref={ref} data-menu data-align={align} className={cx("group/pop relative", inline && "max-sm:open:basis-full")}>
       <summary
@@ -175,7 +181,7 @@ export function Popover({
           menu ? "w-max max-w-[calc(100vw-1.5rem)] min-w-56 p-1.5" : "w-80 p-4",
           "sm:mt-2 sm:origin-top sm:group-data-[side=top]/pop:bottom-full sm:group-data-[side=top]/pop:mt-0 sm:group-data-[side=top]/pop:mb-2 sm:group-data-[side=top]/pop:origin-bottom",
           inline
-            ? "max-sm:static max-sm:mt-2 max-sm:w-full"
+            ? "max-sm:static max-sm:mt-2 max-sm:w-full max-sm:scroll-mb-3"
             : "max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:w-auto max-sm:origin-bottom max-sm:overflow-y-auto",
           "sm:group-data-[align=right]/pop:right-0 sm:group-data-[align=left]/pop:left-0",
           className,

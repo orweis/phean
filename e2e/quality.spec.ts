@@ -449,6 +449,16 @@ test.describe("signed in", () => {
       await page.goto("/w/globex/decisions");
       const entry = page.locator("[data-entry]").first();
       const answer = entry.locator("details").filter({ has: page.locator('summary:has-text("Other answer")') });
+      // Start from the hardest place: the trigger on the bottom edge of the screen, where the panel opens below the
+      // fold. Loading can still move the page, so scroll until the trigger stays there.
+      await expect
+        .poll(() =>
+          answer.locator("summary").evaluate((summary) => {
+            summary.scrollIntoView({ block: "end" });
+            return Math.round(summary.getBoundingClientRect().bottom) === document.documentElement.clientHeight;
+          }),
+        )
+        .toBe(true);
       await answer.locator("summary").click();
       const question = await entry.locator("blockquote").boundingBox();
       const field = await answer.getByRole("textbox").boundingBox();
@@ -456,6 +466,7 @@ test.describe("signed in", () => {
       // Focusing the field may scroll the entry's own quote under the header; the panel repeats the question for that.
       const asked = (await entry.locator("blockquote").innerText()).trim();
       await expect(answer.getByText(asked)).toBeInViewport();
+      await expect(answer.getByRole("textbox")).toBeInViewport();
     });
 
     test("the manual entry sheet opens inside the screen and closes on its own", async ({ page }) => {
