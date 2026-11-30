@@ -120,5 +120,5 @@ When you cannot finish and have no one in mind, call `release_task` with a `note
 - One operator at a time: claim before you work, and never work on a task someone else operates unless it is being handed to you.
 - Hand off or release; never leave a claimed task silently stalled.
 - Finished work that was handed to you goes back with `handBack: true`, unless the note says to complete it.
-- A handoff is not a question. If you only need a person's choice or a fact, ask with `request_input` and keep the task.
+- A handoff is not a question. If you only need a person's choice or a fact, ask with `request_input` and keep the task. An agent working a task handed to it is rarely in a live chat with the person, so its questions, and its follow-ups to their answers, go into Phean, not a chat or an email (the phean-decisions skill).
 - Tell the person in one line when you hand them a task, with its link, as you would for a decision.

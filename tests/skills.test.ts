@@ -76,6 +76,17 @@ describe("the phean-decisions skill", () => {
     const example = JSON.parse(codeBlock(SKILL, "json"));
     expect(AskInput.safeParse(example).success).toBe(true);
   });
+
+  it("sends questions to Phean when the person is not in a live chat, and follow-ups to Phean answers too, as the server's guidance does", () => {
+    expect(SKILL).toContain("## 0. Ask in Phean, not in chat, when the person is not with you");
+    expect(SKILL).toContain("## 5. Follow-ups");
+    for (const text of [SKILL, SERVER_INSTRUCTIONS]) {
+      expect(text).toMatch(/not in a live conversation with you/);
+      expect(text).toMatch(/Follow-ups/);
+      expect(text).toMatch(/Your earlier answer/);
+    }
+    for (const other of ["phean-handoffs", "phean-webhooks"] as const) expect(SKILLS[other], other).toMatch(/follow-up/);
+  });
 });
 
 describe("links in the skills", () => {
