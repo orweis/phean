@@ -190,7 +190,9 @@ Days are UTC calendar days (`lib/dates.ts`). "Today" is the UTC day now.
 - **`tool_calls_daily`** `(day, tenant_id, agent_id, tool) → calls, errors`: MCP calls counted by
   `scheduleToolCount` in the MCP handler, one upsert per call after the answer (`waitUntil`), never the
   input or the result. Errors are results with `isError` (domain refusals and internal errors alike) and
-  calls that threw before reaching their tool (counted against the credential's agent).
+  calls that threw before reaching their tool (counted against the credential's agent). A client loading
+  one of the skills the server serves (reading its `SKILL.md`) is counted the same way, as the tool
+  `skill:<name>` (the skill's public name, never its content).
 - **Funnel's first events**: `task.input_requested` and `task.input_answered` are read through
   `events_action_created_idx`, so only those events are touched.
 - **Answer times** expand only tasks updated in the window (closing a request updates its task), through

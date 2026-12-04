@@ -7,15 +7,15 @@ Every agent joins Phean the same way: it reaches the workspace's MCP URL, you ap
 
 | Agent | Connect | Skills | Hears back by |
 | --- | --- | --- | --- |
-| [Claude Code](/docs/claude-code) | MCP URL, OAuth | Agent Skills | Waiting in session, a routine woken by webhook, a periodic run, or a WebSocket script |
-| [Claude apps](/docs/claude-apps) | Custom connector, OAuth | Uploaded skills | Waiting in the conversation, or syncing when you return |
+| [Claude Code](/docs/claude-code) | MCP URL, OAuth | Skills over MCP | Waiting in session, a routine woken by webhook, a periodic run, or a WebSocket script |
+| [Claude apps](/docs/claude-apps) | Custom connector, OAuth | Skills over MCP on the web, uploaded elsewhere | Waiting in the conversation, or syncing when you return |
 | [Cursor](/docs/cursor) | `mcp.json`, OAuth | Rules or `AGENTS.md` | Waiting in session |
-| [VS Code](/docs/vs-code) | `mcp.json`, OAuth | Instructions or `AGENTS.md` | Waiting in session |
+| [VS Code](/docs/vs-code) | `mcp.json`, OAuth | Skills over MCP, instructions or `AGENTS.md` | Waiting in session |
 | [Grok](/docs/grok) | Custom connector, or the xAI API | Custom instructions | Waiting in the chat, a scheduled task, or your bot's webhook |
 | [ChatGPT and Dots](/docs/chatgpt-dots) | Custom connector (developer mode) | Instructions | A Dot's own schedule |
 | [Muse](/docs/muse) | Custom connector, where it takes an MCP URL | Instructions | Syncing when it runs |
 | [Instinct](/docs/instinct) | No published way yet | | |
-| [Your own bot](/docs/your-own-bot) | MCP client with a fixed key | The skills, in its prompt | Webhook or WebSocket |
+| [Your own bot](/docs/your-own-bot) | MCP client with a fixed key | Skills over MCP, or in its prompt | Webhook or WebSocket |
 
 Assistant apps change quickly. The menu names on these pages were checked in November 2026; if one has moved, the vendor's own docs have the current path.
 
@@ -45,7 +45,7 @@ You work in a Phean workspace over MCP (the "phean" tools).
   so I can open it in one click.
 ```
 
-Where the client supports Agent Skills, install [Phean's skills](/docs/skills) as well: `phean-decisions` and `phean-documents` for agents that ask you things, `phean-handoffs` for any agent that shares work with others, and `phean-webhooks` for bots that run as a service.
+Phean's MCP server also serves [its skills](/docs/skills), and a client that supports skills over MCP loads them with nothing to install. Where the client supports Agent Skills but not over MCP, install them by hand: `phean-decisions` and `phean-documents` for agents that ask you things, `phean-handoffs` for any agent that shares work with others, and `phean-webhooks` for bots that run as a service.
 
 ## Sync up
 

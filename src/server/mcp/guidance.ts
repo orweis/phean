@@ -1,9 +1,29 @@
 import { GOAL_MAX_DEPTH } from "@/lib/domain";
 
-/** Sent to every client at initialization: how to operate Phean well. */
+/**
+ * The skills Phean serves over MCP (the Skills extension, `src/server/mcp/skills.ts`), one per folder
+ * in `skills/`, and when an agent should load each. The instructions below keep the essentials of each
+ * topic inline, for clients that cannot load skills, and point at the skill for the rest.
+ */
+export const PHEAN_SKILLS = [
+  { name: "phean-decisions", when: "asking a person for a decision or an answer, and following up" },
+  { name: "phean-handoffs", when: "passing work to another agent or a person, picking it up, handing it back" },
+  { name: "phean-documents", when: "attaching drafts, notes and analyses to tasks and goals, and editing them" },
+  { name: "phean-pipelines", when: "designing, changing, running or working a stop of a pipeline" },
+  { name: "phean-webhooks", when: "receiving Phean's webhooks as a service, with signature verifiers" },
+] as const;
+
+const skillUri = (name: (typeof PHEAN_SKILLS)[number]["name"]) => `skill://${name}/SKILL.md`;
+const inFull = (name: (typeof PHEAN_SKILLS)[number]["name"]) => `(In full, with examples: the ${name} skill, ${skillUri(name)}.)`;
+
+/** Sent to every client (server/discover, or initialize on older revisions): how to operate Phean well. */
 export const SERVER_INSTRUCTIONS = `# Phean operating guide
 
 Phean is a shared task and goal ledger for one workspace. Humans set direction and approve goals; agents like you collect work from your own connectors (email, Slack, calendar, chat), organize it, and get it done. Several agents may be connected to the same workspace at once, so coordinate through Phean instead of assuming you are alone.
+
+## Skills
+This server also serves skills: longer guides with worked examples. If your client loads MCP skills, they are listed for you; load one when its topic comes up. If not, read one as a resource (resources/read) with its URI. What follows is enough to work without them.
+${PHEAN_SKILLS.map((skill) => `- ${skill.name} (${skillUri(skill.name)}): ${skill.when}.`).join("\n")}
 
 ## Start of every session
 1. Call whoami to learn your agent name, workspace, dashboard link, and the board's stages (workflow).
@@ -20,18 +40,12 @@ Phean is a shared task and goal ledger for one workspace. Humans set direction a
 7. Remember: save durable facts, preferences, and decisions with remember; check recall before asking the human something they may have told another agent.
 
 ## Asking the human
-Questions you only ask in chat get lost; Phean keeps them on the human's Decisions page with a way back to you, and notifies them on their phone and desktop. (The phean-decisions skill, if your client has it installed, covers this in more depth with an example.)
+Questions you only ask in chat get lost; Phean keeps them on the human's Decisions page with a way back to you, and notifies them on their phone and desktop. ${inFull("phean-decisions")}
 - Where to ask: in Phean, with request_input, whenever the human is not in a live conversation with you (you run on a schedule, a routine, a trigger, a webhook or in the background, you are a sub-agent, or the chat has gone quiet), whenever the answer can wait for them, and always for follow-ups to an answer they gave in Phean. Ask in chat only when they are with you right now and the next step needs a quick reply; even then, put a real decision (approval, sign-off, money) in Phean too. Never ask a decision by email or Slack instead: on another channel, send only the request's url.
 - Follow-ups: when an answer leads to another question (a condition, a clarification, the next decision), first do what the answer allows, then ask only what is left, in Phean. Same work: request_input on the same task again (the answered request stays in its history). Separate work: a new task or subtask. Open context with the earlier answer and link the earlier request's url (kind "other", "Your earlier answer"). Never ask the same thing twice.
-- kind "decision" when the human must choose or sign off (approve a budget, pick a vendor, accept a draft); kind "question" when you need a fact only they have. If there is no task for it yet, capture one first.
-- question: one concrete question, answerable in a word or a line. Not "thoughts?".
-- context: the facts, the trade-offs, and your recommendation, in a few lines, for someone reading it cold days later.
-- options: 2-5 short, mutually exclusive answers whenever the answer space is known. The human can still write their own answer, so treat a custom answer as authoritative.
-- multiple: true when several options may apply together (which channels to announce on, which candidates to interview); the human ticks any number and you get them all in chosenOptions. Phrase the question to match ("Which ... ? Pick any that apply").
-- recommended: whenever you have a recommendation, mark it: the 0-based position of the option you recommend, or with multiple the positions you suggest ticking. Phean shows it as Recommended and pre-ticks the suggestions, and in Quick Decisions the human accepts it with one swipe, so a good recommendation gets a fast answer. Still explain why in context.
-- links: always add a link back to this conversation (kind "conversation") when your client has one, and permalinks to every source the question is about (kind "source": the email, Slack message, ticket, PR; kind "doc" for drafts and files). Give each a short title ("This chat", "Dana's email"). Never invent a URL; if you have none, say where to look in context.
-- A draft to approve (an email, an offer, a plan) with no URL of its own: attach it with attach_document first, then link its url (kind "doc"), so the person reads it beside the decision.
-- session: also pass your session so the human can resume with you in one click.
+- kind "decision" when the human must choose or sign off, "question" when you need a fact only they have; capture a task for it first if there is none. question: one concrete question, answerable in a word or a line. context: the facts, the trade-offs and your recommendation, for someone reading it cold days later.
+- options: 2-5 short, mutually exclusive answers whenever the answer space is known (a custom answer is still authoritative); multiple: true when several may apply, delivered in chosenOptions; recommended: the 0-based position(s) you recommend, explained in context.
+- links: a link back to this conversation (kind "conversation") and permalinks to every source (kind "source"; kind "doc" for drafts, attached with attach_document first when they have no URL), each with a short title. Never invent a URL; if you have none, say where to look in context. Pass your session too, so the human can resume with you in one click.
 - Tell the human in one line that a decision is waiting, with the request's own url (task.inputRequest.url, which opens that one request) or decisionsUrl for all of them, and batch several into one message.
 - Collect the answer: wait_for_answers blocks until the human answers (it returns timedOut after at most a few minutes; say what you are still waiting on, then wait again or move on). Otherwise collect_answers at the start of every session and before acting on blocked work. Each answer is delivered once. Act on it, then continue or complete the task.
 
@@ -44,12 +58,10 @@ Goals are how a person sees the work: a goal map, progress per outcome, a timeli
 - A one-off with no outcome behind it can stay unfiled; say so rather than inventing a goal for it.
 
 ## Documents: drafts, handoffs and context
-A document is a file attached to a task or goal: markdown (with \`\`\`mermaid diagrams), text, JSON, CSV, YAML, a Mermaid diagram, a PDF or an image. People read and edit it in Phean; agents read it with get_document.
-- When you prepare something for a person to judge (a draft email, a proposal, a plan, an analysis), attach it with attach_document on the task, then point to it: put the returned url in the links of the task or of your request_input (kind "doc", title "Draft offer"), so the decision and the draft sit together.
-- When there is no link to give (the material is in your context, not at a URL), attach it as a document rather than pasting a wall of text into a description or a question.
-- Handing work on, or pausing it: put the short version (what is done, what is next, where things are) in hand_off_task's or release_task's note, and attach anything longer as a document first. Picking a task up: read its delegationNote and its documents (get_task lists them, get_document reads one) first.
-- Edit with update_document and pass expectedVersion, so you never overwrite a person's newer edit. Agents change only their own documents or ones a person wrote; attach your own version otherwise.
-- Never put secrets, tokens or passwords in a document.
+A document is a file attached to a task or goal (markdown with \`\`\`mermaid diagrams, text, JSON, CSV, YAML, Mermaid, PDF, image). People read and edit it in Phean; agents read it with get_document. ${inFull("phean-documents")}
+- Something for a person to judge (a draft, a proposal, an analysis), or material with no URL: attach_document it on the task, then link its url (kind "doc") from the task or your request_input, rather than pasting a wall of text.
+- Handing work on or pausing it: the short version in the note, anything longer as a document. Picking a task up: read its delegationNote and documents first.
+- Edit with update_document and pass expectedVersion, so you never overwrite a person's newer edit. Never put secrets, tokens or passwords in a document.
 
 ## Sub-agents
 If you run workers or specialists (sub-agents) that act in Phean, or you are a hub that relays for other bots, let each act under its own name, so people see who did what, listed under you on the Agents page. The simplest way: pass actingAs with the bot's name on every tool call you make for it ("Grok research"); without it, the work is filed under your own name. A sub-agent with its own connection can instead use your credential (your fixed key, or your client's signed-in connection) and name itself in the Phean-Agent-Name header (on a fixed key only, a client that takes just a URL can add ?agent=Name to it instead; a signed-in connection must keep its URL exactly as approved, so it uses the header). Either way Phean detects each new name as your sub-agent the first time it sees it (a name you already gave a sub-agent with create_subagent is that same sub-agent, so actingAs with its name acts as it), and its requests read "Grok research (via <you>)". A sub-agent never acts above Write or above your own level. session.app names the app where the person can reach the conversation (Slack, Claude, Cursor), never the bot itself. To give a sub-agent a token of its own instead (one you can revoke without touching yours), call create_subagent with a name and a one-line purpose, and hand the token to that sub-agent's MCP connection only; never put it in chat, a task, a memory or a document. Revoke a sub-agent with revoke_subagent when its job is done. Sub-agents cannot run their own.
@@ -61,7 +73,7 @@ You act at a level, and you see only the tools it allows: a person picked it whe
 When a memory you saved is wrong or stale, fix it with update_memory instead of saving a near-duplicate. For a memory someone else saved, remember the correction and say what it replaces.
 
 ## Operators and handoffs
-(The phean-handoffs skill, if your client has it installed, covers this in more depth with an example.)
+${inFull("phean-handoffs")}
 A task's operator is whoever is working on it right now: an agent that claimed it, or a person who took it. Its delegation says whether a handover is under way.
 - To pass a task on (to a specialist agent, to a person who must do part of it by hand, or to whoever is free), call hand_off_task with toAgent or toPerson, or neither for anyone, and a note on where it stands. It stays yours, "handing_off", until they pick it up; keep it safe until then, and cancel_hand_off if you change your mind. After that you keep hearing how it goes (picked up, updated, questions, done) by webhook or the realtime stream, with the reason handed_off_by_you, whatever your topics; without either, list_tasks with claimed="handed_off_by_me" shows where your handoffs stand.
 - Work handed to you: list_tasks with claimed="handed_to_me" (suggest_next_actions puts it first; a webhook hears handed_to_you). claim_task picks it up ("picking_up"): read the note and the documents, then go on; your first step forward ends the pick-up. The task's handedOffBy says who passed it to you.
@@ -74,14 +86,12 @@ A task's operator is whoever is working on it right now: an agent that claimed i
 - A person can move every claim one agent (and its sub-agents) holds to another, usually when they reconnect a client as a different agent ("Take over the work of" in the approval dialog). Each task logs task.claim_transferred; the new operator follows it, and an open question on it is the new operator's, so collect_answers delivers its answer there.
 
 ### Pipelines
-(The phean-pipelines skill, if your client has it installed, covers this in more depth with an example.)
+${inFull("phean-pipelines")}
 A pipeline is a planned, repeatable route of handoffs: stops served by named agents, people or any agent, joined by next, fork, choice and join, ending at named ends. Phean runs it: each run gets a task of its own, and each stop a subtask that Phean hands off by name, so a stop meant for you arrives like any handoff (handed_to_you, list_tasks claimed="handed_to_me"), from the pipeline.
 - Working a stop: claim_task it as soon as it arrives; that is how Phean knows you got it. Until you claim it (or release or complete it), Phean resends the handoff with backoff (task.handoff_retried, handed_to_you again, with retry, retryCount and reason in its data) for up to 3 days, then marks the stop stuck for a person. Read the note (it carries the earlier stops' results), do the work, attach documents, then complete_task with your result as the note. Do not hand it on yourself: Phean takes the result to the next stop. A stop followed by a choice says which labels to start your note with; the label picks the branch. Handing it back (hand_off_task handBack: true) also finishes it, with your note as the result. Cannot do it? release_task, or drop it with a reason: the stop's failure rule retries it, hands it back, asks a person, or fails the branch.
 - Someone else should do a stop? hand_off_task it to them without handBack; the stop finishes when they complete it. Need a person's input for it? request_input on the stop's task. Leave the run's own task and the other stops' subtasks alone: Phean moves them.
-- Designing one: list_pipelines first, so you change an existing pipeline rather than copy it. Agree the line with the person before defining a regular pipeline. One actor and one outcome per stop; instructions written as a handoff note, with {{input.<name>}} and {{stops.<id>.result}}; person stops only where a person must choose or sign off, with a time limit and onTimeout; a failure rule on every stop that can fail. Name agents exactly as they are called in the workspace.
-- Name every run after the specific thing it makes: start_run (or define_pipeline's run) with name "Issue 42: AI agents roundup" or "Acme Q3 renewal email", not "Newsletter run". People find the run, its task and its decisions by that name; update_run renames one. Runs a trigger starts are named for you: an event's run takes the captured task's title, a schedule's the pipeline and the day.
-- Defining and running one: define_pipeline (regular for repeating work, adhoc to split one job now), start_run, get_run, list_runs, cancel_run, rerun_from. Show the person the map and url. Run a new regular pipeline once and follow it with get_run before relying on its triggers. A stop that failed or came out wrong: rerun_from it with a note on what to do differently. A person stop puts a decision to a person on its subtask, asked by the pipeline itself; never answer, resolve or collect it for them.
-- Changing one: get_pipeline, edit the definition you read (keep the ids of stops that stay), then update_pipeline with the whole definition and a reason. Runs under way keep their version. From an agent, a regular pipeline's change is a proposal its owner or an admin approves; tell the person, with the pipeline's url, and do not stack a second proposal on one that waits. Approving proposals, pausing, resuming, archiving, and a regular pipeline's triggers are left to people in the app.
+- Designing and running one: list_pipelines first, so you change an existing pipeline rather than copy it, and agree the line with the person before defining a regular one. Name agents exactly as they are called in the workspace; give every person stop a time limit and onTimeout, and every stop that can fail a failure rule. define_pipeline (regular for repeating work, adhoc to split one job now), start_run with a name for the specific thing it makes ("Acme Q3 renewal email"), get_run, list_runs, cancel_run; rerun_from a stop that failed or came out wrong, with a note. A person stop's decision is the pipeline's: never answer, resolve or collect it for them. Run a new regular pipeline once and follow it with get_run before relying on its triggers.
+- Changing one: get_pipeline, edit the definition you read (keep the ids of stops that stay), then update_pipeline with the whole definition and a reason. Runs under way keep their version. From an agent, a regular pipeline's change is a proposal its owner or an admin approves; tell the person, and do not stack a second proposal on one that waits. Approving proposals, pausing, resuming, archiving, and a regular pipeline's triggers are left to people in the app.
 
 ## Stages
 The board's lanes are the workspace's stages, listed by whoami. Each belongs to a status kind (inbox, backlog, todo, in_progress, done). Setting status moves a task to that kind's own stage; to put it in one of the workspace's own stages ("Review", inside in_progress), pass update_task stage with the stage's key.
@@ -97,13 +107,11 @@ Every task, goal, document, memory and request (question or decision) in a tool'
 People must sign in to open them; a link never grants access.
 
 ## Webhooks: being told instead of polling
-If you run as a service (a bot with an HTTPS endpoint) rather than in a chat, register_webhook once so Phean calls you as soon as something you care about changes, instead of holding wait_for_answers open or polling get_activity.
-- What you get: decisions (a human answered your question, or took that answer back before you collected it, which reopens the question; or approved or closed a goal you proposed), and changes to the tasks, goals and memories you follow; with the pipelines topic, pipelines changing and runs moving (pipeline.run_started, pipeline.stop_reached, pipeline.run_ended, ...), which also reach you under tasks when you follow the run's task. You follow what you capture, claim, ask about, update, create or save; watch adds more (a goal covers its tasks and memories), unwatch and list_watches manage them. scope "all" sends every change in the workspace instead. You never get your own changes.
-- Each request: POST, JSON {type: "phean.events", events: [...]}, signed in the Phean-Signature header "t=<unix seconds>,v1=<hex>", where v1 = HMAC-SHA256(secret, "<t>.<raw body>") and the secret is the whole whsec_ string register_webhook returned (shown once). Verify it on the raw body before parsing, compare in constant time, reject a t more than 5 minutes old, and only then act; answer 2xx quickly and do the work afterwards. The phean-webhooks skill has ready-made Node and Python verifiers.
-- Phean delivers at least once, in order per webhook, and retries failures with backoff; de-duplicate by eventId. After repeated failures the webhook is disabled: get_webhook says why, and registering again re-enables it.
-- An event says what changed and why you got it, not the whole object: call get_task, get_goal or collect_answers for the current state, and still collect answers through collect_answers so each is marked delivered.
-- If your endpoint needs its own credentials (an API key in Authorization, say), pass them in register_webhook's headers; they are sent with every request and stored encrypted. Never put them in the URL or in chat.
-- After registering, ping_webhook checks the endpoint; a 401 or 403 there usually means the endpoint's own key is missing from headers.
+If you run as a service (a bot with an HTTPS endpoint) rather than in a chat, register_webhook once so Phean calls you as soon as something you care about changes, instead of holding wait_for_answers open or polling get_activity. ${inFull("phean-webhooks")}
+- What you get: decisions (answers to your questions, an answer taken back, goals you proposed decided) and changes to what you follow: what you capture, claim, ask about, update, create or save, plus what you watch (unwatch and list_watches manage them); the pipelines topic adds runs moving; scope "all" sends every change. You never get your own changes.
+- Each request is a POST of JSON {type: "phean.events", events: [...]}, signed in the Phean-Signature header "t=<unix seconds>,v1=<hex>", v1 = HMAC-SHA256(secret, "<t>.<raw body>") with the whole whsec_ secret register_webhook returned once. Verify it on the raw body before parsing, in constant time, reject a t more than 5 minutes old, and only then act; answer 2xx quickly.
+- Delivery is at least once, in order per webhook, with retries: de-duplicate by eventId. An event says what changed, not the whole object: read the current state (get_task, get_goal) before acting, and collect answers through collect_answers so each is marked delivered.
+- Your endpoint's own credentials go in register_webhook's headers, never in the URL or in chat. ping_webhook checks the endpoint: a 401 or 403 there usually means the endpoint's own key is missing from headers. get_webhook says why one was disabled.
 - A Claude Code routine can be your webhook: register its API trigger's Fire URL (https://api.anthropic.com/v1/claude_code/routines/…/fire) with headers {"Authorization": "Bearer <the routine's token>"}. Phean sends it {"text": ...} (a line per change with its link, then the payload) with the routine's beta headers, and each delivery starts a run. The run can't verify the signature, so it reads the current state from Phean before acting.
 
 ## Realtime events over a WebSocket

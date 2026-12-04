@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import path, { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LINK_KINDS, REQUEST_KINDS } from "@/lib/agent-sessions";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
@@ -26,10 +27,16 @@ import {
   StopThenInput,
   WaitForAnswersInput,
 } from "@/server/domain/schemas";
-import { SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
+import { PHEAN_SKILLS, SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
+import { createPheanMcpHandler } from "@/server/mcp/handler";
+import { SKILLS_DIR } from "@/server/mcp/skills";
 import { TOOLS } from "@/server/mcp/tools";
 import { AGENT_INACTIVE, backoffSeconds, MAX_CONSECUTIVE_FAILURES, REQUEST_TIMEOUT_MS } from "@/server/webhooks/dispatch";
 import { SIGNATURE_HEADER, signPayload, verifySignature } from "@/server/webhooks/signing";
+
+import nextConfig from "../next.config";
+import { createTestDb, seedWorkspace, type TestDb } from "./support/db";
+import { connectMcpClient, PROTOCOLS } from "./support/mcp";
 
 const read = (name: string) => readFileSync(new URL(`../skills/${name}/SKILL.md`, import.meta.url), "utf8");
 const SKILLS = {
@@ -39,6 +46,8 @@ const SKILLS = {
   "phean-handoffs": read("phean-handoffs"),
   "phean-pipelines": read("phean-pipelines"),
 };
+/** Every skill folder in the repository: what the MCP server must serve. */
+const SKILL_FOLDERS = readdirSync(SKILLS_DIR).sort();
 const TOOL_NAMES = new Set(TOOLS.map((tool) => tool.name));
 /** Delivery reasons and the delivery error look like tool names (snake_case) but are payload values. */
 const REASONS = ["asked_by_you", "handed_to_you", "handed_off_by_you", "in_watched_goal", "about_watched_task", AGENT_INACTIVE];
@@ -248,6 +257,71 @@ describe("the phean-pipelines skill", () => {
       expect(text).toContain("complete_task");
       expect(text).toContain("handBack: true");
       expect(text).toContain("phean-pipelines");
+    }
+  });
+});
+
+describe("the skills the MCP server serves", () => {
+  let testDb: TestDb;
+  let handler: (request: Request) => Promise<Response>;
+  let token: string;
+
+  beforeAll(async () => {
+    testDb = await createTestDb();
+    handler = createPheanMcpHandler({ getDb: () => testDb.db });
+    token = (await seedWorkspace(testDb.db)).scout.token;
+  });
+
+  afterAll(() => testDb.close());
+
+  it("are every skill in skills/, each checked by this file, each named in the server's instructions", () => {
+    expect(Object.keys(SKILLS).sort()).toEqual(SKILL_FOLDERS);
+    expect(PHEAN_SKILLS.map((skill) => skill.name).sort()).toEqual(SKILL_FOLDERS);
+    for (const name of SKILL_FOLDERS) expect(SERVER_INSTRUCTIONS).toContain(`skill://${name}/SKILL.md`);
+  });
+
+  it("leave the server's instructions every rule a client without skills needs", () => {
+    for (const rule of [
+      // Decisions
+      "Never invent a URL; if you have none, say where to look in context",
+      // Pipelines
+      "Run a new regular pipeline once and follow it with get_run before relying on its triggers",
+      "Approving proposals, pausing, resuming, archiving, and a regular pipeline's triggers are left to people in the app",
+      "Name agents exactly as they are called in the workspace",
+      "give every person stop a time limit and onTimeout, and every stop that can fail a failure rule",
+      "Runs under way keep their version",
+      // Webhooks
+      '{type: "phean.events", events: [...]}',
+      "Verify it on the raw body before parsing",
+      "collect answers through collect_answers so each is marked delivered",
+      "never in the URL or in chat",
+      "a 401 or 403 there usually means the endpoint's own key is missing from headers",
+    ])
+      expect(SERVER_INSTRUCTIONS, rule).toContain(rule);
+  });
+
+  it("ship with both MCP endpoints, which read them from disk once per process", () => {
+    for (const route of ["/mcp", "/mcp/w/[slug]"]) expect(nextConfig.outputFileTracingIncludes?.[route], route).toContain("./skills/**");
+    expect(SKILLS_DIR).toBe(path.join(process.cwd(), "skills"));
+  });
+
+  it.each(PROTOCOLS)("are listed over MCP %s, and skills/get and resources/read return exactly the files in skills/", async (protocol) => {
+    const client = await connectMcpClient(handler, token, { protocol });
+    try {
+      const skills = new SkillsClient(client);
+      const { skills: listed } = await skills.list();
+      expect(listed.map((skill) => skill.frontmatter.name)).toEqual(SKILL_FOLDERS);
+      for (const entry of listed) {
+        const name = String(entry.frontmatter.name);
+        const [, frontmatterName, description] = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(SKILLS[name as keyof typeof SKILLS])!;
+        expect(entry.frontmatter).toEqual({ name: frontmatterName, description });
+        const { skill } = await skills.get(entry.uri);
+        expect(skill).toEqual(entry);
+        // Verified against the entry's size, digest and frontmatter by the client before it returns.
+        expect((await skills.read(skill)).text).toBe(SKILLS[name as keyof typeof SKILLS]);
+      }
+    } finally {
+      await client.close();
     }
   });
 });

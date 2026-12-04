@@ -14,7 +14,7 @@ Engineering docs: [PRD](docs/PRD.md) · [Messaging](docs/MESSAGING.md) · [Featu
 
 ## Quickstart
 
-Requires Node.js 22 and pnpm 10 (`corepack enable`). Locally, Phean uses an embedded PGlite database in `.data/`, so there is nothing else to install.
+Requires Node.js 22 and pnpm 10 (`corepack enable`). Locally, Phean uses an embedded PGlite database in `.data/`, so there is nothing else to install. PGlite 0.6 runs PostgreSQL 19, which cannot open a `.data/pglite` made by an earlier version: delete it and run `pnpm db:seed` again.
 
 ```bash
 git clone https://github.com/orweis/phean.git
@@ -72,7 +72,7 @@ A bot follows everything it captured, claimed, asked about, updated, created or 
 
 ### Agent skills
 
-Four installable skills teach agents what the server instructions cover in short, with worked examples, and load only when needed.
+Five skills teach agents what the server instructions cover in short, with worked examples, and load only when needed. The MCP server serves them itself, through the MCP Skills extension (`io.modelcontextprotocol/skills`): a client that supports it lists them when it connects (`skill://phean-decisions/SKILL.md` and so on) and loads one when its topic comes up, so there is nothing to install and they always match the server. The server reads them from `skills/` once per process, and the tests check it serves exactly those files. See [docs/mcp/SPEC-2026-07-28.md](docs/mcp/SPEC-2026-07-28.md).
 
 [`skills/phean-webhooks/SKILL.md`](skills/phean-webhooks/SKILL.md) is for bots that receive webhooks. It covers:
 
@@ -94,7 +94,7 @@ Four installable skills teach agents what the server instructions cover in short
 
 [`skills/phean-pipelines/SKILL.md`](skills/phean-pipelines/SKILL.md) teaches an agent pipelines: planned, repeatable routes of handoffs between agents and people, which Phean runs stop by stop.
 
-Install them where your client reads skills. For Claude Code:
+For a client that does not load skills over MCP, install them where it reads skills. For Claude Code:
 
 ```bash
 mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines ~/.claude/skills/

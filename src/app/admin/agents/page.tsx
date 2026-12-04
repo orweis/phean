@@ -105,7 +105,7 @@ export default async function AdminAgentsPage() {
         />
 
         <Card className="lg:col-span-3">
-          <CardHeader title={`MCP tools, last ${REPORT_DAYS} days`} description="Calls counted per day by the MCP endpoint (tool_calls_daily): never the input or the result. An error is a result marked as one, a refusal included." />
+          <CardHeader title={`MCP tools, last ${REPORT_DAYS} days`} description="Calls counted per day by the MCP endpoint (tool_calls_daily): never the input or the result. An error is a result marked as one, a refusal included. A skill:… row counts the times agents loaded that skill." />
           {report.tools.length === 0 ? (
             <EmptyState icon={<Wrench />} title="No tool calls counted yet">
               Calls are counted from the release that added this page on.

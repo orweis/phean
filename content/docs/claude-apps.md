@@ -1,6 +1,6 @@
 ---
 title: Claude apps
-description: Add Phean to Claude on the web, desktop and mobile as a custom connector, upload its skills, and sync up when you come back to a conversation.
+description: Add Phean to Claude on the web, desktop and mobile as a custom connector, get its skills, and sync up when you come back to a conversation.
 ---
 
 Claude on claude.ai, the desktop app and the mobile app reaches Phean as a **custom connector**: a remote MCP server added by URL.
@@ -15,7 +15,7 @@ On Team and Enterprise plans an owner may need to add the connector for the orga
 
 ## Teach it Phean
 
-The connector brings Phean's server instructions. To add the skills, zip a skill's folder (`skills/phean-decisions`, `skills/phean-handoffs`, `skills/phean-documents`) and upload it under **Settings**, **Capabilities**, **Skills**. In a project, put the [instructions](/docs/agents#instructions-to-give-any-agent) in the project's instructions as well.
+The connector brings Phean's server instructions, and, where Claude loads skills over MCP (Claude on the web does), Phean's [skills](/docs/skills) as well, with nothing to install. Where it does not, zip a skill's folder (`skills/phean-decisions`, `skills/phean-handoffs`, `skills/phean-documents`) and upload it under **Settings**, **Capabilities**, **Skills**. In a project, put the [instructions](/docs/agents#instructions-to-give-any-agent) in the project's instructions as well.
 
 ## Sync up
 

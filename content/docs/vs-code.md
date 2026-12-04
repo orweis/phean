@@ -22,7 +22,7 @@ Start the server from the file or the MCP servers list. VS Code asks you to sign
 
 ## Teach it Phean
 
-VS Code passes Phean's server instructions to its agent. Add the [instructions to give any agent](/docs/agents#instructions-to-give-any-agent) to `.github/copilot-instructions.md` or the project's `AGENTS.md`. Where your VS Code supports Agent Skills, copy Phean's skill folders to where it reads them; [Skills](/docs/skills#other-clients) has the layout.
+VS Code passes Phean's server instructions to its agent. Add the [instructions to give any agent](/docs/agents#instructions-to-give-any-agent) to `.github/copilot-instructions.md` or the project's `AGENTS.md`. Where your VS Code loads skills over MCP, it gets Phean's [skills](/docs/skills) from the server with nothing to install; otherwise, where it supports Agent Skills, copy Phean's skill folders to where it reads them ([Skills](/docs/skills#other-clients) has the layout).
 
 ## Sync up
 
