@@ -14,6 +14,7 @@ import { AGENT_NAME_HEADER, agentContext, authenticateAgentToken, noteToolCall, 
 import { forbidden } from "../domain/errors";
 import { scheduleToolCount } from "../domain/usage";
 import { PROMPTS, SERVER_INSTRUCTIONS } from "./guidance";
+import { deploymentSkills, skillsExtension, type SkillFetchListener } from "./skills";
 import { toolAllowed, toolError, type PheanTool, type ToolContext } from "./tool";
 import { TOOLS } from "./tools";
 
@@ -100,18 +101,41 @@ export function registerPheanServer(server: McpServer, { getDb }: PheanMcpDeps, 
 /**
  * The remote MCP endpoint. Every request must carry `Authorization: Bearer`, with a `phn_` key or
  * an OAuth access token; the token alone decides the workspace and the acting agent, never the tool input.
+ *
+ * It speaks both protocol eras (docs/mcp/SPEC-2026-07-28.md): 2026-07-28, where each request stands
+ * alone (no `initialize`, no `Mcp-Session-Id`, `server/discover` for what the server offers), and
+ * the 2025 revisions' `initialize` handshake, served statelessly. The SDK's `createMcpHandler`, under
+ * mcp-handler, builds a fresh server for every request in either era, so nothing about an agent lives
+ * between requests: each one is authenticated, resolved to its agent and scoped to its workspace anew.
  */
 export function createPheanMcpHandler(deps: PheanMcpDeps): (request: Request) => Promise<Response> {
   const { getDb, verifyOAuthToken = verifyDeploymentToken } = deps;
+  // A client loading a skill counts, like a tool call, for the backoffice: by the skill's name, never its content.
+  const countSkillFetch: SkillFetchListener = (skill, call) => {
+    const extra = call.http?.authInfo?.extra as PheanAuthExtra | undefined;
+    if (extra) scheduleToolCount(agentContext(getDb(), extra.principal), `skill:${skill}`, false);
+  };
+  // One skills extension serves every server the handlers build; the files are read once, on first use.
+  let skills: Promise<ReturnType<typeof skillsExtension>> | undefined;
+  const skillsFor = () =>
+    (skills ??= deploymentSkills()
+      .then((loaded) => skillsExtension(loaded, countSkillFetch))
+      .catch((error: unknown) => {
+        skills = undefined;
+        throw error;
+      }));
   // mcp-handler fixes the tool list when it builds a handler, so each level gets its own, made on first use.
   const handlers = new Map<AgentAccessLevel, (request: Request) => Promise<Response>>();
   const handlerFor = (level: AgentAccessLevel) => {
     let handler = handlers.get(level);
     if (!handler) {
-      handler = createMcpHandler((server) => registerPheanServer(server, deps, level), {
-        serverInfo: { name: "phean", version: packageJson.version },
-        instructions: SERVER_INSTRUCTIONS,
-      });
+      handler = createMcpHandler(
+        async (server) => {
+          registerPheanServer(server, deps, level);
+          (await skillsFor()).attach(server);
+        },
+        { serverInfo: { name: "phean", version: packageJson.version }, instructions: SERVER_INSTRUCTIONS },
+      );
       handlers.set(level, handler);
     }
     return handler;

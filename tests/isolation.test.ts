@@ -83,7 +83,7 @@ import { deleteWorkspace } from "@/server/domain/workspace-deletion";
 import { ADMIN_EMAIL, seedPlatformAdmin } from "./support/backoffice";
 import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb, type Workspace } from "./support/db";
 import { freshProof, workspaceRows } from "./support/deletion";
-import { connectMcpClient, dataOf, textOf } from "./support/mcp";
+import { connectMcpClient, dataOf, PROTOCOLS, textOf } from "./support/mcp";
 import { connectOAuthAgent, createOAuthServer, OAUTH_BASE, OAUTH_RESOURCE } from "./support/oauth";
 import { deliveriesOf, deviceFor, fakePushService } from "./support/push";
 
@@ -456,11 +456,11 @@ describe("tenant isolation", () => {
   describe("over an OAuth token", () => {
     afterEach(() => vi.unstubAllEnvs());
 
-    it("an OAuth token for one workspace never sees another's goals", async () => {
+    it.each(PROTOCOLS)("an OAuth token for one workspace never sees another's goals (%s)", async (protocol) => {
       const server = createOAuthServer(testDb.db);
       const connected = await connectOAuthAgent(testDb.db, server, "oauth-acme");
       await createGoal(connected.ctx, { title: "Connected workspace's goal" });
-      const client = await connectMcpClient(server.handler, connected.accessToken, { url: OAUTH_RESOURCE });
+      const client = await connectMcpClient(server.handler, connected.accessToken, { url: OAUTH_RESOURCE, protocol });
       try {
         const me = dataOf<{ workspace: { id: string } }>(await client.callTool({ name: "whoami", arguments: {} }));
         expect(me.workspace.id).toBe(connected.tenant.id);
@@ -474,14 +474,14 @@ describe("tenant isolation", () => {
       }
     });
 
-    it("a workspace's own URL lets in only that workspace's agents", async () => {
+    it.each(PROTOCOLS)("a workspace's own URL lets in only that workspace's agents (%s)", async (protocol) => {
       const server = createOAuthServer(testDb.db);
       const connected = await connectOAuthAgent(testDb.db, server, "oauth-acme");
       const handler = createPheanMcpHandler({ getDb: () => testDb.db, verifyOAuthToken: () => Promise.resolve({ agentId: connected.agentId, clientId: connected.clientId, issuedAt: Math.floor(Date.now() / 1000), expiresAt: Math.floor(Date.now() / 1000) + 3600 }) });
       // Another workspace's key, and a token the verifier accepts but whose agent works elsewhere.
-      await expect(connectMcpClient(handler, globex.scout.token, { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}` })).rejects.toThrow();
-      await expect(connectMcpClient(handler, "verified-token", { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}` })).rejects.toThrow();
-      const own = await connectMcpClient(handler, globex.scout.token, { url: `${OAUTH_BASE}/mcp/w/${globex.tenant.slug}` });
+      await expect(connectMcpClient(handler, globex.scout.token, { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}`, protocol })).rejects.toThrow();
+      await expect(connectMcpClient(handler, "verified-token", { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}`, protocol })).rejects.toThrow();
+      const own = await connectMcpClient(handler, globex.scout.token, { url: `${OAUTH_BASE}/mcp/w/${globex.tenant.slug}`, protocol });
       try {
         const me = dataOf<{ workspace: { id: string } }>(await own.callTool({ name: "whoami", arguments: {} }));
         expect(me.workspace.id).toBe(globex.tenant.id);

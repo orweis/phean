@@ -26,8 +26,17 @@ const nextConfig: NextConfig = {
   // PGlite ships WebAssembly and data files that must be loaded from node_modules at runtime.
   // ws (the WebSocket server @vercel/functions upgrades with) breaks when bundled; load it from node_modules.
   serverExternalPackages: ["@electric-sql/pglite", "ws"],
-  // The docs site reads its Markdown from content/docs at request time.
-  outputFileTracingIncludes: { "/docs": ["./content/docs/**"], "/docs/[slug]": ["./content/docs/**"], "/llms.txt": ["./content/docs/**"], "/llms-full.txt": ["./content/docs/**"], "/privacy": ["./content/legal/**"] },
+  // The docs site reads its Markdown from content/docs at request time, and the MCP endpoints read
+  // the agent skills they serve from skills/ once per process (src/server/mcp/skills.ts).
+  outputFileTracingIncludes: {
+    "/docs": ["./content/docs/**"],
+    "/docs/[slug]": ["./content/docs/**"],
+    "/llms.txt": ["./content/docs/**"],
+    "/llms-full.txt": ["./content/docs/**"],
+    "/privacy": ["./content/legal/**"],
+    "/mcp": ["./skills/**"],
+    "/mcp/w/[slug]": ["./skills/**"],
+  },
   headers: async () => [
     ...APP_PAGES.map((source) => ({ source, headers: [csp(APP_CSP)] })),
     ...WORKSPACE_PAGES.map((source) => ({ source, headers: [csp(WORKSPACE_CSP)] })),

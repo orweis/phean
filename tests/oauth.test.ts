@@ -11,7 +11,7 @@ import { createPheanMcpHandler } from "@/server/mcp/handler";
 import { authenticateStream } from "@/server/realtime/auth";
 
 import { createTestDb, seedWorkspace, type TestDb } from "./support/db";
-import { connectMcpClient, dataOf } from "./support/mcp";
+import { connectMcpClient, dataOf, openingRequest, PROTOCOLS } from "./support/mcp";
 import {
   approveClient,
   authorize,
@@ -36,14 +36,17 @@ import {
 let testDb: TestDb;
 let server: OAuthServer;
 
-const initialize = (token?: string, url = OAUTH_RESOURCE, headers: Record<string, string> = {}) =>
-  server.handler(
-    jsonPost(
-      url,
-      { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } },
-      { accept: "application/json, text/event-stream", ...(token && { authorization: `Bearer ${token}` }), ...headers },
-    ),
-  );
+/**
+ * A client's first request to the endpoint, sent once per protocol revision (`server/discover` on
+ * 2026-07-28, `initialize` on the 2025 ones): who gets in must not depend on the revision, so the
+ * answers must agree. Returns the first.
+ */
+const initialize = async (token?: string, url = OAUTH_RESOURCE, headers: Record<string, string> = {}) => {
+  const responses = await Promise.all(PROTOCOLS.map((protocol) => server.handler(openingRequest(protocol, { ...(token && { authorization: `Bearer ${token}` }), ...headers }, url))));
+  const statuses = responses.map((response) => response.status);
+  if (new Set(statuses).size > 1) throw new Error(`The answer depends on the protocol: ${PROTOCOLS.map((protocol, i) => `${protocol} ${statuses[i]}`).join(", ")}`);
+  return responses[0]!;
+};
 
 async function whoami(token: string, options: { agentName?: string } = {}) {
   const client = await connectMcpClient(server.handler, token, { url: OAUTH_RESOURCE, ...options });
