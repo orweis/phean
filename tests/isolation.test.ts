@@ -479,8 +479,8 @@ describe("tenant isolation", () => {
       const connected = await connectOAuthAgent(testDb.db, server, "oauth-acme");
       const handler = createPheanMcpHandler({ getDb: () => testDb.db, verifyOAuthToken: () => Promise.resolve({ agentId: connected.agentId, clientId: connected.clientId, issuedAt: Math.floor(Date.now() / 1000), expiresAt: Math.floor(Date.now() / 1000) + 3600 }) });
       // Another workspace's key, and a token the verifier accepts but whose agent works elsewhere.
-      await expect(connectMcpClient(handler, globex.scout.token, { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}`, protocol })).rejects.toThrow();
-      await expect(connectMcpClient(handler, "verified-token", { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}`, protocol })).rejects.toThrow();
+      await expect(connectMcpClient(handler, globex.scout.token, { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}`, protocol })).rejects.toMatchObject({ status: 401 });
+      await expect(connectMcpClient(handler, "verified-token", { url: `${OAUTH_BASE}/mcp/w/${acme.tenant.slug}`, protocol })).rejects.toMatchObject({ status: 401 });
       const own = await connectMcpClient(handler, globex.scout.token, { url: `${OAUTH_BASE}/mcp/w/${globex.tenant.slug}`, protocol });
       try {
         const me = dataOf<{ workspace: { id: string } }>(await own.callTool({ name: "whoami", arguments: {} }));

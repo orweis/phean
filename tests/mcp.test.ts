@@ -4,6 +4,7 @@ import path from "node:path";
 
 import type { Client } from "@modelcontextprotocol/client";
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
+import { memorySkillFiles } from "@modelcontextprotocol/server/ext/skills";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,16 +16,16 @@ import { agents } from "@/server/db/schema";
 import { agentContext, authenticateAgentToken, createAgent, listAgents, revokeAgent } from "@/server/domain/agents";
 import { answerInput } from "@/server/domain/tasks";
 import { SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
-import { createPheanMcpHandler } from "@/server/mcp/handler";
+import { createPheanMcpHandler, SKILLS_RETRY_MS } from "@/server/mcp/handler";
 import { toolCallsDaily } from "@/server/db/schema";
 import { setToolCountScheduler } from "@/server/domain/usage";
 import { toolAllowed } from "@/server/mcp/tool";
-import { SKILLS_DIR } from "@/server/mcp/skills";
+import { loadSkills, SKILLS_DIR } from "@/server/mcp/skills";
 import { TOOLS } from "@/server/mcp/tools";
 import { dispatchDue } from "@/server/webhooks/dispatch";
 
 import { createTestDb, seedWorkspace, type TestDb, type Workspace } from "./support/db";
-import { connectMcpClient as connectOver, CURRENT_PROTOCOL, dataOf, MCP_URL, openingRequest, PROTOCOLS, TEST_ORIGIN, textOf, type Protocol } from "./support/mcp";
+import { connectMcpClient as connectOver, CURRENT_PROTOCOL, dataOf, MCP_URL, mcpRequest, openingRequest, PROTOCOLS, TEST_ORIGIN, textOf, type Protocol } from "./support/mcp";
 
 let testDb: TestDb;
 let handler: (request: Request) => Promise<Response>;
@@ -766,10 +767,19 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       }
     });
 
-    it("refuses a skill or file it does not serve as invalid params", async () => {
+    it("refuses a skill or file it does not serve as invalid params, however the path tries to leave the skill", async () => {
       const skills = new SkillsClient(scout);
       await expect(skills.get("skill://phean-secrets/SKILL.md")).rejects.toMatchObject({ code: -32602 });
-      await expect(scout.readResource({ uri: "skill://phean-decisions/../../package.json" })).rejects.toThrow();
+      for (const uri of [
+        "skill://phean-decisions/../../package.json",
+        "skill://phean-decisions/../../.env",
+        "skill://phean-decisions/%2e%2e/%2e%2e/package.json",
+        "skill://phean-decisions/%2E%2E%2F%2E%2E%2Fpackage.json",
+        "skill:///etc/passwd",
+        `skill://${path.join(process.cwd(), "package.json")}`,
+        `file://${path.join(process.cwd(), "skills", "phean-decisions", "SKILL.md")}`,
+      ])
+        await expect(scout.readResource({ uri }), uri).rejects.toMatchObject({ code: -32602 });
     });
 
     it("lists each skill as a resource too, for clients without the extension", async () => {
@@ -860,5 +870,133 @@ describe("the 2026-07-28 revision", () => {
     const text = await response.text();
     const json = JSON.parse(text.startsWith("{") ? text : /^data: (.+)$/m.exec(text)![1]!) as { result: { structuredContent: { agent: { id: string } } } };
     expect(json.result.structuredContent.agent.id).toBe(ws.scout.agentId);
+  });
+});
+
+describe("skills the endpoint cannot load", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const broken: [string, () => Promise<never>][] = [
+    ["a missing skills folder", () => loadSkills({ list: () => Promise.reject(Object.assign(new Error("ENOENT: no such file or directory, scandir 'skills'"), { code: "ENOENT" })), read: () => Promise.reject(new Error("unreachable")) }) as Promise<never>],
+    ["a SKILL.md with no frontmatter", () => loadSkills(memorySkillFiles({ "broken/SKILL.md": "# No frontmatter here\n" })) as Promise<never>],
+  ];
+
+  it.each(broken)("serve the tools without skills, and log why, given %s", async (_, load) => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const withoutSkills = createPheanMcpHandler({ getDb: () => testDb.db, skills: load });
+    for (const version of PROTOCOLS) {
+      const client = await connectOver(withoutSkills, ws.scout.token, { protocol: version });
+      try {
+        expect(dataOf<{ agent: { id: string } }>(await call(client, "whoami")).agent.id).toBe(ws.scout.agentId);
+        expect(client.getServerCapabilities()?.extensions).toBeUndefined();
+      } finally {
+        await client.close();
+      }
+    }
+    expect(errors).toHaveBeenCalledWith("Phean could not load its skills; serving MCP without them", expect.any(Error));
+  });
+
+  it("tries again only after a while, and serves the skills once they load", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // The clock runs as usual, plus however far the test moves it.
+    const realNow = Date.now.bind(Date);
+    let offset = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => realNow() + offset);
+    let attempts = 0;
+    const flaky = () => (++attempts === 1 ? Promise.reject(new Error("not yet")) : loadSkills());
+    const recovering = createPheanMcpHandler({ getDb: () => testDb.db, skills: flaky });
+    const capabilities = async () => {
+      const client = await connectOver(recovering, ws.scout.token);
+      const extensions = client.getServerCapabilities()?.extensions;
+      await client.close();
+      return extensions;
+    };
+    expect(await capabilities()).toBeUndefined();
+    expect(await capabilities()).toBeUndefined();
+    expect(attempts).toBe(1);
+    offset += SKILLS_RETRY_MS;
+    expect(await capabilities()).toEqual({ "io.modelcontextprotocol/skills": {} });
+    expect(await capabilities()).toEqual({ "io.modelcontextprotocol/skills": {} });
+    expect(attempts).toBe(2);
+  });
+});
+
+describe("skill files", () => {
+  const FRONTMATTER = "---\nname: field-notes\ndescription: Notes kept in files whose names have spaces and accents, to check every file stays readable.\n---\n# Field notes\n";
+  const FILES = { "field-notes/SKILL.md": FRONTMATTER, "field-notes/references/my notes.md": "Spaces.\n", "field-notes/references/café.md": "Accents.\n", "field-notes/100%.md": "A percent sign.\n" };
+
+  it("are read from storage once, then served from memory to every client", async () => {
+    const files = memorySkillFiles(FILES);
+    const reads: string[] = [];
+    let loads = 0;
+    const counted = { list: files.list, read: (file: string) => (reads.push(file), files.read(file)) };
+    const cached = createPheanMcpHandler({ getDb: () => testDb.db, skills: () => (loads++, loadSkills(counted)) });
+    for (const version of PROTOCOLS) {
+      const client = await connectOver(cached, ws.scout.token, { protocol: version });
+      try {
+        const skills = new SkillsClient(client);
+        const [entry] = (await skills.list()).skills;
+        await skills.read(entry!);
+        await skills.read(entry!);
+      } finally {
+        await client.close();
+      }
+    }
+    expect(loads).toBe(1);
+    expect(reads.sort()).toEqual(Object.keys(FILES).sort());
+  });
+
+  it("stay readable by their manifest URIs when their names have spaces, accents or a percent sign", async () => {
+    const odd = createPheanMcpHandler({ getDb: () => testDb.db, skills: () => loadSkills(memorySkillFiles(FILES)) });
+    for (const version of PROTOCOLS) {
+      const client = await connectOver(odd, ws.scout.token, { protocol: version });
+      try {
+        const skills = new SkillsClient(client);
+        const [entry] = (await skills.list()).skills;
+        if (entry!.resources === "dynamic") throw new Error("expected a manifest");
+        expect(entry!.resources.map((resource) => resource.uri).sort()).toEqual(
+          ["skill://field-notes/100%25.md", "skill://field-notes/SKILL.md", "skill://field-notes/references/caf%C3%A9.md", "skill://field-notes/references/my%20notes.md"].sort(),
+        );
+        for (const resource of entry!.resources) {
+          const file = `field-notes/${resource.uri.slice("skill://field-notes/".length).split("/").map(decodeURIComponent).join("/")}`;
+          const { contents } = await client.readResource({ uri: resource.uri });
+          expect(contents[0], resource.uri).toMatchObject({ uri: resource.uri, text: FILES[file as keyof typeof FILES] });
+        }
+        // The client verifies each against the manifest's size and digest.
+        expect((await skills.read(entry!, "references/my notes.md")).text).toBe("Spaces.\n");
+      } finally {
+        await client.close();
+      }
+    }
+  });
+});
+
+describe("skills behind the token check", () => {
+  const skillRequests = (protocol: Protocol) => [
+    mcpRequest(protocol, "skills/list", {}),
+    mcpRequest(protocol, "resources/read", { uri: "skill://phean-decisions/SKILL.md" }),
+  ];
+  const withToken = (request: Request, token: string, url = request.url) => new Request(url, { method: "POST", headers: { ...Object.fromEntries(request.headers), authorization: `Bearer ${token}` }, body: request.body, duplex: "half" } as RequestInit);
+
+  it.each(PROTOCOLS)("are refused to a revoked agent over %s", async (version) => {
+    const { agent, token } = await createAgent(ws.human, { name: "Short-lived" });
+    for (const request of skillRequests(version)) expect((await handler(withToken(request.clone(), token))).status, request.url).toBe(200);
+    await revokeAgent(ws.human, { agentId: agent.id });
+    for (const request of skillRequests(version)) {
+      const refused = await handler(withToken(request, token));
+      expect(refused.status).toBe(401);
+      expect(await refused.text()).not.toContain("phean-decisions");
+    }
+  });
+
+  it.each(PROTOCOLS)("are refused at a workspace's own URL to another workspace's agent over %s", async (version) => {
+    const other = await seedWorkspace(testDb.db);
+    const workspaceUrl = `${TEST_ORIGIN}${routes.mcp(ws.tenant.slug)}`;
+    for (const request of skillRequests(version)) {
+      expect((await handler(withToken(request.clone(), ws.scout.token, workspaceUrl))).status).toBe(200);
+      const refused = await handler(withToken(request, other.scout.token, workspaceUrl));
+      expect(refused.status).toBe(401);
+      expect(await refused.text()).not.toContain("phean-decisions");
+    }
   });
 });

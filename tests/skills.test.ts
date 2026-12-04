@@ -280,6 +280,26 @@ describe("the skills the MCP server serves", () => {
     for (const name of SKILL_FOLDERS) expect(SERVER_INSTRUCTIONS).toContain(`skill://${name}/SKILL.md`);
   });
 
+  it("leave the server's instructions every rule a client without skills needs", () => {
+    for (const rule of [
+      // Decisions
+      "Never invent a URL; if you have none, say where to look in context",
+      // Pipelines
+      "Run a new regular pipeline once and follow it with get_run before relying on its triggers",
+      "Approving proposals, pausing, resuming, archiving, and a regular pipeline's triggers are left to people in the app",
+      "Name agents exactly as they are called in the workspace",
+      "give every person stop a time limit and onTimeout, and every stop that can fail a failure rule",
+      "Runs under way keep their version",
+      // Webhooks
+      '{type: "phean.events", events: [...]}',
+      "Verify it on the raw body before parsing",
+      "collect answers through collect_answers so each is marked delivered",
+      "never in the URL or in chat",
+      "a 401 or 403 there usually means the endpoint's own key is missing from headers",
+    ])
+      expect(SERVER_INSTRUCTIONS, rule).toContain(rule);
+  });
+
   it("ship with both MCP endpoints, which read them from disk once per process", () => {
     for (const route of ["/mcp", "/mcp/w/[slug]"]) expect(nextConfig.outputFileTracingIncludes?.[route], route).toContain("./skills/**");
     expect(SKILLS_DIR).toBe(path.join(process.cwd(), "skills"));

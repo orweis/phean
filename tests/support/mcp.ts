@@ -86,3 +86,25 @@ export function openingRequest(protocol: Protocol, headers: Record<string, strin
     body: JSON.stringify(body),
   });
 }
+
+/**
+ * One JSON-RPC request as a client of `protocol` would send it after connecting, built by hand for
+ * tests that read the raw response (a refusal's status, say): on 2026-07-28 with the routing headers
+ * and `_meta` the spec requires; on 2025 revisions as a stateless follow-up request.
+ */
+export function mcpRequest(protocol: Protocol, method: string, params: Record<string, unknown>, headers: Record<string, string> = {}, url = MCP_URL): Request {
+  const modern = protocol === CURRENT_PROTOCOL;
+  const name = typeof params.uri === "string" ? params.uri : typeof params.name === "string" ? params.name : undefined;
+  const meta = { "io.modelcontextprotocol/protocolVersion": protocol, "io.modelcontextprotocol/clientInfo": { name: "curl", version: "0" }, "io.modelcontextprotocol/clientCapabilities": {} };
+  return new Request(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": protocol,
+      ...(modern && { "mcp-method": method, ...(name && { "mcp-name": name }) }),
+      ...headers,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: modern ? { ...params, _meta: meta } : params }),
+  });
+}

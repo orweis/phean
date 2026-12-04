@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
 import type { Resource, ServerContext } from "@modelcontextprotocol/server";
-import { skillEntry, SkillsExtension, type Skill, type SkillReadResult, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
+import { skillEntry, SkillsExtension, type Skill, type SkillFiles, type SkillReadResult, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
 
 /**
  * Phean's agent skills, served over MCP by the Skills extension (SEP-2640, `io.modelcontextprotocol/skills`).
@@ -27,7 +28,7 @@ export const skillUri = (name: string) => `${SKILL_URI_SCHEME}${name}/SKILL.md`;
 /** Called once per `SKILL.md` read: a client loading the skill. */
 export type SkillFetchListener = (skill: string, ctx: ServerContext) => void;
 
-interface LoadedSkill {
+export interface LoadedSkill {
   name: string;
   description: string;
   entry: Skill;
@@ -49,34 +50,58 @@ function contentOf(file: string, bytes: Uint8Array): SkillReadResult {
 }
 
 /**
- * Every file under a skill's folder, by its `/`-separated path; hidden files are left out. Each path is
- * written out from `process.cwd()` and `"skills"`, so the build traces only the skills folder.
+ * The repository's `skills/` folder, through the SDK's storage interface. Each path is written out from
+ * `process.cwd()` and `"skills"`, so the build traces only that folder into the MCP routes.
  */
-async function readSkillFolder(name: string, dir = ""): Promise<Record<string, Uint8Array>> {
-  const files: Record<string, Uint8Array> = {};
-  for (const item of await readdir(path.join(process.cwd(), "skills", name, dir), { withFileTypes: true })) {
+export const diskSkillFiles: SkillFiles = {
+  list: async (dir) =>
+    (await readdir(path.join(process.cwd(), "skills", dir), { withFileTypes: true })).map((item) => ({
+      name: item.name,
+      kind: item.isDirectory() ? "directory" : item.isFile() ? "file" : "unsupported",
+    })),
+  read: async (file) => new Uint8Array(await readFile(path.join(process.cwd(), "skills", file))),
+};
+
+/** Every file under a skill's folder, by its `/`-separated path; hidden files are left out. */
+async function readSkillFolder(files: SkillFiles, name: string, dir = ""): Promise<Record<string, Uint8Array>> {
+  const found: Record<string, Uint8Array> = {};
+  for (const item of await files.list(dir ? `${name}/${dir}` : name)) {
     if (item.name.startsWith(".")) continue;
     const relative = dir ? `${dir}/${item.name}` : item.name;
-    if (item.isDirectory()) Object.assign(files, await readSkillFolder(name, relative));
-    else if (item.isFile()) files[relative] = new Uint8Array(await readFile(path.join(process.cwd(), "skills", name, relative)));
+    if (item.kind === "directory") Object.assign(found, await readSkillFolder(files, name, relative));
+    else if (item.kind === "file") found[relative] = await files.read(`${name}/${relative}`);
   }
-  return files;
+  return found;
 }
 
-/** Reads every skill in `skills/` (each folder holding a `SKILL.md`), in name order. */
-export async function loadSkills(): Promise<LoadedSkill[]> {
-  const names = (await readdir(path.join(process.cwd(), "skills"), { withFileTypes: true }))
-    .filter((item) => item.isDirectory() && !item.name.startsWith("."))
+const sha256 = (bytes: Uint8Array) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
+
+/**
+ * Reads every skill (each top-level folder holding a `SKILL.md`), in name order, from `files`: the
+ * repository's `skills/` unless a test passes another. Throws if any skill breaks the rules.
+ */
+export async function loadSkills(files: SkillFiles = diskSkillFiles): Promise<LoadedSkill[]> {
+  const names = (await files.list(""))
+    .filter((item) => item.kind === "directory" && !item.name.startsWith("."))
     .map((item) => item.name)
     .sort();
   const skills: LoadedSkill[] = [];
   for (const name of names) {
-    const raw = await readSkillFolder(name);
+    const raw = await readSkillFolder(files, name);
     if (!raw["SKILL.md"]) continue;
     // skillEntry checks the rules (frontmatter name matches the folder, a description) and computes the manifest.
     const entry = await skillEntry(name, raw);
-    const files = new Map(Object.entries(raw).map(([file, bytes]) => [`${SKILL_URI_SCHEME}${name}/${file}`, contentOf(file, bytes)]));
-    skills.push({ name, description: String(entry.frontmatter.description), entry, files });
+    if (entry.resources === "dynamic") throw new Error(`Skill ${name} has no manifest`);
+    // Clients read a file by its manifest URI, which percent-encodes the path (a space, a non-ASCII name).
+    const prefix = `${SKILL_URI_SCHEME}${name}/`;
+    const contents = new Map<string, SkillReadResult>();
+    for (const resource of entry.resources) {
+      const file = resource.uri.slice(prefix.length).split("/").map(decodeURIComponent).join("/");
+      const bytes = raw[file];
+      if (!resource.uri.startsWith(prefix) || !bytes || sha256(bytes) !== resource.digest) throw new Error(`Skill ${name}: no file matches ${resource.uri}`);
+      contents.set(resource.uri, contentOf(file, bytes));
+    }
+    skills.push({ name, description: String(entry.frontmatter.description), entry, files: contents });
   }
   return skills;
 }
@@ -110,7 +135,7 @@ export function skillsExtension(skills: LoadedSkill[], onFetch?: SkillFetchListe
 
 let loaded: Promise<LoadedSkill[]> | undefined;
 
-/** The deployment's skills, read from disk on first use and kept for the life of the process. */
+/** The deployment's skills, read from disk on first use and kept for the life of the process; a failed read is tried again next time. */
 export function deploymentSkills(): Promise<LoadedSkill[]> {
   loaded ??= loadSkills().catch((error: unknown) => {
     loaded = undefined;

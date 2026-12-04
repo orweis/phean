@@ -14,7 +14,7 @@ import { AGENT_NAME_HEADER, agentContext, authenticateAgentToken, noteToolCall, 
 import { forbidden } from "../domain/errors";
 import { scheduleToolCount } from "../domain/usage";
 import { PROMPTS, SERVER_INSTRUCTIONS } from "./guidance";
-import { deploymentSkills, skillsExtension, type SkillFetchListener } from "./skills";
+import { deploymentSkills, skillsExtension, type LoadedSkill, type SkillFetchListener } from "./skills";
 import { toolAllowed, toolError, type PheanTool, type ToolContext } from "./tool";
 import { TOOLS } from "./tools";
 
@@ -22,7 +22,12 @@ export interface PheanMcpDeps {
   getDb: () => Db;
   /** Defaults to this deployment's provider. */
   verifyOAuthToken?: OAuthTokenVerifier;
+  /** The skills to serve; defaults to the repository's `skills/`, read once per process. */
+  skills?: () => Promise<LoadedSkill[]>;
 }
+
+/** After the skills fail to load, how long the endpoint serves without them before it tries again. */
+export const SKILLS_RETRY_MS = 60_000;
 
 interface PheanAuthExtra {
   principal: AgentPrincipal;
@@ -109,21 +114,33 @@ export function registerPheanServer(server: McpServer, { getDb }: PheanMcpDeps, 
  * between requests: each one is authenticated, resolved to its agent and scoped to its workspace anew.
  */
 export function createPheanMcpHandler(deps: PheanMcpDeps): (request: Request) => Promise<Response> {
-  const { getDb, verifyOAuthToken = verifyDeploymentToken } = deps;
+  const { getDb, verifyOAuthToken = verifyDeploymentToken, skills: loadSkills = deploymentSkills } = deps;
   // A client loading a skill counts, like a tool call, for the backoffice: by the skill's name, never its content.
   const countSkillFetch: SkillFetchListener = (skill, call) => {
     const extra = call.http?.authInfo?.extra as PheanAuthExtra | undefined;
     if (extra) scheduleToolCount(agentContext(getDb(), extra.principal), `skill:${skill}`, false);
   };
   // One skills extension serves every server the handlers build; the files are read once, on first use.
-  let skills: Promise<ReturnType<typeof skillsExtension>> | undefined;
-  const skillsFor = () =>
-    (skills ??= deploymentSkills()
-      .then((loaded) => skillsExtension(loaded, countSkillFetch))
-      .catch((error: unknown) => {
-        skills = undefined;
-        throw error;
-      }));
+  // Skills are extra: if they cannot be loaded, the endpoint logs it and serves the tools without them,
+  // and tries again on a request after SKILLS_RETRY_MS.
+  let skills: Promise<ReturnType<typeof skillsExtension> | null> | undefined;
+  let retryAt = 0;
+  const skillsFor = () => {
+    if (!skills && Date.now() >= retryAt) {
+      skills = Promise.resolve()
+        .then(loadSkills)
+        .then(
+          (loaded) => skillsExtension(loaded, countSkillFetch),
+          (error: unknown) => {
+            console.error("Phean could not load its skills; serving MCP without them", error);
+            skills = undefined;
+            retryAt = Date.now() + SKILLS_RETRY_MS;
+            return null;
+          },
+        );
+    }
+    return skills ?? Promise.resolve(null);
+  };
   // mcp-handler fixes the tool list when it builds a handler, so each level gets its own, made on first use.
   const handlers = new Map<AgentAccessLevel, (request: Request) => Promise<Response>>();
   const handlerFor = (level: AgentAccessLevel) => {
@@ -132,9 +149,16 @@ export function createPheanMcpHandler(deps: PheanMcpDeps): (request: Request) =>
       handler = createMcpHandler(
         async (server) => {
           registerPheanServer(server, deps, level);
-          (await skillsFor()).attach(server);
+          (await skillsFor())?.attach(server);
         },
-        { serverInfo: { name: "phean", version: packageJson.version }, instructions: SERVER_INSTRUCTIONS },
+        {
+          serverInfo: { name: "phean", version: packageJson.version },
+          instructions: SERVER_INSTRUCTIONS,
+          // mcp-handler drops errors (a server that failed to build, say) unless it is given somewhere to send them.
+          onEvent: (event) => {
+            if (event.type === "ERROR") console.error("Phean MCP handler error", event.context ?? "", event.error);
+          },
+        },
       );
       handlers.set(level, handler);
     }
