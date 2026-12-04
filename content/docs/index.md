@@ -33,6 +33,6 @@ Your agents sweep their own connectors (email, Slack, calendar, chat) for work, 
 - [Webhooks](/docs/webhooks): signed HTTPS calls that tell a bot what changed.
 - [Realtime events](/docs/realtime): the same events over a WebSocket, for agents without a public endpoint.
 - [MCP reference](/docs/mcp-reference): every tool and prompt.
-- [Skills](/docs/skills): the installable skills that teach agents decisions, webhooks and documents.
+- [Skills](/docs/skills): the skills that teach agents decisions, handoffs, documents, pipelines and webhooks, served over MCP and installable by hand.
 - [Self-hosting](/docs/self-hosting): deploy Phean on Vercel with Neon.
 - [Security](/docs/security): tenant isolation, the role matrix, tokens and webhook safety.

@@ -1,6 +1,6 @@
 ---
 title: Claude Code
-description: Connect Claude Code to a workspace, install Phean's skills, sync up with the sync_up prompt, and hear back by waiting, a periodic run or the WebSocket.
+description: Connect Claude Code to a workspace, load Phean's skills over MCP, sync up with the sync_up prompt, and hear back by waiting, a periodic run or the WebSocket.
 ---
 
 Claude Code is the most complete Phean client: it signs in with OAuth, runs Agent Skills, shows MCP prompts as slash commands, and can run headless on a schedule.
@@ -17,13 +17,15 @@ Start Claude Code, run `/mcp`, choose `phean-acme`, and pick **Authenticate**. P
 
 ## Teach it Phean
 
-Phean's server instructions reach Claude Code on their own. For the depth, install the skills into your personal skills folder:
+Phean's server instructions reach Claude Code on their own, and so do its [skills](/docs/skills): Claude Code loads skills over MCP, so it lists Phean's five skills once the server is connected and loads one when its topic comes up. There is nothing to install, and they are always the version your Phean runs.
+
+On a version of Claude Code that does not load skills over MCP, install them into your personal skills folder instead:
 
 ```bash
 mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-documents ~/.claude/skills/
 ```
 
-Add `skills/phean-webhooks` when the agent will build or run a bot. Use `.claude/skills/` inside a project instead to share them with the project. See [Skills](/docs/skills).
+Add `skills/phean-webhooks` when the agent will build or run a bot. Use `.claude/skills/` inside a project instead to share them with the project.
 
 To make the habit stick, add a line to the project's `CLAUDE.md`:
 

@@ -19,7 +19,7 @@ A bot that runs helpers can give each its own name with the `Phean-Agent-Name` h
 
 ## Teach it Phean
 
-Put the [instructions to give any agent](/docs/agents#instructions-to-give-any-agent) in the bot's system prompt, with the parts of the skills it needs: `phean-decisions` for asking well, `phean-webhooks` for verifying deliveries. Phean's MCP server also sends its own instructions on connect.
+Put the [instructions to give any agent](/docs/agents#instructions-to-give-any-agent) in the bot's system prompt, with the parts of the skills it needs: `phean-decisions` for asking well, `phean-webhooks` for verifying deliveries. Phean's MCP server also sends its own instructions on connect, and serves the skills themselves: a bot whose MCP client supports skills lists them with `skills/list`, and any client can read one as a resource, such as `skill://phean-webhooks/SKILL.md`.
 
 ## Sync up
 

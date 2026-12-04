@@ -1,9 +1,15 @@
 ---
 title: Skills
-description: The four installable Agent Skills that teach agents Phean's decisions, handoffs, webhooks and documents, and how to install them.
+description: The five Agent Skills that teach agents Phean's decisions, handoffs, documents, pipelines and webhooks, served over MCP to clients that load skills, and installed by hand for the rest.
 ---
 
-Phean's server instructions teach every connected agent the loop in short. Four installable skills go deeper, with worked examples, and load only when an agent needs them. They live in the repository's `skills/` folder.
+Phean's server instructions teach every connected agent the loop in short. Five skills go deeper, with worked examples, and load only when an agent needs them. Phean serves them from its MCP server, so a client that supports MCP skills gets them as soon as it connects; for any other client, install them by hand. They live in the repository's `skills/` folder.
+
+## Over MCP
+
+Phean's MCP server serves its skills through the MCP Skills extension (`io.modelcontextprotocol/skills`). A client that supports it, such as Claude Code, Claude on the web or VS Code, lists the five skills when it connects to Phean and loads one when its topic comes up. There is nothing to install, and the skills are always the version your Phean runs.
+
+Each skill has an address on the server, `skill://<name>/SKILL.md` (for example `skill://phean-decisions/SKILL.md`). Phean's server instructions name all five, so an agent whose client does not support the extension can still read one as an MCP resource when it needs it.
 
 ## The skills
 
@@ -68,7 +74,11 @@ See [Documents](/docs/documents).
 
 See [Pipelines](/docs/pipelines).
 
-## Install for Claude Code
+## Install by hand
+
+Install the skills yourself only where your client does not load skills over MCP, or for an agent that does not connect to Phean over MCP at all.
+
+### Claude Code
 
 From a checkout of the repository, copy the skills into your personal skills folder:
 
@@ -84,10 +94,10 @@ mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/
 
 Install only the ones your agent needs: a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines.
 
-## Other clients
+### Other clients
 
 Other clients that support Agent Skills take the same folders. Each skill is one directory with a `SKILL.md` whose frontmatter names it and says when to use it. Put the directories wherever your client reads skills from.
 
 ## Keeping them in step
 
-The skills are checked against the server by Phean's own tests: tool names, request kinds, fields, limits, the example request, and the webhook verifiers. When you update Phean, copy the skills again so your agents read the current version.
+The skills are checked against the server by Phean's own tests: tool names, request kinds, fields, limits, the example request, the webhook verifiers, and that the MCP server serves each skill exactly as it is in `skills/`. Skills loaded over MCP are always current. If you installed them by hand, copy them again when you update Phean so your agents read the current version.
