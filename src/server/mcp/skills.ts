@@ -16,6 +16,7 @@ import { skillEntry, SkillsExtension, type Skill, type SkillReadResult, type Ski
  * `skills/get` carry each skill's frontmatter and a manifest of its files with their SHA-256 digests
  * and sizes, which clients verify every read against.
  */
+/** Where the skills are read from (the tests read the same folder). */
 export const SKILLS_DIR = path.join(process.cwd(), "skills");
 
 export const SKILL_URI_SCHEME = "skill://";
@@ -47,27 +48,30 @@ function contentOf(file: string, bytes: Uint8Array): SkillReadResult {
   }
 }
 
-/** Every file under a skill's folder, by its `/`-separated path; hidden files are left out. */
-async function readSkillFolder(root: string, dir = ""): Promise<Record<string, Uint8Array>> {
+/**
+ * Every file under a skill's folder, by its `/`-separated path; hidden files are left out. Each path is
+ * written out from `process.cwd()` and `"skills"`, so the build traces only the skills folder.
+ */
+async function readSkillFolder(name: string, dir = ""): Promise<Record<string, Uint8Array>> {
   const files: Record<string, Uint8Array> = {};
-  for (const item of await readdir(path.join(root, dir), { withFileTypes: true })) {
+  for (const item of await readdir(path.join(process.cwd(), "skills", name, dir), { withFileTypes: true })) {
     if (item.name.startsWith(".")) continue;
     const relative = dir ? `${dir}/${item.name}` : item.name;
-    if (item.isDirectory()) Object.assign(files, await readSkillFolder(root, relative));
-    else if (item.isFile()) files[relative] = new Uint8Array(await readFile(path.join(root, relative)));
+    if (item.isDirectory()) Object.assign(files, await readSkillFolder(name, relative));
+    else if (item.isFile()) files[relative] = new Uint8Array(await readFile(path.join(process.cwd(), "skills", name, relative)));
   }
   return files;
 }
 
-/** Reads every skill under `dir` (each folder holding a `SKILL.md`), in name order. */
-export async function loadSkills(dir = SKILLS_DIR): Promise<LoadedSkill[]> {
-  const names = (await readdir(dir, { withFileTypes: true }))
+/** Reads every skill in `skills/` (each folder holding a `SKILL.md`), in name order. */
+export async function loadSkills(): Promise<LoadedSkill[]> {
+  const names = (await readdir(path.join(process.cwd(), "skills"), { withFileTypes: true }))
     .filter((item) => item.isDirectory() && !item.name.startsWith("."))
     .map((item) => item.name)
     .sort();
   const skills: LoadedSkill[] = [];
   for (const name of names) {
-    const raw = await readSkillFolder(path.join(dir, name));
+    const raw = await readSkillFolder(name);
     if (!raw["SKILL.md"]) continue;
     // skillEntry checks the rules (frontmatter name matches the folder, a description) and computes the manifest.
     const entry = await skillEntry(name, raw);
