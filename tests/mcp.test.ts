@@ -119,7 +119,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(54);
+      expect(tools).toHaveLength(61);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -127,7 +127,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       expect(byName.get("claim_task")?.inputSchema.properties).toHaveProperty("session.properties.url");
 
       const { prompts } = await scout.listPrompts();
-      expect(prompts.map((prompt) => prompt.name).sort()).toEqual(["daily_review", "onboard", "scan_sources", "sync_up", "triage_inbox"]);
+      expect(prompts.map((prompt) => prompt.name).sort()).toEqual(["daily_review", "onboard", "scan_sources", "sweep_comms", "sync_up", "triage_inbox"]);
       const prompt = await scout.getPrompt({ name: "sync_up" });
       expect(JSON.stringify(prompt.messages)).toContain("get_activity");
 
@@ -524,6 +524,10 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       revoke_subagent: { agentId: "ag_x" },
       revoke_agent: { agentId: "ag_x" },
       attach_document: { title: "D", content: "text" },
+      register_comms_account: { channel: "email", handle: "me@example.com" },
+      report_messages: { accountId: "ca_x" },
+      update_conversation: { conversationId: "cv_x", state: "done" },
+      link_message: { messageId: "ms_x", targetType: "task", targetId: "t_x" },
       update_document: { documentId: "d_x", title: "D" },
       delete_document: { documentId: "d_x" },
       register_webhook: { url: "https://example.com/hook" },

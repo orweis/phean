@@ -28,6 +28,7 @@ import { agents, events, goals, member, tasks, user, watches, type TaskRow } fro
 import { liveAgent } from "./agent-liveness";
 import { assertCanTransferClaims } from "./agents";
 import { trackAfterCommit } from "./analytics";
+import { conversationsLinkedTo, linkFromMessage } from "./comms";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx } from "./context";
 import { conflict, forbidden, invalid, notFound } from "./errors";
 import { recordEvent, recordEvents, taskActivity, type Activity } from "./events";
@@ -394,6 +395,13 @@ export const captureTasks = service(CaptureTasksInput, (ctx, { tasks: drafts }) 
 /** One task entered by hand (the web app's quick add). */
 export const addTask = service(TaskDraft, (ctx, draft) => capture(ctx, [draft]));
 
+/** A draft as the task row takes it: the message it came from is linked, not stored on the task. */
+function withoutMessage<T extends { messageId?: string }>(draft: T): Omit<T, "messageId"> {
+  const copy = { ...draft };
+  delete copy.messageId;
+  return copy;
+}
+
 async function capture(ctx: Ctx, drafts: z.output<typeof TaskDraft>[]): Promise<CaptureResult> {
   assertCan(ctx, "task:write");
   await assertGoalsExist(ctx, drafts.flatMap((draft) => (draft.goalId ? [draft.goalId] : [])));
@@ -402,8 +410,9 @@ async function capture(ctx: Ctx, drafts: z.output<typeof TaskDraft>[]): Promise<
     parents.set(parentId, await assertValidParent(ctx, parentId));
   }
 
+  if (drafts.some((draft) => draft.messageId)) assertCan(ctx, "comms:read");
   const rows = drafts.map((draft) => ({
-    ...draft,
+    ...withoutMessage(draft),
     id: newId("t"),
     tenantId: ctx.tenant.id,
     dueDate: draft.dueDate ?? null,
@@ -431,6 +440,14 @@ async function capture(ctx: Ctx, drafts: z.output<typeof TaskDraft>[]): Promise<
             ),
           )
       : [];
+
+    // A task captured from a reported message is linked to it, and so is the task a re-capture found.
+    for (const [index, draft] of drafts.entries()) {
+      if (!draft.messageId) continue;
+      const row = rows[index]!;
+      const taskId = createdIds.has(row.id) ? row.id : existing.find((task) => task.source === row.source && task.sourceRef === row.sourceRef)?.id;
+      if (taskId) await linkFromMessage(tx, { messageId: draft.messageId }, { type: "task", id: taskId }, "created_from");
+    }
 
     await recordEvents(
       tx,
@@ -1567,6 +1584,8 @@ export interface TaskDetail {
   parent: Pick<Task, "id" | "title" | "status"> | null;
   subtasks: TaskView[];
   activity: Activity[];
+  /** The reported conversations it came from or is about, among those the reader may see (the Messages page). */
+  conversations: Awaited<ReturnType<typeof conversationsLinkedTo>>;
 }
 
 /** One task with everything on it: links, sessions, open and answered questions, subtasks, history. */
@@ -1574,10 +1593,11 @@ export const getTask = service(TaskRefInput, async (ctx, { taskId }): Promise<Ta
   assertCan(ctx, "workspace:read");
   const [task] = await selectTaskViews(ctx, eq(tasks.id, taskId));
   if (!task) throw notFound("task", taskId);
-  const [parent, subtasks, activity] = await Promise.all([
+  const [parent, subtasks, activity, conversations] = await Promise.all([
     task.parentTaskId ? findTask(ctx, task.parentTaskId).then(({ id, title, status }) => ({ id, title, status })) : null,
     selectTaskViews(ctx, eq(tasks.parentTaskId, task.id)).orderBy(asc(tasks.createdAt)),
     taskActivity(ctx, task.id),
+    conversationsLinkedTo(ctx, "task", task.id),
   ]);
-  return { task, parent, subtasks, activity };
+  return { task, parent, subtasks, activity, conversations };
 });

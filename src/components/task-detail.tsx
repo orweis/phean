@@ -19,6 +19,7 @@ import { ResumeLink, TaskLinks } from "./agent-sessions";
 import { AnsweredDecisions } from "./answered-decisions";
 import { MarkdownView } from "./documents/markdown-view";
 import { DocumentChips } from "./documents/document-chips";
+import { ConversationChips } from "./messages/conversation-chips";
 import { OpenQuestions } from "./open-questions";
 import { HandOffPopover } from "./hand-off-form";
 import { TaskLineStrip } from "./pipelines/task-line";
@@ -46,7 +47,7 @@ function Section({ title, children, count }: { title: string; count?: number; ch
  */
 export async function TaskDetail({ slug, taskId, headingLevel = 1 }: { slug: string; taskId: string; headingLevel?: 1 | 2 }) {
   const { ctx } = await requireWorkspace(slug);
-  const [{ task, parent, subtasks, activity }, goals, agents, members, line] = await Promise.all([
+  const [{ task, parent, subtasks, activity, conversations }, goals, agents, members, line] = await Promise.all([
     orNotFound(getTask(ctx, { taskId })),
     listGoals(ctx, {}),
     listAgents(ctx, {}),
@@ -126,6 +127,12 @@ export async function TaskDetail({ slug, taskId, headingLevel = 1 }: { slug: str
       {task.description && (
         <Section title="Notes">
           <MarkdownView source={task.description} />
+        </Section>
+      )}
+
+      {conversations.length > 0 && (
+        <Section title="Messages" count={conversations.length}>
+          <ConversationChips slug={slug} conversations={conversations} />
         </Section>
       )}
 

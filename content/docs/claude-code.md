@@ -27,7 +27,7 @@ Start Claude Code, run `/mcp`, choose `phean-acme`, and pick **Authenticate**. P
 
 ## Teach it Phean
 
-Phean's server instructions reach Claude Code on their own, and so do its [skills](/docs/skills): Claude Code loads skills over MCP, so it lists Phean's six skills once the server is connected and loads one when its topic comes up. There is nothing to install, and they are always the version your Phean runs.
+Phean's server instructions reach Claude Code on their own, and so do its [skills](/docs/skills): Claude Code loads skills over MCP, so it lists Phean's seven skills once the server is connected and loads one when its topic comes up. There is nothing to install, and they are always the version your Phean runs.
 
 On a version of Claude Code that does not load skills over MCP, install them into your personal skills folder instead:
 

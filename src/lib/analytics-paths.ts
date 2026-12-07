@@ -19,6 +19,7 @@ const WORKSPACE_SEGMENTS = new Set([
   "pipelines",
   "runs",
   "documents",
+  "messages",
   "file",
   "search",
   "digest",

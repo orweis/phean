@@ -7,6 +7,7 @@ import { routes } from "./routes";
 export const WORKSPACE_PAGES = [
   { key: "overview", label: "Overview", href: routes.workspace, exact: true, words: ["home", "dashboard", "status"] },
   { key: "decisions", label: "Decisions", href: routes.decisions, words: ["questions", "answers", "approvals"] },
+  { key: "messages", label: "Messages", href: routes.messages, words: ["email", "mail", "texts", "sms", "whatsapp", "slack", "comms", "conversations"] },
   { key: "tasks", label: "Tasks", href: routes.board, words: ["board", "kanban", "table", "calendar", "map", "lanes"] },
   { key: "goals", label: "Goals", href: routes.goals, words: ["outcomes", "progress", "objectives"] },
   { key: "timeline", label: "Timeline", href: routes.timeline, words: ["timetable", "gantt", "history", "flow"] },

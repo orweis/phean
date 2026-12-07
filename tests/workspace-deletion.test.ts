@@ -32,6 +32,7 @@ import {
   workspaceDeletions,
 } from "@/server/db/schema";
 import { authenticateAgentToken } from "@/server/domain/agents";
+import { decideCommsAccount, linkMessage, registerCommsAccount, reportMessages } from "@/server/domain/comms";
 import type { Ctx, Tenant } from "@/server/domain/context";
 import { saveDigestSubscription } from "@/server/domain/digest";
 import { attachDocument } from "@/server/domain/documents";
@@ -133,6 +134,13 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   await updateTask(owner, { taskId: vendor.id, priority: "high" });
   await attachDocument(scout.ctx, { title: `${name} memo`, taskId: memo.id, content: "# The memo" });
   await remember(scout.ctx, { content: `${name} keeps its books in euros`, kind: "fact" });
+  const { account } = await registerCommsAccount(scout.ctx, { channel: "email", handle: `${name}@example.com` });
+  await decideCommsAccount(owner, { accountId: account.id, decision: "allow" });
+  const report = await reportMessages(scout.ctx, {
+    accountId: account.id,
+    messages: [{ conversation: { ref: `${name}-thread` }, ref: `${name}-1`, sender: { name: "Dana", handle: "dana@example.com" }, sentAt: "2026-12-07T09:00:00Z", fidelity: "full", body: "Hello" }],
+  });
+  await linkMessage(scout.ctx, { messageId: report.messages[0]!.id, targetType: "task", targetId: memo.id });
   await saveWorkflow(owner, { stages: DEFAULT_WORKFLOW.map((stage) => (stage.key === "inbox" ? { ...stage, label: "Triage" } : stage)) });
   await saveDigestSubscription(owner, { hour: 7, timeZone: "UTC" });
 

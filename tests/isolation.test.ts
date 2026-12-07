@@ -17,6 +17,20 @@ import {
   resolveOAuthAgent,
   revokeAgent,
 } from "@/server/domain/agents";
+import {
+  conversationsLinkedTo,
+  decideCommsAccount,
+  getCommsPolicy,
+  getConversation,
+  linkMessage,
+  listCommsAccounts,
+  listConversations,
+  registerCommsAccount,
+  reportMessages,
+  saveCommsPrompt,
+  updateCommsAccount,
+  updateConversation,
+} from "@/server/domain/comms";
 import type { Ctx } from "@/server/domain/context";
 import { listActivity } from "@/server/domain/events";
 import { getDigest } from "@/server/domain/digest";
@@ -361,6 +375,46 @@ describe("tenant isolation", () => {
     await expect(
       testDb.db.insert(pipelineRuns).values({ id: "r_crosstenant", tenantId: globexOwner.tenant.id, pipelineId: pipeline.id, version: 1, number: 9, trigger: "manual", triggeredByType: "user", triggeredByName: "x" }),
     ).rejects.toThrow();
+  });
+
+  it("keeps comms accounts, conversations, messages and their links inside their workspace", async () => {
+    const { account } = await registerCommsAccount(acme.scout.ctx, { channel: "email", handle: "dana@acme.example" });
+    await decideCommsAccount(acmeOwner, { accountId: account.id, decision: "allow", visibility: "workspace" });
+    const report = await reportMessages(acme.scout.ctx, {
+      accountId: account.id,
+      messages: [
+        {
+          conversation: { ref: "merger-thread", title: "Bluebird term sheet" },
+          ref: "merger-1",
+          sender: { name: "Banker", handle: "banker@example.com" },
+          sentAt: "2026-12-07T09:00:00Z",
+          fidelity: "full",
+          body: "Term sheet attached",
+        },
+      ],
+    });
+    const message = report.messages[0]!;
+    await linkMessage(acmeOwner, { messageId: message.id, targetType: "task", targetId: acmeTask.id });
+
+    for (const ctx of [globexOwner, globexAgent]) {
+      expect(await listCommsAccounts(ctx, {})).toEqual([]);
+      expect(await listConversations(ctx, { filter: "all" })).toEqual([]);
+      await expect(getConversation(ctx, { conversationId: message.conversationId })).rejects.toMatchObject({ code: "not_found" });
+      await expect(getConversation(ctx, { messageId: message.id })).rejects.toMatchObject({ code: "not_found" });
+      expect(await conversationsLinkedTo(ctx, "task", acmeTask.id)).toEqual([]);
+    }
+    await expect(reportMessages(globexAgent, { accountId: account.id })).rejects.toMatchObject({ code: "not_found" });
+    await expect(decideCommsAccount(globexOwner, { accountId: account.id, decision: "decline" })).rejects.toMatchObject({ code: "not_found" });
+    await expect(updateCommsAccount(globexOwner, { accountId: account.id, status: "paused" })).rejects.toMatchObject({ code: "not_found" });
+    await expect(updateConversation(globexOwner, { conversationId: message.conversationId, state: "done" })).rejects.toMatchObject({ code: "not_found" });
+    // Globex cannot link its own work to Acme's message, nor Acme's message to Globex's task.
+    const [globexTask] = (await captureTasks(globexAgent, { tasks: [{ title: "Globex work" }] })).created as [Task];
+    await expect(linkMessage(globexAgent, { messageId: message.id, targetType: "task", targetId: globexTask.id })).rejects.toMatchObject({ code: "not_found" });
+    await expect(linkMessage(acmeOwner, { messageId: message.id, targetType: "task", targetId: globexTask.id })).rejects.toMatchObject({ code: "not_found" });
+    await expect(captureTasks(globexAgent, { tasks: [{ title: "Stolen", messageId: message.id }] })).rejects.toMatchObject({ code: "not_found" });
+    // Each workspace keeps its own filter prompt.
+    await saveCommsPrompt(acmeOwner, { prompt: "Acme only." });
+    expect((await getCommsPolicy(globexAgent, {})).version).toBe(0);
   });
 
   it("keeps each workspace's stages its own", async () => {

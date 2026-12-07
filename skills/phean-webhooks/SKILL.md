@@ -9,7 +9,7 @@ Phean calls your HTTPS endpoint the moment something you care about changes. Any
 
 ## 1. Register and keep the secret
 
-Call `register_webhook` with your `url` (HTTPS, on a public host), and optionally `topics` (`decisions`, `tasks`, `goals`, `memory`, `pipelines`) and `scope`. The `pipelines` topic carries runs starting, renamed and ending, stops reached, finished, failed, timed out and stuck (a handoff no one picked up in 3 days), and changes proposed to a pipeline and their approval; the phean-pipelines skill says what to do with them. It returns:
+Call `register_webhook` with your `url` (HTTPS, on a public host), and optionally `topics` (`decisions`, `tasks`, `goals`, `memory`, `pipelines`, `comms`) and `scope`. The `comms` topic carries what people decide about the accounts you report and changes to their message filter (the phean-comms skill); those reach the comms agent as `your_comms_account` whatever its topics. The `pipelines` topic carries runs starting, renamed and ending, stops reached, finished, failed, timed out and stuck (a handoff no one picked up in 3 days), and changes proposed to a pipeline and their approval; the phean-pipelines skill says what to do with them. It returns:
 
 - `webhook`: its id (`wh_…`), status, topics and scope.
 - `secret`: `whsec_…`. **Shown once.** Store it in your secret store, never in code or logs.

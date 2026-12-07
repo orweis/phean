@@ -209,6 +209,19 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `pipeline_archive` | A pipeline is archived | | | |
 | `trigger_edit` | A pipeline's trigger is changed | `trigger_type` | | |
 
+### App: messages
+
+Never a channel's handle, a sender, a subject or any text of a message: only what kind of move it was.
+
+| Event | When | Params | Key | Server |
+| --- | --- | --- | --- | --- |
+| `conversation_state` | A person moves a conversation (Done, Needs me, Waiting on them, Mute) | `state` (`needs_you`, `waiting_on_them`, `fyi`, `done`, `muted`) | | |
+| `message_original_open` | A conversation is opened in its own app | `layout` (`chat`, `mail`, `thread`) | | |
+| `messages_filter` | The feed is narrowed to one account | `filter` (`account`) | | |
+| `comms_account_decide` | A person allows or declines an account an agent asked to report | `decision` (`allow`, `decline`) | | |
+| `comms_account_change` | An allowed account is changed, paused, resumed or removed | `change` (`settings`, `pause`, `resume`, `remove`) | | |
+| `comms_prompt_save` | The filter prompt is saved, or reset to the default | `restored_default` | | |
+
 ### App: documents, memory, navigation, settings
 
 | Event | When | Params | Key | Server |
@@ -216,7 +229,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `document_open` | A document opens | `format` (`markdown`, `html`, `file`) | | |
 | `memory_search` | Memory is searched (never the term) | `has_results` | | |
 | `tab_open` | A workspace tab is opened | `tab` (a `WORKSPACE_PAGES` key) | | |
-| `copy_link` | An item's link is copied | `kind` (by id prefix) | | |
+| `copy_link` | An item's link is copied | `kind` (by id prefix: `task`, `goal`, `document`, `memory`, `request`, `pipeline`, `run`, `conversation`, `message`) | | |
 | `keyboard_shortcut` | A keyboard shortcut is used | `shortcut` (the legend's action name) | | |
 | `resume_session_click` | The way back into an agent's session is used | `kind` (`link`, `popover`) | | |
 | `theme_change` | The colour theme changes | `theme` | | |

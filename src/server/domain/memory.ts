@@ -7,6 +7,7 @@ import { patchOf, publicColumns } from "../db/columns";
 import { matchesTsQuery, prefixTsQuery, tsRank } from "../db/fts";
 import { newId } from "../db/ids";
 import { memories, type MemoryRow } from "../db/schema";
+import { linkFromMessage } from "./comms";
 import { createdByFields, inTenant, inTransaction, tenantRow } from "./context";
 import { forbidden, invalid, notFound } from "./errors";
 import { recordEvent } from "./events";
@@ -24,6 +25,7 @@ export const remember = service(RememberInput, async (ctx, input): Promise<Memor
   assertCan(ctx, "memory:write");
   if (input.goalId) await assertGoalsExist(ctx, [input.goalId]);
   if (input.taskId) await findTask(ctx, input.taskId);
+  if (input.messageId) assertCan(ctx, "comms:read");
 
   return inTransaction(ctx, async (tx) => {
     const [memory] = await tx.db
@@ -39,6 +41,7 @@ export const remember = service(RememberInput, async (ctx, input): Promise<Memor
         ...createdByFields(tx.actor),
       })
       .returning(memoryColumns);
+    if (input.messageId) await linkFromMessage(tx, { messageId: input.messageId }, { type: "memory", id: memory!.id }, "created_from");
     await recordEvent(tx, {
       action: "memory.saved",
       entityType: "memory",

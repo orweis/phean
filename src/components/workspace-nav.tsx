@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Brain, CalendarRange, FileText, KanbanSquare, LayoutDashboard, Scale, Search, Target, Users, Workflow } from "lucide-react";
+import { Bot, Brain, CalendarRange, FileText, KanbanSquare, LayoutDashboard, MessagesSquare, Scale, Search, Target, Users, Workflow } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -17,12 +17,15 @@ export interface NavCounts {
   /** Agent questions and decisions, and goals to approve: what the Decisions page lists as waiting. */
   decisions: number;
   inbox: number;
+  /** Conversations a comms agent marked as needing the person, and accounts waiting to be allowed. */
+  messages: number;
 }
 
 /** The rail's icon and count for each workspace page; the pages themselves are `WORKSPACE_PAGES`. */
 const TAB_EXTRAS: Record<WorkspacePageKey, { icon: typeof Bot; count?: keyof NavCounts; quiet?: boolean }> = {
   overview: { icon: LayoutDashboard, count: "waitingOnYou" },
   decisions: { icon: Scale, count: "decisions" },
+  messages: { icon: MessagesSquare, count: "messages" },
   tasks: { icon: KanbanSquare, count: "inbox", quiet: true },
   goals: { icon: Target },
   timeline: { icon: CalendarRange },
@@ -40,6 +43,7 @@ const COUNT_LABELS: Record<keyof NavCounts, string> = {
   waitingOnYou: "waiting on you",
   decisions: "waiting on you",
   inbox: "in the inbox",
+  messages: "need you",
 };
 
 /**

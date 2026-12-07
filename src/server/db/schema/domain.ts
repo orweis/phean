@@ -33,6 +33,7 @@ import {
   WATCHED_ENTITY_TYPES,
   WEBHOOK_TOPICS,
 } from "../../../lib/domain";
+import type { CommsPolicy } from "../../../lib/comms";
 
 import { organization, session, user } from "./auth";
 
@@ -356,6 +357,8 @@ export const workspaceSettings = pgTable("workspace_settings", {
     .references(() => organization.id, { onDelete: "cascade" }),
   /** The board's stages, in flow order (see `lib/workflow.ts`); empty means the defaults. */
   workflow: jsonb("workflow").$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
+  /** The comms filter prompt and its earlier versions (`CommsPolicy` in `lib/comms.ts`); null until first saved. */
+  commsPolicy: jsonb("comms_policy").$type<CommsPolicy>(),
   ...timestamps,
 });
 

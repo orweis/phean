@@ -29,16 +29,30 @@ import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb }
 import { freshProof } from "./support/deletion";
 
 const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write"];
-const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write"];
+const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "comms:report", "comms:read"];
 
 const EXPECTED: Record<Role, readonly Action[]> = {
-  owner: ACTIONS,
-  // Everything but deleting the workspace, which is its owner's alone.
-  admin: ACTIONS.filter((action) => action !== "workspace:delete"),
-  member: ["workspace:read", "goal:write", "goal:decide", "task:write", "memory:write", "document:write", "agent:connect", "digest:subscribe", "notify:subscribe", "pipeline:write"],
+  // Everything but reporting messages, which is a comms agent's work.
+  owner: ACTIONS.filter((action) => action !== "comms:report"),
+  // Nor deleting the workspace, which is its owner's alone.
+  admin: ACTIONS.filter((action) => action !== "workspace:delete" && action !== "comms:report"),
+  member: [
+    "workspace:read",
+    "goal:write",
+    "goal:decide",
+    "task:write",
+    "memory:write",
+    "document:write",
+    "agent:connect",
+    "digest:subscribe",
+    "notify:subscribe",
+    "pipeline:write",
+    "comms:read",
+    "comms:decide",
+  ],
   agent_read: ["workspace:read"],
   agent_write: AGENT_WRITE,
-  agent_admin: ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "agent:manage", "agent:delegate", "webhook:manage", "pipeline:write"],
+  agent_admin: ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "agent:manage", "agent:delegate", "webhook:manage", "pipeline:write", "comms:report", "comms:read"],
   platform_admin: ["workspace:read"],
 };
 

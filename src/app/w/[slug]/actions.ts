@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
+import { DEFAULT_COMMS_PROMPT } from "@/lib/comms";
 import { GOAL_STATUS_META } from "@/lib/domain";
 import { LAST_WORKSPACE_COOKIE } from "@/lib/last-workspace";
 import { routes } from "@/lib/routes";
@@ -18,6 +19,7 @@ import { deleteWorkspace } from "@/server/domain/workspace-deletion";
 import { formToInput } from "@/server/forms";
 import { cancelInvitation, inviteMember, removeMember } from "@/server/auth/workspaces";
 import { archiveAgent, archiveRevokedAgents, createAgent, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
+import { decideCommsAccount, saveCommsPrompt, updateCommsAccount, updateConversation } from "@/server/domain/comms";
 import { saveDigestSubscription, stopDigestSubscription } from "@/server/domain/digest";
 import { attachDocument, deleteDocument, updateDocument } from "@/server/domain/documents";
 import { createGoal, setGoalStatus, updateGoal } from "@/server/domain/goals";
@@ -54,6 +56,18 @@ import {
   unarchiveTask,
   updateTask,
 } from "@/server/domain/tasks";
+
+// Messages
+export const decideCommsAccountAction = tenantAction(decideCommsAccount, {
+  success: (account) => (account.status === "active" ? `Allowed. ${account.agentName} can report ${account.handle} now.` : "Declined."),
+});
+export const updateCommsAccountAction = tenantAction(updateCommsAccount, {
+  success: (account) => (account.status === "revoked" ? "Removed. The agent stops reporting it." : account.status === "paused" ? "Paused." : "Saved."),
+});
+export const saveCommsPromptAction = tenantAction(saveCommsPrompt, {
+  success: (policy) => (policy.prompt === DEFAULT_COMMS_PROMPT ? `Back to the default filter (version ${policy.version}).` : `Saved as version ${policy.version}. Comms agents follow it from their next sweep.`),
+});
+export const updateConversationAction = tenantAction(updateConversation, { success: "Saved." });
 
 // Goals
 export const createGoalAction = tenantAction(createGoal, {

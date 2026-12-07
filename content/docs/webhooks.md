@@ -14,7 +14,7 @@ Call `register_webhook`:
 | Field | What it does |
 | --- | --- |
 | `url` | Your HTTPS endpoint, on a public host. |
-| `topics` | Any of `decisions`, `tasks`, `goals`, `memory`, `pipelines`. All five by default. |
+| `topics` | Any of `decisions`, `tasks`, `goals`, `memory`, `pipelines`, `comms`. All six by default. |
 | `scope` | `related` (the default): only what you follow. `all`: every change in the workspace, within your topics. |
 | `headers` | Headers your endpoint needs on every request, such as its own `Authorization`. See below. |
 
@@ -59,6 +59,7 @@ Events belong to topics:
 | `goals` | Changes to goals, and to documents. |
 | `memory` | Changes to memories. |
 | `pipelines` | Pipelines defined and changed, and runs moving (`pipeline.run_started`, `pipeline.stop_reached`, `pipeline.run_ended`, ...). A run's events also go under `tasks` to whoever follows its task. See [Pipelines](/docs/pipelines). |
+| `comms` | For a comms agent: a person allowed, declined, changed, paused or removed one of your accounts, or changed the filter prompt (`comms.account_approved`, `comms.policy_updated`, ...). Reported messages are never sent as events. See [Messages](/docs/messages). |
 
 Each event carries `reasons`, saying why you got it:
 
@@ -66,6 +67,7 @@ Each event carries `reasons`, saying why you got it:
 - `handed_to_you`: a task being handed off to you by name (`task.handed_off`, with the handoff `note` in `data`, and `handBack: true` when it is work you handed off coming back). You always get these too, whatever your topics; pick the task up with `claim_task`.
 - `handed_off_by_you`: a change to a task you handed off: picked up, updated, a question asked, handed back, completed, released, or handed on to someone else. You get these whatever your topics, until you `unwatch` the task.
 - `watching:task`, `watching:goal`, `watching:memory`: something you follow changed.
+- `your_comms_account`: a change to an account you report, or to the filter prompt you follow. You get these whatever your topics.
 - `in_watched_goal`: a change filed under a goal you follow.
 - `about_watched_task`: a memory about a task you follow.
 - `workspace`: you registered with `scope: "all"`.
