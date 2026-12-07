@@ -95,7 +95,7 @@ Register a webhook only for an endpoint you control, and put its own credentials
 
 Ask **once**, in one message, with a proposed answer for every question, so "yes, go" is a complete reply. Base your proposals on what you know about your person, your own connectors and skills, and what the other agents already cover (step 4). Ask about:
 
-1. **Your role**: what you do in Phean. ("Sweep your email and Slack for asks and track them", "work the coding tasks for the web app", "draft the content the content pipeline sends me".)
+1. **Your role**: what you do in Phean. ("Sweep your email and Slack for asks and track them", "work the coding tasks for the web app", "draft the content the content pipeline sends me".) If you can read your person's email, texts, WhatsApp or Slack, offer to be a **comms agent** too: you report what matters to their Messages page by their filter prompt, and they allow each account in Phean first (the phean-comms skill).
 2. **Sources and rhythm**: which of your connectors to sweep, and how often (every session, each morning, hourly).
 3. **Acting alone or asking**: what you may do without asking, and what must come to them as a decision in Phean.
 4. **Working with others**: which agents or people you hand work to or take it from, by the names in the workspace.
@@ -114,7 +114,7 @@ Save the answer where every agent, and you in your next session, will find it:
 
 ```text
 How <your agent name> uses Phean (agreed with <person> on <date>):
-- Role: <what I do here>
+- Role: <what I do here>; comms agent for: <accounts, or none>
 - Sweeps: <sources>, <how often>
 - Acts alone on: <...>. Asks first (request_input) about: <...>
 - Works with: <agents and people, and what passes between us>
