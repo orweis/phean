@@ -20,19 +20,22 @@ const LINKS = {
     q: (slug, id) => routes_1.routes.request(slug, id),
     p: (slug, id) => routes_1.routes.pipeline(slug, id),
     r: (slug, id) => routes_1.routes.pipelineRun(slug, id),
+    cv: (slug, id) => routes_1.routes.conversation(slug, id),
+    ms: (slug, id) => routes_1.routes.conversation(slug, id),
 };
-const LINKABLE_ID = /^(t|g|d|m|q|p|r)_[A-Za-z0-9]+$/;
-exports.LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run" };
+const LINKABLE_ID = /^(t|g|d|m|q|p|r|cv|ms)_[A-Za-z0-9]+$/;
+const prefixOf = (id) => id.slice(0, id.indexOf("_"));
+exports.LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run", cv: "conversation", ms: "message" };
 function isLinkableId(id) {
     return typeof id === "string" && LINKABLE_ID.test(id);
 }
 function pathOf(slug, id) {
     if (!isLinkableId(id))
         return null;
-    return LINKS[id.slice(0, 1)](slug, id);
+    return LINKS[prefixOf(id)](slug, id);
 }
 function linkKindOf(id) {
-    return isLinkableId(id) ? exports.LINK_KINDS[id.slice(0, 1)] : null;
+    return isLinkableId(id) ? exports.LINK_KINDS[prefixOf(id)] : null;
 }
 function linkKindOfPath(path) {
     const ids = path.replace(/^\/w\/[^/?#]+/, "").split(/[/?&=#]/).filter(isLinkableId);
@@ -275,6 +278,9 @@ exports.routes = {
     pipelineRun: (slug, runId, query) => withQuery(`/w/${slug}/pipelines/runs/${runId}`, query),
     pipelineTrigger: (pipelineId) => `/api/pipelines/${pipelineId}/trigger`,
     link: (slug, id) => `/w/${slug}/link/${id}`,
+    messages: (slug, query) => withQuery(`/w/${slug}/messages`, query),
+    messagesSettings: (slug) => `/w/${slug}/messages/settings`,
+    conversation: (slug, id, query) => withQuery(`/w/${slug}/messages/${id}`, query),
     documents: (slug, query) => withQuery(`/w/${slug}/documents`, { q: query }),
     document: (slug, documentId, mode) => withQuery(`/w/${slug}/documents/${documentId}`, { mode }),
     documentFile: (slug, documentId, download) => withQuery(`/w/${slug}/documents/${documentId}/file`, { download: download ? "1" : undefined }),

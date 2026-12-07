@@ -63,6 +63,14 @@ const ACTION_BATCH_PHRASES = {
   "pipeline.run_rerun": ["reran", "run"],
   "pipeline.run_renamed": ["renamed", "run"],
   "pipeline.stop_stuck": ["gave up resending", "stop"],
+  "comms.account_proposed": ["asked to report", "account"],
+  "comms.account_approved": ["allowed", "account"],
+  "comms.account_declined": ["declined", "account"],
+  "comms.account_updated": ["changed", "account"],
+  "comms.account_removed": ["removed", "account"],
+  "comms.policy_updated": ["changed the message filter", "time"],
+  "comms.messages_reported": ["reported messages from", "account"],
+  "comms.conversation_updated": ["updated", "conversation"],
 } as const satisfies Record<string, readonly [verb: string, noun: string]>;
 
 export type EventAction = keyof typeof ACTION_BATCH_PHRASES;

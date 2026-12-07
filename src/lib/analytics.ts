@@ -164,6 +164,14 @@ export const EVENTS = {
   pipeline_archive: { params: {} },
   trigger_edit: { params: { trigger_type: TRIGGERS } },
 
+  // App: messages
+  conversation_state: { params: { state: ["needs_you", "waiting_on_them", "fyi", "done", "muted"] } },
+  message_original_open: { params: { layout: ["chat", "mail", "thread"] } },
+  messages_filter: { params: { filter: ["account"] } },
+  comms_account_decide: { params: { decision: ["allow", "decline"] } },
+  comms_account_change: { params: { change: ["settings", "pause", "resume", "remove"] } },
+  comms_prompt_save: { params: { restored_default: BOOL } },
+
   // App: documents, memory, navigation
   document_open: { params: { format: ["markdown", "html", "file"] } },
   memory_search: { params: { has_results: BOOL } },

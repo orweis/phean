@@ -2,7 +2,8 @@ import { routes } from "./routes";
 
 /**
  * What a Phean id links to, by its prefix: a task, goal, document or memory, one request (a
- * question or decision, open or answered), a pipeline or one of its runs. Client-safe, so the app, the permalink route and the
+ * question or decision, open or answered), a pipeline or one of its runs, a conversation on the
+ * Messages page or one message in it. Client-safe, so the app, the permalink route and the
  * MCP tools all build the same links.
  */
 const LINKS = {
@@ -13,13 +14,18 @@ const LINKS = {
   q: (slug: string, id: string) => routes.request(slug, id),
   p: (slug: string, id: string) => routes.pipeline(slug, id),
   r: (slug: string, id: string) => routes.pipelineRun(slug, id),
+  cv: (slug: string, id: string) => routes.conversation(slug, id),
+  ms: (slug: string, id: string) => routes.conversation(slug, id),
 } as const;
 
 /** Ids Phean gives the things a link can name: a prefix, an underscore, then the id itself. */
-const LINKABLE_ID = /^(t|g|d|m|q|p|r)_[A-Za-z0-9]+$/;
+const LINKABLE_ID = /^(t|g|d|m|q|p|r|cv|ms)_[A-Za-z0-9]+$/;
+
+/** The prefix of a linkable id: the letters before its underscore. */
+const prefixOf = (id: string) => id.slice(0, id.indexOf("_")) as keyof typeof LINKS;
 
 /** What each prefix names, in words analytics may carry (`copy_link`'s `kind`). */
-export const LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run" } as const satisfies Record<keyof typeof LINKS, string>;
+export const LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run", cv: "conversation", ms: "message" } as const satisfies Record<keyof typeof LINKS, string>;
 export type LinkKind = (typeof LINK_KINDS)[keyof typeof LINK_KINDS];
 
 export function isLinkableId(id: unknown): id is string {
@@ -29,12 +35,12 @@ export function isLinkableId(id: unknown): id is string {
 /** The in-app path that shows the object an id names, or null for an id Phean does not link. */
 export function pathOf(slug: string, id: string): string | null {
   if (!isLinkableId(id)) return null;
-  return LINKS[id.slice(0, 1) as keyof typeof LINKS](slug, id);
+  return LINKS[prefixOf(id)](slug, id);
 }
 
 /** The kind of thing an id names, by its prefix, or null for an id Phean does not link. */
 export function linkKindOf(id: string): LinkKind | null {
-  return isLinkableId(id) ? LINK_KINDS[id.slice(0, 1) as keyof typeof LINK_KINDS] : null;
+  return isLinkableId(id) ? LINK_KINDS[prefixOf(id)] : null;
 }
 
 /**

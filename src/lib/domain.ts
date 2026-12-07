@@ -127,7 +127,7 @@ export const WATCHED_ENTITY_TYPES = ["task", "goal", "memory"] as const;
 export type WatchedEntityType = (typeof WATCHED_ENTITY_TYPES)[number];
 
 /** What a webhook can subscribe to; an event can belong to more than one. */
-export const WEBHOOK_TOPICS = ["decisions", "tasks", "goals", "memory", "pipelines"] as const;
+export const WEBHOOK_TOPICS = ["decisions", "tasks", "goals", "memory", "pipelines", "comms"] as const;
 export type WebhookTopic = (typeof WEBHOOK_TOPICS)[number];
 
 /**

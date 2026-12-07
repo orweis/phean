@@ -79,6 +79,12 @@ export const routes = {
   pipelineTrigger: (pipelineId: string) => `/api/pipelines/${pipelineId}/trigger`,
   /** A permalink for anything with a Phean id (`t_`, `g_`, `d_`, `m_`, `q_`, `p_`, `r_`): it redirects to where that thing is shown. */
   link: (slug: string, id: string) => `/w/${slug}/link/${id}`,
+  /** The Messages page: the feed of conversations comms agents reported, filtered (`show`, `account`, `q`). */
+  messages: (slug: string, query?: { show?: string; account?: string; q?: string }) => withQuery(`/w/${slug}/messages`, query),
+  /** The Messages page's settings: the accounts comms agents read, and the filter prompt they follow. */
+  messagesSettings: (slug: string) => `/w/${slug}/messages/settings`,
+  /** One conversation on the Messages page, by its id, or by one of its messages (`ms_`), which it brings into view. */
+  conversation: (slug: string, id: string, query?: { show?: string; account?: string; q?: string }) => withQuery(`/w/${slug}/messages/${id}`, query),
   documents: (slug: string, query?: string) => withQuery(`/w/${slug}/documents`, { q: query }),
   document: (slug: string, documentId: string, mode?: "edit") => withQuery(`/w/${slug}/documents/${documentId}`, { mode }),
   /** A document's bytes, served by Phean after it checks access; blobs are never addressed directly. */

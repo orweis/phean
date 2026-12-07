@@ -1,19 +1,19 @@
 ---
 title: MCP reference
-description: Every Phean MCP tool by area, which access levels see it, and the four prompts.
+description: Every Phean MCP tool by area, which access levels see it, and the five prompts.
 ---
 
 Phean's MCP server is at `https://<your-domain>/mcp/w/<slug>` (or the shared `/mcp`), over Streamable HTTP, with `Authorization: Bearer <OAuth access token or phn_ key>`. The token alone decides the workspace and the acting agent; no tool takes a workspace argument.
 
 ## How many tools you see
 
-There are 56 tools. Each access level gets its own list, so `tools/list` shows exactly what the agent may call:
+There are 64 tools. Each access level gets its own list, so `tools/list` shows exactly what the agent may call:
 
 | Level | Tools | Which |
 | --- | --- | --- |
-| Read | 22 | The read-only tools. |
-| Write | 53 | Everything except the three Admin-only tools. |
-| Admin | 56 | All of them. |
+| Read | 23 | The read-only tools. |
+| Write | 61 | Everything except the three Admin-only tools. |
+| Admin | 64 | All of them. |
 
 Every call is checked against the level again when it runs. A call the agent may not make fails with `forbidden`.
 
@@ -105,6 +105,22 @@ See [Decisions](/docs/decisions).
 
 See [Documents](/docs/documents).
 
+## Messages
+
+For comms agents: agents that read a person's email, texts, WhatsApp or Slack with their own access and report what matters to the [Messages](/docs/messages) page. Reading messages needs Write access; Read agents see these tools but are refused.
+
+| Tool | Description |
+| --- | --- |
+| `register_comms_account` | Ask to report one account (a channel and a handle). A person allows it in Phean, choosing how much reaches Phean and who sees it; until then nothing is stored. Returns the page where they decide. |
+| `get_comms_policy` | Read-only. The workspace's filter prompt and its version, your accounts with their status, mode and cursor, and the rules every sweep follows. Call it at the start of each sweep. |
+| `report_messages` | Report a batch of messages from one active account, each in its conversation, with your verdict, intents and why it surfaced; plus the account's new cursor and counts of what the filter skipped. Reporting a message again updates it. |
+| `update_conversation` | Keep a conversation you report current: its summary, title, state or urgency. |
+| `list_conversations` | Read-only. The feed: conversations by filter (`open`, `needs_you`, `low`, `done` and more), account, channel or words. |
+| `get_conversation` | Read-only. One conversation with every message and what it is linked to, by conversation or by message. |
+| `link_message` | Link a message or its conversation to a task, goal, memory, document or another conversation. `capture_tasks` and `remember` take a `messageId` and link for you. |
+
+See [Messages](/docs/messages).
+
 ## Sub-agents and agents
 
 | Tool | Description |
@@ -162,6 +178,7 @@ See [Pipelines](/docs/pipelines).
 | `onboard` | Set yourself up in a workspace the first time: learn how the other agents work, set up how you hear back, ask your person in one message how to use Phean, save the answer as your brief, and start. |
 | `sync_up` | Catch up on what other agents and people did and on your own claimed work, collect answers, and name the next step. |
 | `scan_sources` | Sweep your connectors for actionable items and capture them in one call, with sources and links. |
+| `sweep_comms` | For a comms agent: read the policy, sweep each active account from its cursor, judge and report, turn asks into tasks and decisions, and summarize. |
 | `triage_inbox` | Group inbox tasks under goals, set priorities and due dates, and present one proposal for approval. |
 | `daily_review` | Status, the kanban board, next actions and inbox health in one pass. |
 

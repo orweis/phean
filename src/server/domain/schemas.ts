@@ -26,6 +26,21 @@ import {
   WEBHOOK_TOPICS,
   WORKSPACE_SLUG_PATTERN,
 } from "@/lib/domain";
+import {
+  ACCOUNT_VISIBILITIES,
+  CHANNEL_PATTERN,
+  COMMS_LIMITS,
+  COMMS_LINK_RELATIONS,
+  COMMS_LINK_TARGETS,
+  CONVERSATION_LAYOUTS,
+  CONVERSATION_STATES,
+  FEED_FILTERS,
+  FIDELITIES,
+  INTENTS,
+  KNOWN_CHANNELS,
+  MESSAGE_DIRECTIONS,
+  VERDICTS,
+} from "@/lib/comms";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
@@ -119,6 +134,13 @@ export const TaskDraft = z.object({
     .describe("inbox: to triage. backlog: accepted, not planned yet. todo: ready to pick up"),
   parentTaskId: taskId.optional().describe("Make this a subtask of an existing task (one level: not of a subtask). Inherits the parent's goal unless goalId is set"),
   links: links.default([]).describe("References people can click: the conversation (kind conversation) and the source message (kind source)"),
+  messageId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(LIMITS.ref)
+    .optional()
+    .describe("The reported message (ms_...) this task came from: Phean links the two both ways"),
 });
 
 export const CaptureTasksInput = z.object({ tasks: z.array(TaskDraft).min(1).max(100) });
@@ -356,6 +378,7 @@ export const RememberInput = z.object({
   tags: tags.default([]),
   goalId: goalId.optional(),
   taskId: taskId.optional(),
+  messageId: z.string().trim().min(1).max(LIMITS.ref).optional().describe("The reported message (ms_...) you learned it from"),
 });
 
 export const UpdateMemoryInput = z.object({
@@ -832,3 +855,120 @@ export const PipelineVersionInput = z.object({ pipelineId, version: z.coerce.num
 export const PipelineRequestsInput = z.object({
   requests: z.array(z.object({ runId, stopId: pipelineIdent })).max(100),
 });
+
+// Comms: accounts comms agents report, their conversations and messages (see `lib/comms.ts`)
+const accountId = z.string().trim().min(1).max(LIMITS.ref).describe("Comms account id (ca_...)");
+const conversationId = z.string().trim().min(1).max(LIMITS.ref).describe("Conversation id (cv_...)");
+const messageId = z.string().trim().min(1).max(LIMITS.ref).describe("Message id (ms_...)");
+const externalRef = z.string().trim().min(1).max(COMMS_LIMITS.externalRef);
+const commsUrl = linkUrl.optional();
+const handle = z.string().trim().min(1).max(COMMS_LIMITS.handle);
+
+export const RegisterCommsAccountInput = z.object({
+  channel: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(CHANNEL_PATTERN, "A channel is a lowercase word, such as email, sms, whatsapp, slack or telegram.")
+    .describe(`The channel: ${Object.keys(KNOWN_CHANNELS).join(", ")}, or any other lowercase name (telegram, discord)`),
+  handle: handle.describe("What names the account on that channel: an email address, a phone number, a Slack workspace"),
+  label: z.string().trim().max(LIMITS.name).default("").describe("What the person calls it, e.g. \"Work email\""),
+  ingestMode: z.enum(FIDELITIES).default("full").describe("The most you would send: full text, summary, or metadata. The person picks the final mode when they allow it"),
+  canSend: z.boolean().default(false).describe("Whether you can send replies on this account with your own access"),
+  syncNote: z.string().trim().max(LIMITS.brief).default("").describe("How you keep it in sync, in a few words: \"every 15 minutes\", \"pushed as they arrive\""),
+  syncMinutes: z.number().int().min(1).max(7 * 24 * 60).optional().describe("How often you will report, in minutes; Phean shows the account as stale after three times this"),
+});
+
+export const CommsAccountRefInput = z.object({ accountId });
+
+export const DecideCommsAccountInput = z.object({
+  accountId,
+  decision: z.enum(["allow", "decline"]),
+  ingestMode: z.enum(FIDELITIES).optional(),
+  visibility: z.enum(ACCOUNT_VISIBILITIES).default("private"),
+});
+
+export const UpdateCommsAccountInput = z.object({
+  accountId,
+  status: z.enum(["active", "paused", "revoked"]).optional(),
+  ingestMode: z.enum(FIDELITIES).optional(),
+  visibility: z.enum(ACCOUNT_VISIBILITIES).optional(),
+  label: z.string().trim().max(LIMITS.name).optional(),
+});
+
+export const SaveCommsPromptInput = z.object({
+  prompt: z.string().trim().max(COMMS_LIMITS.prompt).describe("The filter prompt; empty restores the default"),
+});
+
+const ConversationRef = z.object({
+  ref: externalRef.describe("The source's id for the conversation: an email thread id, a chat id, a Slack channel id plus thread ts"),
+  title: z.string().trim().max(LIMITS.title).optional().describe("The subject, the chat's name, or the channel and thread"),
+  layout: z.enum(CONVERSATION_LAYOUTS).optional().describe("chat (texting), mail (email) or thread (a channel or forum). Defaults by channel"),
+  participants: z.array(z.string().trim().min(1).max(COMMS_LIMITS.handle)).max(COMMS_LIMITS.participants).optional().describe("Everyone in it but the person"),
+  sourceUrl: commsUrl.describe("Opens the whole conversation in its own app: a Gmail or Slack permalink, a WhatsApp or SMS link"),
+});
+
+export const ReportedMessage = z.object({
+  conversation: ConversationRef,
+  ref: externalRef.describe("The source's id for this message; reporting it again updates it"),
+  parentRef: externalRef.optional().describe("The message it replies to, by the source's id, in a threaded channel"),
+  direction: z.enum(MESSAGE_DIRECTIONS).default("in").describe("in: to the person. out: from the person, or a reply you sent for them"),
+  sender: z.object({ name: z.string().trim().max(LIMITS.name).default(""), handle: z.string().trim().max(COMMS_LIMITS.handle).default("") }),
+  to: z.array(z.string().trim().min(1).max(COMMS_LIMITS.handle)).max(COMMS_LIMITS.participants).default([]),
+  cc: z.array(z.string().trim().min(1).max(COMMS_LIMITS.handle)).max(COMMS_LIMITS.participants).default([]),
+  subject: z.string().trim().max(LIMITS.title).default(""),
+  sentAt: z.iso.datetime({ offset: true }).describe("When it was sent, as an ISO timestamp"),
+  fidelity: z.enum(FIDELITIES).describe("full: body holds the whole text. summary: summary holds your few lines. metadata: only who, when and the subject or first words"),
+  body: z.string().max(COMMS_LIMITS.body).default("").describe("The whole text as plain text or Markdown, never HTML; only with fidelity full"),
+  summary: z.string().trim().max(COMMS_LIMITS.summary).default("").describe("Your few lines and the key facts (amounts, dates, asks)"),
+  attachments: z
+    .array(z.object({ name: z.string().trim().min(1).max(LIMITS.title), size: z.number().int().min(0).optional() }))
+    .max(COMMS_LIMITS.attachments)
+    .default([]),
+  sourceUrl: commsUrl.describe("Opens this message in its own app"),
+  verdict: z.enum(VERDICTS).default("surface").describe("surface: show it. low: keep it under Low priority. Skipped messages are not reported, only counted"),
+  reason: z.string().trim().max(COMMS_LIMITS.reason).default("").describe("Why it is worth showing, in ten words or fewer"),
+  intents: z.array(z.enum(INTENTS)).max(INTENTS.length).default([]),
+  urgent: z.boolean().default(false).describe("Only when a person is blocked or a deadline falls within 24 hours"),
+  policyVersion: z.number().int().min(0).optional().describe("The filter prompt's version you judged it by (get_comms_policy)"),
+});
+
+export const ReportMessagesInput = z.object({
+  accountId,
+  messages: z.array(ReportedMessage).max(COMMS_LIMITS.batch).default([]).describe("Up to 50; send none to report a sweep that found nothing new"),
+  cursor: z.string().trim().max(LIMITS.ref * 5).optional().describe("Your position in the source after this batch; get_comms_policy returns the last one stored"),
+  skipped: z
+    .record(z.string().trim().min(1).max(LIMITS.tag), z.number().int().min(0).max(100_000))
+    .optional()
+    .describe("How many messages the filter skipped in this sweep, by category: { \"newsletters\": 31, \"receipts\": 4 }"),
+});
+
+export const UpdateConversationInput = z.object({
+  conversationId,
+  summary: z.string().trim().max(COMMS_LIMITS.conversationSummary).optional(),
+  state: z.enum(CONVERSATION_STATES).optional(),
+  title: z.string().trim().max(LIMITS.title).optional(),
+  urgent: z.boolean().optional(),
+});
+
+export const ListConversationsInput = z.object({
+  filter: z.enum(FEED_FILTERS).default("open"),
+  accountId: accountId.optional(),
+  channel: z.string().trim().max(32).optional(),
+  query: z.string().trim().max(LIMITS.query).optional(),
+  limit: limit(100, 50),
+});
+
+export const ConversationRefInput = z
+  .object({ conversationId: conversationId.optional(), messageId: messageId.optional() })
+  .refine((input) => Boolean(input.conversationId) !== Boolean(input.messageId), { message: "Give conversationId or messageId, not both." });
+
+export const LinkMessageInput = z
+  .object({
+    messageId: messageId.optional(),
+    conversationId: conversationId.optional(),
+    targetType: z.enum(COMMS_LINK_TARGETS),
+    targetId: z.string().trim().min(1).max(LIMITS.ref).describe("The task, goal, memory, document or conversation id"),
+    relation: z.enum(COMMS_LINK_RELATIONS).default("related").describe("created_from: it was made from this message. about: it concerns it. related: anything else"),
+  })
+  .refine((input) => Boolean(input.conversationId) !== Boolean(input.messageId), { message: "Give messageId or conversationId, not both." });

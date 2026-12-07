@@ -110,6 +110,10 @@ const ROUTE_CASES: [string, string][] = [
   [routes.documents(SLUG, "contract"), "/w/[slug]/documents"],
   [routes.document(SLUG, "d_1", "edit"), "/w/[slug]/documents/[id]"],
   [routes.documentFile(SLUG, "d_1", true), "/w/[slug]/documents/[id]/file"],
+  [routes.messages(SLUG, { show: "low", account: "ca_1", q: "secret" }), "/w/[slug]/messages"],
+  [routes.messagesSettings(SLUG), "/w/[slug]/messages/settings"],
+  [routes.conversation(SLUG, "cv_1", { show: "all" }), "/w/[slug]/messages/[id]"],
+  [routes.conversation(SLUG, "ms_1"), "/w/[slug]/messages/[id]"],
   [routes.suggest(SLUG, "secret"), "/w/[slug]/suggest"],
   [routes.search(SLUG, "salary of bob"), "/w/[slug]/search"],
   [routes.digest(SLUG), "/w/[slug]/digest"],
@@ -142,7 +146,7 @@ describe("redaction", () => {
     const redacted = redactLocation(path!.split("#")[0]!, query);
     expect(redacted.path).toBe(pattern);
     const sent = `${redacted.path}${redacted.search}`;
-    for (const secret of [SLUG, ID, "secret", "salary", "inv_abc", "client_id", "state=", "req_1", "d_1", "p_1", "r_1", "g_1", "q_123", "m_1"]) {
+    for (const secret of [SLUG, ID, "secret", "salary", "inv_abc", "client_id", "state=", "req_1", "d_1", "p_1", "r_1", "g_1", "q_123", "m_1", "cv_1", "ms_1", "ca_1"]) {
       expect(sent, url).not.toContain(secret);
     }
   });

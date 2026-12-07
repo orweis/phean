@@ -34,6 +34,13 @@ const ANSWER_ACTIONS = new Set(["task.input_answered", "task.input_retracted"]);
  */
 const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
 
+/**
+ * What a person decided about a comms agent's own accounts, and changes to the filter prompt it
+ * judges by: delivered to that agent (`your_comms_account`) whatever it subscribes to. Event data
+ * names the account's agent (`agentId`), or every comms agent for a prompt change (`agentIds`).
+ */
+const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
+
 /** Which topics an event belongs to; an agent gets it if its webhook subscribes to any of them. */
 export function topicsOf(action: string): WebhookTopic[] {
   const topics: WebhookTopic[] = [];
@@ -46,6 +53,8 @@ export function topicsOf(action: string): WebhookTopic[] {
   if (action.startsWith("pipeline.")) topics.push("pipelines");
   // A run and its stops are about the run's task (`taskId`), so its watchers hear them under tasks too.
   if (action.startsWith("pipeline.run_") || action.startsWith("pipeline.stop_")) topics.push("tasks");
+  // Accounts and the filter prompt only: reported messages travel to no one, since an account may be private.
+  if (COMMS_AGENT_ACTIONS.has(action)) topics.push("comms");
   return topics;
 }
 
@@ -139,6 +148,10 @@ export function routeEvent(event: RoutedEvent, listener: Listener, watching: Wat
     forAgents.add(agentId);
   };
   if (inTopics && ANSWER_ACTIONS.has(event.action) && event.data.agentId === listener.agentId) reasons.add("asked_by_you");
+  if (COMMS_AGENT_ACTIONS.has(event.action)) {
+    const named = event.data.agentId === listener.agentId || (Array.isArray(event.data.agentIds) && event.data.agentIds.includes(listener.agentId));
+    if (named) reasons.add("your_comms_account");
+  }
   if (HANDOFF_ACTIONS.has(event.action)) {
     if (event.data.toAgentId === listener.agentId) reasons.add("handed_to_you");
     else if (typeof event.data.toAgentId === "string") forSubagent(event.data.toAgentId, "handed_to_you");

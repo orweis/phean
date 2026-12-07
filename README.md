@@ -4,7 +4,7 @@
 
 Phean is a hosted, multi-tenant service where people set direction and AI agents do the legwork. Each workspace (a team or a customer) has its own goals, tasks, and long-term memory. Any number of agents connect to a workspace over MCP and share them: they sweep their own connectors (email, Slack, calendar, chat) for work, capture it, group it under goals, claim tasks so they don't collide, and complete what they can. People sign in to a web app to see status per workspace, approve the goals agents propose, and step in where needed.
 
-- **Remote MCP server** at `/mcp`, and at `/mcp/w/<workspace>` for each workspace: 44 tools for a Write agent (fewer for Read, three more for Admin) and 5 prompts, plus operating instructions that teach agents the loop and the multi-agent rules.
+- **Remote MCP server** at `/mcp`, and at `/mcp/w/<workspace>` for each workspace: 61 tools for a Write agent (fewer for Read, three more for Admin) and 6 prompts, plus operating instructions that teach agents the loop and the multi-agent rules.
 - **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Goals page that peeks into each goal's tasks, a morning digest (emailed when Resend is configured), a timeline, goal pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
 - **Storage**: Postgres (Neon on Vercel), with hierarchical goals, full-text search, and an activity log, all scoped to the workspace.
 
@@ -127,12 +127,13 @@ Use `.claude/skills/` inside a project instead to share them with everyone worki
 | Webhooks | `register_webhook`, `get_webhook`, `ping_webhook`, `delete_webhook`, `watch`, `unwatch`, `list_watches` |
 | Memory | `remember`, `recall`, `update_memory`, `forget` |
 | Documents | `attach_document`, `get_document`, `list_documents`, `update_document`, `delete_document` |
+| Messages | `register_comms_account`, `get_comms_policy`, `report_messages`, `update_conversation`, `list_conversations`, `get_conversation`, `link_message` |
 | Sub-agents | `create_subagent`, `revoke_subagent` |
 | Admin agents only | `list_agents`, `revoke_agent`, `list_members` |
 | Search and planning | `search`, `plan_goal` |
 | Views | `visualize` (goal tree, kanban, timeline), `get_status_summary` |
 
-Prompts: `onboard`, `sync_up`, `scan_sources`, `triage_inbox`, `daily_review`.
+Prompts: `onboard`, `sync_up`, `scan_sources`, `sweep_comms`, `triage_inbox`, `daily_review`.
 
 Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one task whole: its links, sessions, questions, parent, subtasks, and history. `update_task` changes only the fields it is given, including `source` and `sourceRef`. It adds or removes single links (`addLinks`, `removeLinks`) and attaches a task to a parent (`parentTaskId`, or null to detach it). Subtasks go one level deep and inherit their parent's goal; cards show the parent and "2 of 3 subtasks done".
 
@@ -143,6 +144,7 @@ Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one
 | `/workspaces` | Status per workspace: open, inbox, overdue, due this week, done, waiting on you (goals to decide and agent questions), active agents, last activity |
 | `/w/:slug` | Overview: a status sentence, open work by station, agent questions waiting on you, goals awaiting your decision, late tasks, the timetable of the most pressing open tasks, next actions, the goal map, agent workload, and activity |
 | `/w/:slug/decisions` | Every question and decision agents asked you: what waits (with context, options to pick, and links) and what was answered, with whether the asking agent has picked the answer up |
+| `/w/:slug/messages` | The person's email, texts, WhatsApp and Slack as comms agents report them: a feed with what needs you first, each conversation in its own layout (chat, mail or thread) beside its summary, state and the tasks and decisions it became; accounts to allow and the filter prompt under **Accounts and filter** |
 | `/w/:slug/board` | Lanes are the workspace's stages (edited in Settings), split into People and Agents rows, filterable by goal. Drag a card to another lane to move it (onto Done completes it), or use the card's buttons. **Edit** changes a task's title, notes, priority, due date, goal and tags. Links agents left show on the card, beside a Resume control; Done shows the latest five and folds the rest |
 | `/w/:slug/timeline` | Cumulative flow and a timetable of every task over 14, 30, or 90 days, grouped by goal and filterable by goal |
 | `/w/:slug/goals/:id` | One goal: decisions, progress by station, its timetable, tasks, sub-goals, memory, activity |

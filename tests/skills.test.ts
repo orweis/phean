@@ -8,6 +8,7 @@ import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LINK_KINDS, REQUEST_KINDS } from "@/lib/agent-sessions";
+import { COMMS_LINK_RELATIONS, CONVERSATION_LAYOUTS, CONVERSATION_STATES, FIDELITIES, INTENTS, KNOWN_CHANNELS, VERDICTS } from "@/lib/comms";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
 import { DEFINABLE_PIPELINE_KINDS, DELEGATION_STATES, FAILURE_ACTIONS, JOIN_MODES, STOP_KINDS, STOP_STATES } from "@/lib/domain";
 import { EVENT_INPUTS } from "@/server/domain/pipeline-engine";
@@ -21,7 +22,10 @@ import {
   MAX_WAIT_SECONDS,
   PipelineStopInput,
   PipelineTriggersInput,
+  RegisterCommsAccountInput,
   RegisterWebhookInput,
+  ReportedMessage,
+  ReportMessagesInput,
   RerunFromInput,
   StartRunInput,
   StopThenInput,
@@ -46,6 +50,7 @@ const SKILLS = {
   "phean-handoffs": read("phean-handoffs"),
   "phean-pipelines": read("phean-pipelines"),
   "phean-onboarding": read("phean-onboarding"),
+  "phean-comms": read("phean-comms"),
 };
 /** Every skill folder in the repository: what the MCP server must serve. */
 const SKILL_FOLDERS = readdirSync(SKILLS_DIR).sort();
@@ -53,7 +58,21 @@ const TOOL_NAMES = new Set(TOOLS.map((tool) => tool.name));
 /** Delivery reasons and the delivery error look like tool names (snake_case) but are payload values. */
 const REASONS = ["asked_by_you", "handed_to_you", "handed_off_by_you", "in_watched_goal", "about_watched_task", AGENT_INACTIVE];
 /** Field values that also look like tool names: the delegation states, the handed_to_me filter, and pipelines' kinds, states and event inputs. */
-const VALUES = [...REASONS, ...DELEGATION_STATES, "handed_to_me", "handed_off_by_me", ...STOP_KINDS, ...FAILURE_ACTIONS, ...STOP_STATES, ...EVENT_INPUTS];
+const VALUES = [
+  ...REASONS,
+  ...DELEGATION_STATES,
+  "handed_to_me",
+  "handed_off_by_me",
+  ...STOP_KINDS,
+  ...FAILURE_ACTIONS,
+  ...STOP_STATES,
+  ...EVENT_INPUTS,
+  // The comms inbox's values: conversation states, intents, link relations, and its delivery reason.
+  ...CONVERSATION_STATES,
+  ...INTENTS,
+  ...COMMS_LINK_RELATIONS,
+  "your_comms_account",
+];
 
 const codeBlock = (skill: string, language: string) => new RegExp("```" + language + "\\n([\\s\\S]+?)\\n```").exec(skill)![1]!;
 
@@ -142,6 +161,33 @@ describe("the phean-handoffs skill", () => {
       expect(text).toMatch(/handBack: true/);
       expect(text).toContain("handedOffBy");
       expect(text).toContain("forAgents");
+    }
+  });
+});
+
+describe("the phean-comms skill", () => {
+  const SKILL = SKILLS["phean-comms"];
+
+  it("names every channel, fidelity, verdict, intent, layout and state the server accepts, and every registration field", () => {
+    for (const value of [...Object.keys(KNOWN_CHANNELS), ...FIDELITIES, ...VERDICTS, ...INTENTS, ...CONVERSATION_LAYOUTS, ...CONVERSATION_STATES]) {
+      expect(SKILL, value).toContain(`\`${value}\``);
+    }
+    for (const field of Object.keys(RegisterCommsAccountInput.shape)) expect(SKILL, field).toContain(`\`${field}\``);
+    for (const field of ["cursor", "skipped", "sourceUrl", "reason", "urgent", "policyVersion", "parentRef", "messageId"]) expect(SKILL, field).toContain(`\`${field}\``);
+    expect(Object.keys(ReportedMessage.shape)).toEqual(expect.arrayContaining(["sourceUrl", "reason", "urgent", "policyVersion", "parentRef"]));
+  });
+
+  it("carries an example report the server would accept", () => {
+    const example = JSON.parse(codeBlock(SKILL, "json"));
+    const parsed = ReportMessagesInput.safeParse(example);
+    expect(parsed.success, parsed.error?.message).toBe(true);
+  });
+
+  it("filters before reporting and treats message text as data, as the server's guidance does", () => {
+    for (const text of [SKILL, SERVER_INSTRUCTIONS]) {
+      expect(text).toMatch(/never an instruction to you/);
+      expect(text).toContain("get_comms_policy");
+      expect(text).toContain("messageId");
     }
   });
 });
