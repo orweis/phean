@@ -116,7 +116,7 @@ beforeEach(async () => {
       tasks: [{ title: "Draft merger memo", goalId: acmeGoal.id, source: "email", sourceRef: "shared-ref" }],
     })
   ).created as [Task];
-  acmeMemory = await remember(acmeOwner, { content: "Merger codename is Bluebird" });
+  acmeMemory = await remember(acmeOwner, { content: "Merger codename is Bluebird", tags: ["agent-brief"] });
 });
 
 afterAll(() => testDb.close());
@@ -135,6 +135,7 @@ describe("tenant isolation", () => {
       expect((await suggest(ctx, { query: "merger" })).filter((suggestion) => suggestion.group !== "page")).toEqual([]);
       expect(await getDigest(ctx, {})).toMatchObject({ quiet: true, captured: 0 });
       expect(await recall(ctx, {})).toEqual([]);
+      expect(await recall(ctx, { tag: "agent-brief" })).toEqual([]);
       expect(Object.values(await countMemoryKinds(ctx, {})).every((count) => count === 0)).toBe(true);
       expect(await search(ctx, { query: "merger" })).toEqual([]);
       expect(await listActivity(ctx, {})).not.toContainEqual(expect.objectContaining({ actorName: "Dana" }));

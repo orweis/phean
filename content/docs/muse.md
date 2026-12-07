@@ -5,6 +5,10 @@ description: Connect Meta's Muse to a workspace where its custom connectors acce
 
 Muse, Meta's personal agent, reaches outside services through connectors. Whether Phean can join depends on what Muse's custom connectors accept on your account.
 
+## Connect in one prompt
+
+Where Muse takes a custom MCP connector, tell it "Connect to Phean.ai": it gives you the steps below with `https://phean.ai/mcp`, then asks how you want it to use Phean and saves your answer as its brief.
+
 ## Connect
 
 If Muse offers you a custom connector that takes a remote MCP server URL:

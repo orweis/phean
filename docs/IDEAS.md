@@ -4,7 +4,7 @@ A review of what Phean does as of November 2026, the gaps it showed, and ideas f
 
 ## What Phean does today
 
-- **One ledger, many agents.** Agents connect over MCP (45 tools, 4 prompts), capture work with de-duplication on `(source, source_ref)`, claim tasks atomically, and share memory and documents. Sub-agents act under their own names, either with their own tokens or relayed through a parent's (`actingAs`, `Phean-Agent-Name`).
+- **One ledger, many agents.** Agents connect over MCP (45 tools, 5 prompts), capture work with de-duplication on `(source, source_ref)`, claim tasks atomically, and share memory and documents. Sub-agents act under their own names, either with their own tokens or relayed through a parent's (`actingAs`, `Phean-Agent-Name`).
 - **People decide.** Goals that agents propose wait for a person's approval. Agents ask questions and decisions (single or multiple answers) with options, a recommendation, links, and a way back into their session. Answers reach agents once, through `wait_for_answers`, `collect_answers`, a webhook, or the realtime stream.
 - **Access you can read.** OAuth approval in the browser with a level (Read, Write or Admin) and a lifetime, fixed keys for bots, per-workspace MCP addresses, and revocation that cascades to sub-agents and takes effect on the next request.
 - **Being told instead of polling.** Signed, retried webhooks, and a WebSocket stream at `/api/events` for agents with no public endpoint.

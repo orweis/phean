@@ -89,6 +89,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
         agent: { id: ws.scout.agentId, name: "Scout" },
         workspace: { slug: ws.tenant.slug },
         dashboardUrl: `${TEST_ORIGIN}/w/${ws.tenant.slug}`,
+        setup: { done: false, brief: null, webhook: null },
       });
       expect(me.permissions).not.toContain("goal:decide");
     });
@@ -126,7 +127,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       expect(byName.get("claim_task")?.inputSchema.properties).toHaveProperty("session.properties.url");
 
       const { prompts } = await scout.listPrompts();
-      expect(prompts.map((prompt) => prompt.name).sort()).toEqual(["daily_review", "scan_sources", "sync_up", "triage_inbox"]);
+      expect(prompts.map((prompt) => prompt.name).sort()).toEqual(["daily_review", "onboard", "scan_sources", "sync_up", "triage_inbox"]);
       const prompt = await scout.getPrompt({ name: "sync_up" });
       expect(JSON.stringify(prompt.messages)).toContain("get_activity");
 

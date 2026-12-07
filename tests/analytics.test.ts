@@ -80,6 +80,7 @@ const ROUTE_CASES: [string, string][] = [
   [routes.blogAuthor("or-weis"), "/blog/author/or-weis"],
   [routes.blogFeed(), "/blog/rss.xml"],
   [routes.privacy(), "/privacy"],
+  [routes.connect(), "/connect.md"],
   [routes.signIn(`/w/${SLUG}`), "/sign-in"],
   [routes.signUp(`/invite/${ID}`), "/sign-up"],
   [routes.twoFactor(`/w/${SLUG}`), "/sign-in/two-factor"],

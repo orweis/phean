@@ -3,6 +3,10 @@ title: Cursor
 description: Connect Cursor to a workspace with mcp.json, teach it Phean with a rule, sync up, and wait for answers in the session.
 ---
 
+## Connect in one prompt
+
+Ask Cursor's agent to "Connect to Phean.ai". It adds `phean` at `https://phean.ai/mcp` to `~/.cursor/mcp.json`, keeping the servers already there. You open Cursor's MCP settings and click **Login** beside `phean`, then sign in (or create an account and a workspace) and approve it. It then asks how you want it to use Phean and saves your answer as its brief. It offers to add a line to `AGENTS.md` or a rule, so later sessions start by syncing.
+
 ## Connect
 
 Add the workspace to `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project:

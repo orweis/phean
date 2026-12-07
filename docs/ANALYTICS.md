@@ -125,8 +125,8 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `docs_copy` | Text is copied from a docs code block or inline code (the docs have no copy buttons; the text is classified in the browser and never sent) | `doc_slug`, `block` (`code`, `mcp_url`, `install_command`, `prompt`), `lang` | | |
 | `docs_search` | The docs are searched (not sent: the docs have no search yet) | `results_count` | | |
 | `docs_feedback` | A "was this helpful" answer (not sent: there is no such control yet) | `doc_slug`, `helpful` | | |
-| `skill_install_click` | A skill's install command or path is copied from the docs | `skill` (`phean-decisions`, `phean-handoffs`, `phean-pipelines`, `phean-webhooks`, `phean-documents`) | | |
-| `client_setup_view` | A client's setup page is viewed, or its section on Connect an agent is opened by its anchor | `client` (`claude_code`, `claude_desktop`, `cursor`, `vscode`, `chatgpt`, `other`) | | |
+| `skill_install_click` | A skill's install command or path is copied from the docs | `skill` (`phean-decisions`, `phean-handoffs`, `phean-pipelines`, `phean-webhooks`, `phean-documents`, `phean-onboarding`) | | |
+| `client_setup_view` | A client's setup page is viewed, or its section on Connect an agent is opened by its anchor | `client` (`claude_code`, `claude_desktop`, `cursor`, `vscode`, `codex`, `chatgpt`, `other`) | | |
 
 ### Auth and onboarding
 

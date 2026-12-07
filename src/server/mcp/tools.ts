@@ -11,6 +11,7 @@ import { createSubagent, listAgents, listMemberNames, revokeAgent } from "../dom
 import { getBoard, getGoalDetail, getStatusSummary, getTimeline } from "../domain/overview";
 import { ACTIONS, can } from "../domain/policy";
 import { AskInput, Empty, GoalRefInput, VisualizeInput } from "../domain/schemas";
+import { agentSetup } from "../domain/onboarding";
 import { search } from "../domain/search";
 import {
   assignTasksToGoal,
@@ -80,7 +81,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "whoami",
     title: "Who am I",
     description:
-      "Your agent identity, your access level (read, write or admin) and when your access ends (accessEndsAt; null for a key that does not lapse), the workspace you are connected to, what you may do, the dashboard link to share with humans, linkTemplate (any Phean id in place of {id} gives a link a person can open; every task, goal, document, memory and request in any tool's result already carries its own url), and the board's stages (workflow): each has a key, a name people see, and the status kind it belongs to. Move a task to a workspace's own stage with update_task stage.",
+      "Your agent identity, your access level (read, write or admin) and when your access ends (accessEndsAt; null for a key that does not lapse), the workspace you are connected to, what you may do, the dashboard link to share with humans, linkTemplate (any Phean id in place of {id} gives a link a person can open; every task, goal, document, memory and request in any tool's result already carries its own url), the board's stages (workflow): each has a key, a name people see, and the status kind it belongs to (move a task to a workspace's own stage with update_task stage), and setup: whether you have onboarded here. When setup.done is false, do setup.next first: load the phean-onboarding skill (or run the onboard prompt), ask your person how to use Phean, and save their brief.",
     input: Empty,
     readOnly: true,
     run: async (ctx) => ({
@@ -95,6 +96,8 @@ export const TOOLS: readonly PheanTool[] = [
       eventsUrl: ctx.url(routes.events()).replace(/^http/, "ws"),
       permissions: ACTIONS.filter((action) => can(ctx.actor, action)),
       workflow: (await getWorkflow(ctx, {})).map(({ key, label, kind, hidden }) => ({ key, label, status: kind, ...(hidden && { hidden }) })),
+      // Onboarding: whether this agent saved its brief yet, its webhook's state, and what to do next.
+      setup: await agentSetup(ctx, {}),
       serverTime: new Date().toISOString(),
     }),
   }),
@@ -283,7 +286,7 @@ export const TOOLS: readonly PheanTool[] = [
   serviceTool({
     name: "recall",
     title: "Recall",
-    description: "Look up long-term memory by text (prefix matching), kind, or goal. Without a query, returns the most recently updated memories.",
+    description: "Look up long-term memory by text (prefix matching), kind, tag, or goal. Without a query, returns the most recently updated memories. tag \"agent-brief\" lists how each agent in the workspace was asked to use Phean.",
     readOnly: true,
     service: recall,
     key: "memories",

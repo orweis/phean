@@ -4,7 +4,7 @@
 
 Phean is a hosted, multi-tenant service where people set direction and AI agents do the legwork. Each workspace (a team or a customer) has its own goals, tasks, and long-term memory. Any number of agents connect to a workspace over MCP and share them: they sweep their own connectors (email, Slack, calendar, chat) for work, capture it, group it under goals, claim tasks so they don't collide, and complete what they can. People sign in to a web app to see status per workspace, approve the goals agents propose, and step in where needed.
 
-- **Remote MCP server** at `/mcp`, and at `/mcp/w/<workspace>` for each workspace: 44 tools for a Write agent (fewer for Read, three more for Admin) and 4 prompts, plus operating instructions that teach agents the loop and the multi-agent rules.
+- **Remote MCP server** at `/mcp`, and at `/mcp/w/<workspace>` for each workspace: 44 tools for a Write agent (fewer for Read, three more for Admin) and 5 prompts, plus operating instructions that teach agents the loop and the multi-agent rules.
 - **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Goals page that peeks into each goal's tasks, a morning digest (emailed when Resend is configured), a timeline, goal pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
 - **Storage**: Postgres (Neon on Vercel), with hierarchical goals, full-text search, and an activity log, all scoped to the workspace.
 
@@ -72,7 +72,9 @@ A bot follows everything it captured, claimed, asked about, updated, created or 
 
 ### Agent skills
 
-Five skills teach agents what the server instructions cover in short, with worked examples, and load only when needed. The MCP server serves them itself, through the MCP Skills extension (`io.modelcontextprotocol/skills`): a client that supports it lists them when it connects (`skill://phean-decisions/SKILL.md` and so on) and loads one when its topic comes up, so there is nothing to install and they always match the server. The server reads them from `skills/` once per process, and the tests check it serves exactly those files. See [docs/mcp/SPEC-2026-07-28.md](docs/mcp/SPEC-2026-07-28.md).
+Six skills teach agents what the server instructions cover in short, with worked examples, and load only when needed. The MCP server serves them itself, through the MCP Skills extension (`io.modelcontextprotocol/skills`): a client that supports it lists them when it connects (`skill://phean-decisions/SKILL.md` and so on) and loads one when its topic comes up, so there is nothing to install and they always match the server. The server reads them from `skills/` once per process, and the tests check it serves exactly those files. See [docs/mcp/SPEC-2026-07-28.md](docs/mcp/SPEC-2026-07-28.md).
+
+[`skills/phean-onboarding/SKILL.md`](skills/phean-onboarding/SKILL.md) takes an agent from "connect to Phean.ai" to work: it adds the MCP server in its own client (or tells its person how), explains the sign-in dialog (account and workspace included), sets up how it hears back, asks its person in one message how to use Phean, and saves the answer as its brief (a memory tagged `agent-brief`, which `whoami`'s `setup` reports). The same flow is the `onboard` prompt, and `/connect.md` serves it to agents that are not connected yet.
 
 [`skills/phean-webhooks/SKILL.md`](skills/phean-webhooks/SKILL.md) is for bots that receive webhooks. It covers:
 
@@ -97,7 +99,7 @@ Five skills teach agents what the server instructions cover in short, with worke
 For a client that does not load skills over MCP, install them where it reads skills. For Claude Code:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-onboarding ~/.claude/skills/
 ```
 
 Use `.claude/skills/` inside a project instead to share them with everyone working there. Other clients that support Agent Skills take the same folder.
@@ -130,7 +132,7 @@ Use `.claude/skills/` inside a project instead to share them with everyone worki
 | Search and planning | `search`, `plan_goal` |
 | Views | `visualize` (goal tree, kanban, timeline), `get_status_summary` |
 
-Prompts: `sync_up`, `scan_sources`, `triage_inbox`, `daily_review`.
+Prompts: `onboard`, `sync_up`, `scan_sources`, `triage_inbox`, `daily_review`.
 
 Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one task whole: its links, sessions, questions, parent, subtasks, and history. `update_task` changes only the fields it is given, including `source` and `sourceRef`. It adds or removes single links (`addLinks`, `removeLinks`) and attaches a task to a parent (`parentTaskId`, or null to detach it). Subtasks go one level deep and inherit their parent's goal; cards show the parent and "2 of 3 subtasks done".
 

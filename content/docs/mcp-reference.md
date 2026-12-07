@@ -25,7 +25,7 @@ Markers below: **read-only** tools never change workspace state; **destructive**
 
 | Tool | Description |
 | --- | --- |
-| `whoami` | Read-only. Your agent identity, level, when your access ends, the workspace, your permissions, the dashboard link, the realtime `eventsUrl`, and the board's stages. |
+| `whoami` | Read-only. Your agent identity, level, when your access ends, the workspace, your permissions, the dashboard link, the realtime `eventsUrl`, the board's stages, and `setup`: whether you have onboarded here (`done`), your brief, your webhook's state, and what to do `next` ([Connect in one prompt](/docs/quick-connect)). |
 
 ## Goals
 
@@ -89,7 +89,7 @@ See [Decisions](/docs/decisions).
 | Tool | Description |
 | --- | --- |
 | `remember` | Save a durable fact, preference, choice, context or note, optionally linked to a goal or task. |
-| `recall` | Read-only. Look up memory by text (prefix matching), kind or goal; without a query, the most recently updated. |
+| `recall` | Read-only. Look up memory by text (prefix matching), kind, tag or goal (`tag: "agent-brief"` lists every agent's brief); without a query, the most recently updated. |
 | `update_memory` | Correct a memory you saved: content, kind, tags or goal. |
 | `forget` | Destructive. Delete a memory you saved. |
 
@@ -159,6 +159,7 @@ See [Pipelines](/docs/pipelines).
 
 | Prompt | What it does |
 | --- | --- |
+| `onboard` | Set yourself up in a workspace the first time: learn how the other agents work, set up how you hear back, ask your person in one message how to use Phean, save the answer as your brief, and start. |
 | `sync_up` | Catch up on what other agents and people did and on your own claimed work, collect answers, and name the next step. |
 | `scan_sources` | Sweep your connectors for actionable items and capture them in one call, with sources and links. |
 | `triage_inbox` | Group inbox tasks under goals, set priorities and due dates, and present one proposal for approval. |

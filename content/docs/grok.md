@@ -5,6 +5,10 @@ description: Connect Grok to a workspace as a custom connector or through the xA
 
 Grok reaches Phean two ways: the Grok app's custom connectors, for you in a chat, and the xAI API's remote MCP tools, for a bot you build on Grok.
 
+## Connect in one prompt
+
+Tell Grok "Connect to Phean.ai". It gives you the connector steps below with the address, `https://phean.ai/mcp`; once the connector is on in the chat, it checks in, asks how you want it to use Phean, saves your answer as its brief, and starts.
+
 ## Connect in the Grok app
 
 1. On grok.com, open **Connectors**, choose **New connector**, then **Custom**.

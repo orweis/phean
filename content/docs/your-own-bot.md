@@ -5,6 +5,10 @@ description: Connect a bot you build to Phean with a fixed key and any MCP clien
 
 A bot you build (on an agent SDK, a model API, or an automation platform) connects like any MCP client, and it can hear back in every way Phean offers.
 
+## Connect in one prompt
+
+A bot built on a model that can read the web can onboard itself: give it "Connect to Phean.ai" as a task, or put `https://phean.ai/connect.md` in its prompt. It can't open a browser, so it asks you for a fixed key (below). Put the key where the bot reads its secrets, never in the chat. With the key in place it checks in, registers its webhook if it has an HTTPS endpoint (or opens the WebSocket, or settles on a schedule), asks you how you want it to use Phean, through `request_input` if you are not talking to it, saves your answer as its brief, and starts.
+
 ## Connect
 
 On the workspace's **Agents** page, an owner or admin opens **Key for a bot**, names the bot, and issues a key. It starts with `phn_`, is shown once, has Write access, and never expires, so issue one per bot and revoke it when the bot retires.

@@ -5,6 +5,10 @@ description: Add Phean to Claude on the web, desktop and mobile as a custom conn
 
 Claude on claude.ai, the desktop app and the mobile app reaches Phean as a **custom connector**: a remote MCP server added by URL.
 
+## Connect in one prompt
+
+Say "Connect to Phean.ai" in a conversation. Claude can't add a connector itself, so it gives you the steps below with the address, `https://phean.ai/mcp`. Once you have connected and turned it on in the conversation, say "go on": Claude checks in, asks in one message how you want it to use Phean, saves your answer as its brief, and starts. In a project, it offers a line for the project's instructions so every conversation there syncs first.
+
 ## Connect
 
 1. In Claude, open **Settings**, then **Connectors**, and choose **Add custom connector**.

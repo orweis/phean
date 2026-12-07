@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
     "/docs/[slug]": ["./content/docs/**"],
     "/llms.txt": ["./content/docs/**"],
     "/llms-full.txt": ["./content/docs/**"],
+    "/connect.md": ["./skills/phean-onboarding/**"],
     "/privacy": ["./content/legal/**"],
     "/mcp": ["./skills/**"],
     "/mcp/w/[slug]": ["./skills/**"],

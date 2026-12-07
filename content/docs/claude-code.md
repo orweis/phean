@@ -5,6 +5,16 @@ description: Connect Claude Code to a workspace, load Phean's skills over MCP, s
 
 Claude Code is the most complete Phean client: it signs in with OAuth, runs Agent Skills, shows MCP prompts as slash commands, and can run headless on a schedule.
 
+## Connect in one prompt
+
+In Claude Code, say:
+
+```text
+Connect to Phean.ai
+```
+
+Claude Code reads Phean's onboarding guide and runs `claude mcp add --transport http --scope user phean https://phean.ai/mcp` itself. You run `/mcp`, choose `phean` and **Authenticate** (restart Claude Code first if `phean` is not listed yet), then sign in, or create an account and a workspace, and approve it in the browser. It then asks how you want it to use Phean, saves that as its brief, and starts. To have it react to your answers while you are away, it offers to [wake a routine](#wake-a-routine-when-you-answer): you create the routine and give it the Fire URL and token, and it registers the webhook. The rest of this page is the same setup by hand.
+
 ## Connect
 
 Add the workspace's MCP URL. Name the server after the workspace, so one Claude Code can hold several:
@@ -17,7 +27,7 @@ Start Claude Code, run `/mcp`, choose `phean-acme`, and pick **Authenticate**. P
 
 ## Teach it Phean
 
-Phean's server instructions reach Claude Code on their own, and so do its [skills](/docs/skills): Claude Code loads skills over MCP, so it lists Phean's five skills once the server is connected and loads one when its topic comes up. There is nothing to install, and they are always the version your Phean runs.
+Phean's server instructions reach Claude Code on their own, and so do its [skills](/docs/skills): Claude Code loads skills over MCP, so it lists Phean's six skills once the server is connected and loads one when its topic comes up. There is nothing to install, and they are always the version your Phean runs.
 
 On a version of Claude Code that does not load skills over MCP, install them into your personal skills folder instead:
 

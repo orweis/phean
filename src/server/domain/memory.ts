@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, arrayContains, count, desc, eq } from "drizzle-orm";
 
 import { MEMORY_KIND_META, MEMORY_KINDS, zeroCounts, type MemoryKind } from "@/lib/domain";
 import { truncate } from "@/lib/format";
@@ -50,7 +50,7 @@ export const remember = service(RememberInput, async (ctx, input): Promise<Memor
   });
 });
 
-export const recall = service(RecallInput, async (ctx, { query, kind, goalId, limit }): Promise<Memory[]> => {
+export const recall = service(RecallInput, async (ctx, { query, kind, tag, goalId, limit }): Promise<Memory[]> => {
   assertCan(ctx, "workspace:read");
   const tsQuery = query ? prefixTsQuery(query) : null;
   return ctx.db
@@ -61,6 +61,7 @@ export const recall = service(RecallInput, async (ctx, { query, kind, goalId, li
         inTenant(ctx, memories),
         kind ? eq(memories.kind, kind) : undefined,
         goalId ? eq(memories.goalId, goalId) : undefined,
+        tag ? arrayContains(memories.tags, [tag]) : undefined,
         tsQuery ? matchesTsQuery(memories.search, tsQuery) : undefined,
       ),
     )
