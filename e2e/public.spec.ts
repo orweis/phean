@@ -250,6 +250,11 @@ test("the docs are one click from the landing page, and walk page to page", asyn
   await expect(page).toHaveURL("/docs");
   await expect(page.getByRole("heading", { level: 1, name: "Phean docs" })).toBeVisible();
 
+  // The first page after the overview is the one-prompt path: tell your agent to connect to Phean.
+  await page.getByRole("link", { name: /^Next/ }).click();
+  await expect(page).toHaveURL("/docs/quick-connect");
+  await expect(page.getByRole("heading", { level: 1, name: "Connect in one prompt" })).toBeVisible();
+
   await page.getByRole("link", { name: /^Next/ }).click();
   await expect(page).toHaveURL("/docs/getting-started");
   await expect(page.getByRole("heading", { level: 1, name: "Getting started" })).toBeVisible();
@@ -270,6 +275,11 @@ test("the docs are one click from the landing page, and walk page to page", asyn
   const llms = await (await page.request.get("/llms.txt")).text();
   expect(llms).toMatch(/^# Phean/);
   expect(llms).toContain("/docs/webhooks");
+  expect(llms).toContain("/connect.md");
+  // An agent told to "connect to Phean" reads the onboarding guide, with this deployment's address in it.
+  const guide = await (await page.request.get("/connect.md")).text();
+  expect(guide).toContain("# Connecting to Phean and onboarding");
+  expect(guide).not.toContain("name: phean-onboarding");
 });
 
 test("a workspace page sends a signed-out visitor to sign in and back", async ({ page }) => {
