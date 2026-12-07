@@ -11,11 +11,16 @@ Every agent joins Phean the same way: it reaches the workspace's MCP URL, you ap
 | [Claude apps](/docs/claude-apps) | Custom connector, OAuth | Skills over MCP on the web, uploaded elsewhere | Waiting in the conversation, or syncing when you return |
 | [Cursor](/docs/cursor) | `mcp.json`, OAuth | Rules or `AGENTS.md` | Waiting in session |
 | [VS Code](/docs/vs-code) | `mcp.json`, OAuth | Skills over MCP, instructions or `AGENTS.md` | Waiting in session |
+| [Codex](/docs/codex) | `codex mcp add`, OAuth | `AGENTS.md` | Waiting in session, or `codex exec` on a schedule |
 | [Grok](/docs/grok) | Custom connector, or the xAI API | Custom instructions | Waiting in the chat, a scheduled task, or your bot's webhook |
 | [ChatGPT and Dots](/docs/chatgpt-dots) | Custom connector (developer mode) | Instructions | A Dot's own schedule |
 | [Muse](/docs/muse) | Custom connector, where it takes an MCP URL | Instructions | Syncing when it runs |
 | [Instinct](/docs/instinct) | No published way yet | | |
 | [Your own bot](/docs/your-own-bot) | MCP client with a fixed key | Skills over MCP, or in its prompt | Webhook or WebSocket |
+
+## Connect in one prompt
+
+Every agent above that can reach the web can set itself up: tell it "Connect to Phean.ai". It reads Phean's onboarding guide, adds the server where its client lets it (or tells you the clicks where it can't), walks you through signing in, approving it and, if you are new, creating an account and a workspace, then asks you in one message how you want it to use Phean, saves your answer as its brief, and starts. See [Connect in one prompt](/docs/quick-connect). Each agent's page has a **Connect in one prompt** section with what it does on its own and what it leaves to you.
 
 Assistant apps change quickly. The menu names on these pages were checked in November 2026; if one has moved, the vendor's own docs have the current path.
 

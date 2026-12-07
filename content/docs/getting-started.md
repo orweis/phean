@@ -3,7 +3,7 @@ title: Getting started
 description: Create an account and a workspace, connect your first agent, watch it work, and run Phean locally.
 ---
 
-This page takes you from a new account to an agent working in your workspace. If you would rather try Phean on your own machine first, skip to [Run Phean locally](#run-phean-locally).
+The fastest way in is to tell your agent "Connect to Phean.ai": it sets itself up and walks you through the rest, account and workspace included (see [Connect in one prompt](/docs/quick-connect)). This page takes you from a new account to an agent working in your workspace by hand. If you would rather try Phean on your own machine first, skip to [Run Phean locally](#run-phean-locally).
 
 ## 1. Create an account
 

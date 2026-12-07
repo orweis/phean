@@ -4,6 +4,7 @@ import { HANDOFF_FILTERS, STATUS_FILTERS } from "@/lib/task-views";
 import { isResumeUrl, LINK_KINDS, MAX_LINKS, REQUEST_KINDS, RESUME_URL_SCHEMES } from "@/lib/agent-sessions";
 import {
   AGENT_ACCESS_LEVELS,
+  AGENT_BRIEF_TAG,
   AGENT_LIFETIME_DAYS,
   APPROVER_ROLES,
   DEFINABLE_PIPELINE_KINDS,
@@ -368,6 +369,7 @@ export const UpdateMemoryInput = z.object({
 export const RecallInput = z.object({
   query: z.string().trim().max(LIMITS.query).optional(),
   kind: z.enum(MEMORY_KINDS).optional(),
+  tag: z.string().trim().min(1).max(LIMITS.tag).optional().describe(`Only memories with this tag, such as "${AGENT_BRIEF_TAG}" for every agent's brief`),
   goalId: goalId.optional(),
   limit: limit(100, 20),
 });

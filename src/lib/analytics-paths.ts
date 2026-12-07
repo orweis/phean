@@ -63,6 +63,7 @@ function surfaceOf(first: string | undefined): Surface {
     case "docs":
     case "llms.txt":
     case "llms-full.txt":
+    case "connect.md":
       return "docs";
     case "blog":
       return "blog";
@@ -89,7 +90,7 @@ function patternOf(segments: string[]): string {
   if (first === "w") return workspacePattern(rest);
   if (first === "invite") return rest.length ? "/invite/[id]" : "/invite";
   if (first === "docs" || first === "blog") return ["", first, ...rest.map((segment) => (PUBLIC_SLUG.test(segment) ? segment : "[other]"))].join("/");
-  const known = ["privacy", "sign-in", "sign-up", "account", "workspaces", "oauth", "native", "offline", "llms.txt", "llms-full.txt"];
+  const known = ["privacy", "sign-in", "sign-up", "account", "workspaces", "oauth", "native", "offline", "llms.txt", "llms-full.txt", "connect.md"];
   if (!known.includes(first)) return "/[other]";
   return ["", first, ...rest.map((segment) => (STATIC_SEGMENTS.has(segment) ? segment : "[id]"))].join("/");
 }

@@ -45,6 +45,7 @@ const SKILLS = {
   "phean-documents": read("phean-documents"),
   "phean-handoffs": read("phean-handoffs"),
   "phean-pipelines": read("phean-pipelines"),
+  "phean-onboarding": read("phean-onboarding"),
 };
 /** Every skill folder in the repository: what the MCP server must serve. */
 const SKILL_FOLDERS = readdirSync(SKILLS_DIR).sort();

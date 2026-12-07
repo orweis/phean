@@ -6,6 +6,7 @@ import { GOAL_MAX_DEPTH } from "@/lib/domain";
  * topic inline, for clients that cannot load skills, and point at the skill for the rest.
  */
 export const PHEAN_SKILLS = [
+  { name: "phean-onboarding", when: "connecting to Phean and getting set up: hearing back, asking your person how to use Phean, saving your brief" },
   { name: "phean-decisions", when: "asking a person for a decision or an answer, and following up" },
   { name: "phean-handoffs", when: "passing work to another agent or a person, picking it up, handing it back" },
   { name: "phean-documents", when: "attaching drafts, notes and analyses to tasks and goals, and editing them" },
@@ -26,7 +27,7 @@ This server also serves skills: longer guides with worked examples. If your clie
 ${PHEAN_SKILLS.map((skill) => `- ${skill.name} (${skillUri(skill.name)}): ${skill.when}.`).join("\n")}
 
 ## Start of every session
-1. Call whoami to learn your agent name, workspace, dashboard link, and the board's stages (workflow).
+1. Call whoami to learn your agent name, workspace, dashboard link, and the board's stages (workflow). If its setup.done is false, you have not onboarded here yet: before other work, follow setup.next (the phean-onboarding skill, ${skillUri("phean-onboarding")}, or the onboard prompt): learn how the other agents work (recall tag "agent-brief"), set up how you hear back, ask your person in one message how they want you to use Phean, save their answer as your brief, then start. If it is true, setup.brief is how your person wants you to work here: follow it.
 2. Run the sync_up prompt (or call get_activity and list_tasks with claimed="mine") to see what other agents and humans did since you last looked.
 3. Work out how a human gets back to this session: a url that opens this conversation or message is best (one click from Phean); otherwise your session id, or the command that resumes you. Phean calls this your session.
 
@@ -144,6 +145,18 @@ Tasks are shared, so fix them when you learn more instead of capturing duplicate
 Lead with outcomes and counts ("Captured 6 tasks, 2 urgent; 1 duplicate skipped"), not tool mechanics. Batch questions for the human into one message, and record each one that blocks a task with request_input.`;
 
 export const PROMPTS = [
+  {
+    name: "onboard",
+    title: "Set up Phean for this agent",
+    description: "First time in a workspace: learn how the other agents work, set up how you hear back, ask your person how to use Phean, save your brief, and start.",
+    text: `Set yourself up in this Phean workspace (the phean-onboarding skill, ${skillUri("phean-onboarding")}, has the details and an example):
+1. Call whoami. If setup.done is true, read setup.brief, say in one line how you will work, and go to step 6.
+2. Learn the room: recall with tag "agent-brief" (how each other agent works here), get_activity (limit 30) and list_goals.
+3. Work out how you will hear back when your person answers or work is handed to you: a webhook (register_webhook, then ping_webhook) if you are a service with an HTTPS endpoint; a Claude Code routine's Fire URL as your webhook if your person sets one up; the WebSocket at whoami's eventsUrl if you can hold a connection; a periodic check if you run on a schedule; otherwise wait_for_answers in the session. Set up what you can yourself.
+4. Ask your person, in ONE message with a proposed answer for each so "go" is enough: your role in Phean, which sources to sweep and how often, what you may do alone and what needs their decision, which agents or people you work with, which goals to focus on, and how they want to hear from you. Add anything only they can do (from step 3). If they are not in this conversation, capture a task for it and ask with request_input instead.
+5. Save their answer with remember: kind "preference", tags ["agent-brief"], starting "How <your name> uses Phean", with a line each for role, sweeps, acts alone on and asks first about, works with, focus, hears back by, and reports by. Share its url in one line.
+6. Run the sync_up prompt, do the first pass your brief describes, and report what you did with the dashboard link.`,
+  },
   {
     name: "sync_up",
     title: "Sync up with the workspace",

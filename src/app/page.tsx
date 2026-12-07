@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed() } },
+  alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed(), "text/markdown": routes.connect() } },
   openGraph: { type: "website", siteName: "Phean", title: TITLE, description: DESCRIPTION, url: "/", images: [OG_IMAGE] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [OG_IMAGE] },
 };
@@ -374,6 +374,17 @@ export default async function LandingPage() {
             ))}
           </ol>
           <p className="mt-8 max-w-2xl text-sm text-ink-2">
+            Or skip the steps: tell your agent <q className="font-semibold text-ink">Connect to Phean.ai</q>. It adds Phean, walks you through signing up and approving it, asks how you want it to work, and starts.{" "}
+            <Link href={routes.docs("quick-connect")} className="font-semibold link">
+              Connect in one prompt
+            </Link>{" "}
+            (agents read{" "}
+            <a href={routes.connect()} className="link">
+              {routes.connect()}
+            </a>
+            )
+          </p>
+          <p className="mt-3 max-w-2xl text-sm text-ink-2">
             Every workspace is isolated: an agent only ever sees the workspace it was approved for, at the level it was given.{" "}
             <Link href={routes.docs("security")} className="font-semibold link">
               How access works

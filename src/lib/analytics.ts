@@ -55,7 +55,7 @@ const DECISION_KINDS = ["decision", "question"] as const;
 const ANSWER_VIA = ["page", "inbox", "notification", "desktop", "pipeline_card", "quick"] as const;
 /** The MCP clients `client_hint` names; anything else is `other`. */
 export const KNOWN_CLIENTS = ["claude_code", "claude_desktop", "claude_ai", "cursor", "vscode", "chatgpt", "windsurf", "codex", "other"] as const;
-export const SKILLS = ["phean-decisions", "phean-handoffs", "phean-pipelines", "phean-webhooks", "phean-documents"] as const;
+export const SKILLS = ["phean-decisions", "phean-handoffs", "phean-pipelines", "phean-webhooks", "phean-documents", "phean-onboarding"] as const;
 const BUCKET = "string" as const;
 
 export const EVENTS = {
@@ -75,7 +75,7 @@ export const EVENTS = {
   docs_search: { params: { results_count: NUM } },
   docs_feedback: { params: { doc_slug: "string", helpful: BOOL } },
   skill_install_click: { params: { skill: SKILLS } },
-  client_setup_view: { params: { client: ["claude_code", "claude_desktop", "cursor", "vscode", "chatgpt", "other"] } },
+  client_setup_view: { params: { client: ["claude_code", "claude_desktop", "cursor", "vscode", "codex", "chatgpt", "other"] } },
 
   // Auth and onboarding
   sign_up_start: { params: {} },

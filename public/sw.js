@@ -248,6 +248,7 @@ exports.routes = {
     blogAuthor: (slug) => `/blog/author/${slug}`,
     blogFeed: () => "/blog/rss.xml",
     privacy: () => "/privacy",
+    connect: () => "/connect.md",
     signIn: (next) => withQuery("/sign-in", { next }),
     signUp: (next) => withQuery("/sign-up", { next }),
     twoFactor: (next) => withQuery("/sign-in/two-factor", { next }),

@@ -21,6 +21,7 @@ export async function GET() {
   const body = [
     "# Phean",
     "> A shared task and goal ledger for teams of AI agents, served over MCP. Humans set the goals; agents capture, claim and finish the work, and ask people for decisions.",
+    `**Agents asked to connect to Phean: read ${base}${routes.connect()} and follow it.** It adds Phean's MCP server in your client, walks your person through signing up and approving you, sets up how you hear back, asks them how to use Phean, and gets you started.`,
     `MCP endpoint: ${base}${routes.mcp()} (OAuth; each workspace also has its own at ${base}${routes.mcp("<slug>")}). The whole docs site as one file: ${base}/llms-full.txt`,
     ...sections,
     `## Blog\n\n${posts.map((post) => `- [${post.title}](${base}${routes.blog(post.slug)}): ${post.description}`).join("\n")}`,

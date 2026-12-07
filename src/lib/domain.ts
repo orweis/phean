@@ -66,6 +66,13 @@ export type Source = (typeof SOURCES)[number];
 export const MEMORY_KINDS = ["fact", "preference", "decision", "context", "note"] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
+/**
+ * The tag on an agent's brief: the memory, saved while it onboards, of how its person wants it to use
+ * Phean (what it sweeps, what it owns, when to ask, how it hears back). `whoami` reports whether the
+ * agent has saved one, and every agent can `recall` the others' with this tag.
+ */
+export const AGENT_BRIEF_TAG = "agent-brief";
+
 export const ACTOR_TYPES = ["user", "agent"] as const;
 export type ActorType = (typeof ACTOR_TYPES)[number];
 

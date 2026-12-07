@@ -43,6 +43,7 @@ const SETUP_CLIENTS: Readonly<Record<string, SetupClient>> = {
   "claude-apps": "claude_desktop",
   cursor: "cursor",
   "vs-code": "vscode",
+  codex: "codex",
   "chatgpt-dots": "chatgpt",
   grok: "other",
   muse: "other",

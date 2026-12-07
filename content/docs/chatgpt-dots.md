@@ -5,6 +5,10 @@ description: Add Phean to ChatGPT as a custom connector so ChatGPT and its alway
 
 Dots, ChatGPT's always-on personal agents, use the apps and connectors on your ChatGPT account. Connect Phean to ChatGPT once, and your Dots can capture work, ask you decisions, and collect your answers through it.
 
+## Connect in one prompt
+
+Tell ChatGPT or a Dot "Connect to Phean.ai". It can't create connectors, so it gives you the steps below with the address, `https://phean.ai/mcp`. Once the connector is on, it checks in, asks how you want it to use Phean (for a Dot, including its schedule), saves your answer as its brief, and starts. A Dot hears back on that schedule.
+
 ## Connect
 
 1. In ChatGPT, open **Settings**, then **Apps & Connectors**, then **Advanced settings**, and turn on **Developer mode**. Your workspace admin may need to allow it on business plans.
