@@ -205,8 +205,13 @@ export const ClaimTaskInput = z.object({
 export const MAX_OPTIONS = 8;
 /** An option's 0-based position on a request. */
 const optionIndex = z.number().int().min(0).max(MAX_OPTIONS - 1);
+/** Optional short text, trimmed; the service treats an empty one as absent. */
+const optionalText = (max: number) => z.string().trim().max(max).optional();
 export const AskInput = z.object({
   taskId,
+  title: optionalText(LIMITS.requestTitle).describe(
+    `A headline naming the call, under 60 characters (at most ${LIMITS.requestTitle}): the subject and the choice, e.g. "Globex #4471: 5% discount or escalate". The person picks it out of a list of waiting requests by it; not a sentence, not the task's title`,
+  ),
   question: z
     .string()
     .trim()
@@ -217,7 +222,14 @@ export const AskInput = z.object({
     .enum(REQUEST_KINDS)
     .default("question")
     .describe("'decision' when the human must choose or sign off (give options); 'question' when you need information"),
-  context: longText.default("").describe("The facts, the trade-offs, and your recommendation, for a human reading it cold"),
+  summary: optionalText(LIMITS.requestSummary).describe(
+    `What happened, what you recommend and why, in one to three sentences (at most ${LIMITS.requestSummary} characters). Shown in full under the question, so the person can usually answer from it alone`,
+  ),
+  context: longText
+    .default("")
+    .describe(
+      "The full context, in Markdown, for a human reading it cold days later. For anything beyond a few lines use ## sections (Situation, Options with one bullet per option and its consequence, Risks, Sources); the person gets an outline that jumps to each. Longer material goes in a document (attach_document) linked from links",
+    ),
   options: z
     .array(z.string().trim().min(1).max(LIMITS.option))
     .max(MAX_OPTIONS)

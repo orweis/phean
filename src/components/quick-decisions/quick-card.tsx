@@ -6,11 +6,13 @@ import Link from "next/link";
 import { REQUEST_KIND_META } from "@/lib/domain";
 import { cx } from "@/lib/cx";
 import { type QuickItem } from "@/lib/quick-decisions";
+import { hasMoreContext, requestTitle } from "@/lib/request-context";
 
 import { RecommendedTag } from "../recommended-tag";
 import { MetaBadge } from "../ui/badge";
 import { Button, buttonClasses } from "../ui/button";
 import { TaskLinks } from "../agent-sessions";
+import { RequestSummary } from "../request-context";
 import { Composer, InlineComposer } from "./composer";
 import type { QuickController } from "./controller";
 
@@ -49,7 +51,7 @@ export function AskerRow({ item }: { item: QuickItem }) {
 function Attachments({ item, ctl }: { item: QuickItem; ctl: QuickController }) {
   if (!item.documents.length) return null;
   return (
-    <ul aria-label="Files" className="chip-rail -mx-5 mt-4 flex gap-2 px-5 pb-1">
+    <ul aria-label="Files" className="chip-rail -mx-5 mt-4 flex gap-2 px-5 pb-1 lg:hidden">
       {item.documents.map((document) => (
         <li key={document.id} className="shrink-0">
           <Link
@@ -133,7 +135,7 @@ function Picks({ item, ctl }: { item: QuickItem; ctl: QuickController }) {
  */
 export function QuickCard({ item, ctl }: { item: QuickItem; ctl: QuickController }) {
   const { request } = item;
-  const hasMore = Boolean(request.context || item.documents.length || request.links.length || item.pipeline?.steps.length);
+  const hasMore = Boolean(hasMoreContext(request) || item.documents.length || request.links.length || item.pipeline?.steps.length);
   return (
     <>
       <div className="p-5 pb-0">
@@ -150,22 +152,26 @@ export function QuickCard({ item, ctl }: { item: QuickItem; ctl: QuickController
             )}
           </p>
         )}
-        <h2 id={ctl.questionId(item)} tabIndex={-1} className="mt-4 text-xl font-semibold text-pretty wrap-anywhere text-ink outline-none focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
+        <p data-card-title className="mt-4 text-xs font-semibold tracking-wide text-pretty wrap-anywhere text-muted uppercase">
+          {requestTitle(request, item.title)}
+        </p>
+        <h2 id={ctl.questionId(item)} tabIndex={-1} className="mt-1 text-xl font-semibold text-pretty wrap-anywhere text-ink outline-none focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus">
           {request.question}
         </h2>
-        {request.context && <p className="mt-3 line-clamp-3 text-sm whitespace-pre-line wrap-anywhere text-ink-2">{request.context}</p>}
+        <RequestSummary request={request} className="mt-3" />
+        {/* On a wide screen the full context is beside the card, so the card needs no way there. */}
         {hasMore && (
           <Link
             href={ctl.href({ request: request.id, view: "context" })}
             scroll={false}
-            className={buttonClasses("ghost", "sm", "-ml-3 mt-1 text-accent-ink")}
+            className={buttonClasses("ghost", "sm", "-ml-3 mt-1 text-accent-ink lg:hidden")}
           >
             Read full context
             <ChevronRight aria-hidden />
           </Link>
         )}
         <Attachments item={item} ctl={ctl} />
-        {request.links.length > 0 && <TaskLinks links={request.links} size="touch" className="mt-3" />}
+        {request.links.length > 0 && <TaskLinks links={request.links} size="touch" className="mt-3 lg:hidden" />}
         {item.pipeline?.timeLimit && (
           <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-wait-ink">
             <Timer className="size-3.5 shrink-0" aria-hidden />

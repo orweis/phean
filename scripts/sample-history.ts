@@ -150,6 +150,10 @@ flowchart LR
 interface Handoff {
   session: Omit<AgentSession, "agentId" | "agentName" | "linkedAt">;
   hoursAgo: number;
+  /** The request's headline and summary, and whether its context is Markdown, as agents write them now. */
+  title?: string;
+  summary?: string;
+  markdown?: boolean;
   question?: string;
   /** With options, the question is a decision. */
   options?: string[];
@@ -172,10 +176,23 @@ const HANDOFFS: Record<string, Handoff> = {
       brief: "Two of the three are paid. Globex disputes #4471 and wants a discount.",
     },
     hoursAgo: 3,
+    title: "Globex #4471: 5% discount or escalate",
     question: "Globex disputes invoice #4471 ($2,400) and asks for 10% off. Offer 5% to settle this week, or escalate to their CFO?",
+    summary: "The dispute is about a late delivery we caused, and Globex has paid on time for two years. I recommend offering 5%: it costs $120 and keeps the account.",
+    markdown: true,
     options: ["Offer 5% this week", "Escalate to their CFO"],
     recommended: [0],
-    context: "They have paid on time for two years and the dispute is about a late delivery we caused. I recommend offering 5%: it costs $120 and keeps the account.",
+    context: [
+      "## Situation",
+      "The delivery for #4471 arrived nine days late because our courier lost a pallet. Globex's AP lead asked for 10% off on Monday.",
+      "",
+      "## Options",
+      "- **Offer 5% this week**: costs $120; their AP lead said they would accept 5% to close it.",
+      "- **Escalate to their CFO**: keeps the full $2,400, but their CFO is out until January, so payment slips a month.",
+      "",
+      "## Risks",
+      "Offering 5% may set a precedent for their other two invoices, which were on time.",
+    ].join("\n"),
     links: [
       { url: "https://claude.ai/chat/5d0c2e7a-91b4-4a8e-b1f3-2c6e8a4d7f10", title: "This chat", kind: "conversation" },
       { url: "https://mail.google.com/mail/u/0/#inbox/globex-4471", title: "Globex's dispute email", kind: "source" },
@@ -351,8 +368,11 @@ export async function seedSampleHistory(db: Db, tenant: Tenant, owner: { id: str
             ...who,
             id: `q_${id.slice(2)}`,
             kind: handoff.options ? "decision" : "question",
+            ...(handoff.title && { title: handoff.title }),
             question: handoff.question,
+            ...(handoff.summary && { summary: handoff.summary }),
             context: handoff.context ?? "",
+            ...(handoff.markdown && { format: "markdown" as const }),
             options: handoff.options ?? [],
             ...(handoff.multiple && { multiple: true }),
             ...(handoff.recommended && { recommended: handoff.recommended }),

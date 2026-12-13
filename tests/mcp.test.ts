@@ -333,6 +333,35 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       expect(dataOf<{ task: { inputRequest: unknown } }>(await call(scout, "resolve_input", { taskId: task!.id })).task.inputRequest).toBeNull();
     });
 
+    it("keeps a request's title, summary and Markdown context, and hands the title back with the answer", async () => {
+      const {
+        created: [task],
+      } = dataOf<{ created: { id: string }[] }>(await call(scout, "capture_tasks", { tasks: [{ title: "Chase Globex invoices", status: "todo" }] }));
+      const asked = dataOf<{ task: { inputRequest: { title?: string; summary?: string; format?: string } } }>(
+        await call(scout, "request_input", {
+          taskId: task!.id,
+          kind: "decision",
+          title: "Globex #4471: 5% discount or escalate",
+          question: "Offer 5% or escalate?",
+          summary: "Globex disputes #4471 over a late delivery we caused. I recommend 5%.",
+          context: "## Situation\nLate delivery.",
+          options: ["Offer 5%", "Escalate"],
+        }),
+      );
+      expect(asked.task.inputRequest).toMatchObject({ title: "Globex #4471: 5% discount or escalate", summary: expect.stringContaining("I recommend 5%"), format: "markdown" });
+      // The activity log is the whole workspace's: it carries the question, not the summary or title.
+      const { events } = dataOf<{ events: { action: string; data: Record<string, unknown> }[] }>(await call(scout, "get_activity", { limit: 1 }));
+      expect(events[0]!.data).not.toHaveProperty("summary");
+      expect(events[0]!.data).not.toHaveProperty("title");
+
+      const tooLong = await call(scout, "request_input", { taskId: task!.id, question: "Offer 5%?", title: "x".repeat(81) });
+      expect(tooLong.isError).toBe(true);
+
+      await answerInput(ws.human, { taskId: task!.id, answer: "Offer 5%" });
+      const { answers } = dataOf<{ answers: { title?: string; chosenOption: string | null }[] }>(await call(scout, "collect_answers", { taskIds: [task!.id] }));
+      expect(answers).toEqual([expect.objectContaining({ title: "Globex #4471: 5% discount or escalate", chosenOption: "Offer 5%" })]);
+    });
+
     it("lets an agent ask for a decision, wait, and wake with the human's answer", async () => {
       const {
         created: [task],

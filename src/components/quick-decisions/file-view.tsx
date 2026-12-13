@@ -46,7 +46,7 @@ export function FileView({ item, file, ctl }: { item: QuickItem; file: QuickFile
     return other ? ctl.href({ request: item.request.id, view: "file", file: other.id }) : null;
   };
   return (
-    <section aria-labelledby="quick-file-title" data-quick-file={file.id} className="mx-auto w-full max-w-3xl pb-24">
+    <section aria-labelledby="quick-file-title" data-quick-file={file.id} className="mx-auto w-full max-w-3xl pb-24 lg:mx-0 lg:pb-4">
       <div className="flex items-center justify-between gap-2">
         <BackLink href={ctl.href({ request: item.request.id, view: "context", tab: "files" })}>Files</BackLink>
         <div className="flex items-center gap-1.5">
@@ -73,7 +73,8 @@ export function FileView({ item, file, ctl }: { item: QuickItem; file: QuickFile
         </a>
       </div>
       <div className="surface mt-4 rounded-lg border border-rule px-4 py-4 sm:px-5">{file.body}</div>
-      <div className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl justify-center">
+      {/* Beside the card on a wide screen, the decision is already in view. */}
+      <div className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-xl justify-center lg:hidden">
         <Link href={ctl.href({ request: item.request.id })} scroll={false} className={buttonClasses("primary", "touch", "w-full sm:w-auto")}>
           Back to the decision
         </Link>

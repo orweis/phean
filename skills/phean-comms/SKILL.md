@@ -137,6 +137,11 @@ Leave `layout` out to use the channel's default. Keep each conversation's `summa
 
 - **One task per ask, not per message.** Read the conversation first with `get_conversation`: a follow-up on an ask that already has a task updates that task (`update_task`) instead of capturing another.
 - **Search first.** The same ask often arrives twice. `search` before capturing, and `link_message` the second conversation to the first task.
+- **A decision from a message** (the phean-decisions skill has the rest):
+  - `title` names the sender and the ask, so the person knows the conversation at a glance: "Dana (Globex): extend the trial two weeks?", "Landlord: renew the lease at +4%?".
+  - `summary` **paraphrases** what they asked and what you recommend. Never quote the message: every member of the workspace can read a request, and the account may be private or report only summaries.
+  - `context` holds what the person needs from the thread, in your words, in the same sections (`## Situation`, `## Options`, `## Risks`), within what the account's mode allows.
+  - The task carries the message (`messageId` on `capture_tasks`, or `link_message`), which is the way back to it. Add the message's own permalink to `links` (kind `source`) only when you have one and the account is not private.
 - **Close the loop.** When the matter is settled (the reply went out, the thread answered it), complete the task with a note and set the conversation to `done` or `waiting_on_them`.
 - Captured tasks land in the inbox and follow the usual triage. A new goal is still a proposal a person approves.
 

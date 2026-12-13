@@ -4,7 +4,7 @@ import { AlarmClock, Ban, Check } from "lucide-react";
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
-import { hintOpacity, isArmed, isSidewaysDrag, isVerticalDrag, swipeIntent, tiltOf } from "@/lib/quick-decisions";
+import { hintOpacity, isArmed, isSidewaysDrag, isVerticalDrag, swipeIntent, tiltOf, WIDE_SCREEN } from "@/lib/quick-decisions";
 
 /** Where a drag may not start: fields, links (a browser drags those itself) and an open panel. */
 const NO_DRAG = "input:not([type=checkbox]), textarea, select, a, details[open] > :not(summary)";
@@ -122,6 +122,8 @@ export function SwipeCard({ sendTarget, onSend, onSnooze, labelledBy, requestId,
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (leaving || (event.pointerType === "mouse" && event.button !== 0)) return;
+    // On a wide screen a mouse drag selects the card's text; the arrow keys and the buttons answer.
+    if (event.pointerType === "mouse" && window.matchMedia(WIDE_SCREEN).matches) return;
     if ((event.target as Element).closest(NO_DRAG)) return;
     drag.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, mode: "pending", armed: false };
     setStill(stillPreferred());

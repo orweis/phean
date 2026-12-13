@@ -2,8 +2,8 @@
 
 import { AlarmClock, BookOpen, Check, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
 
 import { answerInputAction, retractAnswerAction, snoozeRequestAction } from "@/app/w/[slug]/actions";
 import { IDLE } from "@/lib/action-state";
@@ -12,6 +12,7 @@ import { cx } from "@/lib/cx";
 import { truncate } from "@/lib/format";
 import {
   answeredEntry,
+  CONTEXT_TABS,
   answerReceipt,
   ARRIVAL_GUARD_MS,
   isStaleRefusal,
@@ -28,7 +29,9 @@ import {
   swipeChoice,
   swipeChoiceLabel,
   type QuickItem,
+  WIDE_SCREEN,
 } from "@/lib/quick-decisions";
+import { isOneOf } from "@/lib/domain";
 import { routes } from "@/lib/routes";
 import { sendTracked } from "@/lib/tracked";
 
@@ -40,6 +43,7 @@ import type { AnswerGesture, QuickController, SnoozeGesture } from "./controller
 import { DoneView, SnoozedView } from "./done-view";
 import { FileView, type QuickFile } from "./file-view";
 import { QuickCard } from "./quick-card";
+import { QueueList } from "./queue-list";
 import { SwipeCard } from "./swipe-card";
 import { answeredNow, useAnswered } from "./use-answered";
 
@@ -58,6 +62,20 @@ const omit = (record: Readonly<Record<string, string>>, key: string) => Object.f
 
 /** The screen less the focused frame's safe-area padding (`WorkspaceFrame`), which the queue fills exactly. */
 const SCREEN_HEIGHT = "calc(100dvh - max(0.5rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)))";
+
+const subscribeWide = (onChange: () => void) => {
+  const query = window.matchMedia(WIDE_SCREEN);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
+/**
+ * Whether the card and its full context sit side by side (from Tailwind's `lg`); null while the page
+ * hydrates, when the server has drawn both and CSS shows the ones that fit.
+ */
+function useWide(): boolean | null {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE_SCREEN).matches, () => null);
+}
 
 const questionIdOf = (item: QuickItem) => `quick-q-${item.request.id}`;
 
@@ -126,10 +144,7 @@ interface QuickDecisionsProps {
   userId: string;
   /** The open requests, in the Decisions page's order. */
   items: QuickItem[];
-  view: "card" | "context" | "file";
-  /** The request the URL names, if any; otherwise the first in the queue is on screen. */
-  requestId: string | null;
-  tab: ContextTab;
+  /** The file the URL named when the page was read, if it belongs to the request it named. */
   file: QuickFile | null;
   entry: QuickEntry;
   /** Picked at random on the server; kept for the visit, so it does not change under the person. */
@@ -143,8 +158,18 @@ interface QuickDecisionsProps {
  * Decisions page's actions; the card leaves at once and comes back if the server refuses. The
  * request on screen and its view live in the URL, so Back steps through them.
  */
-export function QuickDecisions({ slug, userId, items, view, requestId, tab, file, entry, doneTitle, approvals }: QuickDecisionsProps) {
+export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, doneTitle, approvals }: QuickDecisionsProps) {
   const router = useRouter();
+  // The request on screen, its view and its tab are read from the URL here, so picking another request
+  // (history.replaceState) needs no new read of the page; a file needs one, for its body.
+  const search = useSearchParams();
+  const requestId = search.get("request");
+  const viewParam = search.get("view");
+  const tabParam = search.get("tab");
+  const tab: ContextTab = isOneOf(CONTEXT_TABS, tabParam) ? (tabParam as ContextTab) : "context";
+  const file = viewParam === "file" && loadedFile && loadedFile.id === search.get("file") ? loadedFile : null;
+  const view: "card" | "context" | "file" = file ? "file" : viewParam === "context" ? "context" : "card";
+  const wide = useWide();
   const status = useStatus();
   const [, startTransition] = useTransition();
   const [title] = useState(doneTitle);
@@ -194,9 +219,20 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
 
   const href = useCallback((query?: Parameters<typeof routes.quickDecisions>[1]) => routes.quickDecisions(slug, query), [slug]);
 
-  /** Back to the queue's own address, once the request a URL named has been answered or snoozed. */
-  const toQueue = () => {
-    if (requestId || view !== "card") router.replace(href(), { scroll: false });
+  /** Moves within the queue without reading the page again: the URL is all that changes. */
+  const replace = useCallback((query?: Parameters<typeof routes.quickDecisions>[1]) => window.history.replaceState(null, "", href(query)), [href]);
+
+  /**
+   * On from a request that has been answered or snoozed. Beside the queue, to the next one in line
+   * when the person had picked one, so they keep their place; otherwise back to the queue's own
+   * address, whose front comes next (and where an Undo brings the request back).
+   */
+  const toQueue = (item: QuickItem) => {
+    if (requestId && wide) {
+      const at = queue.findIndex((candidate) => candidate.request.id === item.request.id);
+      const next = queue[at + 1] ?? (at > 0 ? queue[at - 1] : undefined);
+      replace(next ? { request: next.request.id } : undefined);
+    } else if (requestId || view !== "card") replace();
   };
 
   const formOf = (item: QuickItem, extra: Record<string, string> = {}) => {
@@ -245,8 +281,8 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
     if (!ready(item)) return;
     inFlight.current.add(request.id);
     acted.current = true;
+    toQueue(item);
     setSettled((previous) => new Set(previous).add(request.id));
-    toQueue();
     startTransition(async () => {
       const form = formOf(item, fields.answer ? { answer: fields.answer } : {});
       for (const choice of fields.choices ?? []) form.append("choices", String(choice));
@@ -286,6 +322,13 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
 
   const ctl: QuickController = {
     href,
+    replace,
+    select: (item, via) => {
+      if (item.request.id === current?.request.id && view === "card") return;
+      if (via === "click") track("quick_queue_select");
+      acted.current = true;
+      replace({ request: item.request.id });
+    },
     questionId: questionIdOf,
     picksOf,
     togglePick: (item, index) =>
@@ -317,7 +360,7 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
       acted.current = true;
       setSnoozed((previous) => ({ ...previous, [id]: new Date().toISOString() }));
       setShowSnoozed(false);
-      toQueue();
+      toQueue(item);
       startTransition(async () => {
         const result = await snoozeRequestAction(IDLE, formOf(item)).finally(() => inFlight.current.delete(id));
         if (result.status === "error") {
@@ -424,11 +467,26 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
       const target = event.target as Element | null;
       if (target?.closest?.(TYPING) || document.querySelector("details[open], dialog[open]")) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-      if (shown !== "card") {
+      if (shown !== "card" && !wide) {
         if (key !== "Escape") return;
         event.preventDefault();
         trackShortcut("quick_back");
         router.push(href({ request: current.request.id }), { scroll: false });
+        return;
+      }
+      // Beside the card, Esc closes a file (or the tab the pane was on), back to the context.
+      if (key === "Escape" && shown !== "card") {
+        event.preventDefault();
+        trackShortcut("quick_back");
+        replace({ request: current.request.id });
+        return;
+      }
+      if (key === "j" || key === "k") {
+        const next = queue[queue.indexOf(current) + (key === "j" ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        trackShortcut(key === "j" ? "next_request" : "previous_request");
+        ctl.select(next, "keyboard");
         return;
       }
       if (arriving) return;
@@ -464,7 +522,9 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
       if (key === "c") {
         event.preventDefault();
         trackShortcut("quick_context");
-        router.push(href({ request: current.request.id, view: "context" }), { scroll: false });
+        // Beside the card the context is already there: the keyboard goes to it.
+        if (wide) document.getElementById("quick-context-heading")?.focus();
+        else router.push(href({ request: current.request.id, view: "context" }), { scroll: false });
       }
     };
     document.addEventListener("keydown", onKeyDown);
@@ -472,7 +532,7 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
   });
 
   // Notices sit above the bar along the bottom, never over its buttons.
-  const barShown = Boolean(current) && shown === "card";
+  const barShown = Boolean(current) && (shown === "card" || wide);
   useEffect(() => {
     const element = bar.current;
     if (!barShown || !element) return;
@@ -488,9 +548,6 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
       root.style.removeProperty("--status-dock");
     };
   }, [barShown]);
-
-  if (current && shown === "context") return <ContextView slug={slug} item={current} tab={tab} count={count} ctl={ctl} />;
-  if (current && shown === "file" && file) return <FileView item={current} file={file} ctl={ctl} />;
 
   const sendTarget = current ? sendTargetOf(current, picksOf(current)) : null;
   const sendLabel = current ? sendLabelOf(current, picksOf(current)) : null;
@@ -513,74 +570,103 @@ export function QuickDecisions({ slug, userId, items, view, requestId, tab, file
   }
   const question = current.request.options.length === 0;
   const picked = picksOf(current);
+  const onCard = shown === "card";
+  // Once the width is known, a phone draws only the screen it shows, so nothing on it is there twice.
+  const cardDrawn = onCard || wide !== false;
+  const paneDrawn = !onCard || wide !== false;
   return (
     // Exactly the screen: the bar along the top, the card taking what is left (and scrolling inside
-    // when it is long), the buttons pinned along the bottom.
-    <div data-quick-queue className="mx-auto flex w-full max-w-xl flex-col" style={{ height: SCREEN_HEIGHT }}>
-      {header}
-      <div className="relative flex min-h-0 flex-1 flex-col pb-2" inert={arriving} data-arriving={arriving || undefined}>
-        {behind && <div aria-hidden data-behind className="surface absolute inset-x-3 top-3 bottom-0 rounded-lg border border-rule" />}
-        <SwipeCard
-          key={current.request.id}
-          requestId={current.request.id}
-          labelledBy={questionIdOf(current)}
-          sendTarget={sendTarget}
-          onSend={() => ctl.send(current, "swipe")}
-          onSnooze={() => ctl.snooze(current, "swipe")}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        >
-          <QuickCard item={current} ctl={ctl} />
-        </SwipeCard>
-      </div>
-      <div
-        ref={bar}
-        role="group"
-        aria-label="Quick actions"
-        data-quick-bar
-        inert={arriving}
-        className={cx("mt-3 grid shrink-0 gap-2", question ? "grid-cols-2" : "grid-cols-[auto_auto_minmax(0,1fr)]")}
-      >
-        <Button variant="secondary" size="touch" aria-keyshortcuts="ArrowLeft S" onClick={() => ctl.snooze(current, "button")}>
-          <AlarmClock aria-hidden />
-          Snooze
-        </Button>
-        <ButtonLink href={href({ request: current.request.id, view: "context" })} scroll={false} variant="secondary" size="touch" aria-keyshortcuts="C">
-          <BookOpen aria-hidden />
-          Context
-        </ButtonLink>
-        {/* A question is answered in the field on the card, so the bar has nothing to send for it. */}
-        {!question &&
-          (current.request.multiple ? (
-            <Button
-              variant="primary"
-              size="touch"
-              className="min-w-0"
-              disabled={!picked.length}
-              aria-label={picked.length ? `${sendPicksLabel(picked.length)}: ${picksLabel(current.request.options, picked, Infinity)}` : undefined}
-              aria-keyshortcuts="ArrowRight"
-              onClick={() => ctl.send(current, "tap")}
+    // when it is long), the buttons pinned along the bottom. On a wide screen the full context sits
+    // beside the card (and from `xl` the queue too), each pane scrolling on its own. On a phone the
+    // context and a file are screens of their own, which scroll with the page.
+    <div
+      data-quick-queue
+      className={cx("mx-auto flex w-full max-w-xl flex-col lg:h-(--quick-height) lg:max-w-[100rem]", onCard && "h-(--quick-height)")}
+      style={{ "--quick-height": SCREEN_HEIGHT } as CSSProperties}
+    >
+      <div className={cx(!onCard && "max-lg:hidden")}>{header}</div>
+      <div className="flex min-h-0 flex-1 gap-6">
+        <QueueList items={queue} currentId={current.request.id} ctl={ctl} snoozed={snoozed} className="hidden w-60 shrink-0 xl:flex" />
+        {cardDrawn && (
+          <div data-quick-card-column className={cx("flex min-h-0 w-full flex-col lg:w-[25rem] lg:shrink-0", !onCard && "max-lg:hidden")}>
+            <div className="relative flex min-h-0 flex-1 flex-col pb-2" inert={arriving} data-arriving={arriving || undefined}>
+              {behind && <div aria-hidden data-behind className="surface absolute inset-x-3 top-3 bottom-0 rounded-lg border border-rule" />}
+              <SwipeCard
+                key={current.request.id}
+                requestId={current.request.id}
+                labelledBy={questionIdOf(current)}
+                sendTarget={sendTarget}
+                onSend={() => ctl.send(current, "swipe")}
+                onSnooze={() => ctl.snooze(current, "swipe")}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              >
+                <QuickCard item={current} ctl={ctl} />
+              </SwipeCard>
+            </div>
+            <div
+              ref={bar}
+              role="group"
+              aria-label="Quick actions"
+              data-quick-bar
+              inert={arriving}
+              className={cx("mt-3 grid shrink-0 gap-2", question ? "grid-cols-2 lg:grid-cols-1" : "grid-cols-[auto_auto_minmax(0,1fr)] lg:grid-cols-[auto_minmax(0,1fr)]")}
             >
-              <span className="truncate">{sendPicksLabel(picked.length)}</span>
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              size="touch"
-              className="min-w-0"
-              disabled={!sendLabel}
-              aria-label={sendLabel ?? undefined}
-              aria-keyshortcuts="ArrowRight"
-              onClick={() => ctl.send(current, "tap")}
-            >
-              <Check aria-hidden />
-              <span className="truncate">{choiceOf(current)?.option}</span>
-            </Button>
-          ))}
+              <Button variant="secondary" size="touch" aria-keyshortcuts="ArrowLeft S" onClick={() => ctl.snooze(current, "button")}>
+                <AlarmClock aria-hidden />
+                Snooze
+              </Button>
+              {/* Beside the card the context is in view, so the way there is a phone's only. */}
+              <ButtonLink href={href({ request: current.request.id, view: "context" })} scroll={false} variant="secondary" size="touch" aria-keyshortcuts="C" className="lg:hidden">
+                <BookOpen aria-hidden />
+                Context
+              </ButtonLink>
+              {/* A question is answered in the field on the card, so the bar has nothing to send for it. */}
+              {!question &&
+                (current.request.multiple ? (
+                  <Button
+                    variant="primary"
+                    size="touch"
+                    className="min-w-0"
+                    disabled={!picked.length}
+                    aria-label={picked.length ? `${sendPicksLabel(picked.length)}: ${picksLabel(current.request.options, picked, Infinity)}` : undefined}
+                    aria-keyshortcuts="ArrowRight"
+                    onClick={() => ctl.send(current, "tap")}
+                  >
+                    <span className="truncate">{sendPicksLabel(picked.length)}</span>
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="touch"
+                    className="min-w-0"
+                    disabled={!sendLabel}
+                    aria-label={sendLabel ?? undefined}
+                    aria-keyshortcuts="ArrowRight"
+                    onClick={() => ctl.send(current, "tap")}
+                  >
+                    <Check aria-hidden />
+                    <span className="truncate">{choiceOf(current)?.option}</span>
+                  </Button>
+                ))}
+            </div>
+            <p className="mt-2 shrink-0 text-center text-xs text-muted lg:hidden">
+              {sendLabel ? "Swipe right to send, left to snooze." : "Swipe left to snooze."}
+              <span className="hidden sm:pointer-fine:inline"> Or use the arrow keys.</span>
+            </p>
+            <p className="mt-2 hidden shrink-0 text-center text-xs text-muted lg:block">
+              {sendLabel ? "→ sends, ← snoozes" : "← snoozes"}; J and K move through the queue. Press ? for every key.
+            </p>
+          </div>
+        )}
+        {paneDrawn && (
+          <div
+            data-context-pane
+            className={cx("min-w-0 flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-rule lg:pl-6", onCard && "hidden lg:block")}
+          >
+            {shown === "file" && file ? <FileView item={current} file={file} ctl={ctl} /> : <ContextView slug={slug} item={current} tab={tab} count={count} ctl={ctl} />}
+          </div>
+        )}
       </div>
-      <p className="mt-2 shrink-0 text-center text-xs text-muted">
-        {sendLabel ? "Swipe right to send, left to snooze." : "Swipe left to snooze."}
-        <span className="hidden sm:pointer-fine:inline"> Or use the arrow keys.</span>
-      </p>
     </div>
   );
 }

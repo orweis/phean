@@ -1,6 +1,6 @@
 ---
 name: phean-decisions
-description: How to ask a person for a decision or an answer through Phean, and get it back. Use whenever you are connected to a Phean MCP server and need a human's call to go on with a task (approve, choose between options, sign off on a draft, give a fact only they have), instead of only asking in chat, and always when the person is not in a live conversation with you (you run on a schedule, a trigger, a webhook or in the background, or they have gone quiet) or you are following up on an answer they gave in Phean. Covers when to ask in Phean rather than in chat, follow-ups, marking a request as a decision, writing the question, context and options, attaching links to the conversation and the sources, waiting for the answer live, and acting on it.
+description: How to ask a person for a decision or an answer through Phean, and get it back. Use whenever you are connected to a Phean MCP server and need a human's call to go on with a task (approve, choose between options, sign off on a draft, give a fact only they have), instead of only asking in chat, and always when the person is not in a live conversation with you (you run on a schedule, a trigger, a webhook or in the background, or they have gone quiet) or you are following up on an answer they gave in Phean. Covers when to ask in Phean rather than in chat, follow-ups, marking a request as a decision, writing a clear title, question, summary and navigable full context, and options, attaching links to the conversation and the sources, waiting for the answer live, and acting on it.
 ---
 
 # Asking for decisions in Phean
@@ -33,21 +33,74 @@ Never ask a decision by email, Slack or a text message instead. If you can reach
 
 ## 2. Write the request
 
+The person sees your request in a list, decides from a card, and reads the full context beside it only when they need to. So write it in four layers, each readable without the next:
+
+1. **`title`**: which call this is, in a list of others.
+2. **`question`**: the one thing you need.
+3. **`summary`**: enough to answer most of the time.
+4. **`context`**: everything else, in sections they can jump between.
+
 Call `request_input` with these fields:
 
 | Field | What to put in it |
 | --- | --- |
 | `taskId` | The task the decision unblocks. |
 | `kind` | `"decision"` or `"question"`, as above. |
-| `question` | One concrete question, answerable in a word or a line. Never "thoughts?" or "let me know". |
-| `context` | The facts, the trade-offs, and **your recommendation**, in a few lines. Write for someone reading it cold, days later, without the chat open. |
+| `title` | A headline naming the call: the subject and the choice, under 60 characters (Phean takes up to 80). The person picks the request out of a list by it. See "Titles" below. |
+| `question` | One concrete question, answerable in a word or a line. Never "thoughts?" or "let me know". Keep the facts out of it: they go in the summary. |
+| `summary` | What happened, what you recommend and why, in one to three sentences (up to 400 characters). It shows in full under the question, so the person can usually answer from it alone. See "Summaries" below. |
+| `context` | The full context, in Markdown, for someone reading it cold days later without the chat open. For anything beyond a few lines, use `##` sections; see "Full context" below. |
 | `options` | For decisions: 2-5 short, mutually exclusive answers, each a few words. The person clicks one. Leave it out for open questions. |
 | `multiple` | `true` when several options may apply together ("Which channels should announce the launch?"). The person ticks any number and sends them together; the options need not be exclusive then, and you need at least two. Phrase the question to match: "Pick any that apply". |
-| `recommended` | The option you recommend, as its position in `options`, counted from 0 (`1` for the second). With `multiple`, an array of the positions you suggest ticking (`[0, 2]`). Set it whenever you have a recommendation: the person sees it marked Recommended (suggested picks come pre-ticked), and in Quick Decisions on their phone they accept it with one swipe. Still say why in `context`. |
+| `recommended` | The option you recommend, as its position in `options`, counted from 0 (`1` for the second). With `multiple`, an array of the positions you suggest ticking (`[0, 2]`). Set it whenever you have a recommendation: the person sees it marked Recommended (suggested picks come pre-ticked), and in Quick Decisions they accept it with one swipe or one key. Say why in `summary`. |
 | `links` | References, as `[{ url, title, kind }]`. See below. Always include them. |
-| `session` | Where the person can resume with you: `{ url, app, brief }`, or `sessionId` / `command` when you have no link. `app` is where the person reaches the conversation (Slack, Claude), never your own name. |
+| `session` | Where the person can resume with you: `{ url, app, brief }`, or `sessionId` / `command` when you have no link. `app` is where the person reaches the conversation (Slack, Claude), never your own name. `session.brief` is where your work stands, not the request's summary. |
 
 If one Phean key serves several bots (you relay for others, or run workers), add `actingAs` with the name of the bot asking, on this and every other call you make for it. Phean files the request under that bot as your sub-agent and shows it as "Research bot (via <you>)", so the person knows who is asking.
+
+### Titles
+
+A title tells the person which decision this is among ten others, at a glance. Name the subject they know (the customer, the document, the person) and the choice. Leave out filler and anything the page already shows (who asked, that it is a decision, how urgent it is).
+
+| Weak | Strong |
+| --- | --- |
+| Decision needed | Globex #4471: 5% discount or escalate |
+| Invoice question | Courier for the signed Okafor contracts |
+| Please review | Launch email: send now or after pricing |
+| URGENT: approval for the thing we discussed | Q1 offsite: Lisbon or Porto |
+| Follow up | Globex net-60 terms, after the 5% discount |
+
+Without a title, the person's list shows the task's title, which names the work ("Chase Globex invoices"), not this call.
+
+### Summaries
+
+The summary is what a person reads before answering, usually the only thing. Write it so they could decide from it:
+
+- **What happened**, in the terms they know: "Globex disputes invoice #4471 ($2,400) and asks for 10% off; the late delivery was ours."
+- **What you recommend and why**: "I recommend offering 5% ($120) to keep a customer who has paid on time for two years."
+- Plain sentences, no headings or bullets, nothing they would have to open something else to understand. Not a repeat of the question.
+
+### Full context
+
+`context` is the whole picture, for when the summary is not enough. It is Markdown, shown beside the card on a wide screen with an outline that jumps to each `##` section, so structure it. A one-paragraph context needs no sections. For anything longer, use these, in this order, leaving out any that do not apply:
+
+```markdown
+## Situation
+What happened and what is at stake, with dates and amounts.
+
+## Options
+- **Offer 5% this week**: costs $120; Globex has said they would accept 5% to close it.
+- **Escalate to their CFO**: keeps the full $2,400 but likely delays payment by a month.
+
+## Risks
+What could go wrong with your recommendation, and what you would do about it.
+
+## Sources
+What you read: the email thread, the delivery log. Link them in `links` too.
+```
+
+- Lists, tables, bold and links work; raw HTML does not. Keep it under 5,000 characters. A long draft, analysis or log goes in a document (`attach_document`, linked as kind `doc`), not in `context`.
+- Never paste a whole email or chat: say what it says, and link it.
 
 ### Links
 
@@ -70,8 +123,10 @@ Rules:
 {
   "taskId": "t_8k2m4q9w1z3x",
   "kind": "decision",
-  "question": "Globex disputes invoice #4471 ($2,400) and asks for 10% off. Offer 5% to settle this week, or escalate to their CFO?",
-  "context": "They have paid on time for two years and the dispute is about a late delivery we caused. I recommend offering 5%: it costs $120 and keeps the account.",
+  "title": "Globex #4471: 5% discount or escalate",
+  "question": "Offer Globex 5% to settle invoice #4471 this week, or escalate to their CFO?",
+  "summary": "Globex disputes invoice #4471 ($2,400) over a late delivery we caused and asks for 10% off. I recommend offering 5% ($120): they have paid on time for two years and said they would accept it.",
+  "context": "## Situation\nThe delivery for #4471 arrived nine days late because our courier lost a pallet. Globex's AP lead asked for 10% off on 2 Dec.\n\n## Options\n- **Offer 5% this week**: costs $120; their AP lead said in the thread they would accept 5% to close it.\n- **Escalate to their CFO**: keeps the full $2,400, but their CFO is out until January, so payment slips a month.\n\n## Risks\nOffering 5% may set a precedent for their other two open invoices, which were on time.",
   "options": ["Offer 5% this week", "Escalate to their CFO"],
   "recommended": 0,
   "links": [
@@ -84,7 +139,7 @@ Rules:
 
 ## 3. Tell the person
 
-`request_input` returns the task, whose `inputRequest.url` opens exactly this request on the Decisions page, and `decisionsUrl` for everything waiting. Tell the person in one line what is waiting and link the request itself: "1 decision for you in Phean: the Globex discount → <inputRequest.url>". When you have several, batch them into one message, each with its own link, or send `decisionsUrl` once. An answered request keeps its link: share it when you report what was decided.
+`request_input` returns the task, whose `inputRequest.url` opens exactly this request on the Decisions page, and `decisionsUrl` for everything waiting. Tell the person in one line what is waiting, by its title, and link the request itself: "1 decision for you in Phean: Globex #4471: 5% discount or escalate → <inputRequest.url>". When you have several, batch them into one message, each with its own link, or send `decisionsUrl` once. An answered request keeps its link: when you report what was decided, name it by its title (answers come back with it as `title`) and share the link: "Decided: Globex #4471: offer 5%. I sent the offer → <url>".
 
 ## 4. Get the answer
 
@@ -104,7 +159,7 @@ An answer often leads to the next question: a custom answer with a condition ("S
 - **Do what the answer lets you do first,** then ask only what is still open. Never ask the same thing again.
 - **Same work, same task.** Call `request_input` on the task again. The earlier, answered request stays in the task's history (`get_task` shows it), and your new one becomes the open one.
 - **Separate work, its own task.** If the follow-up is a decision about something else, ask it on a new task or a subtask (`capture_tasks` with `parentTaskId`), so each can be answered on its own.
-- **Say what it follows.** Open `context` with the earlier answer ("You chose to offer 5% on 3 Dec; Globex accepted but asks for net-60 terms."), and link the earlier request by its `url` (kind `other`, title "Your earlier answer"), so the person sees the thread without searching for it.
+- **Say what it follows.** Title it as the next step of the same subject ("Globex net-60 terms, after the 5% discount"), and open `summary` with the earlier answer ("You chose to offer 5% on 3 Dec; Globex accepted but asks for net-60 terms."), and link the earlier request by its `url` (kind `other`, title "Your earlier answer"), so the person sees the thread without searching for it.
 - **Keep it small.** One concrete question, with your recommendation, as before. A string of follow-ups on one task usually means the first question was too vague: ask the full question once.
 - **Answered elsewhere.** When the outcome is `outcome: "answered_elsewhere"` (the person answered you in your own conversation), and you need more after they have left that conversation, the follow-up still goes into Phean.
 
@@ -119,7 +174,8 @@ An answer often leads to the next question: a custom answer with a condition ("S
 
 - Don't bury the question in a task description or a long chat message.
 - Don't ask in a chat, an email or a Slack message when the person is not in a live conversation with you, or when you are following up on an answer they gave in Phean: ask in Phean and point at the request.
-- Don't ask a decision without your recommendation: say why in `context` and mark the option in `recommended`.
+- Don't ask a decision without your recommendation: say why in `summary` and mark the option in `recommended`.
+- Don't leave out `title` and `summary`, and don't put the whole story in `question`: the person meets your request in a list, then on a small card.
 - Don't stall silently: a blocked task without a request looks like work in progress.
 - Don't guess an answer to unblock yourself.
 - Don't answer, resolve or collect a request that a pipeline asked (it shows as the pipeline's, on a person stop): only its named people may answer it, and Phean acts on the answer itself. Asking your own question on a stop you are working is fine; the run waits with you. The phean-pipelines skill has more.

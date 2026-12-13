@@ -123,6 +123,7 @@ export const EVENTS = {
   quick_decisions_done: { params: { answered_bucket: BUCKET } },
   quick_snoozed_rest: { params: { snoozed_bucket: BUCKET } },
   quick_snoozed_show: { params: {} },
+  quick_queue_select: { params: {} },
 
   // App: tasks
   task_create_manual: { params: { as: ["task", "goal"] } },
@@ -193,7 +194,7 @@ export const EVENTS = {
   // Server only (Measurement Protocol): what agents do over MCP, with no page
   agent_first_call: { params: { client_hint: KNOWN_CLIENTS, level: LEVELS }, server: "only" },
   agent_active_day: { params: { tools_used_bucket: BUCKET }, server: "only" },
-  decision_ask: { params: { kind: DECISION_KINDS, with_options: BOOL, is_pipeline: BOOL }, server: "only" },
+  decision_ask: { params: { kind: DECISION_KINDS, with_options: BOOL, is_pipeline: BOOL, with_title: BOOL, with_summary: BOOL }, server: "only" },
   task_capture: { params: { count_bucket: BUCKET, source: "string" }, server: "only" },
   hand_off: { params: { to: HAND_OFF_TO }, server: "only" },
   run_end: { params: { outcome: ["done", "failed", "cancelled"], duration_bucket: BUCKET }, server: "only" },

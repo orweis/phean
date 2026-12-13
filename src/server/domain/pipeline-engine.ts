@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, lte, max, or, sql, type SQL } from "drizzle-orm";
 
 import type { InputAnswer, PipelineRequestRef } from "@/lib/agent-sessions";
-import { isOpenTaskStatus, LIVE_RUN_STATUSES, LIVE_STOP_STATES, type ApproverRole, type RunTrigger, type StopState } from "@/lib/domain";
+import { isOpenTaskStatus, LIMITS, LIVE_RUN_STATUSES, LIVE_STOP_STATES, type ApproverRole, type RunTrigger, type StopState } from "@/lib/domain";
 import { handoffGivesUpAt, handoffStillWaiting, HANDOFF_RETRY_WINDOW_MINUTES, isStuckHandoff, nextHandoffRetry, retryReason, waitInWords } from "@/lib/pipeline-handoffs";
 import {
   branchNamed,
@@ -422,7 +422,9 @@ async function openStop(trip: Trip, stop: PipelineStop, row: RunStop, extra?: st
 
 /** Asks for a decision on a stop's task as the pipeline, and marks it as the pipeline's. */
 async function ask(trip: Trip, stop: PipelineStop, row: RunStop, request: { question: string; context: string; options: readonly string[] }): Promise<void> {
-  const task = await requestInput(trip.sys, { taskId: row.taskId!, kind: "decision", question: request.question, context: request.context, options: [...request.options] });
+  // The queue names it by its stop and run, not by the stop's subtask title.
+  const title = clip(`${stop.name} · ${tripName(trip)}`, LIMITS.requestTitle);
+  const task = await requestInput(trip.sys, { taskId: row.taskId!, kind: "decision", title, question: request.question, context: request.context, options: [...request.options] });
   const requestId = task.inputRequest!.id;
   const ref: PipelineRequestRef = {
     pipelineId: trip.pipeline.id,

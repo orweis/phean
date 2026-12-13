@@ -51,8 +51,28 @@ function MarkdownLink({ href, children }: { href?: string; children?: ReactNode 
  * blocks drawn as diagrams. Raw HTML is not rendered and unsafe link schemes are dropped, since
  * agents write these documents; web links open in a new tab.
  */
-export function MarkdownView({ source, headings = "shifted", agentMarks = false }: { source: string; headings?: "shifted" | "anchored"; agentMarks?: boolean }) {
+export function MarkdownView({
+  source,
+  headings = "shifted",
+  agentMarks = false,
+  diagrams = true,
+  anchors,
+}: {
+  source: string;
+  headings?: "shifted" | "anchored";
+  agentMarks?: boolean;
+  /** false shows ```mermaid blocks as code, so a page full of agent text never loads the diagram library. */
+  diagrams?: boolean;
+  /**
+   * Ids for the top-level headings (`#` and `##`) of shifted Markdown, in order, from
+   * `contextOutline`, so an outline can link to each section.
+   */
+  anchors?: readonly string[];
+}) {
   const anchored = headings === "anchored";
+  // react-markdown renders headings in document order, so the nth top-level heading takes the nth anchor.
+  let top = 0;
+  const anchor = () => anchors?.[top++];
   return (
     <AgentMarks.Provider value={{ enabled: agentMarks, inCell: false }}>
       <div className="doc-prose" data-markdown>
@@ -62,14 +82,20 @@ export function MarkdownView({ source, headings = "shifted", agentMarks = false 
           components={{
             // The page has its own h1 (the document's title), so an agent's document sits one level below it.
             // The docs site writes from `##` down, so its headings keep their level and take anchors for the outline.
-            h1: ({ children }) => <h2 data-level="1">{children}</h2>,
+            h1: ({ children }) => (
+              <h2 id={anchored ? undefined : anchor()} data-level="1">
+                {children}
+              </h2>
+            ),
             h2: ({ children }) =>
               anchored ? (
                 <h2 id={headingId(textOf(children))} data-level="2">
                   {children}
                 </h2>
               ) : (
-                <h3 data-level="2">{children}</h3>
+                <h3 id={anchor()} data-level="2">
+                  {children}
+                </h3>
               ),
             h3: ({ children }) =>
               anchored ? (
@@ -82,7 +108,7 @@ export function MarkdownView({ source, headings = "shifted", agentMarks = false 
             h4: ({ children }) => (anchored ? <h4 data-level="4">{children}</h4> : <h5 data-level="4">{children}</h5>),
             code({ className, children, ...props }) {
               const language = /language-(\w+)/.exec(className ?? "")?.[1];
-              if (language === "mermaid") return <MermaidDiagram source={String(children).replace(/\n$/, "")} />;
+              if (language === "mermaid" && diagrams) return <MermaidDiagram source={String(children).replace(/\n$/, "")} />;
               return (
                 <code className={className} {...props}>
                   {children}
@@ -92,7 +118,7 @@ export function MarkdownView({ source, headings = "shifted", agentMarks = false 
             // A drawn diagram is not code, so it must not sit inside the <pre> the parser wraps it in.
             pre({ children, node }) {
               const first = node?.children[0];
-              const isDiagram = first?.type === "element" && first.tagName === "code" && String(first.properties?.className ?? "").includes("language-mermaid");
+              const isDiagram = diagrams && first?.type === "element" && first.tagName === "code" && String(first.properties?.className ?? "").includes("language-mermaid");
               // A long line scrolls the block sideways, so a keyboard must be able to reach it too.
               return isDiagram ? <>{children}</> : <pre tabIndex={0}>{children}</pre>;
             },

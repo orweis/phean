@@ -35,6 +35,12 @@ export interface QuickItem {
   } | null;
 }
 
+/**
+ * From this width (Tailwind's `lg`) Quick Decisions lays the card and its full context side by side,
+ * and a mouse no longer swipes the card.
+ */
+export const WIDE_SCREEN = "(min-width: 64rem)";
+
 /** How far a card must travel sideways, in CSS pixels, before letting go acts; short of it the card springs back. */
 export const SWIPE_THRESHOLD = 110;
 

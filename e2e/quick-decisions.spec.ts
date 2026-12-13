@@ -408,3 +408,109 @@ test.describe("Quick Decisions guards", () => {
     });
   });
 });
+
+test.describe("Quick Decisions on a wide screen", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("a person decides with the full context beside the card: the queue by title, sections, files in place, keys", async ({ page }) => {
+    test.slow();
+    const { slug } = await newWorkspace(page, "Widely");
+    await openTab(page, slug, "Agents");
+    const token = await issueToken(page, "Billing bot");
+    const TITLE = "Globex #4471: 5% discount or escalate";
+    const QUESTION = "Offer Globex 5% to settle invoice #4471 this week, or escalate to their CFO?";
+    const SUMMARY = "Globex disputes #4471 over a late delivery we caused. I recommend offering 5%: it costs $120 and keeps the account.";
+    await asAgent(token, async (agent) => {
+      const { created } = await agent.call<{ created: Task[] }>("capture_tasks", {
+        tasks: [
+          { title: "Chase three overdue invoices", status: "todo" },
+          { title: "Ship the signed contracts", status: "todo" },
+          { title: "Book the offsite flights", status: "todo" },
+        ],
+      });
+      const [globex, courier, budget] = created as [Task, Task, Task];
+      await agent.call("attach_document", { taskId: globex.id, title: "Draft reply to Globex", format: "markdown", content: "# Our offer\n\nWe can offer **5%** this week." });
+      await agent.call("request_input", {
+        taskId: globex.id,
+        kind: "decision",
+        title: TITLE,
+        question: QUESTION,
+        summary: SUMMARY,
+        context: "## Situation\nThe delivery arrived nine days late.\nOur courier lost a pallet.\n\n## Options\n- **Offer 5%**: costs $120.\n- **Escalate**: payment slips a month.\n\n## Risks\nA precedent for their other invoices.",
+        options: ["Offer 5%", "Escalate"],
+        recommended: 0,
+        links: [{ url: "https://mail.google.com/mail/u/0/#inbox/globex-4471", title: "Globex's email", kind: "source" }],
+      });
+      await agent.call("request_input", { taskId: courier.id, kind: "decision", title: "Courier for the signed contracts", question: COURIER, options: ["DHL", "UPS"] });
+      // No title: the queue names it by its task.
+      await agent.call("request_input", { taskId: budget.id, kind: "question", question: BUDGET });
+    });
+
+    await page.goto(`/w/${slug}/decisions/quick`);
+    const card = cardOf(page, QUESTION);
+    const pane = page.locator("[data-context-pane]");
+    const queue = page.getByRole("navigation", { name: "Waiting requests" });
+
+    await test.step("the queue, the card and its full context are side by side", async () => {
+      await expect(queue.getByRole("link")).toHaveText([new RegExp(`^${TITLE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), /^Courier for the signed contracts/, /^Book the offsite flights/]);
+      await expect(queue.locator("[aria-current=true]")).toContainText(TITLE);
+      await expect(card).toContainText(TITLE);
+      await expect(card.locator("[data-request-summary=agent]")).toHaveText(SUMMARY);
+      await expect(card.getByRole("link", { name: "Read full context" })).toBeHidden();
+      await expect(pane.getByRole("heading", { name: `Full context ${TITLE}` })).toBeVisible();
+      // The agent's lone line breaks stay line breaks.
+      await expect(pane.locator("[data-request-context] p").first()).toContainText("nine days late.");
+      await expect(pane.locator("[data-request-context] br")).toHaveCount(1);
+      await expect(pane.getByRole("link", { name: /^Globex's email/ })).toBeVisible();
+      await expectAccessible(page);
+      await expectNothingCutOff(page);
+    });
+
+    await test.step("the outline jumps to a section", async () => {
+      const outline = pane.getByRole("navigation", { name: "Sections" });
+      await expect(outline.getByRole("link")).toHaveText(["Situation", "Options", "Risks", "Files (1)", "Links (1)"]);
+      await outline.getByRole("link", { name: "Risks" }).click();
+      await expect(pane.getByRole("heading", { name: "Risks" })).toBeFocused();
+      await expect(pane.getByRole("heading", { name: "Risks" })).toBeInViewport();
+    });
+
+    await test.step("a file opens in the pane, beside the card, and Esc closes it", async () => {
+      await pane.getByRole("list", { name: "Files" }).getByRole("link", { name: /Draft reply to Globex/ }).click();
+      await expect(pane.locator("[data-quick-file] strong")).toHaveText("5%");
+      await expect(card).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(pane.locator("[data-quick-file]")).toHaveCount(0);
+      await expect(pane.getByRole("heading", { name: "Situation" })).toBeVisible();
+    });
+
+    await test.step("J and K and a click move through the queue without reading the page again", async () => {
+      await card.getByRole("heading", { level: 2 }).click();
+      await page.keyboard.press("j");
+      await expect(cardOf(page, COURIER)).toBeVisible();
+      await expect(queue.locator("[aria-current=true]")).toContainText("Courier for the signed contracts");
+      await expect(page).toHaveURL(/request=q_/);
+      await page.keyboard.press("k");
+      await expect(card).toBeVisible();
+      await queue.getByRole("link", { name: /Book the offsite flights/ }).click();
+      await expect(cardOf(page, BUDGET)).toBeVisible();
+      // A question without a title or summary reads by its task.
+      await expect(cardOf(page, BUDGET)).toContainText("Book the offsite flights");
+    });
+
+    await test.step("answering moves on to the next in line, and a mouse drag never answers", async () => {
+      await queue.getByRole("link", { name: new RegExp(TITLE.slice(0, 12)) }).click();
+      await expect(card).toBeVisible();
+      await expect(page.locator("[data-arriving]")).toHaveCount(0);
+      const box = (await card.getByRole("heading", { level: 2 }).boundingBox())!;
+      await page.mouse.move(box.x + 20, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 300, box.y + box.height / 2, { steps: 12 });
+      await page.mouse.up();
+      await expect(card).toBeVisible();
+      await page.keyboard.press("ArrowRight");
+      await expect(cardOf(page, COURIER)).toBeVisible();
+      await expect(queue.getByRole("link")).toHaveCount(2);
+      await expect(page.locator("[data-status-region]")).toContainText("Sent “Offer 5%” to Billing bot");
+    });
+  });
+});

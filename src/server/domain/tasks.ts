@@ -858,7 +858,7 @@ export const linkSession = service(LinkSessionInput, async (ctx, { taskId, sessi
 });
 
 /** An agent's question for a person; the task shows as waiting on them until it is answered. */
-export const requestInput = service(AskInput, async (ctx, { taskId, question, kind, context, options, multiple, recommended, links, session }): Promise<Task> => {
+export const requestInput = service(AskInput, async (ctx, { taskId, title, question, summary, kind, context, options, multiple, recommended, links, session }): Promise<Task> => {
   assertCan(ctx, "task:write");
   const me = agentOnly(ctx, "Only agents ask for input. People can add a note to the task instead.");
   const choices = [...new Set(options)];
@@ -888,8 +888,12 @@ export const requestInput = service(AskInput, async (ctx, { taskId, question, ki
       id: newId("q"),
       ...(via && { viaAgentName: via.name }),
       kind,
+      ...(title && { title }),
       question,
+      ...(summary && { summary }),
       context,
+      // The pipeline engine's text embeds free-text notes and reasons, so it stays plain text.
+      ...(!isPipelineActor(ctx) && { format: "markdown" as const }),
       options: choices,
       ...(multiple && { multiple: true }),
       ...(suggested.length > 0 && { recommended: suggested }),
@@ -913,7 +917,7 @@ export const requestInput = service(AskInput, async (ctx, { taskId, question, ki
       data: { goalId: current.goalId, requestId: inputRequest.id, kind, question, ...(multiple && { multiple: true }), ...(next && { session: sessionData(next) }) },
     });
     // A pipeline's person stop asks through here too, as Phean's pipelines agent.
-    await trackAfterCommit(tx, { name: "decision_ask", params: { kind, with_options: choices.length > 0, is_pipeline: isPipelineActor(tx) } });
+    await trackAfterCommit(tx, { name: "decision_ask", params: { kind, with_options: choices.length > 0, is_pipeline: isPipelineActor(tx), with_title: Boolean(title), with_summary: Boolean(summary) } });
     return task!;
   });
 });
@@ -1093,8 +1097,11 @@ export const retractAnswer = service(RetractAnswerInput, async (ctx, { taskId, r
     const request: InputRequest = {
       id: record.id,
       kind: record.kind,
+      ...(record.title && { title: record.title }),
       question: record.question,
+      ...(record.summary && { summary: record.summary }),
       context: record.context,
+      ...(record.format && { format: record.format }),
       options: record.options,
       ...(record.multiple && { multiple: true }),
       ...(record.recommended && record.recommended.length > 0 && { recommended: record.recommended }),
@@ -1439,6 +1446,8 @@ export interface CollectedAnswer {
   taskTitle: string;
   requestId: string;
   kind: InputAnswer["kind"];
+  /** The request's headline, when the agent gave one: quote it when you report what was decided. */
+  title?: string;
   question: string;
   outcome: InputAnswer["outcome"];
   /** Empty when the person said they answered elsewhere (in your conversation, say). */
@@ -1477,6 +1486,7 @@ export const collectAnswers = service(CollectAnswersInput, async (ctx, { taskIds
           taskTitle: row.title,
           requestId: entry.id,
           kind: entry.kind,
+          ...(entry.title && { title: entry.title }),
           question: entry.question,
           outcome: entry.outcome,
           answer: entry.answer,
