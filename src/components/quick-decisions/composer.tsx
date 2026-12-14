@@ -19,13 +19,19 @@ interface ComposerProps {
   size?: ButtonSize;
   triggerClassName?: string;
   icon?: ReactNode;
+  /**
+   * The trigger spans its container (the card's own Write another answer), so the sheet takes the
+   * container's width rather than a fixed one, which would overflow a narrow card (the 25rem card
+   * column on a wide screen) and scroll it sideways.
+   */
+  fill?: boolean;
 }
 
 /**
  * A written answer, in a sheet over the card (a bottom sheet on a phone): the question stays in
  * view, starter phrases fill the field for a quick edit, and Send answer waits for some words.
  */
-export function Composer({ item, onSend, label, variant = "ghost", size, triggerClassName, icon }: ComposerProps) {
+export function Composer({ item, onSend, label, variant = "ghost", size, triggerClassName, icon, fill = false }: ComposerProps) {
   return (
     <Popover
       label={label}
@@ -36,7 +42,7 @@ export function Composer({ item, onSend, label, variant = "ghost", size, trigger
       title={`Answer ${item.request.agentName}`}
       triggerClassName={triggerClassName}
       // On a phone the sheet covers the status region while it is open, so a notice never hides Send answer.
-      className="max-sm:z-[60] sm:w-[26rem]"
+      className={fill ? "max-sm:z-[60] sm:w-full" : "max-sm:z-[60] sm:w-[26rem]"}
     >
       <ComposerForm item={item} onSend={onSend} />
     </Popover>

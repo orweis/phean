@@ -193,6 +193,7 @@ export function QuickCard({ item, ctl }: { item: QuickItem; ctl: QuickController
               icon={<PenLine aria-hidden />}
               size="answer"
               triggerClassName="border border-dashed border-edge"
+              fill
             />
           </>
         )}
