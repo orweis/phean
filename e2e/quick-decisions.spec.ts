@@ -497,6 +497,21 @@ test.describe("Quick Decisions on a wide screen", () => {
       await expect(cardOf(page, BUDGET)).toContainText("Book the offsite flights");
     });
 
+    await test.step("a written answer fits the card column: nothing is cut off or scrolls sideways", async () => {
+      await queue.getByRole("link", { name: new RegExp(TITLE.slice(0, 12)) }).click();
+      await expect(page.locator("[data-arriving]")).toHaveCount(0);
+      await card.getByText("Write another answer").click();
+      const field = card.getByLabel("Your decision");
+      await field.fill("Offer 5%, but focus more on the renewal than the discount");
+      await expect(field).toBeInViewport({ ratio: 1 });
+      // The card scrolls up and down when it is long, never sideways.
+      expect(await card.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+      const fieldBox = (await field.boundingBox())!;
+      const cardBox = (await card.boundingBox())!;
+      expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+      await card.getByRole("button", { name: "Cancel" }).click();
+    });
+
     await test.step("answering moves on to the next in line, and a mouse drag never answers", async () => {
       await queue.getByRole("link", { name: new RegExp(TITLE.slice(0, 12)) }).click();
       await expect(card).toBeVisible();
