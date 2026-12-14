@@ -168,6 +168,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `quick_decisions_done` | Quick Decisions runs out of requests and shows its done screen | `answered_bucket` (answered in this session, as `countBucket`) | | |
 | `quick_snoozed_rest` | Quick Decisions comes round to the requests snoozed in this visit, with nothing else waiting, and rests on its snoozed screen | `snoozed_bucket` (snoozed requests left, as `countBucket`) | | |
 | `quick_snoozed_show` | Show snoozed again, on that screen | | | |
+| `quick_queue_select` | A request picked from the queue beside the card, on a wide screen (clicks; keys count as `keyboard_shortcut`) | | | |
 
 ### App: tasks, search, goals
 
@@ -253,7 +254,7 @@ whether a person accepted analytics, so there is no `user_id`, and the client id
 | --- | --- | --- | --- | --- |
 | `agent_first_call` | A newly approved agent's first MCP call | `client_hint`, `level` | | only |
 | `agent_active_day` | An agent's first MCP tool call of the UTC day (once per agent per day, `agents.last_active_day`) | `tools_used_bucket` (not sent yet: the day's count is unknown at its first call) | | only |
-| `decision_ask` | An agent asks a person | `kind`, `with_options`, `is_pipeline` | | only |
+| `decision_ask` | An agent asks a person | `kind`, `with_options`, `is_pipeline`, `with_title`, `with_summary` | | only |
 | `task_capture` | Agents capture tasks | `count_bucket`, `source` | | only |
 | `hand_off` | An agent hands work to an agent or a person | `to` | | only |
 | `run_end` | A pipeline run ends | `outcome` (`done`, `failed`, `cancelled`), `duration_bucket` | | only |

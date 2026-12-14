@@ -278,6 +278,10 @@ export const LIMITS = {
   command: 500,
   brief: 500,
   question: 1000,
+  /** A request's headline in the decisions queue. */
+  requestTitle: 80,
+  /** A request's summary, read in full before answering. */
+  requestSummary: 400,
   option: 200,
   headerValue: 2000,
   linkTitle: 120,

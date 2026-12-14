@@ -10,6 +10,10 @@ export type SnoozeGesture = "swipe" | "button" | "keyboard";
 export interface QuickController {
   /** A link within Quick Decisions, keeping the browser's Back for each step. */
   href: (query?: Parameters<typeof routes.quickDecisions>[1]) => string;
+  /** Moves to another view of the same queue without reloading the page (a tab, back to the card), replacing the history entry. */
+  replace: (query?: Parameters<typeof routes.quickDecisions>[1]) => void;
+  /** Shows another request from the queue on a wide screen, by a click on its row or J and K. */
+  select: (item: QuickItem, via: "click" | "keyboard") => void;
   /** The id of a card's question, which names the card and takes focus when it arrives. */
   questionId: (item: QuickItem) => string;
   /** The options ticked on a request that takes several (its suggestions until the person changes them). */

@@ -70,9 +70,18 @@ export interface InputRequest {
   /** Stable id for the request; older rows were backfilled by migration 0003. */
   id: string;
   kind: RequestKind;
+  /** A headline naming the call ("Globex #4471: 5% discount or escalate"); lists fall back to the task's title. */
+  title?: string;
   question: string;
-  /** What the agent knows, the trade-offs, and its recommendation. */
+  /** What happened, the agent's recommendation and why, in a few sentences; read in full before answering. */
+  summary?: string;
+  /** The full context: the facts, the trade-offs, and the agent's recommendation. */
   context: string;
+  /**
+   * "markdown" when the agent wrote `context` as Markdown (every request asked through request_input
+   * since summaries came in); absent on older rows and on a pipeline's own requests, which show as plain text.
+   */
+  format?: "markdown";
   /** Answers to pick from; a person may still write their own. */
   options: string[];
   /** Whether a person may pick several of the options; absent on single-choice requests. */

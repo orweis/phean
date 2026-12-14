@@ -19,6 +19,7 @@ import { DocumentChips } from "./documents/document-chips";
 import { GoalLink } from "./goal-link";
 import { MultipleChoice } from "./multiple-choice";
 import { RecommendedTag } from "./recommended-tag";
+import { RequestContextBody, RequestSummary } from "./request-context";
 import { ActionButton } from "./ui/action-button";
 import { ActionForm } from "./ui/action-form";
 import { Badge, MetaBadge } from "./ui/badge";
@@ -285,11 +286,24 @@ export function OpenQuestions({
                   Pipeline
                 </Badge>
               )}
-              <p className="text-sm font-semibold text-ink">
-                <Link href={routes.task(slug, task.id)} scroll={false} data-task-link className="hover:underline hover:underline-offset-2">
-                  {task.title}
-                </Link>
-              </p>
+              {request.title ? (
+                <p className="text-sm font-semibold text-ink" data-request-title>
+                  {request.title}
+                  <span className="font-normal text-muted">
+                    {" "}
+                    on{" "}
+                    <Link href={routes.task(slug, task.id)} scroll={false} data-task-link className="hover:underline hover:underline-offset-2">
+                      {task.title}
+                    </Link>
+                  </span>
+                </p>
+              ) : (
+                <p className="text-sm font-semibold text-ink">
+                  <Link href={routes.task(slug, task.id)} scroll={false} data-task-link className="hover:underline hover:underline-offset-2">
+                    {task.title}
+                  </Link>
+                </p>
+              )}
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-muted">
               <Bot className="size-3" aria-hidden />
@@ -318,6 +332,7 @@ export function OpenQuestions({
               )}
             </p>
             <blockquote className="mt-2 border-l-2 border-wait pl-3 text-sm wrap-anywhere text-ink">{request.question}</blockquote>
+            {request.summary && <RequestSummary request={request} className="mt-2 text-ink" />}
             {options ? (
               <>
                 <div
@@ -339,14 +354,14 @@ export function OpenQuestions({
                   <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
                 </div>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                {request.context && <p className="mt-2.5 text-sm whitespace-pre-line wrap-anywhere text-ink-2">{request.context}</p>}
+                <RequestContextBody request={request} className="mt-2.5" />
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
               </>
             ) : (
               <>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                {request.context && <p className="mt-2 text-sm whitespace-pre-line wrap-anywhere text-ink-2">{request.context}</p>}
+                <RequestContextBody request={request} className="mt-2" />
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">

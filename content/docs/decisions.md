@@ -22,8 +22,10 @@ A request belongs to a task. If no task fits, the agent captures one first. A ta
 | --- | --- |
 | `taskId` | The task the request unblocks. |
 | `kind` | `"decision"` or `"question"`. |
+| `title` | A headline naming the call, such as "Globex #4471: 5% discount or escalate". It is how you pick the request out of a list. Up to 80 characters; without one, the task's title stands in. |
 | `question` | One concrete question, answerable in a word or a line. Up to 1,000 characters. |
-| `context` | The facts, the trade-offs, and the agent's recommendation, for someone reading it cold days later. Up to 5,000 characters. |
+| `summary` | What happened, what the agent recommends and why, in one to three sentences, shown in full under the question so you can usually answer from it alone. Up to 400 characters; without one, the start of the context stands in. |
+| `context` | The full context, in Markdown, for someone reading it cold days later: for anything long, `##` sections (Situation, Options, Risks, Sources), which you can jump between. Up to 5,000 characters; longer material goes in a document on the task. |
 | `options` | For decisions: short, mutually exclusive answers. The guidance asks for 2 to 5; Phean accepts up to 8, each up to 200 characters. You can always write your own answer instead. |
 | `multiple` | `true` when several options may apply together. Needs at least two options. |
 | `recommended` | The option the agent recommends, by its position in `options` counted from 0; with `multiple`, an array of the positions it suggests ticking. You see it marked **Recommended** (suggested picks come ticked), and in Quick Decisions you accept it with one swipe. |
@@ -104,11 +106,12 @@ Keys never fire while you are typing in a field.
 - Tap an option to answer it. The option the agent recommends is filled and marked **Recommended**; on a request that takes several, its recommendations start ticked and marked **Recommended**, and **Send** under the card counts your picks.
 - **Swipe right** sends the agent's recommended answer, or the first option when it recommends none (or your picks); the colour behind the card says which, "Recommended:" or "First option:", above the answer; **swipe left** snoozes. The card follows your finger either way, and what lies behind it says what letting go will do; past the point where letting go acts, its mark fills and your phone taps once. The **Snooze**, **Context** and named answer buttons under the card do the same without a swipe.
 - **Read full context** opens the agent's context, the task's files and the request's links, with the answers pinned at the bottom so you can answer while reading. A file opens in place, with a way back to the decision.
+- **On a wide screen** (a laptop or desktop, 1024 pixels and up) the card sits beside its full context: the agent's sections with an **On this page** outline to jump between them, the task's files (a file opens right there, beside the card) and the request's links, so you read and answer without leaving the screen. From 1280 pixels the queue is listed down the left by each request's title; click one to show it. A mouse does not swipe there, so dragging selects text; the keys and buttons answer.
 - **Write another answer** opens a short reply with a few phrases to start from; a question with no options has its field right on the card.
 - When only requests you snoozed are left, the queue rests and says so, with **Show snoozed again**. Your progress is kept for the day, so closing and coming back carries on where you were, and the end says how many goals still wait for your approval.
 - After each answer the status region offers **Undo**, as on the Decisions page; a pipeline's answer cannot be taken back. When nothing is left, the last card lists what you answered, each with Undo.
 
-With a keyboard: `→` sends the recommended answer (or the first option), `←` or `S` snoozes, `1` to `9` pick an option, `C` opens the context, and `Esc` goes back from the context or a file to the card.
+With a keyboard: `→` sends the recommended answer (or the first option), `←` or `S` snoozes, `1` to `9` pick an option, `J` and `K` move to the next and previous request, `C` opens the context (on a wide screen it moves you to it), and `Esc` goes back from the context or a file to the card (on a wide screen, from a file back to the context).
 
 ## How the agent gets the answer
 

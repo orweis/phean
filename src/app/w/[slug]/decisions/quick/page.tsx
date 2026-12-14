@@ -7,7 +7,7 @@ import { askedInApp, askerName, sessionOfAsker } from "@/lib/agent-sessions";
 import { DOCUMENT_FORMAT_META } from "@/lib/documents";
 import { timeAgo } from "@/lib/format";
 import { runLabel } from "@/lib/pipelines";
-import { CONTEXT_TABS, doneTitle, QUICK_ENTRIES, requestOwningFile, type ContextTab, type QuickEntry, type QuickItem } from "@/lib/quick-decisions";
+import { doneTitle, QUICK_ENTRIES, requestOwningFile, type QuickEntry, type QuickItem } from "@/lib/quick-decisions";
 import { isOneOf } from "@/lib/domain";
 import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
@@ -40,9 +40,10 @@ function pipelineLine(task: TaskView, context: PipelineRequestContext | undefine
 }
 
 /**
- * Quick Decisions: the open requests one card at a time, made for a phone. The queue, the request on
- * screen and its view (the card, its full context, one of its files) are all in the URL, so the
- * browser's Back steps through them; the answers go through the same actions as the Decisions page.
+ * Quick Decisions: the open requests one card at a time on a phone, and on a wide screen the card
+ * beside its full context (and the queue, from `xl`). The request on screen and its view (the card,
+ * its full context, one of its files) are all in the URL, so the browser's Back steps through them;
+ * the answers go through the same actions as the Decisions page.
  */
 export default async function QuickDecisionsPage({ params, searchParams }: PageProps<"/w/[slug]/decisions/quick">) {
   const { slug } = await params;
@@ -87,7 +88,6 @@ export default async function QuickDecisionsPage({ params, searchParams }: PageP
 
   const view = queryParam(query.view);
   const requestId = queryParam(query.request);
-  const tab: ContextTab = isOneOf(CONTEXT_TABS, queryParam(query.tab)) ? (queryParam(query.tab) as ContextTab) : "context";
   const from = queryParam(query.from);
   const entry: QuickEntry = isOneOf(QUICK_ENTRIES, from) ? (from as QuickEntry) : "link";
 
@@ -114,9 +114,6 @@ export default async function QuickDecisionsPage({ params, searchParams }: PageP
       slug={slug}
       userId={viewer.user.id}
       items={items}
-      view={file ? "file" : view === "context" ? "context" : "card"}
-      requestId={requestId ?? null}
-      tab={tab}
       file={file}
       entry={entry}
       doneTitle={randomDoneTitle()}

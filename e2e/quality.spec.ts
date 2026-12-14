@@ -83,7 +83,6 @@ const PANELS = [
   ["/w/globex/decisions", "Other answer"],
   ["/w/globex/decisions", "More for"],
   ["/w/globex/decisions/quick", "Write another answer"],
-  ["/w/globex/decisions/quick?view=context", "Other…"],
   ["/w/globex/memory", "Add"],
   ["/w/globex/documents", "New document"],
   ["/w/globex/pipelines", "New pipeline"],

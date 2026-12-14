@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LINK_KINDS, REQUEST_KINDS } from "@/lib/agent-sessions";
 import { COMMS_LINK_RELATIONS, CONVERSATION_LAYOUTS, CONVERSATION_STATES, FIDELITIES, INTENTS, KNOWN_CHANNELS, VERDICTS } from "@/lib/comms";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
-import { DEFINABLE_PIPELINE_KINDS, DELEGATION_STATES, FAILURE_ACTIONS, JOIN_MODES, STOP_KINDS, STOP_STATES } from "@/lib/domain";
+import { DEFINABLE_PIPELINE_KINDS, DELEGATION_STATES, FAILURE_ACTIONS, JOIN_MODES, LIMITS, STOP_KINDS, STOP_STATES } from "@/lib/domain";
 import { EVENT_INPUTS } from "@/server/domain/pipeline-engine";
 import {
   AskInput,
@@ -101,9 +101,23 @@ describe("the phean-decisions skill", () => {
     expect(SKILL).toContain(`the default (${WaitForAnswersInput.shape.timeoutSeconds.parse(undefined)})`);
   });
 
-  it("carries an example request the server would accept", () => {
+  it("carries an example request the server would accept, with a title, a summary and a sectioned context", () => {
     const example = JSON.parse(codeBlock(SKILL, "json"));
     expect(AskInput.safeParse(example).success).toBe(true);
+    expect(example.title.length).toBeLessThan(60);
+    expect(example.summary.length).toBeLessThanOrEqual(LIMITS.requestSummary);
+    expect(example.context).toMatch(/^## Situation$/m);
+  });
+
+  it("teaches the four layers of a request, as the server's guidance does, at the limits the server takes", () => {
+    expect(SKILL).toContain(`Phean takes up to ${LIMITS.requestTitle}`);
+    expect(SKILL).toContain(`up to ${LIMITS.requestSummary} characters`);
+    for (const section of ["## Situation", "## Options", "## Risks", "## Sources"]) expect(SKILL).toContain(section);
+    expect(SERVER_INSTRUCTIONS).toMatch(/title, a headline naming the call/);
+    expect(SERVER_INSTRUCTIONS).toMatch(/summary, what happened, what you recommend and why/);
+    expect(SERVER_INSTRUCTIONS).toMatch(/context, the full context in Markdown/);
+    // A decision from a message paraphrases it: requests are read by every member.
+    expect(SKILLS["phean-comms"]).toMatch(/paraphrases/);
   });
 
   it("sends questions to Phean when the person is not in a live chat, and follow-ups to Phean answers too, as the server's guidance does", () => {

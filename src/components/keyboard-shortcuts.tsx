@@ -37,8 +37,10 @@ const GROUPS = [
     keys: [
       { keys: ["→"], what: "Send the recommended answer (or the first option), or the ticked options (a swipe right)", id: "quick_send" },
       { keys: ["←"], what: "Snooze to the back of the queue (a swipe left); S does too", id: "quick_snooze" },
-      { keys: ["C"], what: "Read the full context", id: "quick_context" },
-      { keys: ["Esc"], what: "From the context or a file: back to the decision", id: "quick_back" },
+      { keys: ["C"], what: "Read the full context (beside the card on a wide screen: move to it)", id: "quick_context" },
+      { keys: ["J"], what: "Next request in the queue", id: "next_request" },
+      { keys: ["K"], what: "Previous request in the queue", id: "previous_request" },
+      { keys: ["Esc"], what: "From the context or a file: back to the decision (beside the card: back to the context)", id: "quick_back" },
     ],
   },
   {
