@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
        */}
       <aside data-sky className="relative isolate flex flex-col gap-14 overflow-hidden px-6 py-8 sm:px-10 lg:bg-(--sky) lg:py-12">
         <div aria-hidden className="auth-hill absolute inset-0 -z-10 max-lg:hidden">
-          <Hill climb="loop" />
+          <Hill climb="hold" />
         </div>
         <Logo />
         <div className="hidden lg:block">

@@ -9,11 +9,11 @@ const BEATS = [
 
 /**
  * The name, told by climbing it: on a large screen the section holds while the crew rolls the boulder
- * up to a person, in step with the scroll (`.climb` in site.css); everywhere else they have arrived.
+ * up to a person, in step with the scroll (`.climb` in site.css); on a smaller one they climb as the hill comes up it.
  */
 export function NameClimb() {
   return (
-    <div className="climb">
+    <div className="climb climb-track">
       <div className="climb-pin">
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pt-24 sm:px-6 lg:pt-12">
           <div className="max-w-[36rem]">

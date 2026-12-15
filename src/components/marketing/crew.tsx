@@ -1,44 +1,45 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 
 import { Art, type ArtId } from "./art";
+import { CrewDriver } from "./crew-driver";
+import { crewPose, type Part } from "./crew-pose";
 
-const AGENT_SIZES = "(min-width: 64rem) 12vw, 22vw";
-
-/** One agent walking: two drawings held in turn, over the shade of its feet. */
-function Walker({ place }: { place: "lead" | "mid" | "tail" }) {
-  return (
-    <span className="walker" data-place={place}>
-      <span className="walker-body">
-        <Art id="agent-push-a" sizes={AGENT_SIZES} eager decorative frame="a" />
-        <Art id="agent-push-b" sizes={AGENT_SIZES} eager decorative frame="b" />
-      </span>
-    </span>
-  );
-}
+const SIZES: Record<Part["kind"], string> = {
+  body: "(min-width: 64rem) 7vw, 12vw",
+  arm: "(min-width: 64rem) 3vw, 5vw",
+  leg: "(min-width: 64rem) 3vw, 5vw",
+  foot: "(min-width: 64rem) 4vw, 6vw",
+  paw: "(min-width: 64rem) 3vw, 5vw",
+  boulder: "(min-width: 64rem) 18vw, 34vw",
+  glow: "",
+  light: "",
+};
 
 /**
  * The hill and the crew on it (`.hill` in site.css). The picture's slope is one exact straight line,
- * so the crew stands on it at any width and moves along it with a single translate, the boulder
- * turning by the distance it has rolled. `climb` says what moves it: `loop` pushes up, slips back and
- * starts again for as long as the page is open; `scroll` ties the climb to the section's scroll.
+ * so the crew stands on it at any width. Each agent is in parts, and `crewPose` says where every part
+ * is for how far they have pushed; `CrewDriver` moves them as the page scrolls. `climb` is `scroll`
+ * where the visitor's scrolling pushes the boulder up, `hold` where they just hold it there.
  */
-export function Hill({ climb, night = false, children, className, label }: { climb: "loop" | "scroll"; night?: boolean; children?: ReactNode; className?: string; /** What the scene shows; without it the scene is decoration. */ label?: string }) {
+export function Hill({ climb, night = false, children, className, label, priority = false }: { climb: "scroll" | "hold"; night?: boolean; priority?: boolean; children?: ReactNode; className?: string; /** What the scene shows; without it the scene is decoration. */ label?: string }) {
+  const rest = crewPose(0).parts;
+  const light = rest.find(({ kind }) => kind === "light");
   return (
-    <div data-demo className={cx("hill", className)} data-climb={climb} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
-      {!night && <Art id="hill-light" sizes="(min-width: 64rem) 100vw, 190vw" priority={climb === "loop"} decorative className="hill-ground art-light" />}
-      <Art id="hill-dark" sizes="(min-width: 64rem) 100vw, 190vw" priority={climb === "loop" && !night} decorative className={cx("hill-ground", !night && "art-dark")} />
+    <div className={cx("hill", className)} data-climb={climb} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      {!night && <Art id="hill-light" sizes="(min-width: 64rem) 100vw, 150vw" priority={priority} decorative className="hill-ground art-light" />}
+      <Art id="hill-dark" sizes="(min-width: 64rem) 100vw, 150vw" priority={priority && !night} decorative className={cx("hill-ground", !night && "art-dark")} />
       <div className="crew">
-        <div className="crew-climb">
-          <span className="boulder-glow" />
-          <Walker place="tail" />
-          <Walker place="mid" />
-          <Walker place="lead" />
-          <Art id="boulder" sizes="(min-width: 64rem) 18vw, 34vw" eager decorative className="boulder" />
-        </div>
+        {rest.filter(({ kind }) => kind !== "light").map(({ id, art, kind, tall, far, transform }) => (
+          <span key={id} data-part={id} data-kind={kind} data-far={far || undefined} className="part" style={{ "--tall": `${tall}cqw`, transform } as CSSProperties}>
+            {kind !== "glow" && <Art id={art} sizes={SIZES[kind]} eager decorative />}
+            {kind === "boulder" && light && <span data-part={light.id} className="boulder-light" style={{ transform: light.transform }} />}
+          </span>
+        ))}
       </div>
       {children}
+      <CrewDriver />
     </div>
   );
 }

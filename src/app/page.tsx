@@ -127,7 +127,8 @@ export default async function LandingPage() {
         <SectionViews />
         <section data-section="hero" aria-labelledby="hero-heading" data-sky>
           {/* The hour: the promise on an empty dusk sky, and the crew climbing the hill under it. */}
-          <div className="relative isolate overflow-hidden bg-(--sky) lg:h-[min(56.25vw,42vw+12.8rem)]">
+          <div className="hero-track climb-track bg-(--hillside)">
+          <div className="hero-stage relative isolate overflow-hidden bg-(--sky) lg:h-[min(56.25vw,42vw+12.8rem)]">
             <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
               <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[42rem]">
                 <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
@@ -145,8 +146,9 @@ export default async function LandingPage() {
               </div>
             </div>
             <div className="hero-hill">
-              <Hill climb="loop" label="Three fluffy lavender agents push a big glowing ember boulder up a violet hill at dusk, slip back a little, and push again." />
+              <Hill climb="scroll" priority label="Three fluffy lavender agents push a big glowing ember boulder up a violet hill at dusk, higher as the page scrolls." />
             </div>
+          </div>
           </div>
           <div data-night className="foot bg-(--hillside) pb-20 sm:pb-28">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">

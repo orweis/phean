@@ -498,8 +498,8 @@ test.describe("in the dark appearance", () => {
 
   test("the landing page's hero shows the night hill, and only it", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator('[data-climb=loop] img[data-art="hill-dark"]')).toBeVisible();
-    await expect(page.locator('[data-climb=loop] img[data-art="hill-light"]')).toBeHidden();
+    await expect(page.locator('[data-section=hero] img[data-art="hill-dark"]')).toBeVisible();
+    await expect(page.locator('[data-section=hero] img[data-art="hill-light"]')).toBeHidden();
   });
 
   test.describe("signed in", () => {

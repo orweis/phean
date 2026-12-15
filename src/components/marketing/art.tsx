@@ -13,8 +13,10 @@ import { cx } from "@/lib/cx";
 export type ArtId =
   | "hill-light"
   | "hill-dark"
-  | "agent-push-a"
-  | "agent-push-b"
+  | "rig-body"
+  | "rig-limb"
+  | "rig-foot"
+  | "rig-paw"
   | "agent-sit"
   | "agent-orb"
   | "agent-card"
@@ -74,11 +76,9 @@ export interface ArtProps {
   priority?: boolean;
   /** Fetched with the page rather than as it nears the screen. */
   eager?: boolean;
-  /** Which of a walk's two drawings this is (crew.tsx). */
-  frame?: "a" | "b";
 }
 
-export function Art({ id, sizes, className, decorative = false, priority = false, eager = false, frame }: ArtProps) {
+export function Art({ id, sizes, className, decorative = false, priority = false, eager = false }: ArtProps) {
   const { files, alt, ground } = artEntry(id);
   const avif = files.filter((file) => file.format === "avif");
   const webp = files.filter((file) => file.format === "webp");
@@ -98,7 +98,6 @@ export function Art({ id, sizes, className, decorative = false, priority = false
         fetchPriority={priority ? "high" : undefined}
         data-art={id}
         data-ground={ground}
-        data-frame={frame}
         className={cx("art", className)}
       />
     </picture>

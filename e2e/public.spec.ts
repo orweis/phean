@@ -50,13 +50,14 @@ test("the landing page leads with the value, shows the product at work, and the 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
   // The hero shows one hill, the appearance's: the light one here, and the dark one is never fetched.
-  const hero = page.locator("[data-climb=loop]");
+  const hero = page.locator("[data-section=hero] .hill");
   await expect(hero).toHaveAccessibleName(/boulder up a/);
   await expect(hero.locator('img[data-art="hill-light"]')).toBeVisible();
   await expect(hero.locator('img[data-art="hill-dark"]')).toBeHidden();
-  // Three agents push, each drawn mid-step and passing.
-  await expect(hero.locator('img[data-art="agent-push-a"]')).toHaveCount(3);
-  await expect(hero.locator('img[data-art="agent-push-b"]')).toHaveCount(3);
+  // Three agents push, each with two paws on the one ahead and two feet on the grass.
+  await expect(hero.locator('img[data-art="rig-body"]')).toHaveCount(3);
+  await expect(hero.locator('img[data-art="rig-paw"]')).toHaveCount(6);
+  await expect(hero.locator('img[data-art="rig-foot"]')).toHaveCount(6);
   for (const id of ["capture", "assistants", "decisions", "memory", "hearback"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
@@ -105,13 +106,13 @@ test("the landing page's animations can be paused and played again", async ({ pa
 test("the name is climbed by scrolling: the crew nears the person as the section goes by", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-  const scene = page.locator("[data-climb=scroll]");
+  const scene = page.locator("[data-section=name] .hill");
   const gap = async (progress: number) => {
     await page.evaluate((at) => {
       const climb = document.querySelector(".climb")!.getBoundingClientRect();
       window.scrollTo({ top: window.scrollY + climb.top + (climb.height - window.innerHeight) * at, behavior: "instant" });
     }, progress);
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(1800);
     const person = (await scene.locator('img[data-art="person"]').boundingBox())!;
     const boulder = (await scene.locator('img[data-art="boulder"]').boundingBox())!;
     return person.x - (boulder.x + boulder.width);
@@ -123,6 +124,24 @@ test("the name is climbed by scrolling: the crew nears the person as the section
   expect(near).toBeGreaterThan(0);
 });
 
+test("the hero's crew pushes the boulder up as the page scrolls, and comes back down with it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const hill = page.locator("[data-section=hero] .hill");
+  const pushed = async () => Number(await hill.getAttribute("data-pushed"));
+  const scrollTo = (top: number) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  await expect(hill).toHaveAttribute("data-pushed", "0.00");
+  await scrollTo(300);
+  await expect.poll(pushed).toBeGreaterThan(10);
+  const halfway = await pushed();
+  await scrollTo(660);
+  await expect.poll(pushed).toBeGreaterThan(halfway + 10);
+  // The headline has stayed with them all the way.
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await scrollTo(0);
+  await expect.poll(pushed).toBe(0);
+});
+
 test("the landing page keeps still for people who ask for less motion", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
@@ -131,6 +150,12 @@ test("the landing page keeps still for people who ask for less motion", async ({
     [...document.querySelectorAll("[data-demo] *, [data-hill] *, [data-marquee], [data-rise], [data-drift]")].filter((element) => getComputedStyle(element).animationName !== "none").length,
   );
   expect(animated).toBe(0);
+  // The crew has arrived, and stands there.
+  const crew = page.locator("[data-section=hero] .crew");
+  await expect(page.locator("[data-section=hero] .hill")).toHaveAttribute("data-pushed", "36.00");
+  const pose = await crew.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await crew.innerHTML()).toBe(pose);
   await context.close();
 });
 

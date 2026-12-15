@@ -84,7 +84,7 @@
    * than the page and shows its right half, where the crew is.
    */
   .hill {
-    --w: max(100%, min(190vw, 62rem));
+    --w: max(100%, min(150vw, 62rem));
     container-type: inline-size;
     position: absolute;
     bottom: 0;
@@ -117,89 +117,117 @@
     height: 0;
   }
 
+  /* Where the climb starts, and how far it goes (cqw up the slope, in half strides of 4, so it ends on both feet). */
   .crew {
-    --x: 0.69;
+    --x: 0.68;
+    --travel: 20;
     rotate: -14.81deg;
 
     @media (width >= 64rem) {
-      --x: 0.63;
+      --x: 0.68;
+      --travel: 20;
+    }
+
+    @media (width >= 80rem) {
+      --x: 0.5;
+      --travel: 36;
     }
   }
 
-  .crew-climb {
-    position: absolute;
-    /* At rest the crew stands part of the way up. */
-    transform: translateX(7cqw);
+  /* Beside the sign-in form the whole crew is in view, holding on. */
+  .auth-hill .crew {
+    --x: 0.79;
   }
 
-  .boulder {
+  /* One piece of an agent, or the boulder, placed by its joint (crew-pose.ts): its transform moves that point. */
+  .part {
     position: absolute;
-    bottom: -0.5cqw;
-    left: 0;
-    width: 17cqw;
-    max-width: none;
-    height: 17cqw;
+    top: calc(var(--py) * var(--h) * -1);
+    left: calc(var(--px) * var(--w) * -1);
+    width: var(--w);
+    height: var(--h);
+    transform-origin: calc(var(--px) * 100%) calc(var(--py) * 100%);
+    will-change: transform;
+
+    & img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+    }
+  }
+
+  .part[data-kind="body"] {
+    --w: calc(var(--tall) * 0.4613);
+    --h: calc(var(--tall) * 0.8);
+    --px: 0.503;
+    --py: 0.8;
+  }
+
+  /* A limb grows out of the body: its near end is lost in the fur. */
+  .part:is([data-kind="arm"], [data-kind="leg"]) {
+    --w: calc(var(--tall) * 0.15);
+    --h: calc(var(--tall) * 0.3604);
+    --px: 0.5;
+    --py: 0;
+    mask-image: linear-gradient(transparent 10%, black 44%);
+  }
+
+  .part[data-kind="leg"] {
+    mask-image: linear-gradient(transparent 8%, black 46%);
+    --w: calc(var(--tall) * 0.19);
+    --h: calc(var(--tall) * 0.4565);
+  }
+
+  /* Its far arm comes out from behind it, so only the very end is lost. */
+  .part[data-kind="arm"][data-far] {
+    mask-image: linear-gradient(transparent 3%, black 16%);
+  }
+
+  .part[data-kind="foot"] {
+    --w: calc(var(--tall) * 0.25);
+    --h: calc(var(--tall) * 0.2302);
+    --px: 0.33;
+    --py: 1;
+    mask-image: linear-gradient(transparent 6%, black 40%);
+  }
+
+  .part[data-kind="paw"] {
+    --w: calc(var(--tall) * 0.2);
+    --h: calc(var(--tall) * 0.2262);
+    --px: 1;
+    --py: 0.45;
+    mask-image: linear-gradient(to right, transparent 8%, black 48%);
+  }
+
+  .part[data-kind="boulder"] {
+    --w: 17cqw;
+    --h: 17cqw;
+    --px: 0.5;
+    --py: 0.5;
+    mask: url("/marketing/boulder-320.webp") center / 100% 100%;
+  }
+
+  /* The evening on the stone: it stays put while the stone turns under it, cut to its outline. */
+  .boulder-light {
+    position: absolute;
+    inset: -8%;
+    background:
+      radial-gradient(34% 30% at 36% 26%, oklch(92% 0.14 88 / 0.7), transparent),
+      radial-gradient(66% 66% at 37% 29%, transparent 40%, oklch(44% 0.15 30 / 0.78));
   }
 
   /* The boulder is the lamp: its light falls on the grass and on whoever is pushing. */
-  .boulder-glow {
-    position: absolute;
-    bottom: -9cqw;
-    left: -13cqw;
-    width: 43cqw;
-    height: 36cqw;
+  .part[data-kind="glow"] {
+    --w: 43cqw;
+    --h: 36cqw;
+    --px: 0.5;
+    --py: 0.5;
     background: radial-gradient(closest-side, oklch(80% 0.15 65 / 0.75), oklch(76% 0.15 55 / 0.28) 50%, transparent);
   }
 
-  .walker {
-    position: absolute;
-    bottom: -0.7cqw;
-    left: var(--at);
-    width: calc(var(--tall) * 0.8512);
-    height: var(--tall);
-
-    &::before {
-      content: "";
-      position: absolute;
-      inset: auto 8% -4% 0;
-      height: 12%;
-      border-radius: 50%;
-      background: radial-gradient(closest-side, oklch(24% 0.1 285 / 0.55), transparent);
-    }
-
-    & img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-
-    & [data-frame="b"] {
-      opacity: 0;
-    }
-  }
-
-  .walker[data-place="lead"] {
-    --tall: 13.4cqw;
-    --at: -10.4cqw;
-  }
-
-  .walker[data-place="mid"] {
-    --tall: 11.4cqw;
-    --at: -17.6cqw;
-    filter: brightness(1.1) saturate(0.85);
-  }
-
-  .walker[data-place="tail"] {
-    --tall: 9.4cqw;
-    --at: -23.2cqw;
-    filter: brightness(0.94);
-  }
-
-  .walker-body {
-    position: absolute;
-    inset: 0;
-    transform-origin: 40% 100%;
+  .part[data-far] {
+    filter: brightness(0.87);
   }
 
   .hill-person {
@@ -260,7 +288,13 @@
   }
 
   .climb-scene .crew {
-    --x: 0.64;
+    --x: 0.61;
+    --travel: 16;
+
+    @media (width >= 80rem) {
+      --x: 0.26;
+      --travel: 52;
+    }
   }
 
   .climb-beats {
@@ -294,40 +328,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Up, a breath at the top, and back down: the boulder turns by as much as it has rolled (an arc of its 8.5cqw radius). */
-  .hill[data-climb="loop"] .crew-climb {
-    animation: crew-climb 18s infinite;
-  }
-
-  .hill[data-climb="loop"] .boulder {
-    animation: boulder-roll 18s infinite;
-  }
-
-  /* Two drawings, held in turn, and a waddle between them. */
-  .walker {
-    --step: 0.96s;
-  }
-
-  .walker [data-frame="a"] {
-    animation: walk-a var(--step) step-end infinite;
-  }
-
-  .walker [data-frame="b"] {
-    animation: walk-b var(--step) step-end infinite;
-  }
-
-  .walker-body {
-    animation: waddle var(--step) ease-in-out infinite;
-  }
-
-  .walker[data-place="mid"] :is(.walker-body, img) {
-    animation-delay: -0.31s;
-  }
-
-  .walker[data-place="tail"] {
-    --step: 0.84s;
-  }
-
   .perched img {
     animation: breathe 4.5s ease-in-out infinite;
   }
@@ -336,136 +336,47 @@
    * The page's one scroll-tied scene: from 80rem the name's section holds while the crew climbs to
    * the person at the top. Without support, or with motion off, they have already arrived.
    */
-  @supports (animation-timeline: view()) {
-    @media (width >= 80rem) and (height >= 40rem) and (max-aspect-ratio: 2.2) {
-      .climb {
-        height: 260vh;
-        view-timeline: --climb block;
-      }
+  @media (width >= 80rem) and (height >= 40rem) and (max-aspect-ratio: 2.2) {
+    .climb {
+      height: 260vh;
+    }
 
-      .climb-pin {
-        position: sticky;
-        top: 0;
-        height: 100vh;
-        padding-top: 4rem;
-        overflow: clip;
-      }
+    .climb-pin {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding-top: 4rem;
+      overflow: clip;
+    }
 
-      .climb-scene {
-        position: absolute;
-        inset: 0;
-        height: auto;
-        margin: 0;
-      }
+    .climb-scene {
+      position: absolute;
+      inset: 0;
+      height: auto;
+      margin: 0;
+    }
 
-      .climb-beats {
-        position: absolute;
-        right: 0;
-        bottom: clamp(1.25rem, 4vh, 3rem);
-        width: 60%;
-        padding: 0 2.5rem 0 0;
-      }
-
-      .climb .crew {
-        --x: 0.06;
-      }
-
-      .climb .crew-climb {
-        animation: climb-up linear both;
-        animation-timeline: --climb;
-        animation-range: contain 0% contain 92%;
-      }
-
-      .climb .boulder {
-        animation: climb-roll linear both;
-        animation-timeline: --climb;
-        animation-range: contain 0% contain 92%;
-      }
+    .climb-beats {
+      position: absolute;
+      right: 0;
+      bottom: clamp(1.25rem, 4vh, 3rem);
+      width: 60%;
+      padding: 0 2.5rem 0 0;
     }
   }
-}
 
-@keyframes crew-climb {
-  0%,
-  100% {
-    transform: translateX(0);
-    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
-  }
-  62%,
-  70% {
-    transform: translateX(12cqw);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1);
-  }
-  94% {
-    transform: translateX(0);
-  }
-}
+  /* The hero holds for a while too, so the climb is seen from the first scroll to the top. */
+  @media (width >= 64rem) and (height >= 40rem) and (max-aspect-ratio: 2.2) {
+    .hero-track::after {
+      content: "";
+      display: block;
+      height: 75vh;
+    }
 
-@keyframes boulder-roll {
-  0%,
-  100% {
-    transform: rotate(0);
-    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
-  }
-  62%,
-  70% {
-    transform: rotate(81deg);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1);
-  }
-  94% {
-    transform: rotate(0);
-  }
-}
-
-@keyframes climb-up {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(64cqw);
-  }
-}
-
-@keyframes climb-roll {
-  from {
-    transform: rotate(0);
-  }
-  to {
-    transform: rotate(431deg);
-  }
-}
-
-@keyframes walk-a {
-  0% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes walk-b {
-  0% {
-    opacity: 0;
-  }
-  50%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes waddle {
-  0%,
-  50%,
-  100% {
-    transform: rotate(-1.5deg) scaleY(0.985);
-  }
-  25% {
-    transform: translateY(-2.5%) rotate(1deg) scaleY(1.015);
-  }
-  75% {
-    transform: translateY(-2.5%) rotate(2deg) scaleY(1.015);
+    .hero-stage {
+      position: sticky;
+      top: 4rem;
+    }
   }
 }
 

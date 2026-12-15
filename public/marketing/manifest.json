@@ -88,67 +88,131 @@
     "ground": "dark"
   },
   {
-    "id": "agent-push-a",
+    "id": "rig-body",
     "files": [
       {
-        "path": "/marketing/agent-push-a-240.avif",
-        "width": 240,
-        "height": 282,
+        "path": "/marketing/rig-body-200.avif",
+        "width": 200,
+        "height": 347,
         "format": "avif"
       },
       {
-        "path": "/marketing/agent-push-a-240.webp",
-        "width": 240,
-        "height": 282,
+        "path": "/marketing/rig-body-200.webp",
+        "width": 200,
+        "height": 347,
         "format": "webp"
       },
       {
-        "path": "/marketing/agent-push-a-480.avif",
-        "width": 480,
-        "height": 564,
+        "path": "/marketing/rig-body-400.avif",
+        "width": 400,
+        "height": 694,
         "format": "avif"
       },
       {
-        "path": "/marketing/agent-push-a-480.webp",
-        "width": 480,
-        "height": 564,
+        "path": "/marketing/rig-body-400.webp",
+        "width": 400,
+        "height": 694,
         "format": "webp"
       }
     ],
     "alt": "",
-    "use": "A walking agent, step A",
+    "use": "The climbing agent: head and body",
     "ground": "any"
   },
   {
-    "id": "agent-push-b",
+    "id": "rig-limb",
     "files": [
       {
-        "path": "/marketing/agent-push-b-240.avif",
-        "width": 240,
-        "height": 282,
+        "path": "/marketing/rig-limb-60.avif",
+        "width": 60,
+        "height": 153,
         "format": "avif"
       },
       {
-        "path": "/marketing/agent-push-b-240.webp",
-        "width": 240,
-        "height": 282,
+        "path": "/marketing/rig-limb-60.webp",
+        "width": 60,
+        "height": 153,
         "format": "webp"
       },
       {
-        "path": "/marketing/agent-push-b-480.avif",
-        "width": 480,
-        "height": 564,
+        "path": "/marketing/rig-limb-120.avif",
+        "width": 120,
+        "height": 307,
         "format": "avif"
       },
       {
-        "path": "/marketing/agent-push-b-480.webp",
-        "width": 480,
-        "height": 564,
+        "path": "/marketing/rig-limb-120.webp",
+        "width": 120,
+        "height": 307,
         "format": "webp"
       }
     ],
     "alt": "",
-    "use": "A walking agent, step B",
+    "use": "The climbing agent: an arm or a leg",
+    "ground": "any"
+  },
+  {
+    "id": "rig-foot",
+    "files": [
+      {
+        "path": "/marketing/rig-foot-100.avif",
+        "width": 100,
+        "height": 92,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-foot-100.webp",
+        "width": 100,
+        "height": 92,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/rig-foot-200.avif",
+        "width": 200,
+        "height": 184,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-foot-200.webp",
+        "width": 200,
+        "height": 184,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The climbing agent: a foot",
+    "ground": "any"
+  },
+  {
+    "id": "rig-paw",
+    "files": [
+      {
+        "path": "/marketing/rig-paw-80.avif",
+        "width": 80,
+        "height": 93,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-paw-80.webp",
+        "width": 80,
+        "height": 93,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/rig-paw-160.avif",
+        "width": 160,
+        "height": 186,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-paw-160.webp",
+        "width": 160,
+        "height": 186,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The climbing agent: a paw, palm to the right",
     "ground": "any"
   },
   {
@@ -180,7 +244,7 @@
       }
     ],
     "alt": "",
-    "use": "The ember boulder, turning ahead of the crew",
+    "use": "The ember boulder, evenly lit because it turns; the light on it is drawn in site.css",
     "ground": "any"
   },
   {
