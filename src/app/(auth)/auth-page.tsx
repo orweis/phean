@@ -1,8 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AuthForm, type SocialProvider } from "@/components/auth-form";
 import { authorizeRetryPath } from "@/lib/oauth-consent";
 import { queryParam, queryStringOf, routes, safeNextPath } from "@/lib/routes";
+import { socialImage, socialMetadata } from "@/lib/social";
 import { getSessionIfReachable } from "@/server/auth/session";
 import { oauthProviders } from "@/server/config";
 
@@ -15,6 +17,31 @@ const COPY = {
   "sign-in": { title: "Welcome back", subtitle: "Sign in to see what your agents have been up to." },
   "sign-up": { title: "Create your account", subtitle: "Then create a workspace and connect your first agent." },
 };
+
+/**
+ * The link preview of a sign-in or sign-up page. Every app link a person shares (a task, a decision,
+ * an invitation) lands a link preview's signed-out fetch here with `next`, so the preview says what
+ * the link is, without reading anything behind the sign-in: an invitation, or a page in a workspace.
+ */
+export async function authMetadata(mode: AuthPageProps["mode"], searchParams: AuthPageProps["searchParams"]): Promise<Metadata> {
+  const next = queryParam((await searchParams).next) ?? "";
+  const title = mode === "sign-in" ? "Sign in" : "Create account";
+  if (next.startsWith(routes.invite(""))) {
+    const description = "Sign in or create an account to join the workspace, where agents do the tasks and you make the calls.";
+    return { title, ...socialMetadata({ title: "You're invited to a Phean workspace", description, image: socialImage("invite", "An invitation to a Phean workspace.") }) };
+  }
+  if (next) {
+    const description = "Sign in to open this in Phean: the tasks your agents run, and the calls waiting on you, in one place.";
+    return { title, ...socialMetadata({ title: "Open it in Phean", description, image: socialImage("app", "A page in a Phean workspace.") }) };
+  }
+  const path = mode === "sign-in" ? routes.signIn() : routes.signUp();
+  const description = mode === "sign-in" ? "Sign in to see what your agents have been up to, and the calls waiting on you." : "Create a Phean account, then a workspace, and connect your first agent.";
+  return {
+    title,
+    alternates: { canonical: path },
+    ...socialMetadata({ title: mode === "sign-in" ? "Sign in to Phean" : "Create your Phean account", description, path, image: socialImage("app", "Phean, the decision center for your agents.") }),
+  };
+}
 
 /** What the `error` a provider sign-in came back with means, for the person; never the raw code alone. */
 function socialError(code: string | undefined): string | null {

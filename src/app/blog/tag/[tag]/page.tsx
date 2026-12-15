@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { PostGrid, SectionLabel, TagList } from "@/components/blog/blog-parts";
 import { routes } from "@/lib/routes";
+import { socialImage, socialMetadata } from "@/lib/social";
 import { loadPosts, tagsOf } from "@/server/blog";
 
 export const dynamicParams = false;
@@ -22,7 +23,13 @@ async function findTag(slug: string) {
 export async function generateMetadata({ params }: PageProps<"/blog/tag/[tag]">): Promise<Metadata> {
   const found = await findTag((await params).tag);
   if (!found) return {};
-  return { title: `${found.tag.name} · Blog`, description: `Stories on the Phean blog tagged ${found.tag.name}.`, alternates: { canonical: routes.blogTag(found.tag.slug) } };
+  const description = `Stories on the Phean blog tagged ${found.tag.name}.`;
+  return {
+    title: `${found.tag.name} · Blog`,
+    description,
+    alternates: { canonical: routes.blogTag(found.tag.slug) },
+    ...socialMetadata({ title: `${found.tag.name} · The Phean blog`, description, path: routes.blogTag(found.tag.slug), image: socialImage("blog", "The Phean blog.") }),
+  };
 }
 
 /** The stories that carry one tag, newest first, with every tag to move between them. */

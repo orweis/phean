@@ -5,7 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { TimetableLegend } from "@/components/charts/timetable";
 import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/marketing/agent-logo";
 import { InfoTip } from "@/components/ui/info-tip";
-import { Art, artEntry, type ArtId } from "@/components/marketing/art";
+import { Art, type ArtId } from "@/components/marketing/art";
 import { AssistantInbox } from "@/components/marketing/assistant-inbox";
 import { Hill, Perched } from "@/components/marketing/crew";
 import { DecisionHub } from "@/components/marketing/decision-hub";
@@ -28,6 +28,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
+import { BRAND_IMAGE, socialMetadata } from "@/lib/social";
 import { hasSessionCookie } from "@/server/auth/session";
 import { appUrl, mcpResourceUrl } from "@/server/config";
 import { organizationSchema, softwareSchema, websiteSchema } from "@/server/site-schema";
@@ -35,16 +36,13 @@ import { organizationSchema, softwareSchema, websiteSchema } from "@/server/site
 const TITLE = "Phean: your agents run the tasks, you make the calls";
 const DESCRIPTION =
   "Phean flips task management: AI agents and personal assistants capture, track and finish the work, and every decision that needs a person lands in one place. The decision center for a fleet of agents.";
-const OG = artEntry("og-card");
-const OG_IMAGE = { url: OG.files.find((file) => file.format === "jpeg")!.path, width: 1200, height: 630, alt: OG.alt, type: "image/jpeg" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed(), "text/markdown": "/index.md" } },
-  openGraph: { type: "website", siteName: "Phean", title: TITLE, description: DESCRIPTION, url: "/", images: [OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [OG_IMAGE] },
+  ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: "/", image: BRAND_IMAGE }),
 };
 
 const STEPS: { title: string; art: ArtId; body: string }[] = [
