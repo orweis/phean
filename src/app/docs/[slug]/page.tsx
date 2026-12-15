@@ -5,6 +5,7 @@ import { DocArticle } from "@/components/doc-article";
 import { DocsAnalytics } from "@/components/docs-analytics";
 import { JsonLd } from "@/components/site/json-ld";
 import { routes } from "@/lib/routes";
+import { docsCard, socialImage, socialMetadata } from "@/lib/social";
 import { docSchema } from "@/server/site-schema";
 import { DOC_SLUGS, docSectionOf, isDocSlug, loadDoc, loadDocIndex } from "@/server/docs";
 
@@ -18,7 +19,12 @@ export async function generateMetadata({ params }: PageProps<"/docs/[slug]">): P
   const { slug } = await params;
   if (!isDocSlug(slug) || slug === "index") return {};
   const page = await loadDoc(slug);
-  return { title: `${page.title} · Docs`, description: page.description, alternates: { canonical: routes.docs(slug) } };
+  return {
+    title: `${page.title} · Docs`,
+    description: page.description,
+    alternates: { canonical: routes.docs(slug) },
+    ...socialMetadata({ title: `${page.title} · Phean docs`, description: page.description, path: routes.docs(slug), image: socialImage(docsCard(slug), `Phean docs: ${page.title}.`) }),
+  };
 }
 
 /** One page of the docs site, with the pages before and after it in reading order. */

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AuthorCard, PostGrid, SectionLabel } from "@/components/blog/blog-parts";
 import { routes } from "@/lib/routes";
+import { socialImage, socialMetadata } from "@/lib/social";
 import { loadAuthors, loadPosts } from "@/server/blog";
 
 export const dynamicParams = false;
@@ -16,7 +17,12 @@ export async function generateMetadata({ params }: PageProps<"/blog/author/[slug
   const { slug } = await params;
   const author = (await loadAuthors()).find((candidate) => candidate.slug === slug);
   if (!author) return {};
-  return { title: `${author.name} · Blog`, description: author.bio, alternates: { canonical: routes.blogAuthor(author.slug) } };
+  return {
+    title: `${author.name} · Blog`,
+    description: author.bio,
+    alternates: { canonical: routes.blogAuthor(author.slug) },
+    ...socialMetadata({ title: `${author.name} · The Phean blog`, description: author.bio, path: routes.blogAuthor(author.slug), image: socialImage("blog", "The Phean blog.") }),
+  };
 }
 
 /** One writer: who they are, and everything they wrote, newest first. */
