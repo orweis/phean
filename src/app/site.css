@@ -117,20 +117,20 @@
     height: 0;
   }
 
-  /* Where the climb starts, and how far it goes (cqw up the slope, in half strides of 4, so it ends on both feet). */
+  /* Where the climb starts, and how far it goes (cqw up the slope, in half strides of 3.5, so it ends on both feet). */
   .crew {
     --x: 0.68;
-    --travel: 20;
+    --travel: 17.5;
     rotate: -14.81deg;
 
     @media (width >= 64rem) {
       --x: 0.68;
-      --travel: 20;
+      --travel: 17.5;
     }
 
     @media (width >= 80rem) {
       --x: 0.5;
-      --travel: 36;
+      --travel: 31.5;
     }
   }
 
@@ -164,40 +164,26 @@
     --py: 0.8;
   }
 
-  /* A limb grows out of the body: its near end is lost in the fur. */
-  .part:is([data-kind="arm"], [data-kind="leg"]) {
-    --w: calc(var(--tall) * 0.15);
-    --h: calc(var(--tall) * 0.3604);
-    --px: 0.5;
-    --py: 0;
-    mask-image: linear-gradient(transparent 10%, black 44%);
-  }
-
+  /* A limb is one whole piece, hand or foot and all, and grows out of the body: its near end is lost in the fur. */
   .part[data-kind="leg"] {
-    mask-image: linear-gradient(transparent 8%, black 46%);
-    --w: calc(var(--tall) * 0.19);
-    --h: calc(var(--tall) * 0.4565);
+    --w: calc(var(--tall) * 0.5261);
+    --h: calc(var(--tall) * 0.4439);
+    --px: 0.4763;
+    --py: 0.2185;
+    mask-image: linear-gradient(transparent 4%, black 42%);
   }
 
-  /* Its far arm comes out from behind it, so only the very end is lost. */
+  .part[data-kind="arm"] {
+    --w: calc(var(--tall) * 0.4451);
+    --h: calc(var(--tall) * 0.2466);
+    --px: 0.1741;
+    --py: 0.6577;
+    mask-image: linear-gradient(to right, transparent 4%, black 46%);
+  }
+
+  /* A far arm comes out from behind the body, so only the very end is lost. */
   .part[data-kind="arm"][data-far] {
-    mask-image: linear-gradient(transparent 3%, black 16%);
-  }
-
-  .part[data-kind="foot"] {
-    --w: calc(var(--tall) * 0.25);
-    --h: calc(var(--tall) * 0.2302);
-    --px: 0.33;
-    --py: 1;
-    mask-image: linear-gradient(transparent 6%, black 40%);
-  }
-
-  .part[data-kind="paw"] {
-    --w: calc(var(--tall) * 0.2);
-    --h: calc(var(--tall) * 0.2262);
-    --px: 1;
-    --py: 0.45;
-    mask-image: linear-gradient(to right, transparent 8%, black 48%);
+    mask-image: linear-gradient(to right, transparent, black 14%);
   }
 
   .part[data-kind="boulder"] {
@@ -280,6 +266,78 @@
     translate: 0 2%;
   }
 
+  /*
+   * Where requests travel from the agents to the one inbox: soft violet lanes, and a small ember
+   * boulder rolling along each. The lanes are strokes with a furry edge; the boulders follow the same
+   * curve in container units, so they stay round at any height.
+   */
+  .lanes {
+    display: none;
+
+    @media (width >= 64rem) {
+      position: relative;
+      display: block;
+      align-self: stretch;
+      min-height: 18rem;
+      container-type: size;
+    }
+
+    & > svg:first-child {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: url("#lane-fur");
+    }
+
+    & [data-layer="shade"] {
+      stroke: oklch(24% 0.1 290);
+      stroke-width: 24px;
+    }
+
+    & [data-layer="plush"] {
+      stroke: oklch(50% 0.15 292);
+      stroke-width: 17px;
+    }
+
+    & [data-layer="light"] {
+      stroke: oklch(61% 0.14 293);
+      stroke-width: 8px;
+      translate: 0 -0.8px;
+      filter: blur(1px);
+    }
+  }
+
+  .lane-boulder {
+    position: absolute;
+    top: -0.9375rem;
+    left: -0.9375rem;
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 50%;
+    box-shadow: 0 0 1.25rem 0.25rem oklch(76% 0.15 60 / 0.5);
+    /* At rest, on its way. */
+    translate: 34.4cqw calc((var(--from) + (50 - var(--from)) * 0.216) * 1cqh);
+
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Its light stays put while it turns, as the big one's does. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 3%;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 26%, oklch(94% 0.12 90 / 0.65), transparent 38%),
+        radial-gradient(circle at 36% 30%, transparent 42%, oklch(44% 0.15 30 / 0.7) 78%);
+    }
+  }
+
   /* The name's climb, arrived: words, the scene, then the three beats. */
   .climb-scene {
     position: relative;
@@ -289,11 +347,11 @@
 
   .climb-scene .crew {
     --x: 0.61;
-    --travel: 16;
+    --travel: 17.5;
 
     @media (width >= 80rem) {
       --x: 0.26;
-      --travel: 52;
+      --travel: 52.5;
     }
   }
 
@@ -328,60 +386,88 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .lane-boulder {
+    animation: lane 5.6s linear calc(var(--beat) * -5.6s) infinite;
+  }
+
+  .lane-boulder img {
+    animation: lane-roll 2.4s linear infinite;
+  }
+
   .perched img {
     animation: breathe 4.5s ease-in-out infinite;
-  }
-
-  /*
-   * The page's one scroll-tied scene: from 80rem the name's section holds while the crew climbs to
-   * the person at the top. Without support, or with motion off, they have already arrived.
-   */
-  @media (width >= 80rem) and (height >= 40rem) and (max-aspect-ratio: 2.2) {
-    .climb {
-      height: 260vh;
-    }
-
-    .climb-pin {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      padding-top: 4rem;
-      overflow: clip;
-    }
-
-    .climb-scene {
-      position: absolute;
-      inset: 0;
-      height: auto;
-      margin: 0;
-    }
-
-    .climb-beats {
-      position: absolute;
-      right: 0;
-      bottom: clamp(1.25rem, 4vh, 3rem);
-      width: 60%;
-      padding: 0 2.5rem 0 0;
-    }
-  }
-
-  /* The hero holds for a while too, so the climb is seen from the first scroll to the top. */
-  @media (width >= 64rem) and (height >= 40rem) and (max-aspect-ratio: 2.2) {
-    .hero-track::after {
-      content: "";
-      display: block;
-      height: 75vh;
-    }
-
-    .hero-stage {
-      position: sticky;
-      top: 4rem;
-    }
   }
 }
 
 @keyframes breathe {
   50% {
     transform: scale(1.012, 1.03);
+  }
+}
+
+/* Out from under the agent, along its lane, and in under the inbox. */
+@keyframes lane {
+  0% {
+    translate: -32cqw calc(var(--from) * 1cqh);
+    opacity: 0;
+  }
+
+  3% {
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 1;
+    translate: 0cqw calc((var(--from) + (50 - var(--from)) * 0.000) * 1cqh);
+  }
+
+  16.4% {
+    translate: 13.6cqw calc((var(--from) + (50 - var(--from)) * 0.028) * 1cqh);
+  }
+
+  24.8% {
+    translate: 24.8cqw calc((var(--from) + (50 - var(--from)) * 0.104) * 1cqh);
+  }
+
+  33.2% {
+    translate: 34.2cqw calc((var(--from) + (50 - var(--from)) * 0.216) * 1cqh);
+  }
+
+  41.6% {
+    translate: 42.4cqw calc((var(--from) + (50 - var(--from)) * 0.352) * 1cqh);
+  }
+
+  50% {
+    translate: 50.0cqw calc((var(--from) + (50 - var(--from)) * 0.500) * 1cqh);
+  }
+
+  58.4% {
+    translate: 57.6cqw calc((var(--from) + (50 - var(--from)) * 0.648) * 1cqh);
+  }
+
+  66.8% {
+    translate: 65.8cqw calc((var(--from) + (50 - var(--from)) * 0.784) * 1cqh);
+  }
+
+  75.2% {
+    translate: 75.2cqw calc((var(--from) + (50 - var(--from)) * 0.896) * 1cqh);
+  }
+
+  83.6% {
+    translate: 86.4cqw calc((var(--from) + (50 - var(--from)) * 0.972) * 1cqh);
+  }
+
+  92% {
+    translate: 100.0cqw calc((var(--from) + (50 - var(--from)) * 1.000) * 1cqh);
+  }
+
+  100% {
+    translate: 132cqw 50cqh;
+  }
+}
+
+@keyframes lane-roll {
+  to {
+    rotate: 360deg;
   }
 }

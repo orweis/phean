@@ -8,10 +8,8 @@ import { crewPose, type Part } from "./crew-pose";
 
 const SIZES: Record<Part["kind"], string> = {
   body: "(min-width: 64rem) 7vw, 12vw",
-  arm: "(min-width: 64rem) 3vw, 5vw",
-  leg: "(min-width: 64rem) 3vw, 5vw",
-  foot: "(min-width: 64rem) 4vw, 6vw",
-  paw: "(min-width: 64rem) 3vw, 5vw",
+  arm: "(min-width: 64rem) 6vw, 9vw",
+  leg: "(min-width: 64rem) 7vw, 10vw",
   boulder: "(min-width: 64rem) 18vw, 34vw",
   glow: "",
   light: "",

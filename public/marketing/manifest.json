@@ -120,99 +120,67 @@
     "ground": "any"
   },
   {
-    "id": "rig-limb",
+    "id": "rig-leg",
     "files": [
       {
-        "path": "/marketing/rig-limb-60.avif",
-        "width": 60,
-        "height": 153,
+        "path": "/marketing/rig-leg-120.avif",
+        "width": 120,
+        "height": 101,
         "format": "avif"
       },
       {
-        "path": "/marketing/rig-limb-60.webp",
-        "width": 60,
-        "height": 153,
+        "path": "/marketing/rig-leg-120.webp",
+        "width": 120,
+        "height": 101,
         "format": "webp"
       },
       {
-        "path": "/marketing/rig-limb-120.avif",
-        "width": 120,
-        "height": 307,
+        "path": "/marketing/rig-leg-240.avif",
+        "width": 240,
+        "height": 202,
         "format": "avif"
       },
       {
-        "path": "/marketing/rig-limb-120.webp",
-        "width": 120,
-        "height": 307,
+        "path": "/marketing/rig-leg-240.webp",
+        "width": 240,
+        "height": 202,
         "format": "webp"
       }
     ],
     "alt": "",
-    "use": "The climbing agent: an arm or a leg",
+    "use": "The climbing agent: a whole leg, with its foot",
     "ground": "any"
   },
   {
-    "id": "rig-foot",
+    "id": "rig-arm",
     "files": [
       {
-        "path": "/marketing/rig-foot-100.avif",
-        "width": 100,
-        "height": 92,
+        "path": "/marketing/rig-arm-140.avif",
+        "width": 140,
+        "height": 78,
         "format": "avif"
       },
       {
-        "path": "/marketing/rig-foot-100.webp",
-        "width": 100,
-        "height": 92,
+        "path": "/marketing/rig-arm-140.webp",
+        "width": 140,
+        "height": 78,
         "format": "webp"
       },
       {
-        "path": "/marketing/rig-foot-200.avif",
-        "width": 200,
-        "height": 184,
+        "path": "/marketing/rig-arm-280.avif",
+        "width": 280,
+        "height": 155,
         "format": "avif"
       },
       {
-        "path": "/marketing/rig-foot-200.webp",
-        "width": 200,
-        "height": 184,
+        "path": "/marketing/rig-arm-280.webp",
+        "width": 280,
+        "height": 155,
         "format": "webp"
       }
     ],
     "alt": "",
-    "use": "The climbing agent: a foot",
-    "ground": "any"
-  },
-  {
-    "id": "rig-paw",
-    "files": [
-      {
-        "path": "/marketing/rig-paw-80.avif",
-        "width": 80,
-        "height": 93,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/rig-paw-80.webp",
-        "width": 80,
-        "height": 93,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/rig-paw-160.avif",
-        "width": 160,
-        "height": 186,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/rig-paw-160.webp",
-        "width": 160,
-        "height": 186,
-        "format": "webp"
-      }
-    ],
-    "alt": "",
-    "use": "The climbing agent: a paw, palm to the right",
+    "use": "The climbing agent: a whole arm, with its hand",
     "ground": "any"
   },
   {

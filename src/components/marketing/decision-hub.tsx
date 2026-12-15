@@ -3,6 +3,8 @@ import type { CSSProperties } from "react";
 
 import { Badge } from "@/components/ui/badge";
 
+import { Art } from "./art";
+
 /** Agents from four teams, and the request each is waiting on a person for. */
 const FLEET = [
   { agent: "Copywriter agent", team: "Marketing", kind: "decision", ask: "Which subject line goes out?" },
@@ -11,15 +13,13 @@ const FLEET = [
   { agent: "Recruiting agent", team: "People", kind: "decision", ask: "Which candidates get interviews?" },
 ] as const;
 
-/** The curves from each agent (at 12.5%, 37.5%, 62.5%, 87.5% of the height) to the inbox's middle. */
-const PATHS = FLEET.map((_, index) => {
-  const y = 12.5 + index * 25;
-  return `M0 ${y} C 50 ${y}, 50 50, 100 50`;
-});
+/** The plush lanes from each agent (at 12.5%, 37.5%, 62.5%, 87.5% of the height) to the inbox's middle, tucked under both. */
+const LANES = FLEET.map((_, index) => 12.5 + index * 25).map((from) => ({ from, d: `M-19 ${from} H0 C50 ${from} 50 50 100 50 H125` }));
 
 /**
  * Many agents, one place to ask: requests from four teams' agents travel into a single Decisions
- * inbox. The lines and the travelling requests are decorative and loop (`data-demo`); the agents and
+ * inbox, each a little ember boulder rolling along a soft violet lane (`.lanes` in site.css). The lanes
+ * and the boulders are decorative and loop (`data-demo`); the agents and
  * the inbox are a list a screen reader reads as it is.
  */
 export function DecisionHub() {
@@ -39,16 +39,26 @@ export function DecisionHub() {
         ))}
       </ul>
 
-      <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="hidden h-full min-h-72 w-full overflow-visible text-dusk-hill lg:block">
-        {PATHS.map((d) => (
-          <path key={d} d={d} data-flow fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" opacity="0.7" />
+      <div aria-hidden className="lanes">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          {(["shade", "plush", "light"] as const).map((layer) =>
+            LANES.map(({ from, d }) => <path key={`${layer}-${from}`} d={d} data-layer={layer} fill="none" vectorEffect="non-scaling-stroke" />),
+          )}
+        </svg>
+        {LANES.map(({ from }, index) => (
+          <span key={from} className="lane-boulder" style={{ "--from": from, "--beat": [0, 0.5, 0.25, 0.75][index] } as CSSProperties}>
+            <Art id="boulder" sizes="2rem" decorative />
+          </span>
         ))}
-        {PATHS.map((d, index) => (
-          <circle key={`packet-${d}`} data-packet r="2.2" className="fill-signal" style={{ offsetPath: `path("${d}")`, "--beat": index * 0.25 } as CSSProperties} />
-        ))}
-      </svg>
+        <svg className="absolute size-0">
+          <filter id="lane-fur" x="-20%" y="-5%" width="140%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="4" />
+            <feDisplacementMap in="SourceGraphic" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+      </div>
 
-      <div className="product-frame">
+      <div className="product-frame relative z-10">
         <div className="flex items-center justify-between gap-3 border-b border-rule bg-wait-tint px-4 py-3">
           <p className="text-sm font-semibold text-ink">
             Decisions

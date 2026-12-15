@@ -1,7 +1,7 @@
 /*
  * How the crew pushes: where every part of every agent is, and the boulder with them, once they have
- * rolled it `distance` up the slope. A pure function of that distance, so it holds at any speed, and
- * backwards. Units are hundredths of the hill's width (cqw); x runs up the slope, y is height above it.
+ * rolled it `distance` up the slope. A pure function of that distance, so it holds at any
+ * speed. Units are hundredths of the hill's width (cqw); x runs up the slope, y is height above it.
  *
  * Three things make it a push rather than a slide, and tests/crew-pose.test.ts holds it to them: a
  * foot that is down stays where it landed, a hand stays on what it pushes (the stone's own outline,
@@ -10,8 +10,8 @@
 
 export interface Part {
   id: string;
-  art: "rig-body" | "rig-limb" | "rig-foot" | "rig-paw" | "boulder";
-  kind: "body" | "arm" | "leg" | "foot" | "paw" | "boulder" | "glow" | "light";
+  art: "rig-body" | "rig-leg" | "rig-arm" | "boulder";
+  kind: "body" | "arm" | "leg" | "boulder" | "glow" | "light";
   /** The agent's height, which sizes the part; 0 for the boulder's. */
   tall: number;
   /** On the agent's far side: in its own shade. */
@@ -23,7 +23,7 @@ type Point = readonly [x: number, y: number];
 
 const RAD = Math.PI / 180;
 /** Both feet's steps: how far the crew goes in one, and how much of it a foot is down for. */
-export const CYCLE = 8;
+export const CYCLE = 7;
 export const STANCE = 0.62;
 const GRIP = 0.6;
 
@@ -42,9 +42,12 @@ const BODY = 0.8;
 const HIP_HEIGHT = 0.345;
 const LEAN = 24;
 /** Starts the walk with both feet down, as it is again at every half of a cycle. */
-const START = 0.0675;
-const ARM = { width: 0.15, long: 0.15 / 0.4162 };
-const LEG = { width: 0.19, long: 0.19 / 0.4162 };
+const START = 0.07;
+/** Each limb as it is drawn, in heights of its agent: from the hip to the sole, from the shoulder to the palm (y down). */
+const LEG: Point = [-0.15, 0.345];
+/** From the sole under the hip to the toe. */
+const TOE = 0.16;
+const ARM: Point = [0.365, -0.053];
 
 const CREW = [
   { id: "lead", tall: 13.4, reach: 0.42, lag: 0 },
@@ -142,14 +145,19 @@ export function crewPose(distance: number, strain = 0, effort = 0): Crew {
   const feet: Crew["feet"] = [];
   const part = (list: Part[], id: string, art: Part["art"], kind: Part["kind"], tall: number, far: boolean, [x, y]: Point, rotate: number, stretch = 1) =>
     list.push({ id, art, kind, tall, far, transform: `translate(${x.toFixed(3)}cqw, ${(-y).toFixed(3)}cqw) rotate(${rotate.toFixed(2)}deg) scale(1, ${stretch.toFixed(3)})` });
-  /** A stuffed limb from one joint to another: it gives in its length, as plush does. */
-  const limb = (list: Part[], id: string, kind: "arm" | "leg", tall: number, far: boolean, from: Point, to: Point) => {
-    const { width, long } = kind === "arm" ? ARM : LEG;
-    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-    const length = Math.hypot(dx, dy);
-    const half = (width * tall) / 2;
-    part(list, id, "rig-limb", kind, tall, far, [from[0] - (dx / length) * half, from[1] - (dy / length) * half], Math.atan2(-dx, -dy) / RAD, (length + 2 * half) / (long * tall));
-    return length / tall;
+  /**
+   * A whole limb, hand or foot and all, from its joint to what it touches. The plush gives: the one
+   * picture is sheared so that its sole (or its palm) lies along the surface while its other end stays
+   * in the body. `along` is where the picture's own x (a leg) or y (an arm) ends up, in degrees clockwise.
+   */
+  const limb = (list: Part[], id: string, kind: "arm" | "leg", tall: number, far: boolean, from: Point, to: Point, along: number) => {
+    const [vx, vy] = [(to[0] - from[0]) / tall, (from[1] - to[1]) / tall];
+    const [sin, cos] = [Math.sin(along * RAD), Math.cos(along * RAD)];
+    const [a, b, c, d] =
+      kind === "leg" ? [cos, sin, (vx - LEG[0] * cos) / LEG[1], (vy - LEG[0] * sin) / LEG[1]] : [(vx + ARM[1] * sin) / ARM[0], (vy - ARM[1] * cos) / ARM[0], -sin, cos];
+    const matrix = [a, b, c, d].map((value) => value.toFixed(4)).join(", ");
+    list.push({ id, art: `rig-${kind}`, kind, tall, far, transform: `translate(${from[0].toFixed(3)}cqw, ${(-from[1]).toFixed(3)}cqw) matrix(${matrix}, 0, 0)` });
+    return Math.hypot(vx, vy);
   };
 
   let ahead: Body | null = null;
@@ -169,12 +177,14 @@ export function crewPose(distance: number, strain = 0, effort = 0): Crew {
       const v = (u - STANCE) / (1 - STANCE);
       // Down, the foot stays put while the body goes over it; up, it swings through to the next place.
       const step = down ? reach - CYCLE * u : -reach + 2 * reach * smooth(v);
-      const foot: Point = [root - 0.17 * tall + step + (far ? 0.03 * tall : 0), down ? 0 : 0.11 * tall * Math.sin(Math.PI * v)];
-      const tilt = down ? 0 : 26 * Math.sin(Math.PI * Math.min(1, v * 1.35)) * (1 - v);
+      const foot: Point = [root - 0.2 * tall + step + (far ? 0.03 * tall : 0), down ? 0 : 0.11 * tall * Math.sin(Math.PI * v)];
       const hip = on(body, [HIP[0] - 0.02, HIP[1] + (far ? 0.07 : -0.01)]);
       const list = far ? back_ : front_;
-      const leg = limb(far ? front_ : list, `${side}-leg`, "leg", tall, far, hip, [foot[0], foot[1] + 0.12 * tall]);
-      part(far ? front_ : list, `${side}-foot`, "rig-foot", "foot", tall, far, [foot[0], foot[1] - 0.25], tilt);
+      // Left behind, the heel comes up and the foot rolls over its toe, which is what stays put.
+      const raked = Math.atan2(hip[0] - foot[0], hip[1] - foot[1]) / RAD;
+      const lift = Math.min(42, 1.5 * Math.max(0, raked - 30));
+      const heel: Point = [foot[0] + TOE * tall * (1 - Math.cos(lift * RAD)), foot[1] + TOE * tall * Math.sin(lift * RAD)];
+      const leg = limb(front_, `${side}-leg`, "leg", tall, far, hip, [heel[0], heel[1] - 0.2], lift);
       feet.push({ id: side, down, at: foot, leg });
       if (far) part(front_, `${id}-body`, "rig-body", "body", tall, false, body.hip, body.lean);
 
@@ -194,9 +204,10 @@ export function crewPose(distance: number, strain = 0, effort = 0): Crew {
         point = [centre[0] + r * Math.cos(world * RAD), centre[1] - r * Math.sin(world * RAD)];
         press = world - 180;
       }
-      const wrist: Point = [point[0] - 0.13 * tall * Math.cos(press * RAD), point[1] + 0.13 * tall * Math.sin(press * RAD) - 0.035 * tall];
-      const arm = limb(list, `${side}-arm`, "arm", tall, far, on(body, [SHOULDER[0], SHOULDER[1] + (far ? 0.05 : 0)]), wrist);
-      part(list, `${side}-paw`, "rig-paw", "paw", tall, far, point, press);
+      const shoulder = on(body, [SHOULDER[0], SHOULDER[1] + (far ? 0.05 : 0)]);
+      const raised = Math.atan2(shoulder[1] - point[1], point[0] - shoulder[0]) / RAD - Math.atan2(ARM[1], ARM[0]) / RAD;
+      // The palm turns to what it presses, as far as a stuffed wrist will.
+      const arm = limb(list, `${side}-arm`, "arm", tall, far, shoulder, point, (press + raised) / 2);
       hands.push({ id: side, down: held, at: point, arm });
     }
     ahead = body;

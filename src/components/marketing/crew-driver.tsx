@@ -4,50 +4,52 @@ import { useEffect, useRef } from "react";
 
 import { crewPose, CYCLE } from "./crew-pose";
 
-/** How quickly the crew catches up with the scroll (seconds), and the fastest it can waddle (cqw a second). */
-const LAG = 0.24;
-const TOP_SPEED = 24;
+/** How quickly the crew follows the scroll (seconds), and the fastest it can go (cqw a second). */
+const LAG = 0.12;
+const TOP_SPEED = 60;
+
+/** Walking by themselves, off over the top or in from below (cqw a second), and the empty hill between (ms). */
+const WALK = 30;
+const GAP = 600;
+/** How far the page comes back down before a crew has been left behind by it (cqw). */
+const PASSED = 2;
 
 /** How long after the last scroll they plant both feet (ms), and the rhythm of the strain after that (s). */
-const SETTLE = 220;
+const SETTLE = 180;
 const BREATH = 4.6;
 
 /** Holding a boulder on a hill: they gain an inch, slowly, and it slips back on them. */
 function struggle(time: number) {
   const t = (time / BREATH) % 1;
   const ease = (v: number) => v * v * (3 - 2 * v);
-  if (t < 0.8) return 0.4 * ease(t / 0.8);
-  if (t < 0.86) return 0.4 - 0.6 * ease((t - 0.8) / 0.06);
-  return -0.2 + 0.2 * ease((t - 0.86) / 0.14);
+  if (t < 0.8) return 0.32 * ease(t / 0.8);
+  if (t < 0.86) return 0.32 - 0.5 * ease((t - 0.8) / 0.06);
+  return -0.18 + 0.18 * ease((t - 0.86) / 0.14);
 }
 
-/**
- * How far up its climb the page's scroll has brought this hill, from 0 to 1. Where its section holds
- * still (`.climb-track`), that is how far through the hold; elsewhere, how far the hill has come up
- * the screen.
- */
+/** How far up its climb the page's scroll has brought this hill, from 0 to 1, as it comes up the screen. */
 function progress(hill: HTMLElement) {
   const view = window.innerHeight;
-  const track = hill.closest<HTMLElement>(".climb-track");
-  const stage = track?.firstElementChild as HTMLElement | null | undefined;
-  let start: number;
-  let end: number;
-  if (track && stage && getComputedStyle(stage).position === "sticky") {
-    const top = track.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(stage).top || "0");
-    start = Math.max(0, top);
-    end = top + (track.offsetHeight - stage.offsetHeight) * 0.94;
-  } else {
-    const { top, height } = hill.getBoundingClientRect();
-    const middle = top + window.scrollY + height * 0.62;
-    start = Math.max(0, middle - view * 0.95);
-    end = Math.max(start + 200, middle - view * 0.4);
-  }
+  const { top, height } = hill.getBoundingClientRect();
+  const middle = top + window.scrollY + height * 0.62;
+  const start = Math.max(0, middle - view * 0.95);
+  const end = Math.max(start + 200, middle - view * 0.3);
   return Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
 }
 
+/** The distances at which the crew is wholly out of sight: below the left edge of the screen, and past the right. */
+function wings(hill: HTMLElement, crew: HTMLElement) {
+  const { left, width } = hill.getBoundingClientRect();
+  const start = crew.offsetLeft / width;
+  const uphill = Math.cos(14.81 * (Math.PI / 180));
+  const at = (screen: number, beyond: number) => ((((screen - left) / width - start) * 100) / uphill) + beyond;
+  return { below: at(0, -12), beyond: at(document.documentElement.clientWidth, 46) };
+}
+
 /**
- * Moves the crew of the hill it is in: the visitor's scrolling is what pushes the boulder up, and back
- * down. Between scrolls they hold it there, straining a little, unless the page's animations are
+ * Moves the crew of the hill it is in: the visitor's scrolling down is what pushes the boulder up.
+ * Nobody rolls it back: when the page goes back up, this crew walks on over the top and out of sight,
+ * and a moment later the next one comes in from below. Between scrolls they hold it there, straining a little, unless the page's animations are
  * paused. With less motion asked for they have simply arrived. It works only while the hill is on
  * screen.
  */
@@ -61,6 +63,8 @@ export function CrewDriver() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const holds = hill.dataset.climb === "hold";
     let distance: number | null = null;
+    let act: "push" | "leave" | "away" | "arrive" = "push";
+    let gone = 0;
     let clock = 0;
     let before = 0;
     let frame = 0;
@@ -78,23 +82,44 @@ export function CrewDriver() {
       const dt = Math.min(0.05, (now - before) / 1000);
       before = now;
       const travel = parseFloat(getComputedStyle(crew).getPropertyValue("--travel"));
+      const paused = document.documentElement.hasAttribute("data-paused");
       let goal = still.matches ? travel : holds ? 0 : travel * progress(hill);
       if (Math.abs(goal - asked) > 0.01) since = now;
       asked = goal;
       // Nobody stops with a foot in the air.
       if (now - since > SETTLE) goal = (Math.round(goal / (CYCLE / 2)) * CYCLE) / 2;
-      if (distance === null || still.matches) distance = goal;
+      if (distance === null || still.matches) {
+        distance = goal;
+        act = "push";
+      }
+      if ((act === "push" || act === "arrive") && goal < distance - PASSED && !paused) act = "leave";
+      if (act === "leave" || act === "away") {
+        const { below, beyond } = wings(hill, crew);
+        if (act === "leave" && distance >= beyond) {
+          act = "away";
+          gone = now;
+        }
+        if (act === "away" && now - gone > GAP) {
+          act = "arrive";
+          distance = below;
+        } else goal = beyond;
+      }
+      // They only ever go up.
+      goal = Math.max(goal, distance);
+      const alone = act !== "push";
       const step = (goal - distance) * (1 - Math.exp(-dt / LAG));
-      distance += Math.sign(step) * Math.min(Math.abs(step), TOP_SPEED * dt);
-      if (Math.abs(goal - distance) < 0.005) distance = goal;
-      const speed = dt ? Math.abs(step) / dt : 0;
+      distance += Math.min(step, (alone ? WALK : TOP_SPEED) * dt);
+      if (goal - distance < 0.005) distance = goal;
+      if (act === "arrive" && goal - distance < 1) act = "push";
+      hill.dataset.crew = act;
+      const speed = dt ? step / dt : 0;
       const blend = 1 - Math.exp(-dt / 0.2);
       effort += (Math.min(1, speed / 14) - effort) * blend;
       // The strain of holding comes in once they stand, from its beginning, and goes as they set off.
       const standing = distance === goal && now - since > SETTLE;
       if (rest < 0.01) clock = 0;
       rest += ((standing ? 1 : 0) - rest) * blend;
-      if (!document.documentElement.hasAttribute("data-paused")) clock += dt;
+      if (!paused) clock += dt;
       draw(still.matches ? 0 : rest * struggle(clock), still.matches ? 0 : effort);
       frame = seen && !still.matches ? requestAnimationFrame(tick) : 0;
     };

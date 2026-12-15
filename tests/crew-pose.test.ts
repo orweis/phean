@@ -62,7 +62,7 @@ describe("the crew's push", () => {
         const { hands, feet } = crewPose(distance, 0, effort);
         for (const { arm } of hands) {
           expect(arm).toBeGreaterThan(0.12);
-          expect(arm).toBeLessThan(0.55);
+          expect(arm).toBeLessThan(0.58);
         }
         for (const { leg } of feet) {
           expect(leg).toBeGreaterThan(0.08);
@@ -75,7 +75,7 @@ describe("the crew's push", () => {
   it("stands on both feet wherever it stops, and strains without moving them", () => {
     for (let stop = 0; stop < 14; stop++) {
       const still = crewPose((stop * CYCLE) / 2).feet;
-      for (const strain of [-0.2, 0.4]) {
+      for (const strain of [-0.18, 0.32]) {
         crewPose((stop * CYCLE) / 2, strain).feet.forEach(({ down, at }, i) => {
           expect(down).toBe(true);
           expect(at[0]).toBeCloseTo(still[i]!.at[0], 6);

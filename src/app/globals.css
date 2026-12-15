@@ -695,16 +695,6 @@
     animation: demo-pulse 2s ease-in-out infinite;
   }
 
-  [data-demo] [data-flow] {
-    stroke-dasharray: 4 8;
-    animation: demo-flow 1.2s linear infinite;
-  }
-
-  [data-demo] [data-packet] {
-    animation: demo-packet 3.2s var(--ease-out) infinite;
-    animation-delay: calc(var(--beat, 0) * 3.2s);
-  }
-
   /*
    * The name (components/marketing/boulder-hill.tsx): the decision card shows at 42% of the loop, as
    * the boulder reaches the top, and its answer is picked at 54.5%. The three.js scene runs on the
@@ -1109,30 +1099,6 @@
 @keyframes demo-pulse {
   50% {
     opacity: 0.4;
-  }
-}
-
-@keyframes demo-flow {
-  to {
-    stroke-dashoffset: -12;
-  }
-}
-
-/* A request travelling from an agent to the decisions inbox. */
-@keyframes demo-packet {
-  0% {
-    offset-distance: 0%;
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    offset-distance: 100%;
-    opacity: 0;
   }
 }
 
