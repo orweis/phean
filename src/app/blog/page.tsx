@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { absolute: `${TITLE}: agents, assistants and the calls that stay yours` },
   description: DESCRIPTION,
-  alternates: { canonical: routes.blog(), types: { "application/rss+xml": routes.blogFeed() } },
+  alternates: { canonical: routes.blog(), types: { "application/rss+xml": routes.blogFeed(), "text/markdown": `${routes.blog()}.md` } },
   ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: routes.blog(), image: socialImage("blog", "The Phean blog: agents, assistants and the calls that stay yours.") }),
 };
 

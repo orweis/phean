@@ -71,8 +71,8 @@ describe("MCP client setup snippets", () => {
   });
 
   it("without a token, gives only the URL so the client signs in through the browser", () => {
-    expect(signIn.map((setup) => setup.id)).toEqual(["cursor", "claude-code", "vscode"]);
-    const [cursor, claudeCode, vscode] = signIn;
+    expect(signIn.map((setup) => setup.id)).toEqual(["agent", "cursor", "claude-code", "vscode"]);
+    const [, cursor, claudeCode, vscode] = signIn;
     expect(claudeCode!.code).toBe("claude mcp add --transport http phean-acme https://x/mcp");
     expect(JSON.parse(cursor!.code)).toEqual({ mcpServers: { "phean-acme": { url: "https://x/mcp" } } });
     expect(JSON.parse(vscode!.code)).toEqual({ servers: { "phean-acme": { type: "http", url: "https://x/mcp" } } });

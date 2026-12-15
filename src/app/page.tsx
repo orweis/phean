@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed(), "text/markdown": routes.connect() } },
+  alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed(), "text/markdown": "/index.md" } },
   ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: "/", image: BRAND_IMAGE }),
 };
 

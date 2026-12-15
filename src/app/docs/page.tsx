@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: page.title,
     description: page.description,
-    alternates: { canonical: routes.docs() },
+    alternates: { canonical: routes.docs(), types: { "text/markdown": `${routes.docs()}.md` } },
     ...socialMetadata({ title: page.title, description: page.description, path: routes.docs(), image: socialImage(docsCard("index"), `${page.title}.`) }),
   };
 }

@@ -22,6 +22,44 @@ const WORKSPACE_PAGES = ["/w/:slug", "/w/:slug/:rest((?!documents/[^/]+/file$).*
 
 const csp = (value: string) => ({ key: "Content-Security-Policy", value });
 
+/*
+ * The public site for agents (src/server/markdown-pages.ts): every page also answers as Markdown at its
+ * address plus `.md`, and at its own address when the request asks for `text/markdown` first or
+ * alongside HTML (agents do; browsers never do). Both are rewrites to `/md/...`, so the URL an agent
+ * was given keeps working.
+ */
+const MARKDOWN_TWINS = [
+  { source: "/index.md", destination: "/md" },
+  { source: "/docs.md", destination: "/md/docs" },
+  { source: "/docs/:slug.md", destination: "/md/docs/:slug" },
+  { source: "/blog.md", destination: "/md/blog" },
+  { source: "/blog/:slug.md", destination: "/md/blog/:slug" },
+  { source: "/privacy.md", destination: "/md/privacy" },
+];
+
+/** Pages that answer `Accept: text/markdown` with Markdown, and the twin each answers with. The app's sign-in pages tell an agent to use MCP. */
+const NEGOTIATED = [
+  { source: "/", destination: "/md", twin: "/index.md" },
+  { source: "/docs", destination: "/md/docs", twin: "/docs.md" },
+  { source: "/docs/:slug", destination: "/md/docs/:slug", twin: "/docs/:slug.md" },
+  { source: "/blog", destination: "/md/blog", twin: "/blog.md" },
+  { source: "/blog/:slug", destination: "/md/blog/:slug", twin: "/blog/:slug.md" },
+  { source: "/privacy", destination: "/md/privacy", twin: "/privacy.md" },
+  { source: "/sign-in", destination: "/md/app", twin: "/connect.md" },
+  { source: "/sign-up", destination: "/md/app", twin: "/connect.md" },
+];
+
+const WANTS_MARKDOWN = { type: "header" as const, key: "accept", value: "(.*)text/markdown(.*)" };
+
+/** RFC 8288 links every public page carries, so an agent that fetched any of them finds the rest. */
+const agentLinks = (twin: string) =>
+  [
+    `<${twin}>; rel="alternate"; type="text/markdown"`,
+    `</llms.txt>; rel="describedby"; type="text/markdown"`,
+    `</.well-known/api-catalog>; rel="api-catalog"`,
+    `</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/mcp-server-card+json"`,
+  ].join(", ");
+
 const nextConfig: NextConfig = {
   // PGlite ships WebAssembly and data files that must be loaded from node_modules at runtime.
   // ws (the WebSocket server @vercel/functions upgrades with) breaks when bundled; load it from node_modules.
@@ -34,11 +72,19 @@ const nextConfig: NextConfig = {
     "/llms.txt": ["./content/docs/**"],
     "/llms-full.txt": ["./content/docs/**"],
     "/connect.md": ["./skills/phean-onboarding/**"],
+    "/md/[[...path]]": ["./content/**"],
+    "/.well-known/agent-skills/index.json": ["./skills/**"],
+    "/.well-known/agent-skills/[name]/SKILL.md": ["./skills/**"],
     "/privacy": ["./content/legal/**"],
     "/mcp": ["./skills/**"],
     "/mcp/w/[slug]": ["./skills/**"],
   },
+  rewrites: async () => ({
+    beforeFiles: [...MARKDOWN_TWINS, ...NEGOTIATED.map(({ source, destination }) => ({ source, destination, has: [WANTS_MARKDOWN] }))],
+  }),
   headers: async () => [
+    // The same address serves HTML or Markdown by Accept, so caches must keep them apart.
+    ...NEGOTIATED.map(({ source, twin }) => ({ source, headers: [{ key: "Vary", value: "Accept" }, { key: "Link", value: agentLinks(twin) }] })),
     ...APP_PAGES.map((source) => ({ source, headers: [csp(APP_CSP)] })),
     ...WORKSPACE_PAGES.map((source) => ({ source, headers: [csp(WORKSPACE_CSP)] })),
     // A framed dialog could trick someone into clicking Allow (or the desktop app's sign-in). Both headers, for browsers that read only one.

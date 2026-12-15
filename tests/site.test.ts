@@ -3,12 +3,12 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import robots, { PRIVATE_PATHS } from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { AGENT_LINKS, DEVELOPER_LINKS, PRODUCT, RESOURCE_LINKS, USE_CASE_LINKS, anchorForUseCase } from "@/components/site/site-links";
 import { USE_CASES } from "@/components/marketing/content";
 import { routes } from "@/lib/routes";
 import { loadPosts } from "@/server/blog";
+import { CONTENT_SIGNAL, PRIVATE_PATHS, ROBOTS_GROUPS, robotsTxt } from "@/server/crawlers";
 import { isDocSlug } from "@/server/docs";
 
 const GROUPS = [PRODUCT, USE_CASE_LINKS, AGENT_LINKS, DEVELOPER_LINKS, RESOURCE_LINKS];
@@ -54,14 +54,22 @@ describe("crawlers", () => {
   });
 
   it("opens the public site to search and answer engines, keeps the app out, and points at the sitemap", () => {
-    const config = robots();
-    const rules = Array.isArray(config.rules) ? config.rules : [config.rules];
-    for (const rule of rules) {
-      expect(rule.allow).toBe("/");
-      expect(rule.disallow).toEqual(expect.arrayContaining(["/w/", "/api/", "/oauth/", "/mcp"]));
+    for (const group of ROBOTS_GROUPS) {
+      expect(group.allow).toEqual(["/"]);
+      expect(group.disallow).toEqual(expect.arrayContaining(["/w/", "/api/", "/oauth/", "/mcp"]));
     }
-    expect(rules.flatMap((rule) => rule.userAgent)).toEqual(expect.arrayContaining(["*", "GPTBot", "ClaudeBot", "PerplexityBot"]));
-    expect(config.sitemap).toMatch(/\/sitemap\.xml$/);
+    expect(ROBOTS_GROUPS.flatMap((group) => group.userAgents)).toEqual(expect.arrayContaining(["*", "GPTBot", "ClaudeBot", "PerplexityBot"]));
+    const text = robotsTxt("https://example.com");
+    expect(text).toContain("User-agent: *\n");
+    expect(text).toContain("Disallow: /w/\n");
+    expect(text).toContain("Sitemap: https://example.com/sitemap.xml");
+    expect(text).not.toMatch(/Disallow: \/(\.well-known|docs|llms)/);
+  });
+
+  it("says what machines may do with the public site, in every group", () => {
+    const text = robotsTxt("https://example.com");
+    expect(CONTENT_SIGNAL).toMatch(/^search=yes, ai-input=yes, ai-train=(yes|no)$/);
+    expect(text.split(`Content-Signal: ${CONTENT_SIGNAL}`)).toHaveLength(ROBOTS_GROUPS.length + 1);
   });
 });
 

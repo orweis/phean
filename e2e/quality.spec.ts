@@ -42,6 +42,7 @@ const PAGES = [
   "/w/globex/pipelines/p_missing",
   "/w/globex/pipelines/runs/r_missing",
   "/docs",
+  "/docs/agent-setup",
   "/docs/realtime",
   "/docs/security",
   "/docs/agents",

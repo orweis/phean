@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
     description: post.description,
     authors: [{ name: post.author.name, url: routes.blogAuthor(post.author.slug) }],
     keywords: post.tags.map((tag) => tag.name),
-    alternates: { canonical: routes.blog(post.slug), types: { "application/rss+xml": routes.blogFeed() } },
+    alternates: { canonical: routes.blog(post.slug), types: { "application/rss+xml": routes.blogFeed(), "text/markdown": `${routes.blog(post.slug)}.md` } },
     openGraph: {
       type: "article",
       siteName: "Phean",

@@ -63,6 +63,7 @@ export const DEVELOPER_LINKS: SiteGroup = {
   links: [
     { href: routes.docs(), label: "Documentation", description: "What Phean is and how its agent loop works." },
     { href: routes.docs("quick-connect"), label: "Connect in one prompt", description: "Tell your agent to connect to Phean.ai, and it sets itself up." },
+    { href: routes.docs("agent-setup"), label: "Set up with an agent", description: "A workspace, its agents and webhooks, set up by an agent." },
     { href: routes.docs("getting-started"), label: "Getting started", description: "An account, a workspace and your first agent." },
     { href: routes.docs("mcp-reference"), label: "MCP reference", description: "Every tool and prompt an agent can call." },
     { href: routes.docs("webhooks"), label: "Webhooks", description: "Signed calls that tell a bot what changed." },

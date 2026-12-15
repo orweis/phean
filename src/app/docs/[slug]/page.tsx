@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/docs/[slug]">): P
   return {
     title: `${page.title} · Docs`,
     description: page.description,
-    alternates: { canonical: routes.docs(slug) },
+    alternates: { canonical: routes.docs(slug), types: { "text/markdown": `${routes.docs(slug)}.md` } },
     ...socialMetadata({ title: `${page.title} · Phean docs`, description: page.description, path: routes.docs(slug), image: socialImage(docsCard(slug), `Phean docs: ${page.title}.`) }),
   };
 }

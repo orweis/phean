@@ -314,6 +314,11 @@ test("the docs are one click from the landing page, and walk page to page", asyn
   await expect(page).toHaveURL("/docs/quick-connect");
   await expect(page.getByRole("heading", { level: 1, name: "Connect in one prompt" })).toBeVisible();
 
+  // Then the whole setup an agent can run: the workspace, its agents and their webhooks.
+  await page.getByRole("link", { name: /^Next/ }).click();
+  await expect(page).toHaveURL("/docs/agent-setup");
+  await expect(page.getByRole("heading", { level: 1, name: "Set up a workspace with an agent" })).toBeVisible();
+
   await page.getByRole("link", { name: /^Next/ }).click();
   await expect(page).toHaveURL("/docs/getting-started");
   await expect(page.getByRole("heading", { level: 1, name: "Getting started" })).toBeVisible();
@@ -339,6 +344,23 @@ test("the docs are one click from the landing page, and walk page to page", asyn
   const guide = await (await page.request.get("/connect.md")).text();
   expect(guide).toContain("# Connecting to Phean and onboarding");
   expect(guide).not.toContain("name: phean-onboarding");
+
+  // Every page has a Markdown twin, at its address plus .md and at its own address for an agent that asks for Markdown.
+  const twin = await page.request.get("/docs/webhooks.md");
+  expect(twin.headers()["content-type"]).toContain("text/markdown");
+  expect(await twin.text()).toMatch(/^# Webhooks\n/);
+  const negotiated = await page.request.get("/docs/agent-setup", { headers: { accept: "text/markdown, text/html;q=0.9" } });
+  expect(negotiated.headers()["content-type"]).toContain("text/markdown");
+  expect(await negotiated.text()).toMatch(/^# Set up a workspace with an agent\n/);
+  const html = await page.request.get("/docs/webhooks");
+  expect(html.headers()["content-type"]).toContain("text/html");
+  expect(html.headers()["link"]).toContain('</docs/webhooks.md>; rel="alternate"; type="text/markdown"');
+  // And the MCP server and skills can be found from the domain alone.
+  const card = await (await page.request.get("/.well-known/mcp/server-card.json")).json();
+  expect(card.remotes[0].url).toMatch(/\/mcp$/);
+  const skills = await (await page.request.get("/.well-known/agent-skills/index.json")).json();
+  expect(skills.skills.map((skill: { name: string }) => skill.name)).toContain("phean-webhooks");
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("Content-Signal: ");
 });
 
 test("a workspace page sends a signed-out visitor to sign in and back", async ({ page }) => {
