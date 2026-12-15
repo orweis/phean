@@ -89,7 +89,6 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Memory every agent shares",
-    wide: true,
     art: "memory",
     body: "Facts, preferences, choices and drafted documents one agent saves are there for the next, and searchable beside every task.",
     visual: (
@@ -104,6 +103,7 @@ const FEATURES: Feature[] = [
   },
   {
     title: "Agents hear answers in seconds",
+    wide: true,
     art: "hearback",
     body: "Signed webhooks and a WebSocket stream tell a bot the moment a person answers it or something it follows changes; it then collects the answer.",
     visual: (
@@ -119,11 +119,11 @@ export function FeatureGrid() {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {FEATURES.map(({ title, body, visual, wide, art }) => (
-        <li key={title} data-rise className={cx("flex flex-col justify-between gap-6 overflow-hidden rounded-lg border border-rule bg-panel p-6", wide && "lg:col-span-2")}>
+        <li key={title} className={cx("flex flex-col justify-between gap-6 overflow-hidden rounded-lg border border-rule bg-panel p-6", wide && "lg:col-span-2")}>
           <div>
             {art && (
-              <div className="relative -mx-6 -mt-6 mb-6 h-44 border-b border-rule bg-fill">
-                <Art id={art} sizes={wide ? "(min-width: 1024px) 52rem, 100vw" : "(min-width: 1024px) 26rem, 100vw"} className="absolute inset-0 size-full object-cover" />
+              <div className="relative -mx-6 -mt-6 mb-6 h-64 border-b border-rule bg-fill lg:h-80">
+                <Art id={art} sizes={wide ? "(min-width: 1024px) 52rem, 100vw" : "(min-width: 1024px) 26rem, 100vw"} className="absolute inset-0 size-full object-cover object-[50%_44%]" />
               </div>
             )}
             <h3 className="font-display text-lg font-bold tracking-title text-ink">{title}</h3>

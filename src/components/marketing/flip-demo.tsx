@@ -19,7 +19,7 @@ export function FlipDemo() {
     <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <figure className="rounded-lg border border-dashed border-edge bg-fill/60 p-5">
         <figcaption className="text-xs font-semibold text-muted">Before: you, typing</figcaption>
-        <div aria-hidden className="mt-4 space-y-3 opacity-80 grayscale">
+        <div aria-hidden className="mt-4 space-y-3">
           {[
             ["Title", "Follow up with Northwind about the re|"],
             ["Assignee", "Select someone…"],

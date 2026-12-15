@@ -1,0 +1,461 @@
+/*
+ * The public site's scenes (DESIGN.md, Marketing site). The site wears the visitor's theme like the
+ * app; what is its own is a violet hill at dusk and the fluffy agents who live on the page. The
+ * colours here are the pictures' own, read off their edges, so a band and the art on it are one.
+ */
+@layer components {
+  /* Night: a dusk band in the indigo the night pictures are painted on, so they have no edge. */
+  [data-night] {
+    --color-dusk: oklch(25.6% 0.1007 286.4);
+    --color-dusk-2: oklch(31% 0.12 287);
+    --color-dusk-ink: oklch(97% 0.012 300);
+    --color-dusk-muted: oklch(85% 0.045 297);
+    --color-signal: oklch(79% 0.13 60);
+  }
+
+  /* The sky over the hill, and the hillside under it, in the appearance in force. */
+  [data-sky] {
+    --sky: oklch(85.3% 0.0624 300.7);
+    --hillside: oklch(48.2% 0.1192 292.2);
+
+    @variant dark {
+      --sky: oklch(25.6% 0.1007 286.4);
+      --hillside: oklch(26.2% 0.0961 288.9);
+    }
+  }
+
+  /* A band that rises like a hill, and one that ends like one. */
+  .crest {
+    border-radius: 50% 50% 0 0 / clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem) 0 0;
+  }
+
+  .foot {
+    border-radius: 0 0 50% 50% / 0 0 clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem);
+  }
+
+  /* A picture held up on the page, as round as its agents. */
+  .art-window {
+    overflow: hidden;
+    border-radius: clamp(1.5rem, 3vw, 2.75rem);
+  }
+
+  .step-card {
+    border-radius: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  /* The night pictures run from edge to edge, and melt into their band above and below. */
+  .night-scene {
+    height: clamp(17rem, 38vw, 46rem);
+    margin-block: -1rem 2rem;
+    mask-image: linear-gradient(transparent, black 24%, black 78%, transparent);
+  }
+
+  /* On a phone the hill sits under the words; from 64rem the words stand in its sky. */
+  .hero-hill {
+    position: relative;
+    z-index: -1;
+    height: min(107vw, 35rem);
+    margin-top: -5.5rem;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 14%;
+      background: linear-gradient(transparent, var(--hillside));
+    }
+
+    @media (width >= 64rem) {
+      position: absolute;
+      inset: 0;
+      height: auto;
+      margin: 0;
+    }
+  }
+
+  /* A night picture melts into its band at the top. */
+  .night-edge {
+    mask-image: linear-gradient(transparent, black 22%);
+  }
+
+  /*
+   * The hill: a 16 by 9 picture whose slope is one straight line, from 93% down its left edge to 46%
+   * down its right. Everything on it is sized in its own width (cqw). On small screens it is wider
+   * than the page and shows its right half, where the crew is.
+   */
+  .hill {
+    --w: max(100%, min(150vw, 62rem));
+    container-type: inline-size;
+    position: absolute;
+    bottom: 0;
+    left: min(0px, 100% - var(--w) * 0.97);
+    width: var(--w);
+    aspect-ratio: 16 / 9;
+  }
+
+  .hill-ground {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* Its sky melts into the band's, which is the same colour. */
+    mask-image: linear-gradient(transparent, black 22%);
+  }
+
+  .climb .hill-ground {
+    mask-image: linear-gradient(transparent, black 22%, black 88%, transparent);
+  }
+
+  /* A point on the slope, with the slope's own axes: x runs uphill, the ground is y = 0. */
+  .crew,
+  .hill-person {
+    --x: 0.63;
+    position: absolute;
+    left: calc(var(--x) * 100cqw);
+    top: calc((0.93 - 0.47 * var(--x)) * 56.25cqw);
+    width: 0;
+    height: 0;
+  }
+
+  /* Where the climb starts, and how far it goes (cqw up the slope, in half strides of 3.5, so it ends on both feet). */
+  .crew {
+    --x: 0.68;
+    --travel: 17.5;
+    rotate: -14.81deg;
+
+    @media (width >= 64rem) {
+      --x: 0.68;
+      --travel: 17.5;
+    }
+
+    @media (width >= 80rem) {
+      --x: 0.5;
+      --travel: 31.5;
+    }
+  }
+
+  /* Beside the sign-in form the whole crew is in view, holding on. */
+  .auth-hill .crew {
+    --x: 0.79;
+  }
+
+  /* One piece of an agent, or the boulder, placed by its joint (crew-pose.ts): its transform moves that point. */
+  .part {
+    position: absolute;
+    top: calc(var(--py) * var(--h) * -1);
+    left: calc(var(--px) * var(--w) * -1);
+    width: var(--w);
+    height: var(--h);
+    transform-origin: calc(var(--px) * 100%) calc(var(--py) * 100%);
+    will-change: transform;
+
+    & img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+    }
+  }
+
+  .part[data-kind="body"] {
+    --w: calc(var(--tall) * 0.4613);
+    --h: calc(var(--tall) * 0.8);
+    --px: 0.503;
+    --py: 0.8;
+  }
+
+  /* A limb is one whole piece, hand or foot and all, and grows out of the body: its near end is lost in the fur. */
+  .part[data-kind="leg"] {
+    --w: calc(var(--tall) * 0.5261);
+    --h: calc(var(--tall) * 0.4439);
+    --px: 0.4763;
+    --py: 0.2185;
+    mask-image: linear-gradient(transparent 4%, black 42%);
+  }
+
+  .part[data-kind="arm"] {
+    --w: calc(var(--tall) * 0.4451);
+    --h: calc(var(--tall) * 0.2466);
+    --px: 0.1741;
+    --py: 0.6577;
+    mask-image: linear-gradient(to right, transparent 4%, black 46%);
+  }
+
+  /* A far arm comes out from behind the body, so only the very end is lost. */
+  .part[data-kind="arm"][data-far] {
+    mask-image: linear-gradient(to right, transparent, black 14%);
+  }
+
+  .part[data-kind="boulder"] {
+    --w: 17cqw;
+    --h: 17cqw;
+    --px: 0.5;
+    --py: 0.5;
+    mask: url("/marketing/boulder-320.webp") center / 100% 100%;
+  }
+
+  /* The evening on the stone: it stays put while the stone turns under it, cut to its outline. */
+  .boulder-light {
+    position: absolute;
+    inset: -8%;
+    background:
+      radial-gradient(34% 30% at 36% 26%, oklch(92% 0.14 88 / 0.7), transparent),
+      radial-gradient(66% 66% at 37% 29%, transparent 40%, oklch(44% 0.15 30 / 0.78));
+  }
+
+  /* The boulder is the lamp: its light falls on the grass and on whoever is pushing. */
+  .part[data-kind="glow"] {
+    --w: 43cqw;
+    --h: 36cqw;
+    --px: 0.5;
+    --py: 0.5;
+    background: radial-gradient(closest-side, oklch(80% 0.15 65 / 0.75), oklch(76% 0.15 55 / 0.28) 50%, transparent);
+  }
+
+  .part[data-far] {
+    filter: brightness(0.87);
+  }
+
+  .hill-person {
+    --x: 0.915;
+
+    @media (width >= 64rem) {
+      --x: 0.93;
+    }
+
+    & img {
+      position: absolute;
+      bottom: -0.8cqw;
+      left: -50cqw;
+      right: -50cqw;
+      width: 9.6cqw;
+      margin-inline: auto;
+      max-width: none;
+      height: auto;
+    }
+  }
+
+  /* An agent on the top edge of a box: each is drawn with its own seat line, so far up from its foot. */
+  .perched {
+    position: absolute;
+    bottom: 100%;
+    z-index: 20;
+    pointer-events: none;
+
+    & img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transform-origin: 50% 80%;
+    }
+  }
+
+  .perched[data-seat="peek"] {
+    translate: 0 12%;
+  }
+
+  .perched[data-seat="sit"] {
+    translate: 0 24%;
+  }
+
+  .perched[data-seat="orb"] {
+    translate: 0 23.5%;
+  }
+
+  .perched[data-seat="sleep"] {
+    translate: 0 2%;
+  }
+
+  /*
+   * Where requests travel from the agents to the one inbox: thin, quiet violet lanes, and a tiny
+   * ember boulder rolling along each. The boulders follow the same curve in container units, so they
+   * stay round at any height.
+   */
+  .lanes {
+    display: none;
+
+    @media (width >= 64rem) {
+      position: relative;
+      display: block;
+      align-self: stretch;
+      min-height: 18rem;
+      container-type: size;
+    }
+
+    & > svg:first-child {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    & path {
+      stroke: oklch(58% 0.12 293 / 0.4);
+      stroke-width: 3px;
+      stroke-linecap: round;
+    }
+  }
+
+  .lane-boulder {
+    position: absolute;
+    top: -0.4375rem;
+    left: -0.4375rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    box-shadow: 0 0 0.625rem oklch(76% 0.15 60 / 0.3);
+    /* At rest, on its way. */
+    translate: 34.4cqw calc((var(--from) + (50 - var(--from)) * 0.216) * 1cqh);
+
+    & img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Its light stays put while it turns, as the big one's does. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 3%;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 26%, oklch(94% 0.12 90 / 0.65), transparent 38%),
+        radial-gradient(circle at 36% 30%, transparent 42%, oklch(44% 0.15 30 / 0.7) 78%);
+    }
+  }
+
+  /* The name's climb, arrived: words, the scene, then the three beats. */
+  .climb-scene {
+    position: relative;
+    height: min(107vw, 35rem);
+    margin-top: -3rem;
+  }
+
+  .climb-scene .crew {
+    --x: 0.61;
+    --travel: 17.5;
+
+    @media (width >= 80rem) {
+      --x: 0.26;
+      --travel: 52.5;
+    }
+  }
+
+  .climb-beats {
+    position: relative;
+    display: grid;
+    gap: 2rem;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 2.5rem 1rem 0;
+
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .climb-scene {
+      height: calc(56.25vw - 11rem);
+
+      @media (width >= 80rem) {
+        height: calc(56.25vw - 18rem);
+      }
+    }
+  }
+}
+
+/* Outside the layers, to win over the `dusk` utility: the night is one flat indigo, as its pictures are. */
+[data-night].dusk {
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lane-boulder {
+    animation: lane 9s linear calc(var(--beat) * -9s) infinite;
+  }
+
+  .lane-boulder img {
+    animation: lane-roll 4s linear infinite;
+  }
+
+  .perched img {
+    animation: breathe 4.5s ease-in-out infinite;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 1.03);
+  }
+}
+
+/* Out from under the agent, along its lane, and in under the inbox. */
+@keyframes lane {
+  0% {
+    translate: -32cqw calc(var(--from) * 1cqh);
+    opacity: 0;
+  }
+
+  3% {
+    opacity: 0;
+  }
+
+  8% {
+    opacity: 1;
+    translate: 0cqw calc((var(--from) + (50 - var(--from)) * 0.000) * 1cqh);
+  }
+
+  16.4% {
+    translate: 13.6cqw calc((var(--from) + (50 - var(--from)) * 0.028) * 1cqh);
+  }
+
+  24.8% {
+    translate: 24.8cqw calc((var(--from) + (50 - var(--from)) * 0.104) * 1cqh);
+  }
+
+  33.2% {
+    translate: 34.2cqw calc((var(--from) + (50 - var(--from)) * 0.216) * 1cqh);
+  }
+
+  41.6% {
+    translate: 42.4cqw calc((var(--from) + (50 - var(--from)) * 0.352) * 1cqh);
+  }
+
+  50% {
+    translate: 50.0cqw calc((var(--from) + (50 - var(--from)) * 0.500) * 1cqh);
+  }
+
+  58.4% {
+    translate: 57.6cqw calc((var(--from) + (50 - var(--from)) * 0.648) * 1cqh);
+  }
+
+  66.8% {
+    translate: 65.8cqw calc((var(--from) + (50 - var(--from)) * 0.784) * 1cqh);
+  }
+
+  75.2% {
+    translate: 75.2cqw calc((var(--from) + (50 - var(--from)) * 0.896) * 1cqh);
+  }
+
+  83.6% {
+    translate: 86.4cqw calc((var(--from) + (50 - var(--from)) * 0.972) * 1cqh);
+  }
+
+  92% {
+    translate: 100.0cqw calc((var(--from) + (50 - var(--from)) * 1.000) * 1cqh);
+  }
+
+  100% {
+    translate: 132cqw 50cqh;
+  }
+}
+
+@keyframes lane-roll {
+  to {
+    rotate: 360deg;
+  }
+}

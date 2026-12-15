@@ -1,133 +1,443 @@
 [
   {
-    "id": "hero-light",
+    "id": "hill-light",
     "files": [
       {
-        "path": "/marketing/hero-light-800.avif",
-        "width": 800,
-        "height": 450,
+        "path": "/marketing/hill-light-900.avif",
+        "width": 900,
+        "height": 506,
         "format": "avif"
       },
       {
-        "path": "/marketing/hero-light-800.webp",
-        "width": 800,
-        "height": 450,
+        "path": "/marketing/hill-light-900.webp",
+        "width": 900,
+        "height": 506,
         "format": "webp"
       },
       {
-        "path": "/marketing/hero-light-1600.avif",
+        "path": "/marketing/hill-light-1600.avif",
         "width": 1600,
         "height": 900,
         "format": "avif"
       },
       {
-        "path": "/marketing/hero-light-1600.webp",
+        "path": "/marketing/hill-light-1600.webp",
         "width": 1600,
         "height": 900,
         "format": "webp"
       },
       {
-        "path": "/marketing/hero-light-2400.avif",
-        "width": 2400,
-        "height": 1350,
+        "path": "/marketing/hill-light-2560.avif",
+        "width": 2560,
+        "height": 1440,
         "format": "avif"
       },
       {
-        "path": "/marketing/hero-light-2400.webp",
-        "width": 2400,
-        "height": 1350,
+        "path": "/marketing/hill-light-2560.webp",
+        "width": 2560,
+        "height": 1440,
         "format": "webp"
       }
     ],
-    "alt": "Three small rounded violet figures push a large glowing ember boulder up a long violet hill under a pale lavender and peach dusk sky; the left half of the sky is empty.",
-    "use": "Hero, on the light appearance: full-bleed behind the headline, text on the empty left side",
-    "ground": "light",
-    "prompt": "A wide panoramic hero illustration. Scene: a long gentle violet hill rising from lower left to upper right under a soft dusk sky that fades from pale lavender at the top to warm bone-peach near the horizon. Near the upper right of the slope, three small abstract agent figures (rounded violet capsule-orbs) are together rolling a large glowing ember-orange boulder up the hill; the boulder emits a warm soft glow that lights the slope around it. A faint winding path traces the hill behind them. The entire left 45 percent of the image is calm, empty, pale sky with almost no detail, leaving clean room for a headline. Light, airy overall value so dark text can sit on the left. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "alt": "",
+    "use": "Hero: the empty hill the crew climbs, light appearance",
+    "ground": "light"
   },
   {
-    "id": "hero-dark",
+    "id": "hill-dark",
     "files": [
       {
-        "path": "/marketing/hero-dark-800.avif",
-        "width": 800,
-        "height": 450,
+        "path": "/marketing/hill-dark-900.avif",
+        "width": 900,
+        "height": 506,
         "format": "avif"
       },
       {
-        "path": "/marketing/hero-dark-800.webp",
-        "width": 800,
-        "height": 450,
+        "path": "/marketing/hill-dark-900.webp",
+        "width": 900,
+        "height": 506,
         "format": "webp"
       },
       {
-        "path": "/marketing/hero-dark-1600.avif",
+        "path": "/marketing/hill-dark-1600.avif",
         "width": 1600,
         "height": 900,
         "format": "avif"
       },
       {
-        "path": "/marketing/hero-dark-1600.webp",
+        "path": "/marketing/hill-dark-1600.webp",
         "width": 1600,
         "height": 900,
         "format": "webp"
       },
       {
-        "path": "/marketing/hero-dark-2400.avif",
-        "width": 2400,
-        "height": 1350,
+        "path": "/marketing/hill-dark-2560.avif",
+        "width": 2560,
+        "height": 1440,
         "format": "avif"
       },
       {
-        "path": "/marketing/hero-dark-2400.webp",
-        "width": 2400,
-        "height": 1350,
+        "path": "/marketing/hill-dark-2560.webp",
+        "width": 2560,
+        "height": 1440,
         "format": "webp"
       }
     ],
-    "alt": "Three small rounded lavender figures push a large glowing ember boulder up a dark violet hill under an indigo night sky, a thin amber band of last light on the far horizon.",
-    "use": "Hero, on the dark appearance: full-bleed behind the headline, text on the empty left side",
-    "ground": "dark",
-    "prompt": "A wide panoramic hero illustration at deep dusk, the same scene as a companion piece: a long gentle hill in deep violet-indigo rising from lower left to upper right under a dark indigo night-falling sky with a few faint stars and a last thin band of warm amber light low on the horizon. Near the upper right of the slope, three small abstract agent figures (rounded lavender capsule-orbs with a faint inner glow) together roll a large glowing ember-orange boulder up the hill; the boulder is the brightest thing in the image and casts warm light on the slope and the figures. A faint winding path traces the hill behind them. The entire left 45 percent of the image is calm, dark, nearly empty indigo sky, leaving clean room for a light-coloured headline. Overall dark value. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "alt": "",
+    "use": "The same hill at night: the hero in the dark appearance, and the name",
+    "ground": "dark"
   },
   {
-    "id": "decisions",
+    "id": "rig-body",
     "files": [
       {
-        "path": "/marketing/decisions-800.avif",
-        "width": 800,
-        "height": 533,
-        "format": "avif",
-        "bytes": 12497
+        "path": "/marketing/rig-body-200.avif",
+        "width": 200,
+        "height": 347,
+        "format": "avif"
       },
       {
-        "path": "/marketing/decisions-800.webp",
-        "width": 800,
-        "height": 533,
-        "format": "webp",
-        "bytes": 17664
+        "path": "/marketing/rig-body-200.webp",
+        "width": 200,
+        "height": 347,
+        "format": "webp"
       },
       {
-        "path": "/marketing/decisions-1536.avif",
-        "width": 1536,
-        "height": 1024,
-        "format": "avif",
-        "bytes": 34234
+        "path": "/marketing/rig-body-400.avif",
+        "width": 400,
+        "height": 694,
+        "format": "avif"
       },
       {
-        "path": "/marketing/decisions-1536.webp",
-        "width": 1536,
-        "height": 1024,
-        "format": "webp",
-        "bytes": 52624
+        "path": "/marketing/rig-body-400.webp",
+        "width": 400,
+        "height": 694,
+        "format": "webp"
       }
     ],
-    "alt": "At dusk on a violet hillside, a person in a bone sweater sits at one lamp-lit desk and holds up a glowing card to choose it, while a fleet of small lavender agents walks in along glowing paths from both sides, each holding up a card of its own.",
-    "use": "Decisions section (#decisions, dusk band): 'A fleet of agents needs one place to ask'",
-    "ground": "dark",
-    "prompt": "A warm, concrete scene at dusk on a gentle violet hilltop: the decision center for a fleet of AI agents. In the middle stands one wide, low, softly lit wooden-and-stone desk with a warm ember lamp glow on its surface. Behind the desk sits ONE person, clearly a human: a soft matte clay figure with a round head, shoulders, two arms and hands, wearing a simple bone-coloured sweater, seated calmly on a chair (no facial features). On the desk in front of them lie a few small glowing cards; the person is holding one card up in one hand, choosing it, and that card glows ember-amber.\nAround the desk, converging from the left, the right and up the slope behind, comes a fleet of nine small friendly AI agents, all the same design: smooth rounded matte clay capsule bodies with a round head and two small rounded arms, in violet and lavender, no faces. Each agent is clearly separate, not overlapping, and each carries or holds up one small pale glowing card toward the desk, some walking along softly glowing paths that lead to the desk, two or three already waiting in a calm queue at the desk's edge. Gentle depth: nearer agents larger, farther ones smaller on the hill.\nDark ground: deep indigo-violet dusk sky with soft distant hills, so the image sits on a dark page. The warm desk glow is the brightest point. Calm, orderly, readable at a glance.\n\nStyle: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "alt": "",
+    "use": "The climbing agent: head and body",
+    "ground": "any"
+  },
+  {
+    "id": "rig-leg",
+    "files": [
+      {
+        "path": "/marketing/rig-leg-120.avif",
+        "width": 120,
+        "height": 101,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-leg-120.webp",
+        "width": 120,
+        "height": 101,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/rig-leg-240.avif",
+        "width": 240,
+        "height": 202,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-leg-240.webp",
+        "width": 240,
+        "height": 202,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The climbing agent: a whole leg, with its foot",
+    "ground": "any"
+  },
+  {
+    "id": "rig-arm",
+    "files": [
+      {
+        "path": "/marketing/rig-arm-140.avif",
+        "width": 140,
+        "height": 78,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-arm-140.webp",
+        "width": 140,
+        "height": 78,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/rig-arm-280.avif",
+        "width": 280,
+        "height": 155,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/rig-arm-280.webp",
+        "width": 280,
+        "height": 155,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The climbing agent: a whole arm, with its hand",
+    "ground": "any"
+  },
+  {
+    "id": "boulder",
+    "files": [
+      {
+        "path": "/marketing/boulder-320.avif",
+        "width": 320,
+        "height": 316,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/boulder-320.webp",
+        "width": 320,
+        "height": 316,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/boulder-640.avif",
+        "width": 640,
+        "height": 633,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/boulder-640.webp",
+        "width": 640,
+        "height": 633,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The ember boulder, evenly lit because it turns; the light on it is drawn in site.css",
+    "ground": "any"
+  },
+  {
+    "id": "agent-sit",
+    "files": [
+      {
+        "path": "/marketing/agent-sit-240.avif",
+        "width": 240,
+        "height": 273,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-sit-240.webp",
+        "width": 240,
+        "height": 273,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-sit-480.avif",
+        "width": 480,
+        "height": 546,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-sit-480.webp",
+        "width": 480,
+        "height": 546,
+        "format": "webp"
+      }
+    ],
+    "alt": "A fluffy lavender agent sits on the edge and waves.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "agent-orb",
+    "files": [
+      {
+        "path": "/marketing/agent-orb-240.avif",
+        "width": 240,
+        "height": 386,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-orb-240.webp",
+        "width": 240,
+        "height": 386,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-orb-480.avif",
+        "width": 480,
+        "height": 772,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-orb-480.webp",
+        "width": 480,
+        "height": 772,
+        "format": "webp"
+      }
+    ],
+    "alt": "A fluffy agent sits hugging a small glowing ember.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "agent-card",
+    "files": [
+      {
+        "path": "/marketing/agent-card-240.avif",
+        "width": 240,
+        "height": 429,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-card-240.webp",
+        "width": 240,
+        "height": 429,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-card-480.avif",
+        "width": 480,
+        "height": 859,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-card-480.webp",
+        "width": 480,
+        "height": 859,
+        "format": "webp"
+      }
+    ],
+    "alt": "A fluffy agent on tiptoe holds up a glowing card.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "agent-carry",
+    "files": [
+      {
+        "path": "/marketing/agent-carry-240.avif",
+        "width": 240,
+        "height": 331,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-carry-240.webp",
+        "width": 240,
+        "height": 331,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-carry-480.avif",
+        "width": 480,
+        "height": 662,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-carry-480.webp",
+        "width": 480,
+        "height": 662,
+        "format": "webp"
+      }
+    ],
+    "alt": "A fluffy agent carries a stack of envelopes taller than itself.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "agent-sleep",
+    "files": [
+      {
+        "path": "/marketing/agent-sleep-240.avif",
+        "width": 240,
+        "height": 131,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-sleep-240.webp",
+        "width": 240,
+        "height": 131,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-sleep-480.avif",
+        "width": 480,
+        "height": 261,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-sleep-480.webp",
+        "width": 480,
+        "height": 261,
+        "format": "webp"
+      }
+    ],
+    "alt": "A fluffy agent curled up asleep.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "person",
+    "files": [
+      {
+        "path": "/marketing/person-240.avif",
+        "width": 240,
+        "height": 334,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/person-240.webp",
+        "width": 240,
+        "height": 334,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/person-480.avif",
+        "width": 480,
+        "height": 668,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/person-480.webp",
+        "width": 480,
+        "height": 668,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The person at the top of the hill",
+    "ground": "any"
+  },
+  {
+    "id": "agent-peek",
+    "files": [
+      {
+        "path": "/marketing/agent-peek-320.avif",
+        "width": 320,
+        "height": 138,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-peek-320.webp",
+        "width": 320,
+        "height": 138,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-peek-640.avif",
+        "width": 640,
+        "height": 276,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-peek-640.webp",
+        "width": 640,
+        "height": 276,
+        "format": "webp"
+      }
+    ],
+    "alt": "Two fluffy agents peek over the top of the Decisions page.",
+    "use": "Cut-out: on the edge of the product frame",
+    "ground": "any"
   },
   {
     "id": "capture",
@@ -135,67 +445,119 @@
       {
         "path": "/marketing/capture-800.avif",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "avif"
       },
       {
         "path": "/marketing/capture-800.webp",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "webp"
       },
       {
         "path": "/marketing/capture-1536.avif",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "avif"
       },
       {
         "path": "/marketing/capture-1536.webp",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "webp"
       }
     ],
-    "alt": "Small violet figures carry blank slips, tiles and envelopes along curving paths into one neat glowing stack at the centre, while loose papers drift around them on a pale lavender ground.",
-    "use": "'Task management, flipped' (#flip) or the capture step: agents gather scattered work into one ledger",
-    "ground": "light",
-    "prompt": "Small abstract agent figures (rounded violet capsule-orbs) glide across a soft lavender landscape, gathering scattered drifting fragments - small floating blank paper slips, rounded tiles and envelope-like shapes with no markings - from many directions, and carrying them along gentle curving paths into one neat, orderly stack of softly glowing ledger tiles at the centre, which has a warm ember glow. Sense of scattered becoming orderly. Light airy ground: pale lavender and warm bone mist background so the image sits on a light page. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "alt": "Fluffy lavender agents sort falling envelopes into one glowing pile; one is buried in paper up to its head.",
+    "use": "Task management, flipped",
+    "ground": "light"
   },
   {
-    "id": "handoffs",
+    "id": "decisions",
     "files": [
       {
-        "path": "/marketing/handoffs-800.avif",
-        "width": 800,
-        "height": 533,
+        "path": "/marketing/decisions-1000.avif",
+        "width": 1000,
+        "height": 424,
         "format": "avif"
       },
       {
-        "path": "/marketing/handoffs-800.webp",
-        "width": 800,
-        "height": 533,
+        "path": "/marketing/decisions-1000.webp",
+        "width": 1000,
+        "height": 424,
         "format": "webp"
       },
       {
-        "path": "/marketing/handoffs-1536.avif",
-        "width": 1536,
-        "height": 1024,
+        "path": "/marketing/decisions-2000.avif",
+        "width": 2000,
+        "height": 848,
         "format": "avif"
       },
       {
-        "path": "/marketing/handoffs-1536.webp",
-        "width": 1536,
-        "height": 1024,
+        "path": "/marketing/decisions-2000.webp",
+        "width": 2000,
+        "height": 848,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/decisions-3000.avif",
+        "width": 3000,
+        "height": 1273,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/decisions-3000.webp",
+        "width": 3000,
+        "height": 1273,
         "format": "webp"
       }
     ],
-    "alt": "On a violet hillside path, a rounded violet figure hands a small glowing ember orb to a tall pale figure, while another violet figure waits further up the path.",
-    "use": "Handoffs between agents and people (features or use cases)",
-    "ground": "light",
-    "prompt": "A gentle handover: on a soft violet hillside path, one small abstract agent figure (a rounded lavender capsule-orb) passes a small glowing ember orb to a simple stylised person figure (a tall soft bone-coloured rounded silhouette, no face), while a second agent figure waits a little further up the path, ready to receive the next one. The path continues uphill. Calm, cooperative, trusting. Light airy ground: pale lavender and warm bone mist background so the image sits on a light page. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "alt": "Seven fluffy agents queue along a hill at night, each holding up a glowing card; a person in an armchair takes the first one.",
+    "use": "One place to ask",
+    "ground": "dark"
+  },
+  {
+    "id": "assistants",
+    "files": [
+      {
+        "path": "/marketing/assistants-900.avif",
+        "width": 900,
+        "height": 502,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/assistants-900.webp",
+        "width": 900,
+        "height": 502,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/assistants-1600.avif",
+        "width": 1600,
+        "height": 893,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/assistants-1600.webp",
+        "width": 1600,
+        "height": 893,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/assistants-2400.avif",
+        "width": 2400,
+        "height": 1340,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/assistants-2400.webp",
+        "width": 2400,
+        "height": 1340,
+        "format": "webp"
+      }
+    ],
+    "alt": "A person lies back in a beanbag with a mug while four fluffy agents bring a present, a suitcase, groceries and a letter.",
+    "use": "Personal assistants",
+    "ground": "light"
   },
   {
     "id": "memory",
@@ -203,33 +565,31 @@
       {
         "path": "/marketing/memory-800.avif",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "avif"
       },
       {
         "path": "/marketing/memory-800.webp",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "webp"
       },
       {
         "path": "/marketing/memory-1536.avif",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "avif"
       },
       {
         "path": "/marketing/memory-1536.webp",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "webp"
       }
     ],
-    "alt": "Rounded violet figures stack smooth stones into a tall cairn on a misty lavender hilltop, two of the stones glowing ember from within, with smaller glowing cairns on the distant hills.",
-    "use": "Memory feature (agents remember across sessions)",
-    "ground": "light",
-    "prompt": "Memory as a cairn: small abstract agent figures (rounded violet capsule-orbs) carefully place smooth rounded stones onto a tall, balanced, softly glowing cairn on a quiet violet hilltop; a few of the stones glow faintly ember-amber from within, like remembered things. Other small cairns dot the distant hills at dusk. Quiet, patient, accumulating. Light airy ground: pale lavender and warm bone mist background so the image sits on a light page. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "alt": "Fluffy agents, one on another’s shoulders, put glowing pebbles into a wall of shelves.",
+    "use": "Feature tile: shared memory",
+    "ground": "light"
   },
   {
     "id": "hearback",
@@ -237,101 +597,75 @@
       {
         "path": "/marketing/hearback-800.avif",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "avif"
       },
       {
         "path": "/marketing/hearback-800.webp",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "webp"
       },
       {
         "path": "/marketing/hearback-1536.avif",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "avif"
       },
       {
         "path": "/marketing/hearback-1536.webp",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "webp"
       }
     ],
-    "alt": "A glowing ember orb beside a small figure on one hill sends rings of warm light and a long arc across a misty valley to a far hilltop, where another small figure lights up as it arrives.",
-    "use": "'Hear back': webhooks, realtime stream and routines that wake an agent when its answer arrives",
-    "ground": "any",
-    "prompt": "Hearing back: on one hilltop a small glowing ember lantern-orb sends out soft concentric ripples of warm light across a valley at dusk; on a far hill a small abstract agent figure (a rounded lavender capsule-orb) lifts and brightens as the ripple reaches it, turning toward the signal. A gentle arc of light connects the two hills. Wide, quiet, spacious. Mid-tone dusk sky from indigo above to pale peach at the horizon so it works on light or dark pages. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
-  },
-  {
-    "id": "assistants",
-    "files": [
-      {
-        "path": "/marketing/assistants-800.avif",
-        "width": 800,
-        "height": 533,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/assistants-800.webp",
-        "width": 800,
-        "height": 533,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/assistants-1536.avif",
-        "width": 1536,
-        "height": 1024,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/assistants-1536.webp",
-        "width": 1536,
-        "height": 1024,
-        "format": "webp"
-      }
-    ],
-    "alt": "Small violet figures carrying a parcel, a card, a basket and a letter walk separate paths through rolling lavender hills that meet at a softly glowing stone in the distance.",
-    "use": "Assistants section (#assistants): 'Built for personal assistants'",
-    "ground": "light",
-    "prompt": "Personal assistants running errands: across a soft rolling violet landscape of small rounded hills, several small abstract agent figures (rounded lavender capsule-orbs) each carry a simple object - a small blank parcel box, a rounded blank card, a little basket, a blank folded letter - along separate gentle paths that all converge on one small softly glowing ember beacon-stone in the middle distance, where they report in. Friendly, light, orderly. Light airy ground: pale lavender and warm bone mist background so the image sits on a light page. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "alt": "One agent lets go a glowing paper bird; another jumps up on the next hill to catch it.",
+    "use": "Feature tile: answers in seconds",
+    "ground": "dark"
   },
   {
     "id": "cta-band",
     "files": [
       {
-        "path": "/marketing/cta-band-1600.avif",
-        "width": 1600,
-        "height": 900,
+        "path": "/marketing/cta-band-1000.avif",
+        "width": 1000,
+        "height": 424,
         "format": "avif"
       },
       {
-        "path": "/marketing/cta-band-1600.webp",
-        "width": 1600,
-        "height": 900,
+        "path": "/marketing/cta-band-1000.webp",
+        "width": 1000,
+        "height": 424,
         "format": "webp"
       },
       {
-        "path": "/marketing/cta-band-2400.avif",
-        "width": 2400,
-        "height": 1350,
+        "path": "/marketing/cta-band-2000.avif",
+        "width": 2000,
+        "height": 848,
         "format": "avif"
       },
       {
-        "path": "/marketing/cta-band-2400.webp",
-        "width": 2400,
-        "height": 1350,
+        "path": "/marketing/cta-band-2000.webp",
+        "width": 2000,
+        "height": 848,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/cta-band-3000.avif",
+        "width": 3000,
+        "height": 1273,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/cta-band-3000.webp",
+        "width": 3000,
+        "height": 1273,
         "format": "webp"
       }
     ],
     "alt": "",
-    "use": "Background behind the closing call-to-action band (#close) or any dusk band; light text sits on top",
-    "ground": "dark",
-    "prompt": "An abstract wide background texture for a call-to-action band. Absolutely no figures, characters, objects or creatures of any kind: only landscape and light. Deep indigo and dusk violet layered soft rolling hill silhouettes in horizontal bands, very low contrast, heavy fine film grain, smooth soft gradients, a soft warm ember-amber glow rising from behind the hills at the far right edge only, the rest calm, dark and even so light text can sit on top anywhere. Minimal, premium, quiet, editorial illustration. Palette: #1f1846, #2a1f5c, #3b2a7a, #6a4fd0, with ember #f0a050 and #e8783a only in the glow. No text, letters, logos, stars, lens flare or neon.",
-    "model": "gpt-image-2.6-sunburst"
+    "use": "The closing band: the crew asleep around the boulder",
+    "ground": "dark"
   },
   {
     "id": "spot-boulder",
@@ -363,9 +697,7 @@
     ],
     "alt": "A small rounded violet figure leans into a large glowing ember boulder on a short curve of violet hill.",
     "use": "Spot illustration with transparent background: empty states, step markers, footer, 404",
-    "ground": "any",
-    "prompt": "A single small spot illustration isolated on a fully transparent background: one small abstract agent figure (a rounded lavender-violet capsule-orb with a soft glow, no face) pushing a glowing ember-orange boulder up a short curved sliver of violet hill. Centered, compact, with clean soft edges and no background scenery, no ground shadow box. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "ground": "any"
   },
   {
     "id": "spot-signal",
@@ -397,9 +729,7 @@
     ],
     "alt": "A small rounded violet figure holds up a glowing ember orb that sends out two soft arcs of light, like a signal.",
     "use": "Spot illustration with transparent background: notifications, webhooks, 'hear back' callouts",
-    "ground": "any",
-    "prompt": "A single small spot illustration isolated on a fully transparent background: a small abstract agent figure (a rounded lavender-violet capsule-orb with a soft glow, no face) holding up a small glowing ember orb, with two soft concentric arcs of warm light radiating from the orb like a signal. Centered, compact, clean soft edges, no background scenery. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "ground": "any"
   },
   {
     "id": "og-card",
@@ -419,9 +749,7 @@
     ],
     "alt": "Three tiny lavender figures roll a glowing ember boulder up a violet hill near its crest at the right, under a deep violet sky fading to amber at the horizon.",
     "use": "Open Graph / social card background (1200x630); title text goes on the empty left two thirds",
-    "ground": "dark",
-    "prompt": "A wide social card background, no text: a deep dusk violet sky fading to warm amber at the horizon, a long gentle violet hill rising from left to right, with three tiny abstract agent figures (rounded lavender capsule-orbs) rolling a small glowing ember boulder near the crest at the far right. The left two thirds is calm, even, darkish sky with room for a title. Simple, bold, readable at small size. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "ground": "dark"
   },
   {
     "id": "blog-launch",
@@ -459,9 +787,7 @@
     ],
     "alt": "Three small lavender figures roll a glowing ember boulder up a winding path on a dark violet hill at dusk, while a figure in a bone-white sweater at the crest holds up a small glowing card.",
     "use": "Blog cover: Introducing Phean",
-    "ground": "dark",
-    "prompt": "Dusk, deep violet sky fading to amber at the horizon. Three small lavender figures roll a large glowing ember boulder up a long winding path on a violet hillside, almost at the crest. At the crest, one taller figure in a bone-white sweater stands calmly holding a small glowing ember card up, as if making a decision. A few faint stars. Dark-ground scene.\n\nStyle: soft, matte, gently three-dimensional editorial illustration, like smooth clay or felt. Characters are small rounded faceless figures (a round head on a soft pear-shaped body, no facial features), mostly in violet and lavender. Palette: lavender, periwinkle and deep violet, with warm glowing ember and apricot accents as the only warm colour; soft volumetric glow, light haze, smooth gradients, gentle rolling hills. Calm, optimistic, uncluttered composition with clear negative space, wide 3:2 framing. Absolutely no text, letters, numbers, logos, screens with writing, or user interface.",
-    "model": "gpt-image-2"
+    "ground": "dark"
   },
   {
     "id": "blog-flip",
@@ -499,9 +825,7 @@
     ],
     "alt": "A team of small violet figures pulls ropes and levers to flip a huge pale task card over, its underside glowing ember, while a bone-white figure sits on a stool nearby holding one glowing card.",
     "use": "Blog cover: Task management, flipped on its head",
-    "ground": "light",
-    "prompt": "Pale lavender ground. In the centre, a huge pale task card, like an oversized index card, is being flipped over in mid-air by a team of small violet figures pulling ropes and pushing levers; its underside glows warm ember. Loose slips and envelopes float upward and settle into neat glowing stacks around it. In the foreground, a single bone-white figure sits relaxed on a small stool, holding one glowing card, watching. Light-ground scene.\n\nStyle: soft, matte, gently three-dimensional editorial illustration, like smooth clay or felt. Characters are small rounded faceless figures (a round head on a soft pear-shaped body, no facial features), mostly in violet and lavender. Palette: lavender, periwinkle and deep violet, with warm glowing ember and apricot accents as the only warm colour; soft volumetric glow, light haze, smooth gradients, gentle rolling hills. Calm, optimistic, uncluttered composition with clear negative space, wide 3:2 framing. Absolutely no text, letters, numbers, logos, screens with writing, or user interface.",
-    "model": "gpt-image-2"
+    "ground": "light"
   },
   {
     "id": "blog-assistants",
@@ -539,9 +863,7 @@
     ],
     "alt": "Small violet figures carrying a suitcase, an envelope, a basket, a calendar tile and a gift walk separate paths across pale lavender hills that merge into one glowing path up to a lamp-lit bench, where a bone-white figure holds up a glowing card.",
     "use": "Blog cover: personal assistants as a team",
-    "ground": "light",
-    "prompt": "Soft pale lavender morning. Five small violet figures, each carrying a different errand (a tiny suitcase, an envelope, a shopping basket, a calendar tile, a gift box), walk along separate winding paths across gentle hills that all merge into one shared glowing path. The path leads to a single lamp-lit bench where one bone-white figure sits and holds up a small glowing ember card. The figures look like a team converging. Light-ground scene.\n\nStyle: soft, matte, gently three-dimensional editorial illustration, like smooth clay or felt. Characters are small rounded faceless figures (a round head on a soft pear-shaped body, no facial features), mostly in violet and lavender. Palette: lavender, periwinkle and deep violet, with warm glowing ember and apricot accents as the only warm colour; soft volumetric glow, light haze, smooth gradients, gentle rolling hills. Calm, optimistic, uncluttered composition with clear negative space, wide 3:2 framing. Absolutely no text, letters, numbers, logos, screens with writing, or user interface.",
-    "model": "gpt-image-2"
+    "ground": "light"
   },
   {
     "id": "blog-fleets",
@@ -579,8 +901,6 @@
     ],
     "alt": "A dusk valley full of tiny violet figures: on one side they carry glowing blocks along terraced paths into a lit workshop, on the other they carry parcels, and every path climbs to one hilltop beacon where a bone-white figure stands.",
     "use": "Blog cover: managing fleets of agents",
-    "ground": "dark",
-    "prompt": "Wide valley at dusk under a violet sky with a band of amber at the horizon. Many tiny violet figures, a whole fleet, work across terraced hillsides: on one side they carry small glowing blocks along neat parallel conveyor-like paths into a softly lit workshop (a software factory); on the other side they carry parcels and letters. All the paths converge on one hilltop with a single warm ember beacon, where one bone-white figure stands overlooking the valley. Dark-ground scene.\n\nStyle: soft, matte, gently three-dimensional editorial illustration, like smooth clay or felt. Characters are small rounded faceless figures (a round head on a soft pear-shaped body, no facial features), mostly in violet and lavender. Palette: lavender, periwinkle and deep violet, with warm glowing ember and apricot accents as the only warm colour; soft volumetric glow, light haze, smooth gradients, gentle rolling hills. Calm, optimistic, uncluttered composition with clear negative space, wide 3:2 framing. Absolutely no text, letters, numbers, logos, screens with writing, or user interface.",
-    "model": "gpt-image-2"
+    "ground": "dark"
   }
 ]

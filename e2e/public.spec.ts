@@ -29,7 +29,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   // The name, explained, and drawn: agents roll the boulder up the hill and stop for the person's call.
   const name = page.getByRole("region", { name: "Why Phean? Because the work is Sisyphean." });
   await expect(name).toContainText("short for Sisyphean");
-  await expect(name.getByRole("figure")).toContainText("three AI agents rolling a boulder up a hill");
+  await expect(name.getByRole("img", { name: /three AI agents rolling a boulder up a hill/ })).toBeVisible();
   await expect(name.getByRole("heading", { level: 3 })).toHaveText(["Agents push", "You make the call", "The next one is waiting"]);
 
   // Personal assistants, named, with their requests on one page.
@@ -50,10 +50,14 @@ test("the landing page leads with the value, shows the product at work, and the 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
   // The hero shows one hill, the appearance's: the light one here, and the dark one is never fetched.
-  const hero = page.locator('img[data-art="hero-light"]').first();
-  await expect(hero).toBeVisible();
-  await expect(hero).toHaveAttribute("alt", /boulder up a long violet hill/);
-  await expect(page.locator('main img[data-art="hero-dark"]')).toBeHidden();
+  const hero = page.locator("[data-section=hero] .hill");
+  await expect(hero).toHaveAccessibleName(/boulder up a/);
+  await expect(hero.locator('img[data-art="hill-light"]')).toBeVisible();
+  await expect(hero.locator('img[data-art="hill-dark"]')).toBeHidden();
+  // Three agents push, each with two arms on the one ahead and two legs on the grass.
+  await expect(hero.locator('img[data-art="rig-body"]')).toHaveCount(3);
+  await expect(hero.locator('img[data-art="rig-arm"]')).toHaveCount(6);
+  await expect(hero.locator('img[data-art="rig-leg"]')).toHaveCount(6);
   for (const id of ["capture", "assistants", "decisions", "memory", "hearback"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
@@ -99,14 +103,69 @@ test("the landing page's animations can be paused and played again", async ({ pa
   expect(await playing()).toBeGreaterThan(0);
 });
 
+test("the name is climbed by scrolling: the crew nears the person as the section goes by", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const scene = page.locator("[data-section=name] .hill");
+  const gap = async (progress: number) => {
+    await page.evaluate((at) => {
+      const hill = document.querySelector("[data-section=name] .hill")!.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + hill.top - window.innerHeight * (0.6 - 0.6 * at), behavior: "instant" });
+    }, progress);
+    await page.waitForTimeout(1800);
+    const person = (await scene.locator('img[data-art="person"]').boundingBox())!;
+    const boulder = (await scene.locator('img[data-art="boulder"]').boundingBox())!;
+    return person.x - (boulder.x + boulder.width);
+  };
+  const far = await gap(0.1);
+  const near = await gap(0.9);
+  expect(near).toBeLessThan(far);
+  // They stop short of the person.
+  expect(near).toBeGreaterThan(0);
+});
+
+test("the hero's crew pushes the boulder up as the page scrolls; scrolling back sends it off and brings the next one in", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const hill = page.locator("[data-section=hero] .hill");
+  const pushed = async () => Number(await hill.getAttribute("data-pushed"));
+  const scrollTo = (top: number) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  await expect(hill).toHaveAttribute("data-pushed", "0.00");
+  const top = (await hill.boundingBox())!.y;
+  await scrollTo(150);
+  await expect.poll(pushed).toBeGreaterThan(8);
+  // The page has moved as far as it was scrolled: nothing holds it.
+  expect((await hill.boundingBox())!.y).toBeCloseTo(top - 150, 0);
+  await scrollTo(300);
+  await expect.poll(pushed).toBeGreaterThan(25);
+  // Nobody rolls it back: they go on over the top, and others come in from below.
+  await scrollTo(0);
+  await expect(hill).toHaveAttribute("data-crew", "leave");
+  await expect.poll(pushed).toBeGreaterThan(60);
+  await expect(hill).toHaveAttribute("data-crew", "arrive", { timeout: 10_000 });
+  expect(await pushed()).toBeLessThan(0);
+  await expect(hill).toHaveAttribute("data-pushed", "0.00", { timeout: 10_000 });
+});
+
 test("the landing page keeps still for people who ask for less motion", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
+  // On a busy machine a frame's time is earlier than when it was asked for; the crew must not step back for it.
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => ask((now) => callback(now - 40));
+  });
   await page.goto("/");
   const animated = await page.evaluate(() =>
     [...document.querySelectorAll("[data-demo] *, [data-hill] *, [data-marquee], [data-rise], [data-drift]")].filter((element) => getComputedStyle(element).animationName !== "none").length,
   );
   expect(animated).toBe(0);
+  // The crew has arrived, and stands there.
+  const crew = page.locator("[data-section=hero] .crew");
+  await expect(page.locator("[data-section=hero] .hill")).toHaveAttribute("data-pushed", "31.50");
+  const pose = await crew.innerHTML();
+  await page.waitForTimeout(400);
+  expect(await crew.innerHTML()).toBe(pose);
   await context.close();
 });
 

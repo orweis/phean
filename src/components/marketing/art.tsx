@@ -10,7 +10,30 @@ import { cx } from "@/lib/cx";
  * theme and the appearance: the drawings are violet and ember, so neutral themes take them quieter.
  */
 
-export type ArtId = "hero-light" | "hero-dark" | "decisions" | "capture" | "handoffs" | "memory" | "hearback" | "assistants" | "cta-band" | "spot-boulder" | "spot-signal" | "og-card" | BlogCoverId;
+export type ArtId =
+  | "hill-light"
+  | "hill-dark"
+  | "rig-body"
+  | "rig-leg"
+  | "rig-arm"
+  | "agent-sit"
+  | "agent-orb"
+  | "agent-card"
+  | "agent-carry"
+  | "agent-peek"
+  | "agent-sleep"
+  | "person"
+  | "boulder"
+  | "decisions"
+  | "capture"
+  | "memory"
+  | "hearback"
+  | "assistants"
+  | "cta-band"
+  | "spot-boulder"
+  | "spot-signal"
+  | "og-card"
+  | BlogCoverId;
 
 /** The blog's covers, one per post, drawn for it (public/blog/covers). */
 export type BlogCoverId = "blog-launch" | "blog-flip" | "blog-assistants" | "blog-fleets";
@@ -50,15 +73,18 @@ export interface ArtProps {
   decorative?: boolean;
   /** The hero's art: fetched first. Still `lazy`, so the appearance that is hidden is never fetched. */
   priority?: boolean;
+  /** Fetched with the page rather than as it nears the screen. */
+  eager?: boolean;
 }
 
-export function Art({ id, sizes, className, decorative = false, priority = false }: ArtProps) {
+export function Art({ id, sizes, className, decorative = false, priority = false, eager = false }: ArtProps) {
   const { files, alt, ground } = artEntry(id);
   const avif = files.filter((file) => file.format === "avif");
   const webp = files.filter((file) => file.format === "webp");
   const largest = webp.at(-1) ?? files.at(-1)!;
   return (
-    <picture className="contents">
+    // The picture has no box, so the image is laid out by its parent; nor may its sources be, or a grid gives each a cell.
+    <picture className="contents *:[source]:hidden">
       <source type="image/avif" srcSet={srcSet(avif)} sizes={sizes} />
       <source type="image/webp" srcSet={srcSet(webp)} sizes={sizes} />
       <img
@@ -66,7 +92,7 @@ export function Art({ id, sizes, className, decorative = false, priority = false
         width={largest.width}
         height={largest.height}
         alt={decorative ? "" : alt}
-        loading="lazy"
+        loading={eager ? "eager" : "lazy"}
         decoding="async"
         fetchPriority={priority ? "high" : undefined}
         data-art={id}
@@ -74,19 +100,5 @@ export function Art({ id, sizes, className, decorative = false, priority = false
         className={cx("art", className)}
       />
     </picture>
-  );
-}
-
-/**
- * The hero's hill at the turn of the light, in the appearance in force: both are rendered and CSS shows
- * one (`art-light`, `art-dark`, keyed on `data-appearance` like every token), so a change of appearance
- * swaps it in the same frame; the hidden one is lazy, so it is never fetched.
- */
-export function HeroArt({ className, sizes = "100vw", decorative = false }: { className?: string; sizes?: string; decorative?: boolean }) {
-  return (
-    <>
-      <Art id="hero-light" sizes={sizes} priority decorative={decorative} className={cx("art-light", className)} />
-      <Art id="hero-dark" sizes={sizes} priority decorative={decorative} className={cx("art-dark", className)} />
-    </>
   );
 }
