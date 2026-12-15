@@ -4,12 +4,18 @@ import { DocArticle } from "@/components/doc-article";
 import { DocsAnalytics } from "@/components/docs-analytics";
 import { JsonLd } from "@/components/site/json-ld";
 import { routes } from "@/lib/routes";
+import { docsCard, socialImage, socialMetadata } from "@/lib/social";
 import { docSchema } from "@/server/site-schema";
 import { DOC_SLUGS, docSectionOf, loadDoc, loadDocIndex } from "@/server/docs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await loadDoc("index");
-  return { title: page.title, description: page.description, alternates: { canonical: routes.docs() } };
+  return {
+    title: page.title,
+    description: page.description,
+    alternates: { canonical: routes.docs() },
+    ...socialMetadata({ title: page.title, description: page.description, path: routes.docs(), image: socialImage(docsCard("index"), `${page.title}.`) }),
+  };
 }
 
 /** The docs site's front page. */

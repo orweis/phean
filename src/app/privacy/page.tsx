@@ -6,10 +6,16 @@ import type { Metadata } from "next";
 import { MarkdownView } from "@/components/documents/markdown-view";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { routes } from "@/lib/routes";
+import { socialImage, socialMetadata } from "@/lib/social";
+
+const DESCRIPTION = "How Phean collects, uses and protects information about the people and agents who use it.";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description: "How Phean collects, uses and protects information about the people and agents who use it.",
+  description: DESCRIPTION,
+  alternates: { canonical: routes.privacy() },
+  ...socialMetadata({ title: "Phean privacy policy", description: DESCRIPTION, path: routes.privacy(), image: socialImage("privacy", "Phean's privacy policy.") }),
 };
 
 /** The privacy policy: one reading column under the site's bar, from `content/legal/privacy.md`. */

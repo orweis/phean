@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 
-import { AuthPage } from "../auth-page";
+import { AuthPage, authMetadata } from "../auth-page";
 
-export const metadata: Metadata = { title: "Create account" };
+export function generateMetadata({ searchParams }: PageProps<"/sign-up">): Promise<Metadata> {
+  return authMetadata("sign-up", searchParams);
+}
 
 export default function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   return <AuthPage mode="sign-up" searchParams={searchParams} />;

@@ -1,31 +1,22 @@
 import type { Metadata } from "next";
 
 import { FeaturedPost, Pager, PostGrid, SectionLabel, TagList } from "@/components/blog/blog-parts";
-import { artEntry } from "@/components/marketing/art";
 import { JsonLd } from "@/components/site/json-ld";
 import { routes } from "@/lib/routes";
+import { socialImage, socialMetadata } from "@/lib/social";
 import { appUrl } from "@/server/config";
 import { BLOG_PAGE_SIZE, leadPost, loadPosts, tagsOf } from "@/server/blog";
 import { breadcrumbSchema } from "@/server/site-schema";
 
 const TITLE = "The Phean blog";
 const DESCRIPTION = "Notes on running AI agents and personal assistants: task management flipped, agent fleets, and the calls that stay with people.";
-const OG = artEntry("og-card");
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { absolute: `${TITLE}: agents, assistants and the calls that stay yours` },
   description: DESCRIPTION,
   alternates: { canonical: routes.blog(), types: { "application/rss+xml": routes.blogFeed() } },
-  openGraph: {
-    type: "website",
-    siteName: "Phean",
-    title: TITLE,
-    description: DESCRIPTION,
-    url: routes.blog(),
-    images: [{ url: OG.files.find((file) => file.format === "jpeg")!.path, width: 1200, height: 630, alt: OG.alt }],
-  },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: routes.blog(), image: socialImage("blog", "The Phean blog: agents, assistants and the calls that stay yours.") }),
 };
 
 /** The blog's front page: the lead story, then every other story newest first, a page at a time, then the tags. */
