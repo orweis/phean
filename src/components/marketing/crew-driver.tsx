@@ -79,7 +79,8 @@ export function CrewDriver() {
       hill.dataset.pushed = (distance ?? 0).toFixed(2);
     };
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - before) / 1000);
+      // A frame's time is when it began, which can be just before `wake` asked for it.
+      const dt = Math.min(0.05, Math.max(0, now - before) / 1000);
       before = now;
       const travel = parseFloat(getComputedStyle(crew).getPropertyValue("--travel"));
       const paused = document.documentElement.hasAttribute("data-paused");

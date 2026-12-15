@@ -150,6 +150,11 @@ test("the hero's crew pushes the boulder up as the page scrolls; scrolling back 
 test("the landing page keeps still for people who ask for less motion", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
+  // On a busy machine a frame's time is earlier than when it was asked for; the crew must not step back for it.
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) => ask((now) => callback(now - 40));
+  });
   await page.goto("/");
   const animated = await page.evaluate(() =>
     [...document.querySelectorAll("[data-demo] *, [data-hill] *, [data-marquee], [data-rise], [data-drift]")].filter((element) => getComputedStyle(element).animationName !== "none").length,
