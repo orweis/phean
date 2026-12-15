@@ -9,7 +9,7 @@ import { DOC_SLUGS, docSectionOf, loadDoc, loadDocIndex } from "@/server/docs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await loadDoc("index");
-  return { title: page.title, description: page.description, alternates: { canonical: routes.docs() } };
+  return { title: page.title, description: page.description, alternates: { canonical: routes.docs(), types: { "text/markdown": `${routes.docs()}.md` } } };
 }
 
 /** The docs site's front page. */

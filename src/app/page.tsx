@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed(), "text/markdown": routes.connect() } },
+  alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed(), "text/markdown": "/index.md" } },
   openGraph: { type: "website", siteName: "Phean", title: TITLE, description: DESCRIPTION, url: "/", images: [OG_IMAGE] },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [OG_IMAGE] },
 };

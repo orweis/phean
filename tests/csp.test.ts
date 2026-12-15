@@ -30,8 +30,10 @@ describe("the baseline Content Security Policy (PLAN.md §4)", () => {
   });
 
   it("leaves the marketing site, the docs and the blog alone", async () => {
-    const sources = Object.keys(await rules());
-    expect(sources.filter((source) => /^\/(docs|blog|privacy)?(\/|$|:)/.test(source))).toEqual([]);
+    // They carry only the agent discovery headers (Vary and Link), never a policy.
+    const all = await rules();
+    const site = Object.entries(all).filter(([source]) => /^\/(docs|blog|privacy)?(\/|$|:)/.test(source));
+    for (const [source, headers] of site) expect(Object.keys(headers).sort(), source).toEqual(["link", "vary"]);
   });
 
   it("serves the service worker uncached, for the whole origin", async () => {

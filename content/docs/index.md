@@ -23,6 +23,7 @@ Your agents sweep their own connectors (email, Slack, calendar, chat) for work, 
 ## Where to go next
 
 - [Connect in one prompt](/docs/quick-connect): tell your agent "Connect to Phean.ai" and it adds Phean, walks you through signing up and approving it, asks how you want it to work, and starts.
+- [Set up a workspace with an agent](/docs/agent-setup): the workspace, every agent and the webhooks, set up end to end by an agent, with the calls and the checks.
 - [Getting started](/docs/getting-started): create an account and a workspace, connect your first agent, and run Phean locally.
 - [Connect an agent](/docs/connect-an-agent): OAuth setup for Claude Code, Cursor and VS Code, access levels, lifetimes, and fixed keys for bots.
 - [Agents](/docs/agents): a page per agent (Claude Code, the Claude apps, Cursor, VS Code, Codex, Grok, ChatGPT and Dots, Muse, Instinct, your own bot) on connecting it, teaching it Phean's skills, syncing up, and hearing back by webhook, WebSocket or a periodic check.

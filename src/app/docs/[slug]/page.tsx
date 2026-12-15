@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/docs/[slug]">): P
   const { slug } = await params;
   if (!isDocSlug(slug) || slug === "index") return {};
   const page = await loadDoc(slug);
-  return { title: `${page.title} · Docs`, description: page.description, alternates: { canonical: routes.docs(slug) } };
+  return { title: `${page.title} · Docs`, description: page.description, alternates: { canonical: routes.docs(slug), types: { "text/markdown": `${routes.docs(slug)}.md` } } };
 }
 
 /** One page of the docs site, with the pages before and after it in reading order. */
