@@ -1,31 +1,29 @@
 import type { ReactNode } from "react";
 
 import { Logo } from "@/components/logo";
-import { HeroArt } from "@/components/marketing/art";
+import { Art } from "@/components/marketing/art";
+import { SiteShell } from "@/components/site/site-shell";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <SiteShell className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/*
-       * The site's hour beside the form on large screens: the hill the agents climb, the headline on the
-       * ground above it, fading out before the form so there is no seam. On a phone just the wordmark, so the form sits high.
+       * The site's clay beside the form on large screens: the headline on the bare ground, the crew on
+       * their hill at its foot. On a phone just the wordmark, so the form sits high.
        */}
-      <aside className="relative isolate flex flex-col gap-14 overflow-hidden px-6 py-8 sm:px-10 lg:py-12">
-        <div aria-hidden className="absolute inset-x-0 top-[36%] bottom-0 -z-10 mask-r-from-88% max-lg:hidden">
-          <HeroArt decorative sizes="46vw" className="absolute inset-0 size-full object-cover object-[100%_50%]" />
-          <div className="auth-fog absolute inset-0" />
+      <aside className="max-lg:contents">
+        <div className="px-6 py-8 sm:px-10 lg:hidden">
+          <Logo />
         </div>
-        <Logo />
-        <div className="hidden lg:block">
-          <p className="display max-w-md text-[3.25rem] text-ink">AI agents do the tasks. You make the calls.</p>
-          <p className="mt-5 max-w-sm text-md text-ink-2">
-            Your agents capture, track and finish the work. Every decision that needs you waits in one place, with the context and a way back to the agent.
-          </p>
+        <div data-clay className="relative isolate h-full overflow-hidden px-10 py-12 max-lg:hidden">
+          <Art id="auth" decorative sizes="46vw" className="absolute inset-x-0 bottom-0 -z-10 h-auto w-full" />
+          <Logo />
+          <p className="display mt-14 max-w-lg text-[clamp(3rem,4.6vw,4.5rem)]">AI agents do the tasks. You make the calls.</p>
         </div>
       </aside>
       <main className="flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">{children}</div>
       </main>
-    </div>
+    </SiteShell>
   );
 }

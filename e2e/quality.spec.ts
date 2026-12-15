@@ -496,10 +496,19 @@ test.describe("in the dark appearance", () => {
     });
   }
 
-  test("the landing page's hero shows the night hill, and only it", async ({ page }) => {
+  test("the site's reading ground goes dark, and the hero's clay stays clay", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator('img[data-art="hero-dark"]')).toBeVisible();
-    await expect(page.locator('img[data-art="hero-light"]')).toBeHidden();
+    // Painted through a canvas, so the answer is sRGB whatever notation the browser reports.
+    const painted = (selector: string) =>
+      page.locator(selector).first().evaluate((element) => {
+        const context = document.createElement("canvas").getContext("2d")!;
+        context.fillStyle = getComputedStyle(element).backgroundColor;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      });
+    expect(Math.max(...(await painted("[data-site]")))).toBeLessThan(64);
+    // The exact clay the art is painted on (site.css), give or take rounding.
+    for (const [index, channel] of [211, 112, 47].entries()) expect(Math.abs((await painted("[data-clay]"))[index]! - channel)).toBeLessThanOrEqual(1);
   });
 
   test.describe("signed in", () => {

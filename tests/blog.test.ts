@@ -15,7 +15,7 @@ const source = (fields: Record<string, string>, body = "Intro.\n\n## One\n\nText
   `---\n${Object.entries(fields)
     .map(([key, value]) => `${key}: ${value}`)
     .join("\n")}\n---\n${body}`;
-const VALID = { title: "A title: with a colon", description: "A summary.", date: "2026-11-20", author: "a", tags: "agent fleets, Decisions", cover: "capture" };
+const VALID = { title: "A title: with a colon", description: "A summary.", date: "2026-11-20", author: "a", tags: "agent fleets, Decisions", cover: "flip" };
 
 describe("the blog", () => {
   it("reads every post in content/blog", () => {
@@ -26,7 +26,7 @@ describe("the blog", () => {
 
   it("parses a post's frontmatter, tags, outline and reading time", () => {
     const post = parsePost("p", source(VALID), [AUTHOR]);
-    expect(post).toMatchObject({ title: "A title: with a colon", date: "2026-11-20", cover: "capture", featured: false, author: AUTHOR, readingMinutes: 1 });
+    expect(post).toMatchObject({ title: "A title: with a colon", date: "2026-11-20", cover: "flip", featured: false, author: AUTHOR, readingMinutes: 1 });
     expect(post.tags).toEqual([
       { slug: "agent-fleets", name: "Agent fleets" },
       { slug: "decisions", name: "Decisions" },

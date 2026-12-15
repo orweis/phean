@@ -1,0 +1,359 @@
+/*
+ * The public site's world: Attic pottery (DESIGN.md, Marketing site). Phean is short for Sisyphean,
+ * and Sisyphus's pictures are on Greek pots, so the site is painted the way they are: black figures on
+ * bare clay (`clay`), clay figures on black glaze (`dusk`, whose tokens are the glaze here), and the
+ * pale slip of white-ground pots for reading.
+ *
+ * `SiteShell` sets `data-site`. Under it the neutrals, the brand and the signal take the pottery's
+ * values whatever the visitor's theme; a picture of the app (`.product-frame`, `[data-app]`) takes the
+ * theme's own back, so the footer's pickers show on the product, where they belong. The illustrations
+ * are painted on these exact grounds (clay, glaze, slip), so they sit in a band without an edge:
+ * change one and the art must be encoded again. tests/site-tokens.test.ts checks the contrast.
+ */
+:root {
+  --app-paper: var(--color-paper);
+  --app-panel: var(--color-panel);
+  --app-fill: var(--color-fill);
+  --app-raised: var(--color-raised);
+  --app-rule: var(--color-rule);
+  --app-edge: var(--color-edge);
+  --app-ink: var(--color-ink);
+  --app-ink-2: var(--color-ink-2);
+  --app-muted: var(--color-muted);
+  --app-faint: var(--color-faint);
+  --app-accent: var(--color-accent);
+  --app-accent-2: var(--color-accent-2);
+  --app-accent-ink: var(--color-accent-ink);
+  --app-accent-tint: var(--color-accent-tint);
+  --app-on-accent: var(--color-on-accent);
+  --app-signal: var(--color-signal);
+  --app-signal-2: var(--color-signal-2);
+  --app-signal-shade: var(--color-signal-shade);
+  --app-signal-ink: var(--color-signal-ink);
+  --app-on-signal: var(--color-on-signal);
+  --app-hill: var(--color-hill);
+  --app-glass: var(--color-glass);
+}
+
+@layer base {
+  [data-site] {
+    --color-clay: oklch(64.81% 0.146 50.31);
+    --color-glaze: oklch(20.2% 0.0114 48.13);
+    --color-slip: oklch(95.36% 0.0091 78.28);
+
+    --color-paper: oklch(95.36% 0.0091 78.28);
+    --color-panel: oklch(98.4% 0.005 78);
+    --color-fill: oklch(91% 0.014 72);
+    --color-raised: oklch(99% 0.004 78);
+    --color-rule: oklch(85% 0.018 66);
+    --color-edge: oklch(55% 0.03 50);
+    --color-ink: oklch(20.2% 0.0114 48.13);
+    --color-ink-2: oklch(34% 0.02 46);
+    --color-muted: oklch(45% 0.024 48);
+    --color-faint: oklch(70% 0.02 55);
+    --color-accent: oklch(20.2% 0.0114 48.13);
+    --color-accent-2: oklch(32% 0.03 44);
+    --color-accent-ink: oklch(46% 0.125 40);
+    --color-accent-tint: oklch(89.5% 0.042 58);
+    --color-on-accent: oklch(95.36% 0.0091 78.28);
+    --color-signal: oklch(64.81% 0.146 50.31);
+    --color-signal-2: oklch(71% 0.14 53);
+    --color-signal-shade: oklch(52% 0.14 42);
+    --color-signal-ink: oklch(46% 0.125 40);
+    --color-on-signal: oklch(20.2% 0.0114 48.13);
+    --color-focus: oklch(46% 0.125 40);
+    --color-hill: oklch(20.2% 0.0114 48.13);
+    --color-dusk: oklch(20.2% 0.0114 48.13);
+    --color-dusk-2: oklch(27% 0.018 46);
+    --color-dusk-ink: oklch(95.36% 0.0091 78.28);
+    --color-dusk-muted: oklch(81% 0.026 64);
+    --color-dusk-hill: oklch(64.81% 0.146 50.31);
+    --color-glass: oklch(95.36% 0.0091 78.28 / 0.94);
+    --color-glass-thick: oklch(98.4% 0.005 78 / 0.96);
+    --color-glass-rim: oklch(20.2% 0.0114 48.13 / 0.14);
+    --color-glass-fade: oklch(95.36% 0.0091 78.28 / 0);
+    --color-selection: oklch(64.81% 0.146 50.31 / 0.35);
+
+    --font-display: var(--font-commissioner), "Inter Variable", ui-sans-serif, sans-serif;
+
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+
+    @variant dark {
+      --color-paper: oklch(24.5% 0.015 44);
+      --color-panel: oklch(28.5% 0.017 44);
+      --color-fill: oklch(32.5% 0.02 44);
+      --color-raised: oklch(40% 0.024 46);
+      --color-rule: oklch(38% 0.022 46);
+      --color-edge: oklch(66% 0.03 56);
+      --color-ink: oklch(95.36% 0.0091 78.28);
+      --color-ink-2: oklch(87% 0.016 72);
+      --color-muted: oklch(77% 0.024 64);
+      --color-faint: oklch(55% 0.024 54);
+      --color-accent: oklch(69% 0.142 52);
+      --color-accent-2: oklch(75% 0.13 55);
+      --color-accent-ink: oklch(78% 0.12 56);
+      --color-accent-tint: oklch(37% 0.05 46);
+      --color-on-accent: oklch(20.2% 0.0114 48.13);
+      --color-signal-ink: oklch(78% 0.12 56);
+      --color-focus: oklch(78% 0.12 56);
+      --color-hill: oklch(95.36% 0.0091 78.28);
+      --color-glass: oklch(24.5% 0.015 44 / 0.94);
+      --color-glass-thick: oklch(30% 0.018 44 / 0.97);
+      --color-glass-rim: oklch(95.36% 0.0091 78.28 / 0.14);
+      --color-glass-fade: oklch(24.5% 0.015 44 / 0);
+    }
+  }
+
+  /* Bare clay, the same in either appearance: everything on it is painted in the glaze. */
+  [data-site] [data-clay] {
+    --color-fill: oklch(73% 0.12 55);
+    --color-rule: oklch(50% 0.11 46);
+    --color-ink: oklch(20.2% 0.0114 48.13);
+    --color-ink-2: oklch(20.2% 0.0114 48.13);
+    --color-muted: oklch(20.2% 0.0114 48.13);
+    --color-accent: oklch(20.2% 0.0114 48.13);
+    --color-accent-2: oklch(30% 0.03 44);
+    --color-accent-ink: oklch(20.2% 0.0114 48.13);
+    --color-on-accent: oklch(95.36% 0.0091 78.28);
+    --color-focus: oklch(20.2% 0.0114 48.13);
+    --color-hill: oklch(20.2% 0.0114 48.13);
+    /* The logo's boulder would vanish into the clay, so here it is slip. */
+    --color-signal: oklch(95.36% 0.0091 78.28);
+    --color-signal-shade: oklch(86% 0.02 70);
+    background-color: var(--color-clay);
+    color: var(--color-ink);
+  }
+
+  [data-site] [data-dusk] {
+    --color-focus: var(--color-signal);
+    --color-ink-2: var(--color-dusk-muted);
+    --color-hill: var(--color-dusk-ink);
+  }
+
+  /* A picture of the app is in the visitor's own theme, whatever band it hangs on. */
+  [data-site] :is(.product-frame, [data-app]) {
+    --color-paper: var(--app-paper);
+    --color-panel: var(--app-panel);
+    --color-fill: var(--app-fill);
+    --color-raised: var(--app-raised);
+    --color-rule: var(--app-rule);
+    --color-edge: var(--app-edge);
+    --color-ink: var(--app-ink);
+    --color-ink-2: var(--app-ink-2);
+    --color-muted: var(--app-muted);
+    --color-faint: var(--app-faint);
+    --color-accent: var(--app-accent);
+    --color-accent-2: var(--app-accent-2);
+    --color-accent-ink: var(--app-accent-ink);
+    --color-accent-tint: var(--app-accent-tint);
+    --color-on-accent: var(--app-on-accent);
+    --color-signal: var(--app-signal);
+    --color-signal-2: var(--app-signal-2);
+    --color-signal-shade: var(--app-signal-shade);
+    --color-signal-ink: var(--app-signal-ink);
+    --color-on-signal: var(--app-on-signal);
+    --color-hill: var(--app-hill);
+    --color-glass: var(--app-glass);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  /* The site's display type is Commissioner with its flared terminals opened up: cut, not drawn. */
+  [data-site] :is(.display, .font-display, h1) {
+    font-variation-settings: "FLAR" 100;
+  }
+
+  [data-site] .display {
+    font-weight: 700;
+    letter-spacing: -0.032em;
+    line-height: 1;
+  }
+
+  /* The art is painted in the site's own three pigments: no theme or appearance retones it. */
+  [data-site] .art {
+    filter: none;
+  }
+
+  /*
+   * A Greek key border, as a mask over the current text colour, between two ruled lines. `--key` is
+   * one unit's width; the belt under the crew runs by exactly one unit, so its loop has no seam.
+   */
+  .meander {
+    --key: 1.75rem;
+    position: relative;
+    height: calc(var(--key) * 1.15);
+    overflow: clip;
+    border-block: calc(var(--key) * 0.085) solid currentColor;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: calc(var(--key) * 0.1) calc(var(--key) * -1) calc(var(--key) * 0.1) 0;
+      background-color: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' preserveAspectRatio='none'%3E%3Cpath d='M0 33H33V3H7V22H20V13' fill='none' stroke='%23000' stroke-width='4.4'/%3E%3C/svg%3E") 0 0 / var(--key) 100% repeat-x;
+    }
+  }
+
+  /*
+   * The hero's frieze: the crew pushes, the boulder turns, and the ground runs back under them, so
+   * the pot turns and they stay in view. Sizes hang off `--scene`, the frieze's width: the boulder is
+   * 36.9% of it across, so one turn covers 1.159 of it, which is 36 units of the key.
+   */
+  .crew {
+    --scene: min(60vw, 56rem);
+    --turn: 11s;
+    --key: calc(var(--scene) * 0.0322);
+
+    @media (width < 64rem) {
+      --scene: min(94vw, 40rem);
+    }
+  }
+
+  .crew-scene {
+    position: relative;
+    width: var(--scene);
+    aspect-ratio: 3790 / 1412;
+  }
+
+  .crew-scene .crew-walk {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 66.75%;
+    height: auto;
+  }
+
+  .crew-scene .crew-walk[data-frame="b"] {
+    opacity: 0;
+  }
+
+  .crew-scene .crew-boulder {
+    position: absolute;
+    bottom: 0;
+    left: 63.1%;
+    width: 36.9%;
+    height: auto;
+  }
+
+  /* The name's three scenes: stacked on a phone, three across from 48rem, and one long band that pans where the browser can tie it to the scroll. */
+  .frieze {
+    padding-block: 5rem 0;
+  }
+
+  .frieze-track {
+    display: grid;
+    gap: 3rem 1.5rem;
+    padding-inline: max(1rem, calc((100vw - 80rem) / 2 + 1.5rem));
+
+    @media (width >= 40rem) {
+      padding-inline: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
+    }
+
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+/* Outside the layers, to win over the `dusk` utility: glaze is one flat black, so the figures painted on it have no edge. */
+[data-site] .dusk {
+  background-image: none;
+}
+
+/* The pot is the light on the product here, not a ring of brand hues behind it. */
+[data-site] [data-glow]::before {
+  content: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .crew .meander::before {
+    animation: key-run calc(var(--turn) / 36) linear infinite;
+  }
+
+  .crew-scene .crew-boulder {
+    animation: boulder-turn var(--turn) linear infinite;
+  }
+
+  /* Two drawings, held in turn: a zoetrope's walk, not a tween. */
+  .crew-scene .crew-walk {
+    animation: crew-step calc(var(--turn) / 12) step-end infinite;
+  }
+
+  .crew-scene .crew-walk[data-frame="b"] {
+    animation-delay: calc(var(--turn) / -24);
+  }
+
+  /*
+   * The page's one scroll-tied scene: from 64rem the name's section holds still while the frieze
+   * passes, the way a pot is read by turning it. Without support, or with motion off, it is the grid.
+   */
+  @supports (animation-timeline: view()) {
+    @media (width >= 64rem) and (height >= 42rem) {
+      .frieze {
+        height: 300vh;
+        padding-block: 0;
+        view-timeline: --frieze block;
+      }
+
+      .frieze-pin {
+        position: sticky;
+        top: 4rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: calc(100vh - 4rem);
+        overflow: clip;
+      }
+
+      .frieze-track {
+        --scene: min(64vw, calc((100vh - 25rem) * 1.79));
+        display: flex;
+        gap: 6vw;
+        width: max-content;
+        padding-inline: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem)) 14vw;
+        animation: frieze-pan linear both;
+        animation-timeline: --frieze;
+        animation-range: contain 4% contain 96%;
+      }
+
+      .frieze-track > li {
+        width: var(--scene);
+      }
+    }
+  }
+}
+
+@keyframes key-run {
+  to {
+    transform: translateX(calc(var(--key) * -1));
+  }
+}
+
+@keyframes boulder-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes crew-step {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes frieze-pan {
+  to {
+    transform: translateX(calc(100vw - 100%));
+  }
+}
+
+[data-paused] .crew :is(.crew-walk, .crew-boulder, .meander::before),
+[data-paused] .crew .meander::before {
+  animation-play-state: paused !important;
+}

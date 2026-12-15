@@ -49,12 +49,11 @@ test("the landing page leads with the value, shows the product at work, and the 
 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
-  // The hero shows one hill, the appearance's: the light one here, and the dark one is never fetched.
-  const hero = page.locator('img[data-art="hero-light"]').first();
-  await expect(hero).toBeVisible();
-  await expect(hero).toHaveAttribute("alt", /boulder up a long violet hill/);
-  await expect(page.locator('main img[data-art="hero-dark"]')).toBeHidden();
-  for (const id of ["capture", "assistants", "decisions", "memory", "hearback"]) {
+  // The hero's crew is two drawings held in turn: the first says what they show, the second is decoration.
+  await expect(page.locator('img[data-art="crew-a"]')).toBeVisible();
+  await expect(page.locator('img[data-art="crew-a"]')).toHaveAttribute("alt", /robot agents lean into a boulder/);
+  await expect(page.locator('img[data-art="crew-b"]')).toHaveAttribute("alt", "");
+  for (const id of ["frieze-push", "frieze-call", "frieze-again", "flip", "decisions", "assistants", "memory", "hearback"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);
@@ -62,8 +61,8 @@ test("the landing page's illustrations load at their size, with words for the on
     await expect(art).toHaveAttribute("height", /\d+/);
     await expect.poll(() => art.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   }
-  // The closing band's hills are decoration behind the words.
-  await expect(page.locator('img[data-art="cta-band"]')).toHaveAttribute("alt", "");
+  // The closing band's amphora is decoration beside the words.
+  await expect(page.locator('img[data-art="amphora"]')).toHaveAttribute("alt", "");
   // Shared links show the social card.
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/marketing\/og-card-1200x630\.jpg$/);
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
@@ -84,6 +83,26 @@ test("the landing page names the agents it works with, each with its mark and it
   await expect(strip.getByRole("link", { name: "Cursor" })).toHaveAttribute("href", "/docs/cursor");
   await strip.getByRole("link", { name: "Grok" }).click();
   await expect(page).toHaveURL("/docs/grok");
+});
+
+test("the name's frieze passes with the scroll, and is a plain grid for people who ask for less motion", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const last = page.getByRole("heading", { level: 3, name: "The next one is waiting" });
+  const offset = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".frieze-track")!).transform).m41);
+
+  await page.goto("/");
+  await page.locator("#name").evaluate((section) => window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY));
+  const start = await offset();
+  await expect(last).not.toBeInViewport();
+  await page.locator(".frieze").evaluate((frieze) => window.scrollTo(0, frieze.getBoundingClientRect().bottom + window.scrollY - window.innerHeight));
+  await expect(last).toBeInViewport();
+  expect(await offset()).toBeLessThan(start - 500);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await last.scrollIntoViewIfNeeded();
+  for (const title of ["Agents push", "You make the call", "The next one is waiting"]) {
+    await expect(page.getByRole("heading", { level: 3, name: title })).toBeInViewport();
+  }
 });
 
 test("the landing page's animations can be paused and played again", async ({ page }) => {

@@ -119,11 +119,12 @@ export function FeatureGrid() {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {FEATURES.map(({ title, body, visual, wide, art }) => (
-        <li key={title} data-rise className={cx("flex flex-col justify-between gap-6 overflow-hidden rounded-lg border border-rule bg-panel p-6", wide && "lg:col-span-2")}>
+        <li key={title} className={cx("flex flex-col justify-between gap-6 overflow-hidden rounded-lg border border-rule bg-panel p-6", wide && "lg:col-span-2")}>
           <div>
             {art && (
-              <div className="relative -mx-6 -mt-6 mb-6 h-44 border-b border-rule bg-fill">
-                <Art id={art} sizes={wide ? "(min-width: 1024px) 52rem, 100vw" : "(min-width: 1024px) 26rem, 100vw"} className="absolute inset-0 size-full object-cover" />
+              // The art is painted on the same clay, so it stands whole in the tile with no edge.
+              <div data-clay className="-mx-6 -mt-6 mb-6 h-60">
+                <Art id={art} sizes={wide ? "(min-width: 1024px) 52rem, 100vw" : "(min-width: 1024px) 26rem, 100vw"} className="size-full object-contain" />
               </div>
             )}
             <h3 className="font-display text-lg font-bold tracking-title text-ink">{title}</h3>

@@ -3,6 +3,7 @@ import { Menu } from "lucide-react";
 import { DocsNav, type DocsNavSection } from "@/components/docs-nav";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { SiteShell } from "@/components/site/site-shell";
 import { DOC_SECTIONS, loadDocIndex } from "@/server/docs";
 
 /** The docs site: a glass bar, the sections down the left, and the page in a reading column. */
@@ -15,7 +16,7 @@ export default async function DocsLayout({ children }: LayoutProps<"/docs">) {
   }));
 
   return (
-    <div className="min-h-dvh">
+    <SiteShell>
       <SiteHeader current="docs" />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
@@ -36,6 +37,6 @@ export default async function DocsLayout({ children }: LayoutProps<"/docs">) {
         <div className="min-w-0 py-8 lg:py-10">{children}</div>
       </div>
       <SiteFooter />
-    </div>
+    </SiteShell>
   );
 }

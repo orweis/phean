@@ -7,8 +7,8 @@ import { AnalyticsPage } from "@/components/analytics";
 import { AuthorCard, PostCard, PostCover, PostMeta, TagList } from "@/components/blog/blog-parts";
 import { ShareLinks } from "@/components/blog/share-links";
 import { MarkdownView } from "@/components/documents/markdown-view";
-import { Art, artEntry } from "@/components/marketing/art";
-import { ButtonLink } from "@/components/ui/button";
+import { artEntry } from "@/components/marketing/art";
+import { SiteClose } from "@/components/site/site-close";
 import { routes } from "@/lib/routes";
 import { appUrl } from "@/server/config";
 import { loadPost, loadPosts, relatedPosts } from "@/server/blog";
@@ -192,7 +192,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
       {next.length > 0 && (
         <section aria-labelledby="read-next" className="mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6">
-          <h2 id="read-next" className="mb-8 border-b border-rule pb-3 text-xs font-semibold tracking-[0.18em] text-muted uppercase">
+          <h2 id="read-next" className="mb-8 border-b border-rule pb-3 font-display text-xl font-bold tracking-title text-ink">
             Read next
           </h2>
           <ul className="grid gap-x-8 gap-y-12 md:grid-cols-3">
@@ -205,30 +205,12 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
         </section>
       )}
 
-      <section aria-labelledby="blog-cta" data-dusk className="dusk relative isolate overflow-hidden">
-        <Art id="cta-band" decorative sizes="100vw" className="absolute inset-0 -z-10 size-full object-cover object-[72%_50%]" />
-        <div aria-hidden className="cta-scrim absolute inset-0 -z-10" />
-        <div className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 sm:py-32">
-          <h2 id="blog-cta" className="display mx-auto max-w-3xl text-[clamp(2rem,4.4vw,3.5rem)] text-dusk-ink">
-            Your agents are already doing the work. Give them one place to ask.
-          </h2>
-          <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <ButtonLink href={routes.signUp()} variant="signal" size="lg" data-cta="section_post_create_workspace" data-cta-location="section:post">
-              Create a workspace
-            </ButtonLink>
-            <ButtonLink
-              href={routes.docs()}
-              variant="dusk"
-              size="lg"
-              className="ring-1 ring-dusk-muted/40 ring-inset"
-              data-cta="section_post_read_docs"
-              data-cta-location="section:post"
-            >
-              Read the docs
-            </ButtonLink>
-          </div>
-        </div>
-      </section>
+      <SiteClose
+        id="blog-cta"
+        start={{ href: routes.signUp(), label: "Create a workspace", cta: "section_post_create_workspace" }}
+        docsCta="section_post_read_docs"
+        location="section:post"
+      />
     </main>
   );
 }
