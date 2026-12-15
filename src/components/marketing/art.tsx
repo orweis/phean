@@ -6,24 +6,29 @@ import { cx } from "@/lib/cx";
  * The site's illustrations (public/marketing, listed with their alt text in manifest.json), each
  * pre-encoded as AVIF and WebP at a few widths. A <picture> serves them as they are, with the width
  * and height of the largest file so the page never shifts as one arrives. Below the fold they load
- * lazily; the hero asks for high priority instead. They are vase paintings on the site's exact
- * pigments (app/site.css): `ground` says which one a picture was painted on, so hang it on that band.
+ * lazily; the hero asks for high priority instead. The `art` class (globals.css) tunes each to the
+ * theme and the appearance: the drawings are violet and ember, so neutral themes take them quieter.
  */
 
 export type ArtId =
-  | "crew-a"
-  | "crew-b"
+  | "hill-light"
+  | "hill-dark"
+  | "agent-push-a"
+  | "agent-push-b"
+  | "agent-sit"
+  | "agent-orb"
+  | "agent-card"
+  | "agent-carry"
+  | "agent-peek"
+  | "agent-sleep"
+  | "person"
   | "boulder"
-  | "frieze-push"
-  | "frieze-call"
-  | "frieze-again"
   | "decisions"
-  | "flip"
-  | "assistants"
+  | "capture"
   | "memory"
   | "hearback"
-  | "amphora"
-  | "auth"
+  | "assistants"
+  | "cta-band"
   | "spot-boulder"
   | "spot-signal"
   | "og-card"
@@ -43,7 +48,7 @@ interface ArtEntry {
   id: string;
   files: ArtFile[];
   alt: string;
-  /** The ground it was painted on: clay, glaze, slip, or any for a cut-out. */
+  /** The ground it was drawn for: a light page, a dark one, or any. */
   ground: string;
 }
 
@@ -65,11 +70,11 @@ export interface ArtProps {
   className?: string;
   /** Decorative where the words beside it already say it; the manifest's alt otherwise. */
   decorative?: boolean;
-  /** The hero's art: fetched first. */
+  /** The hero's art: fetched first. Still `lazy`, so the appearance that is hidden is never fetched. */
   priority?: boolean;
-  /** Fetched with the page rather than as it nears the screen, at low priority. */
+  /** Fetched with the page rather than as it nears the screen. */
   eager?: boolean;
-  /** Which of a walk's drawings this is (RollingCrew). */
+  /** Which of a walk's two drawings this is (crew.tsx). */
   frame?: "a" | "b";
 }
 
@@ -88,9 +93,9 @@ export function Art({ id, sizes, className, decorative = false, priority = false
         width={largest.width}
         height={largest.height}
         alt={decorative ? "" : alt}
-        loading={priority || eager ? "eager" : "lazy"}
+        loading={eager ? "eager" : "lazy"}
         decoding="async"
-        fetchPriority={priority ? "high" : eager ? "low" : undefined}
+        fetchPriority={priority ? "high" : undefined}
         data-art={id}
         data-ground={ground}
         data-frame={frame}

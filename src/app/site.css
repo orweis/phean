@@ -1,343 +1,441 @@
 /*
- * The public site's world: Attic pottery (DESIGN.md, Marketing site). Phean is short for Sisyphean,
- * and Sisyphus's pictures are on Greek pots, so the site is painted the way they are: black figures on
- * bare clay (`clay`), clay figures on black glaze (`dusk`, whose tokens are the glaze here), and the
- * pale slip of white-ground pots for reading.
- *
- * `SiteShell` sets `data-site`. Under it the neutrals, the brand and the signal take the pottery's
- * values whatever the visitor's theme; a picture of the app (`.product-frame`, `[data-app]`) takes the
- * theme's own back, so the footer's pickers show on the product, where they belong. The illustrations
- * are painted on these exact grounds (clay, glaze, slip), so they sit in a band without an edge:
- * change one and the art must be encoded again. tests/site-tokens.test.ts checks the contrast.
+ * The public site's scenes (DESIGN.md, Marketing site). The site wears the visitor's theme like the
+ * app; what is its own is a violet hill at dusk and the fluffy agents who live on the page. The
+ * colours here are the pictures' own, read off their edges, so a band and the art on it are one.
  */
-:root {
-  --app-paper: var(--color-paper);
-  --app-panel: var(--color-panel);
-  --app-fill: var(--color-fill);
-  --app-raised: var(--color-raised);
-  --app-rule: var(--color-rule);
-  --app-edge: var(--color-edge);
-  --app-ink: var(--color-ink);
-  --app-ink-2: var(--color-ink-2);
-  --app-muted: var(--color-muted);
-  --app-faint: var(--color-faint);
-  --app-accent: var(--color-accent);
-  --app-accent-2: var(--color-accent-2);
-  --app-accent-ink: var(--color-accent-ink);
-  --app-accent-tint: var(--color-accent-tint);
-  --app-on-accent: var(--color-on-accent);
-  --app-signal: var(--color-signal);
-  --app-signal-2: var(--color-signal-2);
-  --app-signal-shade: var(--color-signal-shade);
-  --app-signal-ink: var(--color-signal-ink);
-  --app-on-signal: var(--color-on-signal);
-  --app-hill: var(--color-hill);
-  --app-glass: var(--color-glass);
-}
+@layer components {
+  /* Night: a dusk band in the indigo the night pictures are painted on, so they have no edge. */
+  [data-night] {
+    --color-dusk: oklch(25.6% 0.1007 286.4);
+    --color-dusk-2: oklch(31% 0.12 287);
+    --color-dusk-ink: oklch(97% 0.012 300);
+    --color-dusk-muted: oklch(85% 0.045 297);
+    --color-signal: oklch(79% 0.13 60);
+  }
 
-@layer base {
-  [data-site] {
-    --color-clay: oklch(64.81% 0.146 50.31);
-    --color-glaze: oklch(20.2% 0.0114 48.13);
-    --color-slip: oklch(95.36% 0.0091 78.28);
-
-    --color-paper: oklch(95.36% 0.0091 78.28);
-    --color-panel: oklch(98.4% 0.005 78);
-    --color-fill: oklch(91% 0.014 72);
-    --color-raised: oklch(99% 0.004 78);
-    --color-rule: oklch(85% 0.018 66);
-    --color-edge: oklch(55% 0.03 50);
-    --color-ink: oklch(20.2% 0.0114 48.13);
-    --color-ink-2: oklch(34% 0.02 46);
-    --color-muted: oklch(45% 0.024 48);
-    --color-faint: oklch(70% 0.02 55);
-    --color-accent: oklch(20.2% 0.0114 48.13);
-    --color-accent-2: oklch(32% 0.03 44);
-    --color-accent-ink: oklch(46% 0.125 40);
-    --color-accent-tint: oklch(89.5% 0.042 58);
-    --color-on-accent: oklch(95.36% 0.0091 78.28);
-    --color-signal: oklch(64.81% 0.146 50.31);
-    --color-signal-2: oklch(71% 0.14 53);
-    --color-signal-shade: oklch(52% 0.14 42);
-    --color-signal-ink: oklch(46% 0.125 40);
-    --color-on-signal: oklch(20.2% 0.0114 48.13);
-    --color-focus: oklch(46% 0.125 40);
-    --color-hill: oklch(20.2% 0.0114 48.13);
-    --color-dusk: oklch(20.2% 0.0114 48.13);
-    --color-dusk-2: oklch(27% 0.018 46);
-    --color-dusk-ink: oklch(95.36% 0.0091 78.28);
-    --color-dusk-muted: oklch(81% 0.026 64);
-    --color-dusk-hill: oklch(64.81% 0.146 50.31);
-    --color-glass: oklch(95.36% 0.0091 78.28 / 0.94);
-    --color-glass-thick: oklch(98.4% 0.005 78 / 0.96);
-    --color-glass-rim: oklch(20.2% 0.0114 48.13 / 0.14);
-    --color-glass-fade: oklch(95.36% 0.0091 78.28 / 0);
-    --color-selection: oklch(64.81% 0.146 50.31 / 0.35);
-
-    --font-display: var(--font-commissioner), "Inter Variable", ui-sans-serif, sans-serif;
-
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+  /* The sky over the hill, and the hillside under it, in the appearance in force. */
+  [data-sky] {
+    --sky: oklch(85.3% 0.0624 300.7);
+    --hillside: oklch(48.2% 0.1192 292.2);
 
     @variant dark {
-      --color-paper: oklch(24.5% 0.015 44);
-      --color-panel: oklch(28.5% 0.017 44);
-      --color-fill: oklch(32.5% 0.02 44);
-      --color-raised: oklch(40% 0.024 46);
-      --color-rule: oklch(38% 0.022 46);
-      --color-edge: oklch(66% 0.03 56);
-      --color-ink: oklch(95.36% 0.0091 78.28);
-      --color-ink-2: oklch(87% 0.016 72);
-      --color-muted: oklch(77% 0.024 64);
-      --color-faint: oklch(55% 0.024 54);
-      --color-accent: oklch(69% 0.142 52);
-      --color-accent-2: oklch(75% 0.13 55);
-      --color-accent-ink: oklch(78% 0.12 56);
-      --color-accent-tint: oklch(37% 0.05 46);
-      --color-on-accent: oklch(20.2% 0.0114 48.13);
-      --color-signal-ink: oklch(78% 0.12 56);
-      --color-focus: oklch(78% 0.12 56);
-      --color-hill: oklch(95.36% 0.0091 78.28);
-      --color-glass: oklch(24.5% 0.015 44 / 0.94);
-      --color-glass-thick: oklch(30% 0.018 44 / 0.97);
-      --color-glass-rim: oklch(95.36% 0.0091 78.28 / 0.14);
-      --color-glass-fade: oklch(24.5% 0.015 44 / 0);
+      --sky: oklch(25.6% 0.1007 286.4);
+      --hillside: oklch(26.2% 0.0961 288.9);
     }
   }
 
-  /* Bare clay, the same in either appearance: everything on it is painted in the glaze. */
-  [data-site] [data-clay] {
-    --color-fill: oklch(73% 0.12 55);
-    --color-rule: oklch(50% 0.11 46);
-    --color-ink: oklch(20.2% 0.0114 48.13);
-    --color-ink-2: oklch(20.2% 0.0114 48.13);
-    --color-muted: oklch(20.2% 0.0114 48.13);
-    --color-accent: oklch(20.2% 0.0114 48.13);
-    --color-accent-2: oklch(30% 0.03 44);
-    --color-accent-ink: oklch(20.2% 0.0114 48.13);
-    --color-on-accent: oklch(95.36% 0.0091 78.28);
-    --color-focus: oklch(20.2% 0.0114 48.13);
-    --color-hill: oklch(20.2% 0.0114 48.13);
-    /* The logo's boulder would vanish into the clay, so here it is slip. */
-    --color-signal: oklch(95.36% 0.0091 78.28);
-    --color-signal-shade: oklch(86% 0.02 70);
-    background-color: var(--color-clay);
-    color: var(--color-ink);
+  /* A band that rises like a hill, and one that ends like one. */
+  .crest {
+    border-radius: 50% 50% 0 0 / clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem) 0 0;
   }
 
-  [data-site] [data-dusk] {
-    --color-focus: var(--color-signal);
-    --color-ink-2: var(--color-dusk-muted);
-    --color-hill: var(--color-dusk-ink);
+  .foot {
+    border-radius: 0 0 50% 50% / 0 0 clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem);
   }
 
-  /* A picture of the app is in the visitor's own theme, whatever band it hangs on. */
-  [data-site] :is(.product-frame, [data-app]) {
-    --color-paper: var(--app-paper);
-    --color-panel: var(--app-panel);
-    --color-fill: var(--app-fill);
-    --color-raised: var(--app-raised);
-    --color-rule: var(--app-rule);
-    --color-edge: var(--app-edge);
-    --color-ink: var(--app-ink);
-    --color-ink-2: var(--app-ink-2);
-    --color-muted: var(--app-muted);
-    --color-faint: var(--app-faint);
-    --color-accent: var(--app-accent);
-    --color-accent-2: var(--app-accent-2);
-    --color-accent-ink: var(--app-accent-ink);
-    --color-accent-tint: var(--app-accent-tint);
-    --color-on-accent: var(--app-on-accent);
-    --color-signal: var(--app-signal);
-    --color-signal-2: var(--app-signal-2);
-    --color-signal-shade: var(--app-signal-shade);
-    --color-signal-ink: var(--app-signal-ink);
-    --color-on-signal: var(--app-on-signal);
-    --color-hill: var(--app-hill);
-    --color-glass: var(--app-glass);
-    color: var(--color-ink);
-  }
-}
-
-@layer components {
-  /* The site's display type is Commissioner with its flared terminals opened up: cut, not drawn. */
-  [data-site] :is(.display, .font-display, h1) {
-    font-variation-settings: "FLAR" 100;
+  /* A picture held up on the page, as round as its agents. */
+  .art-window {
+    overflow: hidden;
+    border-radius: clamp(1.5rem, 3vw, 2.75rem);
   }
 
-  [data-site] .display {
-    font-weight: 700;
-    letter-spacing: -0.032em;
-    line-height: 1;
+  .step-card {
+    border-radius: clamp(1.5rem, 3vw, 2.25rem);
   }
 
-  /* The art is painted in the site's own three pigments: no theme or appearance retones it. */
-  [data-site] .art {
-    filter: none;
+  /* The night pictures run from edge to edge, and melt into their band above and below. */
+  .night-scene {
+    height: clamp(17rem, 38vw, 46rem);
+    margin-block: -1rem 2rem;
+    mask-image: linear-gradient(transparent, black 24%, black 78%, transparent);
+  }
+
+  /* On a phone the hill sits under the words; from 64rem the words stand in its sky. */
+  .hero-hill {
+    position: relative;
+    z-index: -1;
+    height: min(107vw, 35rem);
+    margin-top: -5.5rem;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 14%;
+      background: linear-gradient(transparent, var(--hillside));
+    }
+
+    @media (width >= 64rem) {
+      position: absolute;
+      inset: 0;
+      height: auto;
+      margin: 0;
+    }
+  }
+
+  /* A night picture melts into its band at the top. */
+  .night-edge {
+    mask-image: linear-gradient(transparent, black 22%);
   }
 
   /*
-   * A Greek key border, as a mask over the current text colour, between two ruled lines. `--key` is
-   * one unit's width; the belt under the crew runs by exactly one unit, so its loop has no seam.
+   * The hill: a 16 by 9 picture whose slope is one straight line, from 93% down its left edge to 46%
+   * down its right. Everything on it is sized in its own width (cqw). On small screens it is wider
+   * than the page and shows its right half, where the crew is.
    */
-  .meander {
-    --key: 1.75rem;
-    position: relative;
-    height: calc(var(--key) * 1.15);
-    overflow: clip;
-    border-block: calc(var(--key) * 0.085) solid currentColor;
+  .hill {
+    --w: max(100%, min(190vw, 62rem));
+    container-type: inline-size;
+    position: absolute;
+    bottom: 0;
+    left: min(0px, 100% - var(--w) * 0.97);
+    width: var(--w);
+    aspect-ratio: 16 / 9;
+  }
+
+  .hill-ground {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    /* Its sky melts into the band's, which is the same colour. */
+    mask-image: linear-gradient(transparent, black 22%);
+  }
+
+  .climb .hill-ground {
+    mask-image: linear-gradient(transparent, black 22%, black 88%, transparent);
+  }
+
+  /* A point on the slope, with the slope's own axes: x runs uphill, the ground is y = 0. */
+  .crew,
+  .hill-person {
+    --x: 0.63;
+    position: absolute;
+    left: calc(var(--x) * 100cqw);
+    top: calc((0.93 - 0.47 * var(--x)) * 56.25cqw);
+    width: 0;
+    height: 0;
+  }
+
+  .crew {
+    --x: 0.69;
+    rotate: -14.81deg;
+
+    @media (width >= 64rem) {
+      --x: 0.63;
+    }
+  }
+
+  .crew-climb {
+    position: absolute;
+    /* At rest the crew stands part of the way up. */
+    transform: translateX(7cqw);
+  }
+
+  .boulder {
+    position: absolute;
+    bottom: -0.5cqw;
+    left: 0;
+    width: 17cqw;
+    max-width: none;
+    height: 17cqw;
+  }
+
+  /* The boulder is the lamp: its light falls on the grass and on whoever is pushing. */
+  .boulder-glow {
+    position: absolute;
+    bottom: -9cqw;
+    left: -13cqw;
+    width: 43cqw;
+    height: 36cqw;
+    background: radial-gradient(closest-side, oklch(80% 0.15 65 / 0.75), oklch(76% 0.15 55 / 0.28) 50%, transparent);
+  }
+
+  .walker {
+    position: absolute;
+    bottom: -0.7cqw;
+    left: var(--at);
+    width: calc(var(--tall) * 0.8512);
+    height: var(--tall);
 
     &::before {
       content: "";
       position: absolute;
-      inset: calc(var(--key) * 0.1) calc(var(--key) * -1) calc(var(--key) * 0.1) 0;
-      background-color: currentColor;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' preserveAspectRatio='none'%3E%3Cpath d='M0 33H33V3H7V22H20V13' fill='none' stroke='%23000' stroke-width='4.4'/%3E%3C/svg%3E") 0 0 / var(--key) 100% repeat-x;
+      inset: auto 8% -4% 0;
+      height: 12%;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, oklch(24% 0.1 285 / 0.55), transparent);
+    }
+
+    & img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    & [data-frame="b"] {
+      opacity: 0;
     }
   }
 
-  /*
-   * The hero's frieze: the crew pushes, the boulder turns, and the ground runs back under them, so
-   * the pot turns and they stay in view. Sizes hang off `--scene`, the frieze's width: the boulder is
-   * 36.9% of it across, so one turn covers 1.159 of it, which is 36 units of the key.
-   */
-  .crew {
-    --scene: min(60vw, 56rem);
-    --turn: 11s;
-    --key: calc(var(--scene) * 0.0322);
+  .walker[data-place="lead"] {
+    --tall: 13.4cqw;
+    --at: -10.4cqw;
+  }
 
-    @media (width < 64rem) {
-      --scene: min(94vw, 40rem);
+  .walker[data-place="mid"] {
+    --tall: 11.4cqw;
+    --at: -17.6cqw;
+    filter: brightness(1.1) saturate(0.85);
+  }
+
+  .walker[data-place="tail"] {
+    --tall: 9.4cqw;
+    --at: -23.2cqw;
+    filter: brightness(0.94);
+  }
+
+  .walker-body {
+    position: absolute;
+    inset: 0;
+    transform-origin: 40% 100%;
+  }
+
+  .hill-person {
+    --x: 0.915;
+
+    @media (width >= 64rem) {
+      --x: 0.93;
+    }
+
+    & img {
+      position: absolute;
+      bottom: -0.8cqw;
+      left: -50cqw;
+      right: -50cqw;
+      width: 9.6cqw;
+      margin-inline: auto;
+      max-width: none;
+      height: auto;
     }
   }
 
-  .crew-scene {
+  /* An agent on the top edge of a box: each is drawn with its own seat line, so far up from its foot. */
+  .perched {
+    position: absolute;
+    bottom: 100%;
+    z-index: 20;
+    pointer-events: none;
+
+    & img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transform-origin: 50% 80%;
+    }
+  }
+
+  .perched[data-seat="peek"] {
+    translate: 0 12%;
+  }
+
+  .perched[data-seat="sit"] {
+    translate: 0 24%;
+  }
+
+  .perched[data-seat="orb"] {
+    translate: 0 23.5%;
+  }
+
+  .perched[data-seat="sleep"] {
+    translate: 0 2%;
+  }
+
+  /* The name's climb, arrived: words, the scene, then the three beats. */
+  .climb-scene {
     position: relative;
-    width: var(--scene);
-    aspect-ratio: 3790 / 1412;
+    height: min(107vw, 35rem);
+    margin-top: -3rem;
   }
 
-  .crew-scene .crew-walk {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 66.75%;
-    height: auto;
+  .climb-scene .crew {
+    --x: 0.64;
   }
 
-  .crew-scene .crew-walk[data-frame="b"] {
-    opacity: 0;
-  }
-
-  .crew-scene .crew-boulder {
-    position: absolute;
-    bottom: 0;
-    left: 63.1%;
-    width: 36.9%;
-    height: auto;
-  }
-
-  /* The name's three scenes: stacked on a phone, three across from 48rem, and one long band that pans where the browser can tie it to the scroll. */
-  .frieze {
-    padding-block: 5rem 0;
-  }
-
-  .frieze-track {
+  .climb-beats {
+    position: relative;
     display: grid;
-    gap: 3rem 1.5rem;
-    padding-inline: max(1rem, calc((100vw - 80rem) / 2 + 1.5rem));
+    gap: 2rem;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding: 2.5rem 1rem 0;
 
     @media (width >= 40rem) {
-      padding-inline: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
-    }
-
-    @media (width >= 48rem) {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .climb-scene {
+      height: calc(56.25vw - 11rem);
+
+      @media (width >= 80rem) {
+        height: calc(56.25vw - 18rem);
+      }
     }
   }
 }
 
-/* Outside the layers, to win over the `dusk` utility: glaze is one flat black, so the figures painted on it have no edge. */
-[data-site] .dusk {
+/* Outside the layers, to win over the `dusk` utility: the night is one flat indigo, as its pictures are. */
+[data-night].dusk {
   background-image: none;
 }
 
-/* The pot is the light on the product here, not a ring of brand hues behind it. */
-[data-site] [data-glow]::before {
-  content: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .crew .meander::before {
-    animation: key-run calc(var(--turn) / 36) linear infinite;
+  /* Up, a breath at the top, and back down: the boulder turns by as much as it has rolled (an arc of its 8.5cqw radius). */
+  .hill[data-climb="loop"] .crew-climb {
+    animation: crew-climb 18s infinite;
   }
 
-  .crew-scene .crew-boulder {
-    animation: boulder-turn var(--turn) linear infinite;
+  .hill[data-climb="loop"] .boulder {
+    animation: boulder-roll 18s infinite;
   }
 
-  /* Two drawings, held in turn: a zoetrope's walk, not a tween. */
-  .crew-scene .crew-walk {
-    animation: crew-step calc(var(--turn) / 12) step-end infinite;
+  /* Two drawings, held in turn, and a waddle between them. */
+  .walker {
+    --step: 0.96s;
   }
 
-  .crew-scene .crew-walk[data-frame="b"] {
-    animation-delay: calc(var(--turn) / -24);
+  .walker [data-frame="a"] {
+    animation: walk-a var(--step) step-end infinite;
+  }
+
+  .walker [data-frame="b"] {
+    animation: walk-b var(--step) step-end infinite;
+  }
+
+  .walker-body {
+    animation: waddle var(--step) ease-in-out infinite;
+  }
+
+  .walker[data-place="mid"] :is(.walker-body, img) {
+    animation-delay: -0.31s;
+  }
+
+  .walker[data-place="tail"] {
+    --step: 0.84s;
+  }
+
+  .perched img {
+    animation: breathe 4.5s ease-in-out infinite;
   }
 
   /*
-   * The page's one scroll-tied scene: from 64rem the name's section holds still while the frieze
-   * passes, the way a pot is read by turning it. Without support, or with motion off, it is the grid.
+   * The page's one scroll-tied scene: from 80rem the name's section holds while the crew climbs to
+   * the person at the top. Without support, or with motion off, they have already arrived.
    */
   @supports (animation-timeline: view()) {
-    @media (width >= 64rem) and (height >= 42rem) {
-      .frieze {
-        height: 300vh;
-        padding-block: 0;
-        view-timeline: --frieze block;
+    @media (width >= 80rem) and (height >= 40rem) and (max-aspect-ratio: 2.2) {
+      .climb {
+        height: 260vh;
+        view-timeline: --climb block;
       }
 
-      .frieze-pin {
+      .climb-pin {
         position: sticky;
-        top: 4rem;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        height: calc(100vh - 4rem);
+        top: 0;
+        height: 100vh;
+        padding-top: 4rem;
         overflow: clip;
       }
 
-      .frieze-track {
-        --scene: min(64vw, calc((100vh - 25rem) * 1.79));
-        display: flex;
-        gap: 6vw;
-        width: max-content;
-        padding-inline: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem)) 14vw;
-        animation: frieze-pan linear both;
-        animation-timeline: --frieze;
-        animation-range: contain 4% contain 96%;
+      .climb-scene {
+        position: absolute;
+        inset: 0;
+        height: auto;
+        margin: 0;
       }
 
-      .frieze-track > li {
-        width: var(--scene);
+      .climb-beats {
+        position: absolute;
+        right: 0;
+        bottom: clamp(1.25rem, 4vh, 3rem);
+        width: 60%;
+        padding: 0 2.5rem 0 0;
+      }
+
+      .climb .crew {
+        --x: 0.06;
+      }
+
+      .climb .crew-climb {
+        animation: climb-up linear both;
+        animation-timeline: --climb;
+        animation-range: contain 0% contain 92%;
+      }
+
+      .climb .boulder {
+        animation: climb-roll linear both;
+        animation-timeline: --climb;
+        animation-range: contain 0% contain 92%;
       }
     }
   }
 }
 
-@keyframes key-run {
-  to {
-    transform: translateX(calc(var(--key) * -1));
+@keyframes crew-climb {
+  0%,
+  100% {
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  62%,
+  70% {
+    transform: translateX(12cqw);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1);
+  }
+  94% {
+    transform: translateX(0);
   }
 }
 
-@keyframes boulder-turn {
-  to {
-    transform: rotate(1turn);
+@keyframes boulder-roll {
+  0%,
+  100% {
+    transform: rotate(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  62%,
+  70% {
+    transform: rotate(81deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.4, 1);
+  }
+  94% {
+    transform: rotate(0);
   }
 }
 
-@keyframes crew-step {
+@keyframes climb-up {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(64cqw);
+  }
+}
+
+@keyframes climb-roll {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(431deg);
+  }
+}
+
+@keyframes walk-a {
   0% {
     opacity: 1;
   }
@@ -347,13 +445,32 @@
   }
 }
 
-@keyframes frieze-pan {
-  to {
-    transform: translateX(calc(100vw - 100%));
+@keyframes walk-b {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
   }
 }
 
-[data-paused] .crew :is(.crew-walk, .crew-boulder, .meander::before),
-[data-paused] .crew .meander::before {
-  animation-play-state: paused !important;
+@keyframes waddle {
+  0%,
+  50%,
+  100% {
+    transform: rotate(-1.5deg) scaleY(0.985);
+  }
+  25% {
+    transform: translateY(-2.5%) rotate(1deg) scaleY(1.015);
+  }
+  75% {
+    transform: translateY(-2.5%) rotate(2deg) scaleY(1.015);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 1.03);
+  }
 }

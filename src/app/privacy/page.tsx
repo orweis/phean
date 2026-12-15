@@ -6,7 +6,6 @@ import type { Metadata } from "next";
 import { MarkdownView } from "@/components/documents/markdown-view";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
-import { SiteShell } from "@/components/site/site-shell";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -17,7 +16,7 @@ export const metadata: Metadata = {
 export default async function PrivacyPage() {
   const source = await readFile(path.join(process.cwd(), "content", "legal", "privacy.md"), "utf8");
   return (
-    <SiteShell>
+    <div className="min-h-dvh">
       <SiteHeader current="legal" />
       <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-10">
         <article className="max-w-[72ch]">
@@ -31,6 +30,6 @@ export default async function PrivacyPage() {
         </article>
       </main>
       <SiteFooter />
-    </SiteShell>
+    </div>
   );
 }

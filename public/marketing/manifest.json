@@ -1,195 +1,443 @@
 [
   {
-    "id": "crew-a",
+    "id": "hill-light",
     "files": [
       {
-        "path": "/marketing/crew-a-700.avif",
-        "width": 700,
-        "height": 391,
+        "path": "/marketing/hill-light-900.avif",
+        "width": 900,
+        "height": 506,
         "format": "avif"
       },
       {
-        "path": "/marketing/crew-a-700.webp",
-        "width": 700,
-        "height": 391,
+        "path": "/marketing/hill-light-900.webp",
+        "width": 900,
+        "height": 506,
         "format": "webp"
       },
       {
-        "path": "/marketing/crew-a-1400.avif",
-        "width": 1400,
-        "height": 781,
+        "path": "/marketing/hill-light-1600.avif",
+        "width": 1600,
+        "height": 900,
         "format": "avif"
       },
       {
-        "path": "/marketing/crew-a-1400.webp",
-        "width": 1400,
-        "height": 781,
-        "format": "webp"
-      }
-    ],
-    "alt": "Three robot agents lean into a boulder, hands on each other’s backs.",
-    "use": "Hero: the crew, walking frame A",
-    "ground": "any"
-  },
-  {
-    "id": "crew-b",
-    "files": [
-      {
-        "path": "/marketing/crew-b-700.avif",
-        "width": 700,
-        "height": 391,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/crew-b-700.webp",
-        "width": 700,
-        "height": 391,
+        "path": "/marketing/hill-light-1600.webp",
+        "width": 1600,
+        "height": 900,
         "format": "webp"
       },
       {
-        "path": "/marketing/crew-b-1400.avif",
-        "width": 1400,
-        "height": 781,
+        "path": "/marketing/hill-light-2560.avif",
+        "width": 2560,
+        "height": 1440,
         "format": "avif"
       },
       {
-        "path": "/marketing/crew-b-1400.webp",
-        "width": 1400,
-        "height": 781,
+        "path": "/marketing/hill-light-2560.webp",
+        "width": 2560,
+        "height": 1440,
         "format": "webp"
       }
     ],
     "alt": "",
-    "use": "Hero: the crew, walking frame B",
+    "use": "Hero: the empty hill the crew climbs, light appearance",
+    "ground": "light"
+  },
+  {
+    "id": "hill-dark",
+    "files": [
+      {
+        "path": "/marketing/hill-dark-900.avif",
+        "width": 900,
+        "height": 506,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hill-dark-900.webp",
+        "width": 900,
+        "height": 506,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hill-dark-1600.avif",
+        "width": 1600,
+        "height": 900,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hill-dark-1600.webp",
+        "width": 1600,
+        "height": 900,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hill-dark-2560.avif",
+        "width": 2560,
+        "height": 1440,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hill-dark-2560.webp",
+        "width": 2560,
+        "height": 1440,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The same hill at night: the hero in the dark appearance, and the name",
+    "ground": "dark"
+  },
+  {
+    "id": "agent-push-a",
+    "files": [
+      {
+        "path": "/marketing/agent-push-a-240.avif",
+        "width": 240,
+        "height": 282,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-push-a-240.webp",
+        "width": 240,
+        "height": 282,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-push-a-480.avif",
+        "width": 480,
+        "height": 564,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-push-a-480.webp",
+        "width": 480,
+        "height": 564,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "A walking agent, step A",
+    "ground": "any"
+  },
+  {
+    "id": "agent-push-b",
+    "files": [
+      {
+        "path": "/marketing/agent-push-b-240.avif",
+        "width": 240,
+        "height": 282,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-push-b-240.webp",
+        "width": 240,
+        "height": 282,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-push-b-480.avif",
+        "width": 480,
+        "height": 564,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-push-b-480.webp",
+        "width": 480,
+        "height": 564,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "A walking agent, step B",
     "ground": "any"
   },
   {
     "id": "boulder",
     "files": [
       {
-        "path": "/marketing/boulder-400.avif",
-        "width": 400,
-        "height": 400,
+        "path": "/marketing/boulder-320.avif",
+        "width": 320,
+        "height": 316,
         "format": "avif"
       },
       {
-        "path": "/marketing/boulder-400.webp",
-        "width": 400,
-        "height": 400,
+        "path": "/marketing/boulder-320.webp",
+        "width": 320,
+        "height": 316,
         "format": "webp"
       },
       {
-        "path": "/marketing/boulder-800.avif",
-        "width": 800,
-        "height": 800,
+        "path": "/marketing/boulder-640.avif",
+        "width": 640,
+        "height": 633,
         "format": "avif"
       },
       {
-        "path": "/marketing/boulder-800.webp",
-        "width": 800,
-        "height": 800,
+        "path": "/marketing/boulder-640.webp",
+        "width": 640,
+        "height": 633,
         "format": "webp"
       }
     ],
     "alt": "",
-    "use": "Hero: the boulder, turning ahead of the crew",
+    "use": "The ember boulder, turning ahead of the crew",
     "ground": "any"
   },
   {
-    "id": "frieze-push",
+    "id": "agent-sit",
     "files": [
       {
-        "path": "/marketing/frieze-push-800.avif",
-        "width": 800,
-        "height": 447,
+        "path": "/marketing/agent-sit-240.avif",
+        "width": 240,
+        "height": 273,
         "format": "avif"
       },
       {
-        "path": "/marketing/frieze-push-800.webp",
-        "width": 800,
-        "height": 447,
+        "path": "/marketing/agent-sit-240.webp",
+        "width": 240,
+        "height": 273,
         "format": "webp"
       },
       {
-        "path": "/marketing/frieze-push-1600.avif",
-        "width": 1600,
-        "height": 893,
+        "path": "/marketing/agent-sit-480.avif",
+        "width": 480,
+        "height": 546,
         "format": "avif"
       },
       {
-        "path": "/marketing/frieze-push-1600.webp",
-        "width": 1600,
-        "height": 893,
+        "path": "/marketing/agent-sit-480.webp",
+        "width": 480,
+        "height": 546,
         "format": "webp"
       }
     ],
-    "alt": "Red-figure vase painting: three robot agents push a boulder up a hill, hands on its stone.",
-    "use": "The name, scene one",
-    "ground": "glaze"
+    "alt": "A fluffy lavender agent sits on the edge and waves.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
   },
   {
-    "id": "frieze-call",
+    "id": "agent-orb",
     "files": [
       {
-        "path": "/marketing/frieze-call-800.avif",
-        "width": 800,
-        "height": 447,
+        "path": "/marketing/agent-orb-240.avif",
+        "width": 240,
+        "height": 386,
         "format": "avif"
       },
       {
-        "path": "/marketing/frieze-call-800.webp",
-        "width": 800,
-        "height": 447,
+        "path": "/marketing/agent-orb-240.webp",
+        "width": 240,
+        "height": 386,
         "format": "webp"
       },
       {
-        "path": "/marketing/frieze-call-1600.avif",
-        "width": 1600,
-        "height": 893,
+        "path": "/marketing/agent-orb-480.avif",
+        "width": 480,
+        "height": 772,
         "format": "avif"
       },
       {
-        "path": "/marketing/frieze-call-1600.webp",
-        "width": 1600,
-        "height": 893,
+        "path": "/marketing/agent-orb-480.webp",
+        "width": 480,
+        "height": 772,
         "format": "webp"
       }
     ],
-    "alt": "The robots stop in front of the boulder and hold out their tablets; a seated woman points to her choice.",
-    "use": "The name, scene two",
-    "ground": "glaze"
+    "alt": "A fluffy agent sits hugging a small glowing ember.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
   },
   {
-    "id": "frieze-again",
+    "id": "agent-card",
     "files": [
       {
-        "path": "/marketing/frieze-again-800.avif",
-        "width": 800,
-        "height": 447,
+        "path": "/marketing/agent-card-240.avif",
+        "width": 240,
+        "height": 429,
         "format": "avif"
       },
       {
-        "path": "/marketing/frieze-again-800.webp",
-        "width": 800,
-        "height": 447,
+        "path": "/marketing/agent-card-240.webp",
+        "width": 240,
+        "height": 429,
         "format": "webp"
       },
       {
-        "path": "/marketing/frieze-again-1600.avif",
-        "width": 1600,
-        "height": 893,
+        "path": "/marketing/agent-card-480.avif",
+        "width": 480,
+        "height": 859,
         "format": "avif"
       },
       {
-        "path": "/marketing/frieze-again-1600.webp",
-        "width": 1600,
-        "height": 893,
+        "path": "/marketing/agent-card-480.webp",
+        "width": 480,
+        "height": 859,
         "format": "webp"
       }
     ],
-    "alt": "The boulder rolls off down the hill and the three robots run after it, arms out.",
-    "use": "The name, scene three",
-    "ground": "glaze"
+    "alt": "A fluffy agent on tiptoe holds up a glowing card.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "agent-carry",
+    "files": [
+      {
+        "path": "/marketing/agent-carry-240.avif",
+        "width": 240,
+        "height": 331,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-carry-240.webp",
+        "width": 240,
+        "height": 331,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-carry-480.avif",
+        "width": 480,
+        "height": 662,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-carry-480.webp",
+        "width": 480,
+        "height": 662,
+        "format": "webp"
+      }
+    ],
+    "alt": "A fluffy agent carries a stack of envelopes taller than itself.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "agent-sleep",
+    "files": [
+      {
+        "path": "/marketing/agent-sleep-240.avif",
+        "width": 240,
+        "height": 131,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-sleep-240.webp",
+        "width": 240,
+        "height": 131,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-sleep-480.avif",
+        "width": 480,
+        "height": 261,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-sleep-480.webp",
+        "width": 480,
+        "height": 261,
+        "format": "webp"
+      }
+    ],
+    "alt": "A fluffy agent curled up asleep.",
+    "use": "Cut-out: an agent that lives on the page",
+    "ground": "any"
+  },
+  {
+    "id": "person",
+    "files": [
+      {
+        "path": "/marketing/person-240.avif",
+        "width": 240,
+        "height": 334,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/person-240.webp",
+        "width": 240,
+        "height": 334,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/person-480.avif",
+        "width": 480,
+        "height": 668,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/person-480.webp",
+        "width": 480,
+        "height": 668,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "use": "The person at the top of the hill",
+    "ground": "any"
+  },
+  {
+    "id": "agent-peek",
+    "files": [
+      {
+        "path": "/marketing/agent-peek-320.avif",
+        "width": 320,
+        "height": 138,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-peek-320.webp",
+        "width": 320,
+        "height": 138,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/agent-peek-640.avif",
+        "width": 640,
+        "height": 276,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/agent-peek-640.webp",
+        "width": 640,
+        "height": 276,
+        "format": "webp"
+      }
+    ],
+    "alt": "Two fluffy agents peek over the top of the Decisions page.",
+    "use": "Cut-out: on the edge of the product frame",
+    "ground": "any"
+  },
+  {
+    "id": "capture",
+    "files": [
+      {
+        "path": "/marketing/capture-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/capture-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/capture-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/capture-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Fluffy lavender agents sort falling envelopes into one glowing pile; one is buried in paper up to its head.",
+    "use": "Task management, flipped",
+    "ground": "light"
   },
   {
     "id": "decisions",
@@ -197,107 +445,87 @@
       {
         "path": "/marketing/decisions-1000.avif",
         "width": 1000,
-        "height": 389,
+        "height": 424,
         "format": "avif"
       },
       {
         "path": "/marketing/decisions-1000.webp",
         "width": 1000,
-        "height": 389,
+        "height": 424,
         "format": "webp"
       },
       {
         "path": "/marketing/decisions-2000.avif",
         "width": 2000,
-        "height": 777,
+        "height": 848,
         "format": "avif"
       },
       {
         "path": "/marketing/decisions-2000.webp",
         "width": 2000,
-        "height": 777,
+        "height": 848,
         "format": "webp"
       },
       {
         "path": "/marketing/decisions-3000.avif",
         "width": 3000,
-        "height": 1166,
+        "height": 1273,
         "format": "avif"
       },
       {
         "path": "/marketing/decisions-3000.webp",
         "width": 3000,
-        "height": 1166,
+        "height": 1273,
         "format": "webp"
       }
     ],
-    "alt": "A procession of robots, large and small, each holding out a tablet to a seated woman who reads them one at a time.",
-    "use": "One place to ask: the frieze over the decisions section",
-    "ground": "glaze"
-  },
-  {
-    "id": "flip",
-    "files": [
-      {
-        "path": "/marketing/flip-800.avif",
-        "width": 800,
-        "height": 597,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/flip-800.webp",
-        "width": 800,
-        "height": 597,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/flip-1536.avif",
-        "width": 1536,
-        "height": 1147,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/flip-1536.webp",
-        "width": 1536,
-        "height": 1147,
-        "format": "webp"
-      }
-    ],
-    "alt": "Black-figure vase painting: robots write on scrolls and carry stacks of them while no person is at the desk.",
-    "use": "Task management, flipped",
-    "ground": "clay"
+    "alt": "Seven fluffy agents queue along a hill at night, each holding up a glowing card; a person in an armchair takes the first one.",
+    "use": "One place to ask",
+    "ground": "dark"
   },
   {
     "id": "assistants",
     "files": [
       {
-        "path": "/marketing/assistants-800.avif",
-        "width": 800,
-        "height": 386,
+        "path": "/marketing/assistants-900.avif",
+        "width": 900,
+        "height": 502,
         "format": "avif"
       },
       {
-        "path": "/marketing/assistants-800.webp",
-        "width": 800,
-        "height": 386,
+        "path": "/marketing/assistants-900.webp",
+        "width": 900,
+        "height": 502,
         "format": "webp"
       },
       {
         "path": "/marketing/assistants-1600.avif",
         "width": 1600,
-        "height": 772,
+        "height": 893,
         "format": "avif"
       },
       {
         "path": "/marketing/assistants-1600.webp",
         "width": 1600,
-        "height": 772,
+        "height": 893,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/assistants-2400.avif",
+        "width": 2400,
+        "height": 1340,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/assistants-2400.webp",
+        "width": 2400,
+        "height": 1340,
         "format": "webp"
       }
     ],
-    "alt": "Three robots bring a ship, a letter and a wrapped gift to a man resting on a couch, who raises a finger to answer.",
+    "alt": "A person lies back in a beanbag with a mug while four fluffy agents bring a present, a suitcase, groceries and a letter.",
     "use": "Personal assistants",
-    "ground": "slip"
+    "ground": "light"
   },
   {
     "id": "memory",
@@ -305,31 +533,31 @@
       {
         "path": "/marketing/memory-800.avif",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "avif"
       },
       {
         "path": "/marketing/memory-800.webp",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "webp"
       },
       {
         "path": "/marketing/memory-1536.avif",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "avif"
       },
       {
         "path": "/marketing/memory-1536.webp",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "webp"
       }
     ],
-    "alt": "Two robots put sealed jars on a tall rack of vases and take one down.",
+    "alt": "Fluffy agents, one on another’s shoulders, put glowing pebbles into a wall of shelves.",
     "use": "Feature tile: shared memory",
-    "ground": "clay"
+    "ground": "light"
   },
   {
     "id": "hearback",
@@ -337,95 +565,75 @@
       {
         "path": "/marketing/hearback-800.avif",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "avif"
       },
       {
         "path": "/marketing/hearback-800.webp",
         "width": 800,
-        "height": 533,
+        "height": 537,
         "format": "webp"
       },
       {
         "path": "/marketing/hearback-1536.avif",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "avif"
       },
       {
         "path": "/marketing/hearback-1536.webp",
         "width": 1536,
-        "height": 1024,
+        "height": 1030,
         "format": "webp"
       }
     ],
-    "alt": "A robot with winged ankles runs in holding up a sealed letter; a seated robot cups a hand to its ear.",
+    "alt": "One agent lets go a glowing paper bird; another jumps up on the next hill to catch it.",
     "use": "Feature tile: answers in seconds",
-    "ground": "clay"
+    "ground": "dark"
   },
   {
-    "id": "amphora",
+    "id": "cta-band",
     "files": [
       {
-        "path": "/marketing/amphora-700.avif",
-        "width": 700,
-        "height": 938,
+        "path": "/marketing/cta-band-1000.avif",
+        "width": 1000,
+        "height": 424,
         "format": "avif"
       },
       {
-        "path": "/marketing/amphora-700.webp",
-        "width": 700,
-        "height": 938,
+        "path": "/marketing/cta-band-1000.webp",
+        "width": 1000,
+        "height": 424,
         "format": "webp"
       },
       {
-        "path": "/marketing/amphora-1400.avif",
-        "width": 1400,
-        "height": 1875,
+        "path": "/marketing/cta-band-2000.avif",
+        "width": 2000,
+        "height": 848,
         "format": "avif"
       },
       {
-        "path": "/marketing/amphora-1400.webp",
-        "width": 1400,
-        "height": 1875,
+        "path": "/marketing/cta-band-2000.webp",
+        "width": 2000,
+        "height": 848,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/cta-band-3000.avif",
+        "width": 3000,
+        "height": 1273,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/cta-band-3000.webp",
+        "width": 3000,
+        "height": 1273,
         "format": "webp"
       }
     ],
-    "alt": "A black-glazed Greek amphora painted with robots pushing a boulder up a hill.",
-    "use": "The closing call to action",
-    "ground": "glaze"
-  },
-  {
-    "id": "auth",
-    "files": [
-      {
-        "path": "/marketing/auth-700.avif",
-        "width": 700,
-        "height": 938,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/auth-700.webp",
-        "width": 700,
-        "height": 938,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/auth-1400.avif",
-        "width": 1400,
-        "height": 1875,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/auth-1400.webp",
-        "width": 1400,
-        "height": 1875,
-        "format": "webp"
-      }
-    ],
-    "alt": "Three robot agents push a black boulder up a hill.",
-    "use": "Beside the sign-in form",
-    "ground": "clay"
+    "alt": "",
+    "use": "The closing band: the crew asleep around the boulder",
+    "ground": "dark"
   },
   {
     "id": "spot-boulder",
@@ -457,9 +665,7 @@
     ],
     "alt": "A small rounded violet figure leans into a large glowing ember boulder on a short curve of violet hill.",
     "use": "Spot illustration with transparent background: empty states, step markers, footer, 404",
-    "ground": "any",
-    "prompt": "A single small spot illustration isolated on a fully transparent background: one small abstract agent figure (a rounded lavender-violet capsule-orb with a soft glow, no face) pushing a glowing ember-orange boulder up a short curved sliver of violet hill. Centered, compact, with clean soft edges and no background scenery, no ground shadow box. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "ground": "any"
   },
   {
     "id": "spot-signal",
@@ -491,9 +697,7 @@
     ],
     "alt": "A small rounded violet figure holds up a glowing ember orb that sends out two soft arcs of light, like a signal.",
     "use": "Spot illustration with transparent background: notifications, webhooks, 'hear back' callouts",
-    "ground": "any",
-    "prompt": "A single small spot illustration isolated on a fully transparent background: a small abstract agent figure (a rounded lavender-violet capsule-orb with a soft glow, no face) holding up a small glowing ember orb, with two soft concentric arcs of warm light radiating from the orb like a signal. Centered, compact, clean soft edges, no background scenery. Style: cohesive editorial illustration, like a single illustrator's series for a premium software company. Flat and softly modelled simple geometric shapes, smooth soft gradients, fine film grain texture, gentle atmospheric depth. Palette: dusk violets and deep indigos (#2a1f5c, #3b2a7a, #6a4fd0, #9a86e8), pale lavender and warm bone mist (#f3eef8, #efe6dc), and a single warm ember/amber accent (#f0a050, #e8783a) that glows softly. Calm, quiet, unhurried, spacious composition with generous negative space. The AI agents are small friendly abstract figures: smooth rounded capsule-and-orb shapes in violet and lavender with a tiny soft glow, no faces, no eyes, no limbs beyond simple rounded nubs, not robots. Absolutely no text, letters, numbers, words, logos, icons of real apps, UI screenshots, or watermarks. Not photorealistic, not 3D render plastic, not neon, no lens flare, no busy sci-fi circuitry.",
-    "model": "gpt-image-2.6-sunburst"
+    "ground": "any"
   },
   {
     "id": "og-card",
@@ -511,9 +715,9 @@
         "format": "webp"
       }
     ],
-    "alt": "AI agents do the tasks. You make the calls. Beside the words, a Greek amphora painted with robots rolling a boulder uphill.",
-    "use": "Social share card",
-    "ground": "clay"
+    "alt": "Three tiny lavender figures roll a glowing ember boulder up a violet hill near its crest at the right, under a deep violet sky fading to amber at the horizon.",
+    "use": "Open Graph / social card background (1200x630); title text goes on the empty left two thirds",
+    "ground": "dark"
   },
   {
     "id": "blog-launch",
@@ -521,25 +725,25 @@
       {
         "path": "/blog/covers/blog-launch-800.avif",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-launch-800.webp",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "webp"
       },
       {
         "path": "/blog/covers/blog-launch-1536.avif",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-launch-1536.webp",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "webp"
       },
       {
@@ -549,9 +753,9 @@
         "format": "jpeg"
       }
     ],
-    "alt": "Robots push a ship with a black sail out to sea while one stands at the prow with a raised fist.",
-    "use": "Cover: the launch post",
-    "ground": "clay"
+    "alt": "Three small lavender figures roll a glowing ember boulder up a winding path on a dark violet hill at dusk, while a figure in a bone-white sweater at the crest holds up a small glowing card.",
+    "use": "Blog cover: Introducing Phean",
+    "ground": "dark"
   },
   {
     "id": "blog-flip",
@@ -559,25 +763,25 @@
       {
         "path": "/blog/covers/blog-flip-800.avif",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-flip-800.webp",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "webp"
       },
       {
         "path": "/blog/covers/blog-flip-1536.avif",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-flip-1536.webp",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "webp"
       },
       {
@@ -587,9 +791,9 @@
         "format": "jpeg"
       }
     ],
-    "alt": "Left of a column a man pushes a boulder by himself; right of it three robots push one for him.",
-    "use": "Cover: task management, flipped",
-    "ground": "clay"
+    "alt": "A team of small violet figures pulls ropes and levers to flip a huge pale task card over, its underside glowing ember, while a bone-white figure sits on a stool nearby holding one glowing card.",
+    "use": "Blog cover: Task management, flipped on its head",
+    "ground": "light"
   },
   {
     "id": "blog-assistants",
@@ -597,25 +801,25 @@
       {
         "path": "/blog/covers/blog-assistants-800.avif",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-assistants-800.webp",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "webp"
       },
       {
         "path": "/blog/covers/blog-assistants-1536.avif",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-assistants-1536.webp",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "webp"
       },
       {
@@ -625,9 +829,9 @@
         "format": "jpeg"
       }
     ],
-    "alt": "Robots whisper in the ears of three people while the cords they hold tangle between them.",
-    "use": "Cover: personal assistants",
-    "ground": "clay"
+    "alt": "Small violet figures carrying a suitcase, an envelope, a basket, a calendar tile and a gift walk separate paths across pale lavender hills that merge into one glowing path up to a lamp-lit bench, where a bone-white figure holds up a glowing card.",
+    "use": "Blog cover: personal assistants as a team",
+    "ground": "light"
   },
   {
     "id": "blog-fleets",
@@ -635,25 +839,25 @@
       {
         "path": "/blog/covers/blog-fleets-800.avif",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-fleets-800.webp",
         "width": 800,
-        "height": 450,
+        "height": 533,
         "format": "webp"
       },
       {
         "path": "/blog/covers/blog-fleets-1536.avif",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "avif"
       },
       {
         "path": "/blog/covers/blog-fleets-1536.webp",
         "width": 1536,
-        "height": 864,
+        "height": 1024,
         "format": "webp"
       },
       {
@@ -663,8 +867,8 @@
         "format": "jpeg"
       }
     ],
-    "alt": "A ship rowed by a crew of robots, a woman at the stern pointing the way.",
-    "use": "Cover: agent fleets",
-    "ground": "glaze"
+    "alt": "A dusk valley full of tiny violet figures: on one side they carry glowing blocks along terraced paths into a lit workshop, on the other they carry parcels, and every path climbs to one hilltop beacon where a bone-white figure stands.",
+    "use": "Blog cover: managing fleets of agents",
+    "ground": "dark"
   }
 ]

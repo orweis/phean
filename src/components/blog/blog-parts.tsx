@@ -11,7 +11,7 @@ import type { BlogAuthor, BlogPost, BlogTag } from "@/server/blog";
 /*
  * The blog's building blocks, laid out after the Permit.io blog: a featured story with its art beside
  * it, a grid of story cards, tag capsules, and the writer under a post. Covers are the site's own
- * vase paintings (marketing/art.tsx).
+ * illustrations, held in the same rounded frame the landing page uses.
  */
 
 /** A writer's photo, or their initial on a disc when there is none. Decorative: the name is always beside it. */
@@ -139,7 +139,7 @@ export function PostGrid({ posts, headingLevel }: { posts: BlogPost[]; headingLe
 export function SectionLabel({ id, children }: { id?: string; children: string }) {
   return (
     <div className="mb-8 border-b border-rule pb-3">
-      <h2 id={id} className="font-display text-xl font-bold tracking-title text-ink">
+      <h2 id={id} className="text-xs font-semibold tracking-[0.18em] text-muted uppercase">
         {children}
       </h2>
     </div>

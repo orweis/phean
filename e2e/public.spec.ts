@@ -29,7 +29,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   // The name, explained, and drawn: agents roll the boulder up the hill and stop for the person's call.
   const name = page.getByRole("region", { name: "Why Phean? Because the work is Sisyphean." });
   await expect(name).toContainText("short for Sisyphean");
-  await expect(name.getByRole("figure")).toContainText("three AI agents rolling a boulder up a hill");
+  await expect(name.getByRole("img", { name: /three AI agents rolling a boulder up a hill/ })).toBeVisible();
   await expect(name.getByRole("heading", { level: 3 })).toHaveText(["Agents push", "You make the call", "The next one is waiting"]);
 
   // Personal assistants, named, with their requests on one page.
@@ -49,11 +49,15 @@ test("the landing page leads with the value, shows the product at work, and the 
 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
-  // The hero's crew is two drawings held in turn: the first says what they show, the second is decoration.
-  await expect(page.locator('img[data-art="crew-a"]')).toBeVisible();
-  await expect(page.locator('img[data-art="crew-a"]')).toHaveAttribute("alt", /robot agents lean into a boulder/);
-  await expect(page.locator('img[data-art="crew-b"]')).toHaveAttribute("alt", "");
-  for (const id of ["frieze-push", "frieze-call", "frieze-again", "flip", "decisions", "assistants", "memory", "hearback"]) {
+  // The hero shows one hill, the appearance's: the light one here, and the dark one is never fetched.
+  const hero = page.locator("[data-climb=loop]");
+  await expect(hero).toHaveAccessibleName(/boulder up a/);
+  await expect(hero.locator('img[data-art="hill-light"]')).toBeVisible();
+  await expect(hero.locator('img[data-art="hill-dark"]')).toBeHidden();
+  // Three agents push, each drawn mid-step and passing.
+  await expect(hero.locator('img[data-art="agent-push-a"]')).toHaveCount(3);
+  await expect(hero.locator('img[data-art="agent-push-b"]')).toHaveCount(3);
+  for (const id of ["capture", "assistants", "decisions", "memory", "hearback"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);
@@ -61,8 +65,8 @@ test("the landing page's illustrations load at their size, with words for the on
     await expect(art).toHaveAttribute("height", /\d+/);
     await expect.poll(() => art.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   }
-  // The closing band's amphora is decoration beside the words.
-  await expect(page.locator('img[data-art="amphora"]')).toHaveAttribute("alt", "");
+  // The closing band's hills are decoration behind the words.
+  await expect(page.locator('img[data-art="cta-band"]')).toHaveAttribute("alt", "");
   // Shared links show the social card.
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/marketing\/og-card-1200x630\.jpg$/);
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
@@ -85,26 +89,6 @@ test("the landing page names the agents it works with, each with its mark and it
   await expect(page).toHaveURL("/docs/grok");
 });
 
-test("the name's frieze passes with the scroll, and is a plain grid for people who ask for less motion", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const last = page.getByRole("heading", { level: 3, name: "The next one is waiting" });
-  const offset = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".frieze-track")!).transform).m41);
-
-  await page.goto("/");
-  await page.locator("#name").evaluate((section) => window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY));
-  const start = await offset();
-  await expect(last).not.toBeInViewport();
-  await page.locator(".frieze").evaluate((frieze) => window.scrollTo(0, frieze.getBoundingClientRect().bottom + window.scrollY - window.innerHeight));
-  await expect(last).toBeInViewport();
-  expect(await offset()).toBeLessThan(start - 500);
-
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await last.scrollIntoViewIfNeeded();
-  for (const title of ["Agents push", "You make the call", "The next one is waiting"]) {
-    await expect(page.getByRole("heading", { level: 3, name: title })).toBeInViewport();
-  }
-});
-
 test("the landing page's animations can be paused and played again", async ({ page }) => {
   await page.goto("/");
   const toggle = page.getByRole("button", { name: "Pause the animations" });
@@ -116,6 +100,27 @@ test("the landing page's animations can be paused and played again", async ({ pa
   expect(await playing()).toBe(0);
   await page.getByRole("button", { name: "Play the animations" }).click();
   expect(await playing()).toBeGreaterThan(0);
+});
+
+test("the name is climbed by scrolling: the crew nears the person as the section goes by", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const scene = page.locator("[data-climb=scroll]");
+  const gap = async (progress: number) => {
+    await page.evaluate((at) => {
+      const climb = document.querySelector(".climb")!.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + climb.top + (climb.height - window.innerHeight) * at, behavior: "instant" });
+    }, progress);
+    await page.waitForTimeout(200);
+    const person = (await scene.locator('img[data-art="person"]').boundingBox())!;
+    const boulder = (await scene.locator('img[data-art="boulder"]').boundingBox())!;
+    return person.x - (boulder.x + boulder.width);
+  };
+  const far = await gap(0.1);
+  const near = await gap(0.9);
+  expect(near).toBeLessThan(far);
+  // They stop short of the person.
+  expect(near).toBeGreaterThan(0);
 });
 
 test("the landing page keeps still for people who ask for less motion", async ({ browser }) => {

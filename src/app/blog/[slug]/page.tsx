@@ -192,7 +192,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
 
       {next.length > 0 && (
         <section aria-labelledby="read-next" className="mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6">
-          <h2 id="read-next" className="mb-8 border-b border-rule pb-3 font-display text-xl font-bold tracking-title text-ink">
+          <h2 id="read-next" className="mb-8 border-b border-rule pb-3 text-xs font-semibold tracking-[0.18em] text-muted uppercase">
             Read next
           </h2>
           <ul className="grid gap-x-8 gap-y-12 md:grid-cols-3">
