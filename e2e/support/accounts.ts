@@ -19,28 +19,22 @@ export function newPerson(name: string): Person {
 }
 
 /**
- * Signs a new person up and leaves them on their workspaces page. Better Auth allows three
- * sign-ups per 10 seconds from one client, and the specs run in parallel, so a spec signs up at
- * most one person; a second person can be the seeded demo account.
+ * Signs a new person up and leaves them on their workspaces page. Better Auth allows three sign-ups
+ * per 10 seconds from one client. The specs run in parallel from one machine, so each person signs
+ * up from an address of their own, as they would in life, and the limit itself stays on.
  */
 export async function signUp(page: Page, person: Person): Promise<void> {
+  const part = () => Math.floor(Math.random() * 254) + 1;
+  const address = `10.${part()}.${part()}.${part()}`;
+  const endpoint = "**/api/auth/sign-up/email";
+  await page.route(endpoint, (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": address } }));
   await page.goto("/sign-up");
   await page.getByLabel("Name").fill(person.name);
   await page.getByLabel("Email").fill(person.email);
   await page.getByLabel("Password").fill(person.password);
-  // When parallel specs hit the limit together, wait out its 10-second window and try again.
-  for (let attempt = 0; ; attempt += 1) {
-    await page.getByRole("button", { name: "Create account" }).click();
-    const limited = page.getByRole("alert").filter({ hasText: "Too many requests" });
-    const outcome = await Promise.race([
-      page.waitForURL("/workspaces").then(() => "in" as const),
-      limited.waitFor().then(() => "limited" as const),
-    ]);
-    if (outcome === "in") return;
-    if (attempt === 2) break;
-    await page.waitForTimeout(10_500);
-  }
-  await expect(page).toHaveURL("/workspaces");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL("/workspaces", { timeout: 15_000 });
+  await page.unroute(endpoint);
 }
 
 /** Creates a workspace from the workspaces page, keeping the URL the form suggests for its name. */
