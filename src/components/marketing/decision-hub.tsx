@@ -13,12 +13,12 @@ const FLEET = [
   { agent: "Recruiting agent", team: "People", kind: "decision", ask: "Which candidates get interviews?" },
 ] as const;
 
-/** The plush lanes from each agent (at 12.5%, 37.5%, 62.5%, 87.5% of the height) to the inbox's middle, tucked under both. */
+/** The lanes from each agent (at 12.5%, 37.5%, 62.5%, 87.5% of the height) to the inbox's middle, tucked under both. */
 const LANES = FLEET.map((_, index) => 12.5 + index * 25).map((from) => ({ from, d: `M-19 ${from} H0 C50 ${from} 50 50 100 50 H125` }));
 
 /**
  * Many agents, one place to ask: requests from four teams' agents travel into a single Decisions
- * inbox, each a little ember boulder rolling along a soft violet lane (`.lanes` in site.css). The lanes
+ * inbox, each a tiny ember boulder rolling along a thin violet lane (`.lanes` in site.css). The lanes
  * and the boulders are decorative and loop (`data-demo`); the agents and
  * the inbox are a list a screen reader reads as it is.
  */
@@ -41,21 +41,15 @@ export function DecisionHub() {
 
       <div aria-hidden className="lanes">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          {(["shade", "plush", "light"] as const).map((layer) =>
-            LANES.map(({ from, d }) => <path key={`${layer}-${from}`} d={d} data-layer={layer} fill="none" vectorEffect="non-scaling-stroke" />),
-          )}
+          {LANES.map(({ from, d }) => (
+            <path key={from} d={d} fill="none" vectorEffect="non-scaling-stroke" />
+          ))}
         </svg>
         {LANES.map(({ from }, index) => (
           <span key={from} className="lane-boulder" style={{ "--from": from, "--beat": [0, 0.5, 0.25, 0.75][index] } as CSSProperties}>
-            <Art id="boulder" sizes="2rem" decorative />
+            <Art id="boulder" sizes="1rem" decorative />
           </span>
         ))}
-        <svg className="absolute size-0">
-          <filter id="lane-fur" x="-20%" y="-5%" width="140%" height="110%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="2" seed="4" />
-            <feDisplacementMap in="SourceGraphic" scale="3.5" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </svg>
       </div>
 
       <div className="product-frame relative z-10">

@@ -267,9 +267,9 @@
   }
 
   /*
-   * Where requests travel from the agents to the one inbox: soft violet lanes, and a small ember
-   * boulder rolling along each. The lanes are strokes with a furry edge; the boulders follow the same
-   * curve in container units, so they stay round at any height.
+   * Where requests travel from the agents to the one inbox: thin, quiet violet lanes, and a tiny
+   * ember boulder rolling along each. The boulders follow the same curve in container units, so they
+   * stay round at any height.
    */
   .lanes {
     display: none;
@@ -288,35 +288,23 @@
       width: 100%;
       height: 100%;
       overflow: visible;
-      filter: url("#lane-fur");
     }
 
-    & [data-layer="shade"] {
-      stroke: oklch(24% 0.1 290);
-      stroke-width: 24px;
-    }
-
-    & [data-layer="plush"] {
-      stroke: oklch(50% 0.15 292);
-      stroke-width: 17px;
-    }
-
-    & [data-layer="light"] {
-      stroke: oklch(61% 0.14 293);
-      stroke-width: 8px;
-      translate: 0 -0.8px;
-      filter: blur(1px);
+    & path {
+      stroke: oklch(58% 0.12 293 / 0.4);
+      stroke-width: 3px;
+      stroke-linecap: round;
     }
   }
 
   .lane-boulder {
     position: absolute;
-    top: -0.9375rem;
-    left: -0.9375rem;
-    width: 1.875rem;
-    height: 1.875rem;
+    top: -0.4375rem;
+    left: -0.4375rem;
+    width: 0.875rem;
+    height: 0.875rem;
     border-radius: 50%;
-    box-shadow: 0 0 1.25rem 0.25rem oklch(76% 0.15 60 / 0.5);
+    box-shadow: 0 0 0.625rem oklch(76% 0.15 60 / 0.3);
     /* At rest, on its way. */
     translate: 34.4cqw calc((var(--from) + (50 - var(--from)) * 0.216) * 1cqh);
 
@@ -387,11 +375,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .lane-boulder {
-    animation: lane 5.6s linear calc(var(--beat) * -5.6s) infinite;
+    animation: lane 9s linear calc(var(--beat) * -9s) infinite;
   }
 
   .lane-boulder img {
-    animation: lane-roll 2.4s linear infinite;
+    animation: lane-roll 4s linear infinite;
   }
 
   .perched img {
