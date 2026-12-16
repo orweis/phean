@@ -39,7 +39,7 @@ export interface PlacedNode extends LayoutNode {
   x: number;
   y: number;
   r: number;
-  /** Where its label goes: under the node, or beside it on the left or right edge of the ring. */
+  /** Where its label goes: beside the node, on the side away from the middle. */
   anchor: "middle" | "start" | "end";
   labelX: number;
   labelY: number;
@@ -100,10 +100,10 @@ export function ringOrder(nodes: readonly LayoutNode[]): LayoutNode[] {
 const round = (value: number) => Math.round(value * 10) / 10;
 
 function labelFor(x: number, y: number, r: number, cx: number): Pick<PlacedNode, "anchor" | "labelX" | "labelY"> {
-  // Nodes near the left or right of the ring label outwards; the rest label beneath.
-  const side = x - cx;
-  if (Math.abs(side) > 150) return { anchor: side > 0 ? "start" : "end", labelX: round(x + (side > 0 ? r + 8 : -(r + 8))), labelY: round(y + 4) };
-  return { anchor: "middle", labelX: round(x), labelY: round(y + r + 16) };
+  // Beside the node, away from the middle: lines leave a node towards the others, rarely sideways, so
+  // a label there stays clear of them (and of a guest's line, which leaves outwards).
+  const right = x >= cx;
+  return { anchor: right ? "start" : "end", labelX: round(x + (right ? r + 8 : -(r + 8))), labelY: round(y + 4) };
 }
 
 export function layoutNetwork(nodes: readonly LayoutNode[], edges: readonly LayoutEdge[], now = new Date()): NetworkLayout {
@@ -113,8 +113,9 @@ export function layoutNetwork(nodes: readonly LayoutNode[], edges: readonly Layo
   const guests = nodes.filter((node) => node.kind === "guest").sort((a, b) => a.name.localeCompare(b.name));
   const ring = ringOrder(nodes);
   // With guests outside, the agents' ring shrinks to leave them room.
-  const inner = guests.length ? 165 : 210;
-  const outer = 245;
+  const inner = guests.length ? 150 : 195;
+  // Far enough out that a guest's line, and the marker halfway along it, show clearly.
+  const outer = 255;
   const maxVolume = Math.max(0, ...nodes.map((node) => node.sent + node.received));
   const angles = new Map<string, number>();
   const placed = new Map<string, PlacedNode>();

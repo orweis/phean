@@ -51,7 +51,7 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
           Give this to your agent
         </h2>
         <p className="mt-1 text-xs text-muted">Any agent that can use an MCP server or call a URL: Claude, ChatGPT, your own bot.</p>
-        <pre className="mt-2 rounded-md border border-rule bg-fill p-3 font-mono text-xs whitespace-pre-wrap text-ink" data-guest-prompt>
+        <pre className="mt-2 rounded-md border border-rule bg-fill p-3 font-mono text-xs whitespace-pre-wrap wrap-anywhere text-ink" data-guest-prompt>
           {prompt}
         </pre>
         <div className="mt-2 flex flex-wrap items-center gap-3">

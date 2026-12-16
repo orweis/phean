@@ -25,12 +25,17 @@ const PLANNING = [
 ] as const;
 for (let day = 0; day < 13; day++) {
   const base = day * 24 + 2;
-  const first = PLANNING[day % 3]!;
-  EXCHANGES.push({ from: first[0], to: first[1], hoursAgo: base + 5, subject: first[2], body: first[3] });
-  EXCHANGES.push({ from: first[1], to: first[0], hoursAgo: base + 4, subject: first[2], body: PLANNING[(day % 3) + 1]![3] });
+  const say = (index: number, hoursAgo: number) => {
+    const [from, to, subject, body] = PLANNING[index]!;
+    EXCHANGES.push({ from, to, subject, body, hoursAgo });
+  };
+  // The sweeper and the planner settle a call every day; every few days the clerk is asked to prepare for it.
+  say(0, base + 6);
+  say(1, base + 5);
+  if (day % 2 === 0) say(2, base + 4);
   if (day % 4 === 0) {
-    EXCHANGES.push({ from: PLANNING[3][0], to: PLANNING[3][1], hoursAgo: base + 3, subject: PLANNING[3][2], body: PLANNING[3][3] });
-    EXCHANGES.push({ from: PLANNING[4][0], to: PLANNING[4][1], hoursAgo: base + 1, subject: PLANNING[4][2], body: PLANNING[4][3] });
+    say(3, base + 3);
+    say(4, base + 1);
   }
   if (day % 6 === 1) EXCHANGES.push({ from: "Finance clerk", to: "Inbox sweeper", hoursAgo: base + 2, subject: "Receipts", body: "Forward any receipts from this week's vendor emails to me, please." });
 }

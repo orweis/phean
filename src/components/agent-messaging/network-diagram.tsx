@@ -56,11 +56,11 @@ function Node({ node }: { node: PlacedNode }) {
       <text x={node.x} y={node.y + 4} textAnchor="middle" className={cx("text-[11px] font-semibold", guest ? "fill-ink-2" : "fill-accent-ink")}>
         {initials(node.name)}
       </text>
-      <text x={node.labelX} y={node.labelY} textAnchor={node.anchor} className="fill-ink text-[12px] font-semibold">
+      <text x={node.labelX} y={node.labelY} textAnchor={node.anchor} className="fill-ink stroke-panel text-[12px] font-semibold [paint-order:stroke]" strokeWidth={4} strokeLinejoin="round">
         {node.name.length > 22 ? `${node.name.slice(0, 21)}…` : node.name}
       </text>
       {guest && (
-        <text x={node.labelX} y={node.labelY + 14} textAnchor={node.anchor} className="fill-muted text-[11px]">
+        <text x={node.labelX} y={node.labelY + 14} textAnchor={node.anchor} className="fill-muted stroke-panel text-[11px] [paint-order:stroke]" strokeWidth={4} strokeLinejoin="round">
           guest
         </text>
       )}
