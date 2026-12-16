@@ -47,8 +47,22 @@ export async function expectNowClearOfDates(page: Page) {
   expect(clashes, "date labels under the Now chip").toEqual([]);
 }
 
-/** WCAG 2.1 A and AA violations axe can detect, reduced to what a failure message needs. */
+/**
+ * Waits until whatever is fading or sliding in has arrived. Loops, and animations tied to a scroll
+ * or paused, have no end to wait for.
+ */
+async function settled(page: Page) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== "running" || !(animation.timeline instanceof DocumentTimeline) || animation.effect?.getComputedTiming().endTime === Infinity),
+  );
+}
+
+/**
+ * WCAG 2.1 A and AA violations axe can detect, reduced to what a failure message needs. It looks at
+ * the page at rest: text halfway through a fade has a contrast nobody is left reading.
+ */
 export async function expectAccessible(page: Page) {
+  await settled(page);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   const summary = violations.map(({ id, help, nodes }) => ({
     rule: id,
