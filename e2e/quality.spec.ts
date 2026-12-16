@@ -294,7 +294,7 @@ test.describe("signed in", () => {
     await page.goto("/w/globex");
     const rail = page.getByRole("navigation", { name: "Workspace" });
     const countOf = async (tab: RegExp) => Number(((await rail.getByRole("link", { name: tab }).locator("span").first().textContent()) ?? "0").replace(/\D.*$/, "") || 0);
-    const expected = (await countOf(/^Decisions/)) + (await countOf(/^Tasks/));
+    const expected = (await countOf(/^Decisions/)) + (await countOf(/^Work/));
     expect(expected).toBeGreaterThan(0);
     // Every icon link carries the badge: browsers pick among them by size and type, not order.
     const icons = page.locator('head link[rel~="icon"]');
@@ -413,9 +413,10 @@ test.describe("signed in", () => {
       expect(tops).toEqual([...tops].sort((a, b) => a - b));
     });
 
-    test("the tab rail keeps the active tab in view", async ({ page }) => {
-      await page.goto("/w/globex/members");
-      await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Members" })).toBeInViewport({ ratio: 1 });
+    test("the tab rail keeps the active section in view", async ({ page }) => {
+      await page.goto("/w/globex/pipelines");
+      await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Agents" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("navigation", { name: "Agents" }).getByRole("link", { name: "Pipelines" })).toHaveAttribute("aria-current", "page");
     });
 
     test("the board shows one lane at a time, picked from a sticky bar held in the URL", async ({ page }) => {

@@ -60,8 +60,8 @@ test("a person picks up an agent's question where the agent left off", async ({ 
     // A full load: on client navigation the tab rail's counts catch up on their 15-second refresh.
     await page.goto(`/w/${slug}`);
     await expect(page.getByText("2 agent questions await your answer and 2 tasks are open.")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Overview/ })).toHaveAccessibleName(
-      "Overview 2 waiting on you",
+    await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Decisions/ })).toHaveAccessibleName(
+      "Decisions 2 waiting on you",
     );
 
     const questions = card(page, "2 agent questions waiting on you");
@@ -140,7 +140,7 @@ test("a person picks up an agent's question where the agent left off", async ({ 
     await more.getByRole("button", { name: "Answered in the conversation" }).click();
     await expect(page.locator("#questions")).toHaveCount(0);
     await expect(page.getByText("2 tasks are open.", { exact: true })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Overview/ })).toHaveAccessibleName("Overview");
+    await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Decisions/ })).toHaveAccessibleName("Decisions");
     await expect(card(page, "Activity")).toContainText("answered questions on 2 tasks");
   });
 

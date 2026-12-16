@@ -117,7 +117,7 @@ export const EVENTS = {
   decision_snooze: { params: { gesture: ["swipe", "button", "keyboard"] } },
   decision_undo: { params: {} },
   decision_mark_answered: { params: {} },
-  quick_decisions_open: { params: { from: ["button", "phone", "link"] } },
+  quick_decisions_open: { params: { from: ["button", "phone", "link", "rail"] } },
   quick_context_open: { params: { tab: ["context", "files", "links"] } },
   quick_file_open: { params: {} },
   quick_decisions_done: { params: { answered_bucket: BUCKET } },

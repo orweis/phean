@@ -80,6 +80,7 @@ test("a person starts a task, hands it to an agent with a note, and the agent pi
     await expect(taskCard()).toContainText(`Handing off to ${owner.name}`);
     await expect(taskCard()).toHaveCSS("border-top-style", "dashed");
     await page.goto(`/w/${slug}/board?view=table&handoff=to_me`);
+    await page.locator("summary", { hasText: "Filters" }).click();
     await expect(page.getByRole("combobox", { name: "Filter by handoff" })).toHaveValue("to_me");
     await expect(page.locator("tbody tr")).toHaveCount(1);
     await expect(page.locator("tbody tr")).toContainText("Write the changelog");

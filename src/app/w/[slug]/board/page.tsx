@@ -1,21 +1,18 @@
 import type { Metadata } from "next";
-import { Columns3Cog, X } from "lucide-react";
+import { X } from "lucide-react";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { BoardRowsToggle } from "@/components/board-rows-toggle";
 import { GoalFilter } from "@/components/goal-filter";
-import { HandoffFilter } from "@/components/handoff-filter";
 import { KanbanBoard } from "@/components/kanban-board";
 import { ManualEntry } from "@/components/manual-entry";
 import { PageHeader } from "@/components/page-header";
-import { StatusFilter } from "@/components/status-filter";
 import { TaskCalendar } from "@/components/task-calendar";
 import { TaskLayoutSwitcher } from "@/components/task-layouts";
 import { TaskMap } from "@/components/task-map";
+import { TaskOptions } from "@/components/task-options";
 import { TaskTable } from "@/components/task-table";
-import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/stat";
 import { gridRange, monthGrid, parseMonth } from "@/lib/calendar";
@@ -36,11 +33,10 @@ import { orNotFound, workspaceWorkflow } from "@/server/web";
 export const metadata: Metadata = { title: "Tasks" };
 
 const DESCRIPTIONS: Record<TaskLayout, (canWrite: boolean) => string> = {
-  board: (canWrite) =>
-    `Every task by stage, in two rows: People, for work waiting on a person, and Agents, for work agents hold or captured.${canWrite ? " Drag a card to another lane to move it, or use its buttons." : ""} Done shows the 20 most recently completed.`,
-  table: () => "Every task as a row. Sort by any column from its heading; open a task from its title. Status picks which tasks are listed: the open ones unless you choose otherwise.",
-  calendar: () => "Tasks on the day they are due, a month at a time. Late ones are in red. Tasks without a due date are counted above the calendar.",
-  map: () => "Goals, their tasks and those tasks' subtasks as one tree, read left to right. Goals with nothing open under them are left off.",
+  board: (canWrite) => `Every task by stage, people's work above agents'.${canWrite ? " Drag a card to move it." : ""} Done shows the last 20.`,
+  table: () => "Tasks as rows, open ones unless filtered. Sort from a column's heading.",
+  calendar: () => "Tasks on their due dates, a month at a time. Late ones are red.",
+  map: () => "Goals, their tasks and subtasks as one tree.",
 };
 
 /** Says when a layout shows only the first tasks of more that match, so a cut list never passes for all of them. */
@@ -133,24 +129,17 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/w/
       <PageHeader
         title="Tasks"
         description={DESCRIPTIONS[layout](canWrite)}
+        inlineActions
         actions={<ManualEntry slug={slug} goals={goals} goalId={query.goal} canAddTask={canWrite} canAddGoal={can(ctx.actor, "goal:write")} />}
       />
+      {/* The toolbar is the layout and the goal; status, handoff and the board's rows and lanes sit behind Filters. */}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <TaskLayoutSwitcher slug={slug} layout={layout} query={query} />
-        <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+        <div className="ml-auto flex items-center gap-2 max-sm:w-full">
           <Suspense>
             <GoalFilter goals={goals} />
-            {layout !== "board" && <StatusFilter />}
-            <HandoffFilter />
           </Suspense>
-          {layout === "board" && <BoardRowsToggle rows={rows} />}
-          {/* The lanes are the workspace's stages, set in Settings; owners and admins reach them from the board too. */}
-          {layout === "board" && can(ctx.actor, "workflow:manage") && (
-            <ButtonLink href={routes.settings(slug)} variant="ghost" size="sm">
-              <Columns3Cog aria-hidden />
-              Edit lanes
-            </ButtonLink>
-          )}
+          <TaskOptions slug={slug} layout={layout} query={query} rows={rows} canEditLanes={can(ctx.actor, "workflow:manage")} />
         </div>
       </div>
       {layout === "table" && query.due === "none" && (

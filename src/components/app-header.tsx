@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, LayoutList, Settings, ShieldCheck } from "lucide-react";
+import { Check, ChevronsUpDown, LayoutList, Search, Settings, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
@@ -38,6 +38,10 @@ function WorkspaceSwitcher({ current, workspaces }: { current: Tenant; workspace
           </Link>
         ))}
         <div className="mt-1 border-t border-rule pt-1">
+          <Link href={routes.members(current.slug)} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-ink-2 hover:bg-fill">
+            <Users className="size-3.5" aria-hidden />
+            Members
+          </Link>
           <Link href={routes.settings(current.slug)} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-ink-2 hover:bg-fill">
             <Settings className="size-3.5" aria-hidden />
             Settings for {current.name}
@@ -118,12 +122,17 @@ export function AppHeader({ user, workspace, children }: AppHeaderProps) {
           </>
         )}
         {workspace && (
-          // Search with suggestions from every page of the workspace; phones use the Search tab.
-          <div className="ml-auto hidden w-72 md:block">
-            <HeaderSearch slug={workspace.current.slug} />
-          </div>
+          // Search with suggestions from every page of the workspace; phones get an icon to the Search page.
+          <>
+            <div className="ml-auto hidden w-72 md:block">
+              <HeaderSearch slug={workspace.current.slug} />
+            </div>
+            <Link href={routes.search(workspace.current.slug)} aria-label="Search" className={buttonClasses("ghost", "sm", "ml-auto px-2 md:hidden")}>
+              <Search aria-hidden />
+            </Link>
+          </>
         )}
-        <div className={workspace ? "max-md:ml-auto" : "ml-auto"}>
+        <div className={workspace ? undefined : "ml-auto"}>
           <AccountMenu user={user} />
         </div>
       </div>

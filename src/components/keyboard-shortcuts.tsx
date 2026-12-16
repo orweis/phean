@@ -17,7 +17,7 @@ const GROUPS = [
     title: "Anywhere",
     keys: [
       { keys: ["?"], what: "Show these shortcuts", id: "show_shortcuts" },
-      { keys: ["/"], what: "Search: the page's own search box, or the Search tab", id: "search" },
+      { keys: ["/"], what: "Search: the page's own search box, or the Search page", id: "search" },
       { keys: ["Tab"], what: "First stop: skip past the header to the page", id: null },
       { keys: ["Esc"], what: "Close the open panel or menu", id: null },
     ],

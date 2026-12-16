@@ -162,7 +162,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `decision_snooze` | A request is snoozed | `gesture` (Quick Decisions only: `swipe`, `button`, `keyboard`) | | |
 | `decision_undo` | An answer is taken back | | | |
 | `decision_mark_answered` | A request is marked answered | | | |
-| `quick_decisions_open` | Quick Decisions opens | `from` (`button` on the Decisions page, `phone` from its phone banner, `link` from anywhere else) | | |
+| `quick_decisions_open` | Quick Decisions opens | `from` (`button` on the Decisions page, `phone` from its phone banner, `rail` from the Decide button beside the tab rail, `link` from anywhere else) | | |
 | `quick_context_open` | A request's full context opens in Quick Decisions, or another of its tabs is chosen | `tab` (`context`, `files`, `links`) | | |
 | `quick_file_open` | A request's file opens in Quick Decisions' file viewer | | | |
 | `quick_decisions_done` | Quick Decisions runs out of requests and shows its done screen | `answered_bucket` (answered in this session, as `countBucket`) | | |
