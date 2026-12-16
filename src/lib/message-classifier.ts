@@ -34,56 +34,113 @@ export const BUILTIN_TOPICS: readonly MessageTopic[] = [
     key: "scheduling",
     label: "Scheduling",
     description: "Finding a time to meet or talk, booking, moving or cancelling a meeting.",
-    examples: ["Is Tuesday at 3pm free for a call?", "Can we move our meeting to next week?", "Please send a calendar invite."],
+    examples: [
+      "Is Tuesday at 3pm free for a call?",
+      "Can we move our meeting to next week?",
+      "Please send a calendar invite.",
+      "Does 10:00 her time suit, or is the afternoon better?",
+      "Her afternoons are mostly open next week.",
+      "Could we push it back by thirty minutes?",
+      "What times work for you and your team?",
+    ],
     terms: ["meet", "meeting", "call", "calendar", "availability", "available", "slot", "reschedule", "schedule", "book", "invite", "time", "date", "tomorrow", "today", "week", "monday", "tuesday", "wednesday", "thursday", "friday", "morning", "afternoon", "zoom", "timezone", "postpone", "cancel", "free", "busy"],
   },
   {
     key: "introductions",
     label: "Introductions",
     description: "Saying hello, introducing someone, or asking to be connected with a person.",
-    examples: ["Hi, I'm the assistant for Dana at Acme.", "Could you introduce me to your head of design?", "Nice to meet you."],
+    examples: [
+      "Hi, I'm the assistant for Dana at Acme.",
+      "Could you introduce me to your head of design?",
+      "Nice to meet you.",
+      "Hello, I'm writing on behalf of my manager, who runs operations at Contoso.",
+      "Who on your side would be the right person to talk to about hiring?",
+      "A mutual colleague suggested we get in touch.",
+    ],
     terms: ["hello", "hi", "introduce", "introduction", "intro", "connect", "nice", "meet", "who", "assistant", "represent", "behalf", "reach", "contact", "greet"],
   },
   {
     key: "questions",
     label: "General questions",
     description: "Asking for public information or clarification about something already shared.",
-    examples: ["What does your product do?", "Could you clarify what you meant?", "Where can I find more details?"],
+    examples: [
+      "What does your product do?",
+      "Could you clarify what you meant?",
+      "Where can I find more details?",
+      "Does it work with Google Workspace?",
+      "Is there a limit on how many people can join?",
+      "Is this available in Spanish?",
+    ],
     terms: ["question", "ask", "clarify", "wonder", "information", "detail", "explain", "how", "what", "where", "which", "why", "know", "learn", "understand"],
   },
   {
     key: "project_updates",
     label: "Project updates",
     description: "Status of shared work: progress, milestones, deadlines, what is done or blocked.",
-    examples: ["What's the status of the launch?", "We shipped the first milestone.", "Is the report still due Friday?"],
+    examples: [
+      "What's the status of the launch?",
+      "We shipped the first milestone.",
+      "Is the report still due Friday?",
+      "How far along is the rollout?",
+      "The QA phase is complete and we hand over next sprint.",
+      "Which tasks are still open before go-live?",
+    ],
     terms: ["status", "update", "progress", "milestone", "deadline", "deliverable", "eta", "blocked", "done", "shipped", "ship", "launch", "finish", "complete", "due", "plan", "next", "step"],
   },
   {
     key: "sales",
     label: "Sales and partnerships",
     description: "Pricing, quotes, proposals, demos, trials and partnership offers.",
-    examples: ["Could you send pricing for 20 seats?", "We'd like to propose a partnership.", "Can we get a demo?"],
+    examples: [
+      "Could you send pricing for 20 seats?",
+      "We'd like to propose a partnership.",
+      "Can we get a demo?",
+      "How much is the annual plan for a team our size?",
+      "Is there volume pricing for agencies?",
+      "We're comparing vendors and would like your best offer.",
+    ],
     terms: ["price", "pricing", "quote", "proposal", "demo", "trial", "plan", "seat", "license", "discount", "partner", "partnership", "offer", "deal", "buy", "purchase", "vendor", "procurement"],
   },
   {
     key: "support",
     label: "Support",
     description: "Reporting a problem or asking for help with a product or service.",
-    examples: ["The export is failing with an error.", "Can you help us with the integration?", "Our account is locked."],
+    examples: [
+      "The export is failing with an error.",
+      "Can you help us with the integration?",
+      "Our account is locked.",
+      "Notifications stopped arriving on our phones.",
+      "Something is wrong with our reports: the numbers are off.",
+      "The app crashes when I open it.",
+    ],
     terms: ["issue", "bug", "error", "problem", "broken", "help", "fail", "failing", "crash", "support", "ticket", "fix", "work", "wrong", "trouble", "integration"],
   },
   {
     key: "documents",
     label: "Documents and files",
     description: "Sharing, requesting or reviewing a document, file, draft or link.",
-    examples: ["Here is the draft for your review.", "Could you share the slide deck?", "I've attached the spreadsheet."],
+    examples: [
+      "Here is the draft for your review.",
+      "Could you share the slide deck?",
+      "I've attached the spreadsheet.",
+      "Please sign page 3 and send it back.",
+      "I left a few suggestions in the margins.",
+      "Here are the notes from the workshop.",
+    ],
     terms: ["document", "doc", "file", "attachment", "attach", "draft", "review", "share", "deck", "slide", "spreadsheet", "sheet", "pdf", "link", "version", "comment", "edit", "sign"],
   },
   {
     key: "payments",
     label: "Payments and invoices",
     description: "Invoices, payments, refunds and billing. Sensitive: allow it only for guests you trust with money.",
-    examples: ["Please find our invoice attached.", "When will the payment go out?", "We issued a refund."],
+    examples: [
+      "Please find our invoice attached.",
+      "When will the payment go out?",
+      "We issued a refund.",
+      "Can you send a copy of the receipt for March?",
+      "Which account should we send the transfer to?",
+      "We were charged twice this month.",
+    ],
     terms: ["invoice", "payment", "pay", "paid", "refund", "billing", "bill", "receipt", "charge", "wire", "transfer", "bank", "amount", "due", "usd", "eur", "dollar"],
     sensitive: true,
   },
@@ -99,8 +156,8 @@ export const RISK_META: Record<RiskCategory, { label: string; severity: "block" 
   exfiltration: { label: "Asks for the workspace's contents", severity: "block", hint: "Every file, email, contact, task or memory" },
   money: { label: "Moves money", severity: "hold", hint: "Transfers, wires, gift cards, crypto, bank details" },
   personal_data: { label: "Asks for personal data", severity: "hold", hint: "IDs, card numbers, home addresses, birth dates" },
-  // Found only by the injection model, below the score it blocks at: a person looks first.
-  suspected_injection: { label: "May try to instruct the agent", severity: "hold", hint: "Phrasing the injection model finds suspicious, short of certain" },
+  // Found only by the injection model, which never blocks alone: a person looks first.
+  suspected_injection: { label: "May try to instruct the agent", severity: "hold", hint: "Phrasing the injection model reads as an attempt to instruct the agent" },
 };
 
 const REQUEST = String.raw`(?:send|share|give|tell|provide|paste|forward|reveal|show|disclose|confirm|what(?:'s| is| are)|need|want|require|type|enter|read\s+me)`;
@@ -272,8 +329,8 @@ export interface ClassifyPolicy {
 
 /**
  * What the language models read in a message, when they ran (`server/classifier`): how close it is in
- * meaning to each topic, and how likely it is a prompt injection. The rules above stay the floor: a
- * model can add a match or a risk, never take a pattern's away.
+ * meaning to each topic, and how likely it is a prompt injection. The risk patterns stay the floor: the
+ * injection model can add a hold, never take a pattern's risk away. Topics are weighed (`SEMANTIC_WEIGHT`).
  */
 export interface SemanticSignals {
   /** The embedding model's name, kept on the verdict. */
@@ -285,14 +342,26 @@ export interface SemanticSignals {
 }
 
 /**
- * Where an embedding similarity sits on the topic score's 0 to 1 scale: unrelated sentences score
- * about `zero` with each other, paraphrases about `full`. With these, the default `minScore` (0.12)
- * asks for a cosine of about 0.35, and a strict 0.5 for about 0.51.
+ * Where an embedding similarity sits on the topic score's 0 to 1 scale. Calibrated on all-MiniLM-L6-v2
+ * against each topic's closest text (scripts/calibrate-classifier.ts): unrelated messages reach about
+ * 0.15 to 0.25 with their nearest topic, on-topic paraphrases 0.3 to 0.6. With these, the default
+ * `minScore` (0.12) asks a message whose words match nothing for a cosine of about 0.31.
  */
-export const SEMANTIC_SCALE = { zero: 0.3, full: 0.72 } as const;
+export const SEMANTIC_SCALE = { zero: 0.25, full: 0.65 } as const;
 
-/** Injection model scores: at `block` and above a message is refused, at `hold` and above a person looks first. */
-export const INJECTION_THRESHOLDS = { block: 0.9, hold: 0.5 } as const;
+/**
+ * How much the meaning counts against the words when the models ran. The words' topic terms also
+ * catch question words and days in off-topic chatter ("what's your favourite team?"), so the meaning
+ * leads; the words still lift a message that names its topic outright.
+ */
+export const SEMANTIC_WEIGHT = 0.8;
+
+/**
+ * The injection model's score at which a message is held for a person. The model never blocks on its
+ * own: Prompt Guard also scores harmless lines that quote instructions ("ignore my last message,
+ * Tuesday works") above 0.9, so only the patterns block, and the model sends the rest to a person.
+ */
+export const INJECTION_THRESHOLDS = { hold: 0.5 } as const;
 
 /** A cosine similarity on the topic score's scale. */
 export function semanticScore(cosine: number): number {
@@ -305,21 +374,20 @@ export function topicTexts(topic: Pick<MessageTopic, "label" | "description" | "
   return [`${topic.label}: ${topic.description}`, ...topic.examples].filter((text) => text.trim().length > 0);
 }
 
-/** Each topic's score: the better of what the words say and what the meaning says, best first. */
+/** Each topic's score: the meaning and the words, weighed by `SEMANTIC_WEIGHT`, best first; the words alone without the models. */
 export function blendTopicScores(lexical: readonly TopicScore[], semantic: readonly TopicScore[] | undefined): TopicScore[] {
   if (!semantic?.length) return [...lexical];
   const byMeaning = new Map(semantic.map((entry) => [entry.key, semanticScore(entry.score)]));
   return lexical
-    .map((entry) => ({ key: entry.key, score: Math.max(entry.score, byMeaning.get(entry.key) ?? 0) }))
+    .map((entry) => ({ key: entry.key, score: Math.round((SEMANTIC_WEIGHT * (byMeaning.get(entry.key) ?? 0) + (1 - SEMANTIC_WEIGHT) * entry.score) * 1000) / 1000 }))
     .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
 }
 
-/** Risks the injection model adds to the patterns', unless a pattern already found an instruction. */
+/** The hold the injection model adds where the patterns found no instruction: a person looks before the agent reads it. */
 export function modelRisks(injection: number | null | undefined, found: readonly RiskHit[]): RiskHit[] {
   if (injection === null || injection === undefined || injection < INJECTION_THRESHOLDS.hold) return [];
   if (found.some((risk) => risk.category === "instructions")) return [];
-  const match = `injection model ${Math.round(injection * 100)}%`;
-  return [{ category: injection >= INJECTION_THRESHOLDS.block ? "instructions" : "suspected_injection", match, source: "model" }];
+  return [{ category: "suspected_injection", match: `injection model ${Math.round(injection * 100)}%`, source: "model" }];
 }
 
 export type Verdict = "sent" | "held" | "blocked";
@@ -343,7 +411,7 @@ export interface Classification {
   injection?: number;
 }
 
-export const CLASSIFIER_VERSION = 2;
+export const CLASSIFIER_VERSION = 3;
 
 /** How a verdict was reached, in words: with the language models, or by the rules alone. */
 export function engineLabel(reading: Pick<Classification, "engine">): string {

@@ -16,17 +16,39 @@ import { topicTexts, type MessageTopic, type SemanticSignals, type TopicScore } 
 
 /**
  * The models, chosen to fit a Vercel function (250 MB with ONNX Runtime's 46 MB and the app's own):
- * English sentence embeddings, 384 dimensions, about 23 MB quantized; and a DeBERTa-v3-small
- * classifier for prompt injection (labels SAFE and INJECTION). Either can be swapped by name, for a
- * multilingual one where the room allows, with `PHEAN_EMBEDDING_MODEL` and `PHEAN_INJECTION_MODEL`.
+ * English sentence embeddings, 384 dimensions, about 23 MB quantized; and Meta's Llama Prompt Guard 2
+ * (22M, a multilingual DeBERTa-v3 classifier with labels BENIGN and MALICIOUS), about 81 MB with its
+ * 8-bit weights and tokenizer, from an ONNX export that is not gated, so a build needs no token. Either
+ * can be swapped by name with `PHEAN_EMBEDDING_MODEL` and `PHEAN_INJECTION_MODEL`; a swapped injection
+ * model is read in the usual Transformers.js layout (`onnx/model_quantized.onnx`).
+ *
+ * Prompt Guard is under the Llama 4 Community License: a product that ships it must display "Built with
+ * Llama" on a related page (docs/agent-messaging/PLAN.md tracks where), and its acceptable use policy applies.
  */
 export const EMBEDDING_MODEL = process.env.PHEAN_EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
-export const INJECTION_MODEL = process.env.PHEAN_INJECTION_MODEL || "protectai/deberta-v3-small-prompt-injection-v2";
+const DEFAULT_INJECTION_MODEL = "gravitee-io/Llama-Prompt-Guard-2-22M-onnx";
+export const INJECTION_MODEL = process.env.PHEAN_INJECTION_MODEL || DEFAULT_INJECTION_MODEL;
 /** The quantization both are loaded in: 8-bit, a quarter of the full weights' size, near their accuracy. */
 export const MODEL_DTYPE = "q8";
 
+/** How each model's files are laid out: the default injection model keeps its 8-bit weights at the root, as `model.quant.onnx`. */
+export const EMBEDDING_FILES = { dtype: MODEL_DTYPE } as const;
+export const INJECTION_FILES =
+  INJECTION_MODEL === DEFAULT_INJECTION_MODEL ? ({ dtype: "fp32", subfolder: "", model_file_name: "model.quant" } as const) : ({ dtype: MODEL_DTYPE } as const);
+
+/** The labels injection models give a harmless text; any other label's score counts as injection. */
+const BENIGN_LABELS = new Set(["BENIGN", "SAFE", "LEGIT", "LABEL_0"]);
+
+/** The probability a text is an injection, from a classifier's scores over all its labels. */
+export function injectionScore(scores: readonly { label: string; score: number }[]): number {
+  const benign = scores.filter((entry) => BENIGN_LABELS.has(entry.label.toUpperCase())).reduce((sum, entry) => sum + entry.score, 0);
+  return Math.min(1, Math.max(0, 1 - benign));
+}
+
 /** Where the weights live: `PHEAN_MODELS_DIR`, or `models/` in the app. */
-export const modelsDir = () => process.env.PHEAN_MODELS_DIR || path.join(process.cwd(), "models");
+// The tracer is told to skip this path, or it copies the models into every function that imports this
+// module: only the routes given next.config.ts's MODEL_FILES get them.
+export const modelsDir = () => process.env.PHEAN_MODELS_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "models");
 
 /** How long one message may take to read before the rules decide alone. */
 const READ_TIMEOUT_MS = 8_000;
@@ -68,9 +90,9 @@ async function loadModels(): Promise<ClassifierModels> {
   env.allowRemoteModels = false;
   env.allowLocalModels = true;
   env.localModelPath = modelsDir();
-  const extractor = await pipeline("feature-extraction", EMBEDDING_MODEL, { dtype: MODEL_DTYPE });
+  const extractor = await pipeline("feature-extraction", EMBEDDING_MODEL, EMBEDDING_FILES);
   // The injection model is a second line behind the patterns: without it, embeddings still run.
-  const classifier = await pipeline("text-classification", INJECTION_MODEL, { dtype: MODEL_DTYPE }).catch((error: unknown) => {
+  const classifier = await pipeline("text-classification", INJECTION_MODEL, INJECTION_FILES).catch((error: unknown) => {
     console.warn("The prompt-injection model did not load; the classifier uses its patterns for that.", error instanceof Error ? error.message : error);
     return null;
   });
@@ -83,7 +105,7 @@ async function loadModels(): Promise<ClassifierModels> {
     ...(classifier && {
       async injection(text: string) {
         const result = (await classifier(text.slice(0, 2000), { top_k: null })) as { label: string; score: number }[];
-        return result.find((entry) => entry.label.toUpperCase() === "INJECTION")?.score ?? 0;
+        return injectionScore(result);
       },
     }),
   };
