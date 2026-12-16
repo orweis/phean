@@ -183,13 +183,6 @@
       "when": 1796644386950,
       "tag": "0025_comms_inbox",
       "breakpoints": true
-    },
-    {
-      "idx": 26,
-      "version": "7",
-      "when": 1797411728151,
-      "tag": "0026_agent_messaging",
-      "breakpoints": true
     }
   ]
 }
