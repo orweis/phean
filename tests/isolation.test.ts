@@ -87,7 +87,7 @@ import {
 } from "@/server/domain/tasks";
 import { getWorkspaceOverviews, listMemberships } from "@/server/domain/tenants";
 import { createPheanMcpHandler } from "@/server/mcp/handler";
-import { deleteWebhook, registerWebhook, watch } from "@/server/domain/webhooks";
+import { configureWebhook, deleteWebhook, registerWebhook, watch } from "@/server/domain/webhooks";
 
 import { getWorkspaceContent, getWorkspaceDetail, revealContent } from "@/server/backoffice";
 import { toolCallsDaily } from "@/server/db/schema";
@@ -207,6 +207,7 @@ describe("tenant isolation", () => {
     await expect(watch(globexAgent, { entityType: "goal", entityId: acmeGoal.id })).rejects.toMatchObject({ code: "not_found" });
     await expect(watch(globexAgent, { entityType: "memory", entityId: acmeMemory.id })).rejects.toMatchObject({ code: "not_found" });
     expect(await deleteWebhook(globexOwner, { agentId: acme.scout.agentId })).toEqual({ removed: false });
+    await expect(configureWebhook(globexOwner, { agentId: acme.scout.agentId, url: "https://hooks.example.com/globex", topics: ["decisions"] })).rejects.toMatchObject({ code: "not_found" });
     await expect(answerInput(globexOwner, { taskId: acmeTask.id, answer: "Me" })).rejects.toMatchObject({ code: "not_found" });
     await expect(
       assignTasksToGoal(globexAgent, { taskIds: [acmeTask.id], goalId: globexGoal.id }),

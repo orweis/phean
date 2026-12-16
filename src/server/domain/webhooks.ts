@@ -1,18 +1,22 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import type { WatchedEntityType, WatchReason } from "@/lib/domain";
+import { routes } from "@/lib/routes";
 
+import { appUrl } from "../config";
 import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
-import { events, goals, memories, tasks, watches, webhookDeliveries, webhooks, type WebhookRow } from "../db/schema";
+import { agents, events, goals, memories, tasks, watches, webhookDeliveries, webhooks, type WebhookRow } from "../db/schema";
 import { defaultDispatchDeps, postSigned, type DispatchDeps } from "../webhooks/dispatch";
 import { decryptSecret, encryptSecret, newWebhookSecret } from "../webhooks/signing";
+import { scheduleDispatch } from "../webhooks/trigger";
 import { assertWebhookUrlSafe, allowPrivateWebhooks, resolveHost, UnsafeWebhookUrl } from "../webhooks/url-safety";
-import { inTenant, inTransaction, tenantRow, type Ctx } from "./context";
-import { invalid, notFound } from "./errors";
+import { canRevoke } from "./agents";
+import { inTenant, inTransaction, onCommit, tenantRow, type Ctx } from "./context";
+import { forbidden, invalid, notFound } from "./errors";
 import { recordEvent } from "./events";
-import { assertCan } from "./policy";
-import { Empty, ListWatchesInput, RegisterWebhookInput, WatchInput, WebhookRefInput } from "./schemas";
+import { assertCan, can } from "./policy";
+import { ConfigureWebhookInput, ListWatchesInput, RegisterWebhookInput, WatchInput, WebhookRefInput, Empty } from "./schemas";
 import { service } from "./service";
 
 /** A webhook as agents and people see it: never its secret. */
@@ -23,6 +27,12 @@ const webhookColumns = publicColumns(webhooks, ["tenantId", "secretCiphertext", 
 function storedHeaders(headers: Record<string, string>) {
   const names = Object.keys(headers);
   return names.length ? { headersCiphertext: encryptSecret(JSON.stringify(headers)), headerNames: names } : { headersCiphertext: null, headerNames: [] };
+}
+
+/** The names in `needed` that `given` does not supply, compared as HTTP does, without case. */
+function stillMissing(needed: readonly string[], given: readonly string[]): string[] {
+  const have = new Set(given.map((name) => name.toLowerCase()));
+  return [...new Map(needed.filter((name) => !have.has(name.toLowerCase())).map((name) => [name.toLowerCase(), name])).values()];
 }
 
 /** The custom headers a webhook sends, decrypted for one request. */
@@ -59,31 +69,43 @@ export interface RegisteredWebhook {
   webhook: Webhook;
   /** Shown once. Verify every request's Phean-Signature header with it. */
   secret: string;
+  /** Where a person fills in the headers the agent could not, while any are missing. */
+  setupUrl?: string;
 }
 
 /**
  * Registers (or replaces) the acting agent's webhook. Each agent has one; registering again
  * changes the URL, topics or scope, rotates the secret, and re-enables a disabled webhook. Custom
  * headers are kept unless `headers` is passed, so rotating the secret never drops the endpoint's key.
+ * Headers the agent names in `needsHeaders` but cannot supply wait for a person (`configureWebhook`),
+ * and so do the webhook's deliveries.
  */
 export const registerWebhook = service(RegisterWebhookInput, async (ctx, input): Promise<RegisteredWebhook> => {
   assertCan(ctx, "webhook:manage");
   const agentId = agentOnly(ctx, "Agents register webhooks for themselves over MCP.");
   const url = await checkUrl(input.url);
   const secret = newWebhookSecret();
-  const fields = {
-    url,
-    secretCiphertext: encryptSecret(secret),
-    topics: [...new Set(input.topics)],
-    scope: input.scope,
-    status: "active" as const,
-    disabledReason: null,
-    consecutiveFailures: 0,
-    nextAttemptAt: new Date(),
-    leaseUntil: null,
-    ...(input.headers && storedHeaders(input.headers)),
-  };
   return inTransaction(ctx, async (tx) => {
+    const [existing] = await tx.db
+      .select({ headerNames: webhooks.headerNames, missingHeaderNames: webhooks.missingHeaderNames })
+      .from(webhooks)
+      .where(and(inTenant(tx, webhooks), eq(webhooks.agentId, agentId)))
+      .for("update");
+    const headerNames = input.headers ? Object.keys(input.headers) : (existing?.headerNames ?? []);
+    const missingHeaderNames = stillMissing(input.needsHeaders ?? existing?.missingHeaderNames ?? [], headerNames);
+    const fields = {
+      url,
+      secretCiphertext: encryptSecret(secret),
+      topics: [...new Set(input.topics)],
+      scope: input.scope,
+      status: "active" as const,
+      disabledReason: null,
+      consecutiveFailures: 0,
+      nextAttemptAt: new Date(),
+      leaseUntil: null,
+      ...(input.headers && storedHeaders(input.headers)),
+      missingHeaderNames,
+    };
     const [webhook] = await tx.db
       .insert(webhooks)
       .values({ id: newId("wh"), tenantId: tx.tenant.id, agentId, ...fields })
@@ -94,9 +116,114 @@ export const registerWebhook = service(RegisterWebhookInput, async (ctx, input):
       entityType: "agent",
       entityId: agentId,
       summary: `registered a webhook to ${new URL(url).host}`,
-      data: { webhookId: webhook!.id, topics: fields.topics, scope: input.scope, headerNames: webhook!.headerNames },
+      data: { webhookId: webhook!.id, topics: fields.topics, scope: input.scope, headerNames: webhook!.headerNames, missingHeaderNames },
     });
-    return { webhook: webhook!, secret };
+    return { webhook: webhook!, secret, ...(missingHeaderNames.length > 0 && { setupUrl: `${appUrl()}${routes.agentWebhook(tx.tenant.slug, agentId)}` }) };
+  });
+});
+
+/** The agent a person sets a webhook up for: live, in this workspace, and theirs to manage by `canRevoke`'s rule. */
+async function manageableAgent(ctx: Ctx, agentId: string): Promise<{ id: string; name: string }> {
+  if (ctx.actor.type !== "user") throw invalid("Agents register their own webhook with register_webhook.");
+  if (!can(ctx.actor, "agent:connect")) assertCan(ctx, "agent:manage");
+  const columns = { id: agents.id, name: agents.name, parentAgentId: agents.parentAgentId, createdByUserId: agents.createdByUserId };
+  const [agent] = await ctx.db
+    .select(columns)
+    .from(agents)
+    .where(and(inTenant(ctx, agents), eq(agents.id, agentId), isNull(agents.revokedAt), ne(agents.authKind, "system")));
+  if (!agent) throw notFound("active agent", agentId);
+  const [parent] = agent.parentAgentId ? await ctx.db.select(columns).from(agents).where(and(inTenant(ctx, agents), eq(agents.id, agent.parentAgentId))) : [];
+  if (!canRevoke(ctx.actor, agent, parent)) {
+    assertCan(ctx, "agent:connect");
+    throw forbidden("Only an owner, an admin, or the person who approved this agent sets up its webhook.");
+  }
+  return { id: agent.id, name: agent.name };
+}
+
+/** The agent whose webhook this person may set up, or an error saying why not; the setup page asks first. */
+export const webhookAgent = service(WebhookRefInput, async (ctx, { agentId }) => {
+  if (!agentId) throw invalid("Say whose webhook: pass agentId.");
+  return manageableAgent(ctx, agentId);
+});
+
+export interface ConfiguredWebhook {
+  webhook: Webhook;
+  created: boolean;
+  /** Only when Phean made a new one: shown once, for the endpoint to verify requests with. */
+  secret?: string;
+}
+
+/**
+ * A person adds an agent's webhook, or completes one the agent registered: the URL, topics and
+ * scope, the headers its endpoint needs, and the signing secret. Header values are write-only (a
+ * blank value keeps the stored one); saving clears what was missing, re-enables the webhook, and
+ * sends what waited.
+ */
+export const configureWebhook = service(ConfigureWebhookInput, async (ctx, input): Promise<ConfiguredWebhook> => {
+  const agent = await manageableAgent(ctx, input.agentId);
+  const url = await checkUrl(input.url);
+  return inTransaction(ctx, async (tx) => {
+    const [existing] = await tx.db
+      .select({ id: webhooks.id, secretCiphertext: webhooks.secretCiphertext, headersCiphertext: webhooks.headersCiphertext, missingHeaderNames: webhooks.missingHeaderNames })
+      .from(webhooks)
+      .where(and(inTenant(tx, webhooks), eq(webhooks.agentId, agent.id)))
+      .for("update");
+    const storedByName = new Map(Object.entries(existing ? readHeaders(existing.headersCiphertext) : {}).map(([name, value]) => [name.toLowerCase(), value]));
+    const headers: Record<string, string> = {};
+    const blank: string[] = [];
+    for (const [name, value] of Object.entries(input.headers)) {
+      const kept = value === null || value === "" ? storedByName.get(name.toLowerCase()) : value;
+      if (kept === undefined) blank.push(name);
+      else headers[name] = kept;
+    }
+    // A header the agent asked for may stay blank for now (it keeps waiting); any other needs its value.
+    const asked = new Set((existing?.missingHeaderNames ?? []).map((name) => name.toLowerCase()));
+    const unasked = blank.filter((name) => !asked.has(name.toLowerCase()));
+    if (unasked.length) throw invalid(`Give a value for ${unasked.map((name) => `"${name}"`).join(", ")}, or remove it.`);
+
+    const generated = input.secret === "generate" || (input.secret === "keep" && !existing) ? newWebhookSecret() : undefined;
+    const secretCiphertext = generated ? encryptSecret(generated) : input.secret === "own" ? encryptSecret(input.signingSecret!) : existing!.secretCiphertext;
+    // Missing names the person removed from the form are no longer needed.
+    const listed = new Set(Object.keys(input.headers).map((name) => name.toLowerCase()));
+    const missingHeaderNames = stillMissing(
+      (existing?.missingHeaderNames ?? []).filter((name) => listed.has(name.toLowerCase())),
+      Object.keys(headers),
+    );
+    const fields = {
+      url,
+      secretCiphertext,
+      topics: [...new Set(input.topics)],
+      scope: input.scope,
+      status: "active" as const,
+      disabledReason: null,
+      consecutiveFailures: 0,
+      nextAttemptAt: new Date(),
+      leaseUntil: null,
+      ...storedHeaders(headers),
+      missingHeaderNames,
+    };
+    const [webhook] = await tx.db
+      .insert(webhooks)
+      .values({ id: newId("wh"), tenantId: tx.tenant.id, agentId: agent.id, ...fields })
+      .onConflictDoUpdate({ target: webhooks.agentId, set: fields })
+      .returning(webhookColumns);
+    await recordEvent(tx, {
+      action: "webhook.configured",
+      entityType: "agent",
+      entityId: agent.id,
+      summary: `${existing ? "updated" : "added"} ${agent.name}'s webhook to ${new URL(url).host}`,
+      data: {
+        webhookId: webhook!.id,
+        topics: fields.topics,
+        scope: input.scope,
+        headerNames: webhook!.headerNames,
+        missingHeaderNames,
+        secretChanged: input.secret !== "keep" || !existing,
+      },
+    });
+    // Deliveries that waited for these headers go out now.
+    if (missingHeaderNames.length === 0) onCommit(tx, scheduleDispatch);
+    return { webhook: webhook!, created: !existing, ...(generated && { secret: generated }) };
   });
 });
 
@@ -165,9 +292,20 @@ export const deleteWebhook = service(WebhookRefInput, async (ctx, { agentId }): 
 /** Sends a signed test request now and reports what came back. Does not count toward failures. */
 export const pingWebhook = service(Empty, (ctx) => pingWith(ctx, defaultDispatchDeps()));
 
-export async function pingWith(ctx: Ctx, deps: Pick<DispatchDeps, "fetch" | "resolve" | "allowPrivate">) {
-  assertCan(ctx, "webhook:manage");
-  const agentId = agentOnly(ctx, "Agents ping their own webhook over MCP.");
+/** The same test, sent by a person from the webhook's page for the agent named. */
+export const testWebhook = service(WebhookRefInput, (ctx, input) => pingWith(ctx, defaultDispatchDeps(), input));
+
+/** Pings an agent's own webhook, or, for a person who may set it up, the agent named. */
+export async function pingWith(ctx: Ctx, deps: Pick<DispatchDeps, "fetch" | "resolve" | "allowPrivate">, input: { agentId?: string } = {}) {
+  let agentId: string;
+  let agentName = ctx.actor.name;
+  if (ctx.actor.type === "user") {
+    if (!input.agentId) throw invalid("Say whose webhook: pass agentId.");
+    ({ id: agentId, name: agentName } = await manageableAgent(ctx, input.agentId));
+  } else {
+    assertCan(ctx, "webhook:manage");
+    agentId = targetAgent(ctx, input.agentId);
+  }
   const [webhook] = await ctx.db
     .select({ id: webhooks.id, url: webhooks.url, secretCiphertext: webhooks.secretCiphertext, headersCiphertext: webhooks.headersCiphertext, status: webhooks.status })
     .from(webhooks)
@@ -179,7 +317,7 @@ export async function pingWith(ctx: Ctx, deps: Pick<DispatchDeps, "fetch" | "res
     deliveryId,
     webhookId: webhook.id,
     workspace: { slug: ctx.tenant.slug, name: ctx.tenant.name },
-    agent: { id: agentId, name: ctx.actor.name },
+    agent: { id: agentId, name: agentName },
     sentAt: new Date().toISOString(),
     events: [],
   });

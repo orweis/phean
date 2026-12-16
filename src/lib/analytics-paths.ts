@@ -24,6 +24,7 @@ const WORKSPACE_SEGMENTS = new Set([
   "search",
   "digest",
   "agents",
+  "webhook",
   "members",
   "settings",
   "link",

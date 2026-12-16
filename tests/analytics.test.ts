@@ -118,6 +118,7 @@ const ROUTE_CASES: [string, string][] = [
   [routes.search(SLUG, "salary of bob"), "/w/[slug]/search"],
   [routes.digest(SLUG), "/w/[slug]/digest"],
   [routes.agents(SLUG), "/w/[slug]/agents"],
+  [routes.agentWebhook(SLUG, "ag_1"), "/w/[slug]/agents/[id]/webhook"],
   [routes.members(SLUG), "/w/[slug]/members"],
   [routes.settings(SLUG), "/w/[slug]/settings"],
   [routes.invite("inv_abc123"), "/invite/[id]"],

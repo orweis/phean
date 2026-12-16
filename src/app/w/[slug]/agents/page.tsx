@@ -291,7 +291,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                       <td className="px-3 py-3 text-right font-semibold text-ink">{holding}</td>
                       <td className="px-3 py-3 text-right font-semibold text-ink">{load?.completedLast7Days ?? 0}</td>
                       <td className="px-3 py-3 text-xs">
-                        <WebhookCell hook={hookByAgent.get(agent.id)} />
+                        <WebhookCell hook={hookByAgent.get(agent.id)} setupHref={revocable ? routes.agentWebhook(slug, agent.id) : undefined} name={agent.name} />
                       </td>
                       <td className={TD}>
                         {agent.lastSeenAt ? `Seen ${timeAgo(agent.lastSeenAt)}` : "Never seen"}
@@ -398,16 +398,37 @@ function AccessEnds({ endsAt, revokedAt, status }: { endsAt: Date | null; revoke
   );
 }
 
-/** Where an agent's webhook points and how it is doing; the last error shows on hover. */
-function WebhookCell({ hook }: { hook: Webhook | undefined }) {
-  if (!hook) return <span className="text-muted">None</span>;
+/**
+ * Where an agent's webhook points and how it is doing; the last error shows on hover. For a person
+ * who may set it up, it leads to the webhook's page: to add one, complete one, or change it.
+ */
+function WebhookCell({ hook, setupHref, name }: { hook: Webhook | undefined; setupHref: string | undefined; name: string }) {
+  if (!hook) {
+    return setupHref ? (
+      <Link href={setupHref} className="font-semibold whitespace-nowrap text-accent-ink link">
+        Add webhook<span className="sr-only"> for {name}</span>
+      </Link>
+    ) : (
+      <span className="text-muted">None</span>
+    );
+  }
   const state = webhookState(hook);
   const problem = hook.disabledReason ?? hook.lastError;
   return (
     <div className="space-y-1" title={problem ?? undefined}>
       <MetaBadge meta={WEBHOOK_STATE_META} value={state} />
       <p className="font-mono text-muted">{new URL(hook.url).host}</p>
-      {state !== "active" && problem && <p className="max-w-56 truncate text-muted">{problem}</p>}
+      {state === "setup" ? (
+        <p className="max-w-56 truncate text-muted">Needs {hook.missingHeaderNames.join(", ")}</p>
+      ) : (
+        state !== "active" && problem && <p className="max-w-56 truncate text-muted">{problem}</p>
+      )}
+      {setupHref && (
+        <Link href={setupHref} className="block font-semibold whitespace-nowrap text-accent-ink link">
+          {state === "setup" ? "Complete setup" : "Edit"}
+          <span className="sr-only"> {name}&apos;s webhook</span>
+        </Link>
+      )}
     </div>
   );
 }

@@ -479,6 +479,11 @@ export const webhooks = pgTable(
     headersCiphertext: text("headers_ciphertext"),
     /** Their names only, so people and the agent can see which are set without the values. */
     headerNames: text("header_names").array().notNull().default(sql`'{}'::text[]`),
+    /**
+     * Headers the agent said its endpoint needs but could not supply (it does not hold the key).
+     * A person fills them in from the app; deliveries wait in the outbox until none are missing.
+     */
+    missingHeaderNames: text("missing_header_names").array().notNull().default(sql`'{}'::text[]`),
     topics: text("topics", { enum: WEBHOOK_TOPICS }).array().notNull(),
     /** "related": what the agent follows. "all": every change in the workspace, within the topics. */
     scope: text("scope", { enum: ["related", "all"] }).notNull().default("related"),
