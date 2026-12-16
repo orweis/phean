@@ -11,6 +11,7 @@ import { PERMISSIONS, roleCan } from "@/lib/permissions";
 import { createGoal, setGoalStatus } from "@/server/domain/goals";
 import { answerFromNotification, muteWorkspace, openDecisions, unmuteWorkspace } from "@/server/domain/notifications";
 import { ACTIONS, can, type Action } from "@/server/domain/policy";
+import { createInvite, getAgentNetwork, listHeldMessages, reviewMessage, saveMessagingSettings, sendAgentMessage } from "@/server/domain/agent-messaging";
 import { captureTasks, transferClaims } from "@/server/domain/tasks";
 import { approvePipelineVersion, archivePipeline, definePipeline, listStuckStops, resendHandoff, startRun, updatePipeline, updateRun } from "@/server/domain/pipelines";
 import { listPendingInvitations } from "@/server/domain/tenants";
@@ -29,13 +30,15 @@ import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb }
 import { freshProof } from "./support/deletion";
 
 const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write"];
-const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "comms:report", "comms:read"];
+const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "comms:report", "comms:read", "message:send", "guest:invite"];
+/** What only agents do: report messages as a comms agent, and message other agents. */
+const AGENT_WORK: readonly Action[] = ["comms:report", "message:send"];
 
 const EXPECTED: Record<Role, readonly Action[]> = {
-  // Everything but reporting messages, which is a comms agent's work.
-  owner: ACTIONS.filter((action) => action !== "comms:report"),
+  // Everything but an agent's own work: reporting messages and messaging agents.
+  owner: ACTIONS.filter((action) => !AGENT_WORK.includes(action)),
   // Nor deleting the workspace, which is its owner's alone.
-  admin: ACTIONS.filter((action) => action !== "workspace:delete" && action !== "comms:report"),
+  admin: ACTIONS.filter((action) => action !== "workspace:delete" && !AGENT_WORK.includes(action)),
   member: [
     "workspace:read",
     "goal:write",
@@ -49,10 +52,30 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "pipeline:write",
     "comms:read",
     "comms:decide",
+    "message:read_all",
+    "guest:invite",
+    "guest:review",
   ],
   agent_read: ["workspace:read"],
   agent_write: AGENT_WRITE,
-  agent_admin: ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "agent:manage", "agent:delegate", "webhook:manage", "pipeline:write", "comms:report", "comms:read"],
+  agent_admin: [
+    "workspace:read",
+    "goal:write",
+    "task:write",
+    "memory:write",
+    "document:write",
+    "agent:manage",
+    "agent:delegate",
+    "webhook:manage",
+    "pipeline:write",
+    "comms:report",
+    "comms:read",
+    "message:send",
+    "message:read_all",
+    "message:configure",
+    "guest:invite",
+    "guest:manage",
+  ],
   platform_admin: ["workspace:read"],
 };
 
@@ -153,6 +176,20 @@ describe("policy enforcement in services", () => {
   });
 
   afterAll(() => testDb.close());
+
+  it("keeps guest review with people, settings with owners, admins and Admin agents, and the log from Write agents", async () => {
+    const { scout, human } = await seedWorkspace(testDb.db);
+    await expect(saveMessagingSettings(member, { retentionDays: 30 })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(saveMessagingSettings(platformAdmin, { retentionDays: 30 })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(saveMessagingSettings(owner, { retentionDays: 30 })).resolves.toMatchObject({ retentionDays: 30 });
+    await expect(getAgentNetwork(member, {})).resolves.toMatchObject({ edges: [] });
+    await expect(getAgentNetwork(scout.ctx, {})).rejects.toMatchObject({ code: "forbidden" });
+    await expect(getAgentNetwork(platformAdmin, {})).rejects.toMatchObject({ code: "forbidden" });
+    await expect(listHeldMessages(scout.ctx, {})).rejects.toMatchObject({ code: "forbidden" });
+    await expect(reviewMessage(scout.ctx, { messageId: "am_x", release: true })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(sendAgentMessage(human, { to: "Scout", body: "hi" })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(createInvite(platformAdmin, { label: "x", agents: ["Scout"] })).rejects.toMatchObject({ code: "forbidden" });
+  });
 
   it("lets members decide goals but not manage agents or members", async () => {
     const goal = await createGoal(member, { title: "Member goal" });

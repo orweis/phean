@@ -41,6 +41,13 @@ const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
  */
 const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
 
+/**
+ * A message to an agent, from another agent or a guest (or a guest's message a person released):
+ * delivered to its recipient (`messaged_you`) whatever it subscribes to, like a handoff. The data
+ * names the recipient (`toAgentId`) and never carries the text, which the agent reads from its inbox.
+ */
+const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
+
 /** Which topics an event belongs to; an agent gets it if its webhook subscribes to any of them. */
 export function topicsOf(action: string): WebhookTopic[] {
   const topics: WebhookTopic[] = [];
@@ -151,6 +158,10 @@ export function routeEvent(event: RoutedEvent, listener: Listener, watching: Wat
   if (COMMS_AGENT_ACTIONS.has(event.action)) {
     const named = event.data.agentId === listener.agentId || (Array.isArray(event.data.agentIds) && event.data.agentIds.includes(listener.agentId));
     if (named) reasons.add("your_comms_account");
+  }
+  if (MESSAGE_ACTIONS.has(event.action)) {
+    if (event.data.toAgentId === listener.agentId) reasons.add("messaged_you");
+    else if (typeof event.data.toAgentId === "string") forSubagent(event.data.toAgentId, "messaged_you");
   }
   if (HANDOFF_ACTIONS.has(event.action)) {
     if (event.data.toAgentId === listener.agentId) reasons.add("handed_to_you");

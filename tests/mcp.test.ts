@@ -119,7 +119,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(61);
+      expect(tools).toHaveLength(72);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -570,6 +570,13 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       cancel_run: { runId: "r_x" },
       rerun_from: { runId: "r_x", stopId: "a" },
       update_run: { runId: "r_x", name: "Issue 42" },
+      send_agent_message: { to: "Closer", body: "Hi" },
+      check_agent_messages: {},
+      invite_guest_agent: { label: "Max's assistant", agents: ["Scout"] },
+      revoke_guest_invite: { inviteId: "gi_x" },
+      revoke_guest_agent: { guestId: "gu_x" },
+      update_guest_agent: { guestId: "gu_x", note: "n" },
+      update_messaging_settings: { retentionDays: 30 },
     };
     const changing = TOOLS.filter((tool) => !tool.annotations.readOnlyHint);
 

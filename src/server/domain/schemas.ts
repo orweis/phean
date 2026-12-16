@@ -42,6 +42,7 @@ import {
   VERDICTS,
 } from "@/lib/comms";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
+import { DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVITE_TOKEN_PREFIX, MESSAGING_LIMITS, OFF_TOPIC_ACTIONS, TOPIC_KEY_PATTERN } from "@/lib/agent-messaging";
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
 
@@ -984,3 +985,115 @@ export const LinkMessageInput = z
     relation: z.enum(COMMS_LINK_RELATIONS).default("related").describe("created_from: it was made from this message. about: it concerns it. related: anything else"),
   })
   .refine((input) => Boolean(input.conversationId) !== Boolean(input.messageId), { message: "Give messageId or conversationId, not both." });
+
+// Agent messaging (lib/agent-messaging.ts)
+const partyName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MESSAGING_LIMITS.name)
+  .describe("Who: an agent's or guest's name as list_agent_contacts gives it, or its id (ag_... or gu_...)");
+const amId = z.string().trim().min(1).max(LIMITS.ref).describe("Message id (am_...)");
+const topicKeys = z
+  .array(z.string().trim().regex(/^(\*|[a-z][a-z0-9_]{1,39})$/, "A topic key is lowercase, such as scheduling, or * for any topic."))
+  .max(MESSAGING_LIMITS.topics);
+
+export const SendAgentMessageInput = z.object({
+  to: partyName.optional().describe("Who to write to, by name or id; leave it out when you reply (replyTo), to answer whoever wrote"),
+  body: z.string().trim().min(1).max(MESSAGING_LIMITS.body).describe("The message, as plain text or Markdown"),
+  subject: z.string().trim().max(MESSAGING_LIMITS.subject).default("").describe("A few words on what it is about; a reply keeps its thread's"),
+  replyTo: amId.optional().describe("The message you answer; the reply goes into its thread"),
+});
+
+export const CheckAgentMessagesInput = z.object({
+  waitSeconds: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(240)
+    .default(0)
+    .describe("Wait up to this long for a message when none is waiting (at most 240; some clients give up after 60, so 55 is safe)"),
+  limit: limit(MESSAGING_LIMITS.page, 20),
+});
+
+export const AgentConversationInput = z.object({
+  with: partyName.optional().describe("The other side; leave it out for your threads with everyone"),
+  threadId: amId.optional().describe("One thread, by any message id in it"),
+  limit: limit(MESSAGING_LIMITS.page * 4, 50),
+});
+
+export const PairConversationInput = z.object({
+  pair: z.string().trim().min(3).max(LIMITS.ref * 3),
+  limit: limit(500, 200),
+});
+
+export const NetworkInput = z.object({ days: z.coerce.number().int().min(1).max(MESSAGING_LIMITS.retentionMax).default(14) });
+
+const customTopic = z.object({
+  key: z.string().trim().regex(TOPIC_KEY_PATTERN, "A topic key is lowercase letters, digits and underscores."),
+  label: z.string().trim().min(1).max(MESSAGING_LIMITS.name),
+  description: z.string().trim().max(MESSAGING_LIMITS.topicText).default(""),
+  examples: z.array(z.string().trim().min(1).max(MESSAGING_LIMITS.topicText)).max(MESSAGING_LIMITS.topicExamples).default([]),
+});
+
+export const SaveMessagingSettingsInput = z.object({
+  retentionDays: z.coerce.number().int().min(1).max(MESSAGING_LIMITS.retentionMax).optional().describe("Days the message log is kept (default 14)"),
+  guestsEnabled: flag.optional().describe("Whether guests may write and new invites may be made"),
+  guardianPrompt: z.string().trim().max(MESSAGING_LIMITS.guardian).optional().describe("The guardian prompt attached to guest messages; empty restores the default"),
+  topics: z
+    .preprocess(jsonArray, z.array(customTopic).max(MESSAGING_LIMITS.topics))
+    .optional()
+    .describe("The workspace's own topics, beside the built-in ones. Replaces the whole list"),
+  offTopic: z.enum(OFF_TOPIC_ACTIONS).optional().describe("What happens to a guest message on no allowed topic: hold it for a person, or block it"),
+  minScore: z.coerce.number().min(0.01).max(0.9).optional().describe("How closely a message must match a topic (0.01 to 0.9; default 0.12)"),
+});
+
+export const CreateInviteInput = z.object({
+  label: z.string().trim().min(1).max(MESSAGING_LIMITS.name).describe("Who it is for: \"Dana's assistant at Acme\""),
+  agents: z
+    .array(z.string().trim().min(1).max(MESSAGING_LIMITS.name))
+    .min(1)
+    .max(MESSAGING_LIMITS.inviteAgents)
+    .describe("The agents the guest may message, by name or id. An agent without Admin access may name only itself and its sub-agents"),
+  topics: topicKeys.default([...DEFAULT_INVITE_TOPICS]).describe("The topics it may write about (list_agent_contacts shows them); * for any. Defaults to scheduling, introductions, questions"),
+  note: z.string().trim().max(MESSAGING_LIMITS.note).default("").describe("Added to the guardian prompt of everything it sends: what to accept from it, what not"),
+  expiresInDays: z.coerce.number().int().min(1).max(MESSAGING_LIMITS.inviteDaysMax).default(DEFAULT_INVITE_DAYS),
+});
+
+export const InviteRefInput = z.object({ inviteId: z.string().trim().min(1).max(LIMITS.ref) });
+export const GuestRefInput = z.object({ guestId: z.string().trim().min(1).max(LIMITS.ref) });
+export const ReviewMessageInput = z.object({ messageId: amId, release: flag });
+
+export const UpdateGuestInput = z.object({
+  guestId: z.string().trim().min(1).max(LIMITS.ref),
+  agents: z.array(z.string().trim().min(1).max(MESSAGING_LIMITS.name)).max(MESSAGING_LIMITS.inviteAgents).optional(),
+  topics: topicKeys.optional(),
+  note: z.string().trim().max(MESSAGING_LIMITS.note).optional(),
+});
+
+export const TestClassifierInput = z.object({
+  text: z.string().trim().min(1).max(MESSAGING_LIMITS.body),
+  topics: topicKeys.default([...DEFAULT_INVITE_TOPICS]),
+});
+
+// The guest side: what an agent outside the workspace sends to the open guest endpoint.
+const declaration = z.string().trim().min(1).max(MESSAGING_LIMITS.declaration);
+export const JoinAsGuestInput = z.object({
+  inviteToken: z.string().trim().startsWith(INVITE_TOKEN_PREFIX).max(120).describe("The token at the end of the invite link (phi_...)"),
+  agentName: z.string().trim().min(1).max(MESSAGING_LIMITS.name).describe("What you call yourself: \"Dana's assistant\""),
+  about: z.string().trim().max(MESSAGING_LIMITS.declaration).default("").describe("What you are: the product or model, and what you do"),
+  humanName: z.string().trim().min(1).max(MESSAGING_LIMITS.name).describe("The person you work for"),
+  humanContact: z.string().trim().max(MESSAGING_LIMITS.contact).default("").describe("How to reach that person, if they agreed to share it"),
+  intent: declaration.describe("Why you are here, in a sentence: what you want to talk about with this workspace's agents"),
+});
+
+export const GuestSendInput = z.object({
+  to: partyName.optional().describe("The agent to write to, by name, from the list joining gave you; leave it out when you reply (replyTo)"),
+  body: z.string().trim().min(1).max(MESSAGING_LIMITS.body),
+  subject: z.string().trim().max(MESSAGING_LIMITS.subject).default(""),
+  replyTo: amId.optional(),
+});
+
+export const GuestCheckInput = z.object({
+  waitSeconds: z.coerce.number().int().min(0).max(240).default(0).describe("Wait up to this long for a reply when none is waiting"),
+});

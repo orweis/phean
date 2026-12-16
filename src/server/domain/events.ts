@@ -14,7 +14,7 @@ import { ActivityInput } from "./schemas";
 import { service } from "./service";
 
 export type { EventAction };
-export type EntityType = "goal" | "task" | "memory" | "document" | "agent" | "member" | "workspace" | "pipeline" | "pipeline_run" | "comms_account" | "conversation";
+export type EntityType = "goal" | "task" | "memory" | "document" | "agent" | "member" | "workspace" | "pipeline" | "pipeline_run" | "comms_account" | "conversation" | "agent_message" | "agent_guest" | "agent_invite";
 
 export interface EventInput {
   action: EventAction;

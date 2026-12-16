@@ -31,7 +31,9 @@ import {
   StopThenInput,
   WaitForAnswersInput,
 } from "@/server/domain/schemas";
+import { MESSAGE_STATES, OFF_TOPIC_ACTIONS } from "@/lib/agent-messaging";
 import { PHEAN_SKILLS, SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
+import { GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { createPheanMcpHandler } from "@/server/mcp/handler";
 import { SKILLS_DIR } from "@/server/mcp/skills";
 import { TOOLS } from "@/server/mcp/tools";
@@ -51,6 +53,7 @@ const SKILLS = {
   "phean-pipelines": read("phean-pipelines"),
   "phean-onboarding": read("phean-onboarding"),
   "phean-comms": read("phean-comms"),
+  "phean-agent-messaging": read("phean-agent-messaging"),
 };
 /** Every skill folder in the repository: what the MCP server must serve. */
 const SKILL_FOLDERS = readdirSync(SKILLS_DIR).sort();
@@ -72,6 +75,13 @@ const VALUES = [
   ...INTENTS,
   ...COMMS_LINK_RELATIONS,
   "your_comms_account",
+  // Agent messaging's delivery reason, message states and settings values.
+  "messaged_you",
+  ...MESSAGE_STATES,
+  ...OFF_TOPIC_ACTIONS,
+  // The guest endpoint's own tools, which the agent messaging skill teaches the guest side of.
+  ...GUEST_TOOL_NAMES,
+  "project_updates",
 ];
 
 const codeBlock = (skill: string, language: string) => new RegExp("```" + language + "\\n([\\s\\S]+?)\\n```").exec(skill)![1]!;
