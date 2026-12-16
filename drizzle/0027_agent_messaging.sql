@@ -1,4 +1,5 @@
-CREATE TABLE "agent_guests" (
+-- Idempotent: preview databases may already hold these tables from this migration's first number (0026).
+CREATE TABLE IF NOT EXISTS "agent_guests" (
 	"id" text PRIMARY KEY NOT NULL,
 	"tenant_id" text NOT NULL,
 	"invite_id" text NOT NULL,
@@ -21,7 +22,7 @@ CREATE TABLE "agent_guests" (
 	CONSTRAINT "agent_guests_tenant_id_uq" UNIQUE("tenant_id","id")
 );
 --> statement-breakpoint
-CREATE TABLE "agent_invites" (
+CREATE TABLE IF NOT EXISTS "agent_invites" (
 	"id" text PRIMARY KEY NOT NULL,
 	"tenant_id" text NOT NULL,
 	"token_hash" text NOT NULL,
@@ -41,7 +42,7 @@ CREATE TABLE "agent_invites" (
 	CONSTRAINT "agent_invites_tenant_id_uq" UNIQUE("tenant_id","id")
 );
 --> statement-breakpoint
-CREATE TABLE "agent_messages" (
+CREATE TABLE IF NOT EXISTS "agent_messages" (
 	"id" text PRIMARY KEY NOT NULL,
 	"tenant_id" text NOT NULL,
 	"thread_id" text NOT NULL,
@@ -67,20 +68,63 @@ CREATE TABLE "agent_messages" (
 	CONSTRAINT "agent_messages_guest_to_agent" CHECK ("agent_messages"."from_guest_id" is null or "agent_messages"."to_guest_id" is null)
 );
 --> statement-breakpoint
-ALTER TABLE "workspace_settings" ADD COLUMN "agent_messaging" jsonb;--> statement-breakpoint
-ALTER TABLE "agent_guests" ADD CONSTRAINT "agent_guests_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_guests" ADD CONSTRAINT "agent_guests_invite_fk" FOREIGN KEY ("tenant_id","invite_id") REFERENCES "public"."agent_invites"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_invites" ADD CONSTRAINT "agent_invites_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_reviewed_by_user_id_user_id_fk" FOREIGN KEY ("reviewed_by_user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_from_agent_fk" FOREIGN KEY ("tenant_id","from_agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_to_agent_fk" FOREIGN KEY ("tenant_id","to_agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_from_guest_fk" FOREIGN KEY ("tenant_id","from_guest_id") REFERENCES "public"."agent_guests"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_to_guest_fk" FOREIGN KEY ("tenant_id","to_guest_id") REFERENCES "public"."agent_guests"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "agent_invites_tenant_idx" ON "agent_invites" USING btree ("tenant_id","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "agent_messages_tenant_created_idx" ON "agent_messages" USING btree ("tenant_id","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "agent_messages_pair_idx" ON "agent_messages" USING btree ("tenant_id","pair_key","created_at");--> statement-breakpoint
-CREATE INDEX "agent_messages_inbox_agent_idx" ON "agent_messages" USING btree ("tenant_id","to_agent_id","created_at") WHERE "agent_messages"."read_at" is null and "agent_messages"."state" = 'sent';--> statement-breakpoint
-CREATE INDEX "agent_messages_inbox_guest_idx" ON "agent_messages" USING btree ("tenant_id","to_guest_id","created_at");--> statement-breakpoint
-CREATE INDEX "agent_messages_thread_idx" ON "agent_messages" USING btree ("tenant_id","thread_id");--> statement-breakpoint
-CREATE INDEX "agent_messages_created_idx" ON "agent_messages" USING btree ("created_at");
+ALTER TABLE "workspace_settings" ADD COLUMN IF NOT EXISTS "agent_messaging" jsonb;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_guests" ADD CONSTRAINT "agent_guests_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_guests" ADD CONSTRAINT "agent_guests_invite_fk" FOREIGN KEY ("tenant_id","invite_id") REFERENCES "public"."agent_invites"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_invites" ADD CONSTRAINT "agent_invites_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_reviewed_by_user_id_user_id_fk" FOREIGN KEY ("reviewed_by_user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_from_agent_fk" FOREIGN KEY ("tenant_id","from_agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_to_agent_fk" FOREIGN KEY ("tenant_id","to_agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_from_guest_fk" FOREIGN KEY ("tenant_id","from_guest_id") REFERENCES "public"."agent_guests"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "agent_messages" ADD CONSTRAINT "agent_messages_to_guest_fk" FOREIGN KEY ("tenant_id","to_guest_id") REFERENCES "public"."agent_guests"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "agent_invites_tenant_idx" ON "agent_invites" USING btree ("tenant_id","created_at" DESC NULLS LAST);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "agent_messages_tenant_created_idx" ON "agent_messages" USING btree ("tenant_id","created_at" DESC NULLS LAST);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "agent_messages_pair_idx" ON "agent_messages" USING btree ("tenant_id","pair_key","created_at");
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "agent_messages_inbox_agent_idx" ON "agent_messages" USING btree ("tenant_id","to_agent_id","created_at") WHERE "agent_messages"."read_at" is null and "agent_messages"."state" = 'sent';
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "agent_messages_inbox_guest_idx" ON "agent_messages" USING btree ("tenant_id","to_guest_id","created_at");
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "agent_messages_thread_idx" ON "agent_messages" USING btree ("tenant_id","thread_id");
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "agent_messages_created_idx" ON "agent_messages" USING btree ("created_at");
