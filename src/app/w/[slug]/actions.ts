@@ -8,6 +8,7 @@ import type { ActionState } from "@/lib/action-state";
 import { DEFAULT_COMMS_PROMPT } from "@/lib/comms";
 import { GOAL_STATUS_META } from "@/lib/domain";
 import { LAST_WORKSPACE_COOKIE } from "@/lib/last-workspace";
+import { engineLabel } from "@/lib/message-classifier";
 import { routes } from "@/lib/routes";
 import { DELETED_NOTICE_COOKIE, DELETED_NOTICE_MAX_AGE } from "@/lib/workspace-deletion";
 import { attempt, tenantAction } from "@/server/actions";
@@ -196,7 +197,7 @@ export const saveMessagingSettingsAction = tenantAction(saveMessagingSettings, {
 export const saveMessagingTopicAction = tenantAction(saveMessagingTopic, { success: "Topic saved." });
 export const removeMessagingTopicAction = tenantAction(removeMessagingTopic, { success: "Topic removed." });
 export const testClassifierAction = tenantAction(testClassifier, {
-  data: (reading) => ({ verdict: reading.verdict, topic: reading.topic ?? "", reason: reading.reason, risks: reading.risks.map((risk) => risk.category).join(","), score: String(reading.score) }),
+  data: (reading) => ({ verdict: reading.verdict, topic: reading.topic ?? "", reason: reading.reason, risks: reading.risks.map((risk) => risk.category).join(","), score: String(reading.score), engine: engineLabel(reading) }),
 });
 
 // The workspace itself

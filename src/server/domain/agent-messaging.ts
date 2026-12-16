@@ -23,6 +23,7 @@ import {
 import { pluralize, truncate } from "@/lib/format";
 import { BUILTIN_TOPICS, classifyMessage, type Classification } from "@/lib/message-classifier";
 
+import { readMessage } from "../classifier/models";
 import type { Db } from "../db/client";
 import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
@@ -870,7 +871,8 @@ export const testClassifier = service(TestClassifierInput, async (ctx, { text, t
   assertCan(ctx, "workspace:read");
   const settings = await settingsFor(ctx.db, ctx.tenant.id);
   assertKnownTopics(settings, topics);
-  return classifyMessage(text, topicsOf(settings), { allowedTopics: topics, offTopic: settings.offTopic, minScore: settings.minScore });
+  const catalog = topicsOf(settings);
+  return classifyMessage(text, catalog, { allowedTopics: topics, offTopic: settings.offTopic, minScore: settings.minScore }, await readMessage(text, catalog));
 });
 
 // Retention
@@ -1056,11 +1058,10 @@ export async function guestSend(ctx: GuestCtx, input: { to?: string; body: strin
     throw missing(`You may write to: ${ctx.guest.agentIds.length ? "the agents your invite named" : "no one"}. "${toName}" is not one of them.`);
   }))[0]!;
   if (!(await guestMayTalkTo(view, ctx.guest, target.id))) throw forbidden(`Your invite does not include ${target.name}.`);
-  const classification = classifyMessage([input.subject, input.body].filter(Boolean).join("\n"), topicsOf(settings), {
-    allowedTopics: ctx.guest.topics,
-    offTopic: settings.offTopic,
-    minScore: settings.minScore,
-  });
+  // Read before the transaction: the models take tens of milliseconds, and no row should wait on them.
+  const text = [input.subject, input.body].filter(Boolean).join("\n");
+  const catalog = topicsOf(settings);
+  const classification = classifyMessage(text, catalog, { allowedTopics: ctx.guest.topics, offTopic: settings.offTopic, minScore: settings.minScore }, await readMessage(text, catalog));
   return inTransaction(view, async (tx) => {
     const id = newId("am");
     const row = (await tx.db

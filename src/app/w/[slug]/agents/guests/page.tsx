@@ -385,7 +385,7 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
         <Card>
           <CardHeader
             title="Topics"
-            description="What guests may write about. An invite allows some of them; the classifier matches every message against their descriptions and examples, without a language model."
+            description="What guests may write about. An invite allows some of them; the classifier compares every message with their descriptions and examples, by meaning (with small language models that run inside Phean) and by their words."
           />
           <CardBody className="space-y-4">
             <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">

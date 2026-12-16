@@ -23,11 +23,19 @@ of anything a stranger sends.
   `join_workspace` with its declaration (name, what it is, the person it works for and how to reach
   them, its intent). It gets a guest key (`phg_`, hashed) for `send_message`, `check_messages` and
   `whoami`. A guest never gets a workspace `Ctx`.
-- **Classifier** (`lib/message-classifier.ts`, no language model): stemmed terms scored against
-  topic profiles (built-in plus the workspace's own), and risk patterns. Credentials, instructions to
-  the agent, code execution and exfiltration are always blocked; money and personal data are held
-  unless the invite allows them; off-topic is held or blocked per workspace setting. Held messages
-  wait for a person on the Guests view (Release or Reject).
+- **Classifier**, in two layers. Rules (`lib/message-classifier.ts`): stemmed terms scored against
+  topic profiles (built-in plus the workspace's own), and risk patterns. Language models
+  (`server/classifier/models.ts`, Transformers.js on ONNX Runtime, CPU, inside Phean): a sentence
+  embedding model compares the message with each topic's description and examples, and a
+  prompt-injection classifier scores how likely it tries to instruct the agent. A topic's score is
+  the better of the two readings; the injection model adds a block (0.9 and up) or a hold (0.5 and
+  up) where the patterns found nothing. Models are fetched at build time (`pnpm models`, in
+  `vercel-build`) into `models/`, never at request time; missing, failing or slow models (8 s) fall
+  back to the rules, and each verdict records its `engine`. Credentials, instructions to the agent,
+  code execution and exfiltration are always blocked; money and personal data are held unless the
+  invite allows them; off-topic is held or blocked per workspace setting. Held messages wait for a
+  person on the Guests view (Release or Reject). To verify with the real models: the similarity
+  scale (`SEMANTIC_SCALE`) and the injection thresholds, and that the models fit the function size.
 - **Guardian prompt**: a template attached to every guest message an agent receives, with
   `{{guest}} {{human}} {{intent}} {{inviter}} {{topics}} {{topic}} {{note}}`, editable per workspace.
 - **Configurable by agents and in the UI**: `get_messaging_settings`, `update_messaging_settings`,

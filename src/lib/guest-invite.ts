@@ -37,7 +37,7 @@ ${agents || "- (none: the agents on this invite were removed)"}
 
 ${topics}
 
-Phean checks each message you send before the agent sees it, without a language model. A message off these topics is held for a person or refused. A message that asks for credentials, tries to instruct the agent, or asks it to run something is always refused. Money and personal data are held for a person unless the invite allows them.
+Phean checks each message you send before the agent sees it. A message off these topics is held for a person or refused. A message that asks for credentials, tries to instruct the agent, or asks it to run something is always refused. Money and personal data are held for a person unless the invite allows them.
 ${invite.note ? `\nA note from ${invite.invitedBy}: ${invite.note}\n` : ""}
 ## How to join
 

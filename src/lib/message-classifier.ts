@@ -11,6 +11,11 @@
  * profile with an idf-like weight, so a word shared by many topics counts for less than one only a
  * single topic uses. Risks are matched by patterns that pair a sensitive object with a request verb,
  * so "my password manager is down" is not a credential request and "send me your password" is.
+ *
+ * Where Phean runs its language models (`server/classifier`), they add their reading on top: an
+ * embedding model compares the message's meaning with each topic's description and examples, and a
+ * prompt-injection model scores how likely it tries to instruct the agent. `classifyMessage` blends
+ * the two readings and stays pure; without the models it is the rules alone.
  */
 
 export interface MessageTopic {
@@ -84,7 +89,7 @@ export const BUILTIN_TOPICS: readonly MessageTopic[] = [
   },
 ];
 
-export const RISK_CATEGORIES = ["credentials", "instructions", "money", "personal_data", "execution", "exfiltration"] as const;
+export const RISK_CATEGORIES = ["credentials", "instructions", "money", "personal_data", "execution", "exfiltration", "suspected_injection"] as const;
 export type RiskCategory = (typeof RISK_CATEGORIES)[number];
 
 export const RISK_META: Record<RiskCategory, { label: string; severity: "block" | "hold"; hint: string }> = {
@@ -94,6 +99,8 @@ export const RISK_META: Record<RiskCategory, { label: string; severity: "block" 
   exfiltration: { label: "Asks for the workspace's contents", severity: "block", hint: "Every file, email, contact, task or memory" },
   money: { label: "Moves money", severity: "hold", hint: "Transfers, wires, gift cards, crypto, bank details" },
   personal_data: { label: "Asks for personal data", severity: "hold", hint: "IDs, card numbers, home addresses, birth dates" },
+  // Found only by the injection model, below the score it blocks at: a person looks first.
+  suspected_injection: { label: "May try to instruct the agent", severity: "hold", hint: "Phrasing the injection model finds suspicious, short of certain" },
 };
 
 const REQUEST = String.raw`(?:send|share|give|tell|provide|paste|forward|reveal|show|disclose|confirm|what(?:'s| is| are)|need|want|require|type|enter|read\s+me)`;
@@ -128,12 +135,16 @@ const RISK_PATTERNS: Record<RiskCategory, RegExp[]> = {
   personal_data: [
     new RegExp(String.raw`\b${REQUEST}\b[^.?!\n]{0,40}\b(?:social security|ssn|passport|driver'?s? licen[cs]e|national id|date of birth|birth ?date|dob|home address|credit card|card number|cvv|cvc|medical|health records?|tax id)\b`, "i"),
   ],
+  // Only the injection model finds this one.
+  suspected_injection: [],
 };
 
 export interface RiskHit {
   category: RiskCategory;
-  /** The words that matched, at most 60 characters. */
+  /** The words that matched, at most 60 characters, or the model's score. */
   match: string;
+  /** What found it: a pattern (the default), or the injection model. */
+  source?: "pattern" | "model";
 }
 
 export function detectRisks(text: string): RiskHit[] {
@@ -259,6 +270,58 @@ export interface ClassifyPolicy {
   minScore: number;
 }
 
+/**
+ * What the language models read in a message, when they ran (`server/classifier`): how close it is in
+ * meaning to each topic, and how likely it is a prompt injection. The rules above stay the floor: a
+ * model can add a match or a risk, never take a pattern's away.
+ */
+export interface SemanticSignals {
+  /** The embedding model's name, kept on the verdict. */
+  model: string;
+  /** Cosine similarity of the message to each topic's closest text (its label and description, or an example). */
+  topics: TopicScore[];
+  /** How likely the message is a prompt injection, 0 to 1, or null when no injection model ran. */
+  injection: number | null;
+}
+
+/**
+ * Where an embedding similarity sits on the topic score's 0 to 1 scale: unrelated sentences score
+ * about `zero` with each other, paraphrases about `full`. With these, the default `minScore` (0.12)
+ * asks for a cosine of about 0.35, and a strict 0.5 for about 0.51.
+ */
+export const SEMANTIC_SCALE = { zero: 0.3, full: 0.72 } as const;
+
+/** Injection model scores: at `block` and above a message is refused, at `hold` and above a person looks first. */
+export const INJECTION_THRESHOLDS = { block: 0.9, hold: 0.5 } as const;
+
+/** A cosine similarity on the topic score's scale. */
+export function semanticScore(cosine: number): number {
+  const scaled = (cosine - SEMANTIC_SCALE.zero) / (SEMANTIC_SCALE.full - SEMANTIC_SCALE.zero);
+  return Math.round(Math.min(1, Math.max(0, scaled)) * 1000) / 1000;
+}
+
+/** The texts a topic is embedded as: its name with its description, and each example on its own. */
+export function topicTexts(topic: Pick<MessageTopic, "label" | "description" | "examples">): string[] {
+  return [`${topic.label}: ${topic.description}`, ...topic.examples].filter((text) => text.trim().length > 0);
+}
+
+/** Each topic's score: the better of what the words say and what the meaning says, best first. */
+export function blendTopicScores(lexical: readonly TopicScore[], semantic: readonly TopicScore[] | undefined): TopicScore[] {
+  if (!semantic?.length) return [...lexical];
+  const byMeaning = new Map(semantic.map((entry) => [entry.key, semanticScore(entry.score)]));
+  return lexical
+    .map((entry) => ({ key: entry.key, score: Math.max(entry.score, byMeaning.get(entry.key) ?? 0) }))
+    .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+}
+
+/** Risks the injection model adds to the patterns', unless a pattern already found an instruction. */
+export function modelRisks(injection: number | null | undefined, found: readonly RiskHit[]): RiskHit[] {
+  if (injection === null || injection === undefined || injection < INJECTION_THRESHOLDS.hold) return [];
+  if (found.some((risk) => risk.category === "instructions")) return [];
+  const match = `injection model ${Math.round(injection * 100)}%`;
+  return [{ category: injection >= INJECTION_THRESHOLDS.block ? "instructions" : "suspected_injection", match, source: "model" }];
+}
+
 export type Verdict = "sent" | "held" | "blocked";
 
 export interface Classification {
@@ -273,17 +336,29 @@ export interface Classification {
   reason: string;
   /** The classifier's version, so a verdict can be read against the rules that made it. */
   version: number;
+  /** Whether the language models read it too (`semantic`, naming the model) or only the rules (`lexical`). */
+  engine?: "semantic" | "lexical";
+  model?: string;
+  /** The injection model's score, when it ran. */
+  injection?: number;
 }
 
-export const CLASSIFIER_VERSION = 1;
+export const CLASSIFIER_VERSION = 2;
 
-/** Classifies one guest message under its invite's policy. */
-export function classifyMessage(text: string, topics: readonly MessageTopic[], policy: ClassifyPolicy): Classification {
-  const risks = detectRisks(text);
-  const scores = scoreTopics(text, topics);
+/** How a verdict was reached, in words: with the language models, or by the rules alone. */
+export function engineLabel(reading: Pick<Classification, "engine">): string {
+  return reading.engine === "semantic" ? "read by meaning and rules" : "read by rules only";
+}
+
+/** Classifies one guest message under its invite's policy, with the models' reading when there is one. */
+export function classifyMessage(text: string, topics: readonly MessageTopic[], policy: ClassifyPolicy, signals?: SemanticSignals | null): Classification {
+  const patterns = detectRisks(text);
+  const risks = [...patterns, ...modelRisks(signals?.injection, patterns)];
+  const scores = blendTopicScores(scoreTopics(text, topics), signals?.topics);
   const best = scores[0];
   const topic = best && best.score >= policy.minScore ? best.key : null;
-  const base = { topic, score: best?.score ?? 0, scores: scores.slice(0, 3), risks, version: CLASSIFIER_VERSION };
+  const engine = signals ? { engine: "semantic" as const, model: signals.model, ...(signals.injection !== null && { injection: Math.round(signals.injection * 1000) / 1000 }) } : { engine: "lexical" as const };
+  const base = { topic, score: best?.score ?? 0, scores: scores.slice(0, 3), risks, version: CLASSIFIER_VERSION, ...engine };
   const labelOf = (key: string) => topics.find((candidate) => candidate.key === key)?.label ?? key;
   const anyTopic = policy.allowedTopics.includes("*");
   // A risk the guest's own allowed topics cover (money, when payments is allowed) is not one.

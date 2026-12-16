@@ -3,7 +3,7 @@ import { ShieldAlert } from "lucide-react";
 import { MESSAGE_STATE_META, partyRef, type PartyRef } from "@/lib/agent-messaging";
 import { cx } from "@/lib/cx";
 import { formatDay, timeAgo } from "@/lib/format";
-import { RISK_META } from "@/lib/message-classifier";
+import { engineLabel, RISK_META } from "@/lib/message-classifier";
 import type { AgentMessage } from "@/server/domain/agent-messaging";
 
 import { MetaBadge } from "../ui/badge";
@@ -51,8 +51,8 @@ export function ConversationLog({ parties, messages }: ConversationLogProps) {
                   <p className="mt-2 flex items-start gap-1.5 border-t border-rule pt-2 text-xs text-muted">
                     <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                     <span>
-                      Classifier: {reading.reason}
-                      {reading.risks.length > 0 && ` Found: ${reading.risks.map((risk) => RISK_META[risk.category].label.toLowerCase()).join(", ")}.`}
+                      Classifier ({engineLabel(reading)}): {reading.reason}
+                      {reading.risks.length > 0 && ` Found: ${reading.risks.map((risk) => (RISK_META[risk.category]?.label ?? risk.category).toLowerCase()).join(", ")}.`}
                     </span>
                   </p>
                 )}

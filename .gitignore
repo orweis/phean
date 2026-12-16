@@ -16,6 +16,8 @@ next-env.d.ts
 
 # Local PGlite database
 .data/
+# The guest classifier's models, fetched at build time (pnpm models).
+/models/
 
 # Test / tooling
 coverage/

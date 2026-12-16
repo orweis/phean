@@ -29,7 +29,7 @@ export function ClassifierTester({ slug, topics }: { slug: string; topics: { key
       }}
     >
       {(state) => {
-        const reading = stringData(state, "verdict", "topic", "reason", "risks", "score");
+        const reading = stringData(state, "verdict", "topic", "reason", "risks", "score", "engine");
         return (
           <div className="space-y-3">
             {DEFAULT_INVITE_TOPICS.map((key) => (
@@ -48,6 +48,7 @@ export function ClassifierTester({ slug, topics }: { slug: string; topics: { key
                   <MetaBadge meta={MESSAGE_STATE_META} value={reading.verdict} />
                   {reading.topic && <span>Topic: {labelOf(reading.topic)}</span>}
                   <span className="text-muted">Match {Math.round(Number(reading.score) * 100)}%</span>
+                  <span className="text-muted">({reading.engine})</span>
                 </p>
                 <p className="mt-1.5">{reading.reason}</p>
                 {reading.risks && (
