@@ -177,6 +177,14 @@ describe("the person finishing it", () => {
     expect(await testDb.db.select({ id: user.id }).from(user).where(eq(user.email, existing.email))).toHaveLength(1);
   });
 
+  it("says whether an address has an account only to someone holding the code", async () => {
+    const existing = await signedUp();
+    const { token } = await started();
+    const response = await redeem({ token, code: "AAAA-AAAA", workspaceName: "X", personName: "X", personEmail: existing.email, allowAgent: true });
+    expect(response.status).toBe(400);
+    expect(await response.json()).not.toMatchObject({ code: "ACCOUNT_EXISTS" });
+  });
+
   it("treats a sign-in waiting on its second factor as no sign-in", async () => {
     const person = await signedUp();
     const enabled = await post("/two-factor/enable", { password: PASSWORD }, { "content-type": "application/json", origin: BASE, cookie: header(person.jar) });

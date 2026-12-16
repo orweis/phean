@@ -95,7 +95,7 @@ export default async function WorkspaceSetupPage({ params }: PageProps<"/meet/se
       ) : (
         <p className="text-sm text-ink-2">
           This makes you a new Phean account. Already have one?{" "}
-          <a href={routes.signIn(routes.meetSetup(token))} className="link">
+          <a href={routes.signIn(routes.meetSetup(token))} className="font-semibold text-ink underline decoration-rule underline-offset-2 hover:decoration-ink">
             Sign in first
           </a>
           .
@@ -111,7 +111,7 @@ export default async function WorkspaceSetupPage({ params }: PageProps<"/meet/se
       />
       {viewer && <SignOutButton redirectTo={routes.meetSetup(token)} label="Not you? Sign out" variant="ghost" />}
       <p className="text-xs text-muted">
-        Only type the code if you asked {setup.agentName} for a workspace. Don&apos;t share this page&apos;s address or the code with anyone else. The link works once, until {setup.expiresAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC.
+        Only type the code if you asked {setup.agentName} for a workspace. Don&apos;t share this page&apos;s address or the code with anyone else. The link works once, until {setup.expiresAt.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC.
       </p>
     </div>
   );

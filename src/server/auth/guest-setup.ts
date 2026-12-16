@@ -85,17 +85,17 @@ export function guestWorkspaceSetup(database: Db, organizations: { maker?: Organ
 
         // A full session only: a pending two-factor challenge is not one, so it lands with the signed-out.
         const session = await getSessionFromCtx(ctx);
-        if (!session) {
-          if (!input.personName || !input.personEmail) throw refuse("BAD_REQUEST", "INVALID", "Fill in your name and email.");
-          // Never into an account that exists: its owner signs in the usual way, and comes back.
-          if (await ctx.context.internalAdapter.findUserByEmail(input.personEmail)) {
-            throw refuse("FORBIDDEN", "ACCOUNT_EXISTS", "A Phean account already uses this email. Sign in to it first, then come back to this page.");
-          }
-        }
+        if (!session && (!input.personName || !input.personEmail)) throw refuse("BAD_REQUEST", "INVALID", "Fill in your name and email.");
 
+        // The code first, so only someone holding it learns whether an address has an account.
         const ticket = await redeemWorkspaceSetup(database, { token: input.token, code: input.code }).catch((error: unknown) => {
           throw asApiError(error);
         });
+        // Never into an account that exists: its owner signs in the usual way, and comes back with the same code.
+        if (!session && (await ctx.context.internalAdapter.findUserByEmail(input.personEmail!))) {
+          await releaseWorkspaceSetup(database, ticket);
+          throw refuse("FORBIDDEN", "ACCOUNT_EXISTS", "A Phean account already uses this email. Sign in to it first, then come back to this page.");
+        }
         let createdUserId: string | null = null;
         try {
           const person = session?.user ?? (await ctx.context.internalAdapter.createUser({ name: input.personName!, email: input.personEmail!, emailVerified: false }, { method: "guest-setup" }));
