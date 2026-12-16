@@ -1,14 +1,15 @@
-import { Archive, ArchiveRestore, CornerDownRight, KeyRound } from "lucide-react";
+import { Archive, ArchiveRestore, CornerDownRight, KeyRound, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { archiveAgentAction, archiveRevokedAgentsAction, deleteWebhookAction, revokeAgentAction, unarchiveAgentAction } from "@/app/w/[slug]/actions";
+import { archiveAgentAction, archiveRevokedAgentsAction, revokeAgentAction, unarchiveAgentAction } from "@/app/w/[slug]/actions";
 import { ConnectAgentForm, SignInSetup } from "@/components/connect-agent-form";
 import { ConnectAgentSection } from "@/components/connect-agent-section";
 import { PageHeader } from "@/components/page-header";
 import { ActionButton } from "@/components/ui/action-button";
 import { ActorAvatar } from "@/components/ui/avatar";
 import { Badge, MetaBadge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Popover } from "@/components/ui/popover";
 import { FocusOnLoad } from "@/components/ui/focus-on-load";
@@ -77,7 +78,6 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
   const hookByAgent = new Map(hooks.map((hook) => [hook.agentId, hook]));
   const canConnect = can(ctx.actor, "agent:connect");
   const canIssueKey = can(ctx.actor, "agent:issue_key");
-  const canRemoveWebhooks = can(ctx.actor, "webhook:manage");
   // Sub-agents sit right under the agent they work for.
   // Archiving is housekeeping for revoked agents, held to the same permission as revoking others' agents.
   const canManage = can(ctx.actor, "agent:manage");
@@ -120,7 +120,8 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
       unarchivable: canManage && !!agent.archivedAt,
     };
   });
-  const hasActions = rows.some((row) => row.revocable || row.archivable || row.unarchivable || (canRemoveWebhooks && hookByAgent.has(row.agent.id)));
+  // Who may revoke an agent may also set up its webhook (`configureWebhook` holds to the same rule).
+  const hasActions = rows.some((row) => row.revocable || row.archivable || row.unarchivable);
 
   return (
     <>
@@ -234,7 +235,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                   const load = loadById.get(agent.id);
                   const holding = load?.claimed ?? 0;
                   const running = (children.get(agent.id) ?? []).filter((child) => !child.revokedAt).length;
-                  const removableHook = canRemoveWebhooks && hookByAgent.has(agent.id);
+                  const hook = hookByAgent.get(agent.id);
                   return (
                     <tr
                       key={agent.id}
@@ -291,7 +292,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                       <td className="px-3 py-3 text-right font-semibold text-ink">{holding}</td>
                       <td className="px-3 py-3 text-right font-semibold text-ink">{load?.completedLast7Days ?? 0}</td>
                       <td className="px-3 py-3 text-xs">
-                        <WebhookCell hook={hookByAgent.get(agent.id)} setupHref={revocable ? routes.agentWebhook(slug, agent.id) : undefined} name={agent.name} />
+                        <WebhookCell hook={hook} />
                       </td>
                       <td className={TD}>
                         {agent.lastSeenAt ? `Seen ${timeAgo(agent.lastSeenAt)}` : "Never seen"}
@@ -300,17 +301,12 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                       {hasActions && (
                         <td className="px-5 py-3 text-right">
                           <div className="flex justify-end gap-1.5">
-                            {removableHook && (
-                              <ActionButton
-                                action={deleteWebhookAction}
-                                workspace={slug}
-                                fields={{ agentId: agent.id }}
-                                confirm={`Remove ${agent.name}'s webhook? Phean stops calling it; the agent can register a new one.`}
-                                size="sm"
-                                variant="ghost"
-                              >
-                                Remove webhook
-                              </ActionButton>
+                            {revocable && (
+                              <ButtonLink href={routes.agentWebhook(slug, agent.id)} size="sm" variant="ghost">
+                                {hook ? <Pencil aria-hidden /> : <Plus aria-hidden />}
+                                {hook ? "Edit webhook" : "Add webhook"}
+                                <span className="sr-only"> for {agent.name}</span>
+                              </ButtonLink>
                             )}
                             {archivable && (
                               <ActionButton
@@ -398,20 +394,9 @@ function AccessEnds({ endsAt, revokedAt, status }: { endsAt: Date | null; revoke
   );
 }
 
-/**
- * Where an agent's webhook points and how it is doing; the last error shows on hover. For a person
- * who may set it up, it leads to the webhook's page: to add one, complete one, or change it.
- */
-function WebhookCell({ hook, setupHref, name }: { hook: Webhook | undefined; setupHref: string | undefined; name: string }) {
-  if (!hook) {
-    return setupHref ? (
-      <Link href={setupHref} className="font-semibold whitespace-nowrap text-accent-ink link">
-        Add webhook<span className="sr-only"> for {name}</span>
-      </Link>
-    ) : (
-      <span className="text-muted">None</span>
-    );
-  }
+/** Where an agent's webhook points and how it is doing; the last error shows on hover. */
+function WebhookCell({ hook }: { hook: Webhook | undefined }) {
+  if (!hook) return <span className="text-muted">None</span>;
   const state = webhookState(hook);
   const problem = hook.disabledReason ?? hook.lastError;
   return (
@@ -422,12 +407,6 @@ function WebhookCell({ hook, setupHref, name }: { hook: Webhook | undefined; set
         <p className="max-w-56 truncate text-muted">Needs {hook.missingHeaderNames.join(", ")}</p>
       ) : (
         state !== "active" && problem && <p className="max-w-56 truncate text-muted">{problem}</p>
-      )}
-      {setupHref && (
-        <Link href={setupHref} className="block font-semibold whitespace-nowrap text-accent-ink link">
-          {state === "setup" ? "Complete setup" : "Edit"}
-          <span className="sr-only"> {name}&apos;s webhook</span>
-        </Link>
       )}
     </div>
   );

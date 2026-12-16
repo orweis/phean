@@ -101,8 +101,16 @@ test("a bot's webhook is called as soon as a person decides", async ({ page }) =
       const row = page.getByRole("row").filter({ hasText: "Ops bot" });
       await expect(row).toContainText("Delivering");
       await expect(row).toContainText(receiver.host);
+    });
+
+    await test.step("Edit webhook leads to its page, where it is removed", async () => {
+      await page.getByRole("row").filter({ hasText: "Ops bot" }).getByRole("link", { name: "Edit webhook for Ops bot" }).click();
       page.once("dialog", (dialog) => dialog.accept());
-      await row.getByRole("button", { name: "Remove webhook" }).click();
+      await page.getByRole("button", { name: "Remove webhook" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Add a webhook for Ops bot" })).toBeVisible();
+      await openTab(page, slug, "Agents");
+      const row = page.getByRole("row").filter({ hasText: "Ops bot" });
+      await expect(row).toContainText("None");
       await expect(row.getByRole("link", { name: "Add webhook for Ops bot" })).toBeVisible();
     });
   } finally {
@@ -149,7 +157,7 @@ test("a person completes a webhook with the key the bot does not hold", async ({
       const row = page.getByRole("row").filter({ hasText: "Relay bot" });
       await expect(row).toContainText("Needs setup");
       await expect(row).toContainText("Needs Authorization");
-      await row.getByRole("link", { name: /Complete setup/ }).click();
+      await row.getByRole("link", { name: "Edit webhook for Relay bot" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Relay bot's webhook" })).toBeVisible();
       await expect(page.getByRole("note")).toContainText("Relay bot needs a header it doesn't hold: Authorization");
     });
