@@ -941,7 +941,7 @@ export interface JoinedGuest {
 /** Turns a one-time invite into a guest: the invite is used up in the same transaction, so a token admits one guest only. */
 export async function joinAsGuest(
   db: Db,
-  input: { inviteToken: string; agentName: string; about: string; humanName: string; humanContact: string; intent: string },
+  input: { inviteToken: string; agentName: string; about?: string; humanName: string; humanContact?: string; intent: string },
 ): Promise<JoinedGuest> {
   const hash = hashSecret(input.inviteToken);
   const { secret, hash: keyHash, shown } = newSecret(GUEST_KEY_PREFIX);
@@ -966,9 +966,9 @@ export async function joinAsGuest(
         tenantId: tenant.id,
         inviteId: invite.id,
         name: input.agentName,
-        about: input.about,
+        about: input.about ?? "",
         humanName: input.humanName,
-        humanContact: input.humanContact,
+        humanContact: input.humanContact ?? "",
         intent: input.intent,
         keyHash,
         keyPrefix: shown,
