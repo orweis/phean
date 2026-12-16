@@ -223,6 +223,19 @@ Never a channel's handle, a sender, a subject or any text of a message: only wha
 | `comms_account_change` | An allowed account is changed, paused, resumed or removed | `change` (`settings`, `pause`, `resume`, `remove`) | | |
 | `comms_prompt_save` | The filter prompt is saved, or reset to the default | `restored_default` | | |
 
+### App: agent messaging
+
+| Event | When | Params | Key | Server |
+| --- | --- | --- | --- | --- |
+| `agent_network_window` | The agent network's window is changed | `days` (`1`, `7`, `14`, `30`) | | |
+| `agent_pair_open` | A pair's conversation is opened from the network | `with_guest` | | |
+| `guest_invite_create` | An invite for a guest agent is made | `agents_count`, `topics_count`, `any_topic` | | |
+| `guest_invite_revoke` | An unused invite is called off | | | |
+| `guest_revoke` | A guest agent is revoked | | | |
+| `guest_message_review` | A person releases or rejects a guest's held message | `result` (`release`, `reject`) | | |
+| `messaging_settings_save` | The agent messaging rules, guardian prompt or topics are saved | `section` (`rules`, `guardian`, `topic_add`, `topic_remove`) | | |
+| `classifier_test` | A person tries a message against the classifier | `verdict` (`sent`, `held`, `blocked`) | | |
+
 ### App: documents, memory, navigation, settings
 
 | Event | When | Params | Key | Server |

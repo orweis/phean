@@ -173,6 +173,16 @@ export const EVENTS = {
   comms_account_change: { params: { change: ["settings", "pause", "resume", "remove"] } },
   comms_prompt_save: { params: { restored_default: BOOL } },
 
+  // App: agent messaging
+  agent_network_window: { params: { days: ["1", "7", "14", "30"] } },
+  agent_pair_open: { params: { with_guest: BOOL } },
+  guest_invite_create: { params: { agents_count: NUM, topics_count: NUM, any_topic: BOOL } },
+  guest_invite_revoke: { params: {} },
+  guest_revoke: { params: {} },
+  guest_message_review: { params: { result: ["release", "reject"] } },
+  messaging_settings_save: { params: { section: ["rules", "guardian", "topic_add", "topic_remove"] } },
+  classifier_test: { params: { verdict: ["sent", "held", "blocked"] } },
+
   // App: documents, memory, navigation
   document_open: { params: { format: ["markdown", "html", "file"] } },
   memory_search: { params: { has_results: BOOL } },

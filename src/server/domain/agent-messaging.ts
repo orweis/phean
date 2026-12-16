@@ -12,13 +12,16 @@ import {
   partiesOfPair,
   partyRef,
   renderGuardian,
+  TOPIC_KEY_PATTERN,
+  topicKey,
   topicsOf,
+  type InviteState,
   type MessageState,
   type MessagingSettings,
   type PartyRef,
 } from "@/lib/agent-messaging";
 import { pluralize, truncate } from "@/lib/format";
-import { classifyMessage, type Classification } from "@/lib/message-classifier";
+import { BUILTIN_TOPICS, classifyMessage, type Classification } from "@/lib/message-classifier";
 
 import type { Db } from "../db/client";
 import { publicColumns } from "../db/columns";
@@ -41,7 +44,9 @@ import {
   ReviewMessageInput,
   SaveMessagingSettingsInput,
   SendAgentMessageInput,
+  SaveTopicInput,
   TestClassifierInput,
+  TopicRefInput,
   UpdateGuestInput,
 } from "./schemas";
 import { service } from "./service";
@@ -121,6 +126,30 @@ export const saveMessagingSettings = service(SaveMessagingSettingsInput, async (
     });
     return next;
   });
+});
+
+/** Adds a topic of the workspace's own, or replaces the one with the same key, from the settings page. */
+export const saveMessagingTopic = service(SaveTopicInput, async (ctx, input): Promise<MessagingSettings> => {
+  assertCan(ctx, "message:configure");
+  const key = topicKey(input.label);
+  if (!TOPIC_KEY_PATTERN.test(key)) throw invalid("Name the topic with a word or two, starting with a letter.");
+  if (BUILTIN_TOPICS.some((topic) => topic.key === key)) throw invalid(`"${input.label}" is a built-in topic already.`);
+  const examples = input.examples
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, MESSAGING_LIMITS.topicExamples);
+  const { topics } = await settingsFor(ctx.db, ctx.tenant.id);
+  const next = [...topics.filter((topic) => topic.key !== key), { key, label: input.label, description: input.description, examples }];
+  if (next.length > MESSAGING_LIMITS.topics) throw invalid(`At most ${MESSAGING_LIMITS.topics} topics of your own.`);
+  return saveMessagingSettings(ctx, { topics: next });
+});
+
+export const removeMessagingTopic = service(TopicRefInput, async (ctx, { key }): Promise<MessagingSettings> => {
+  assertCan(ctx, "message:configure");
+  const { topics } = await settingsFor(ctx.db, ctx.tenant.id);
+  if (!topics.some((topic) => topic.key === key)) throw missing(`No topic ${key} of this workspace's own.`);
+  return saveMessagingSettings(ctx, { topics: topics.filter((topic) => topic.key !== key) });
 });
 
 // Parties
@@ -472,6 +501,8 @@ export interface NetworkNode {
   kind: "agent" | "guest";
   /** A guest's person, or an agent's parent's name. */
   detail: string;
+  /** A sub-agent's parent, so the diagram keeps a family together. */
+  parentRef: PartyRef | null;
   active: boolean;
   sent: number;
   received: number;
@@ -554,6 +585,7 @@ export const getAgentNetwork = service(NetworkInput, async (ctx, { days }): Prom
         name: row.name,
         kind: "agent" as const,
         detail: row.parentAgentId ? `sub-agent of ${agentNames.get(row.parentAgentId) ?? "an agent"}` : "",
+        parentRef: row.parentAgentId ? (`a:${row.parentAgentId}` as PartyRef) : null,
         active: Boolean(row.live),
         ...(counts.get(`a:${row.id}`) ?? { sent: 0, received: 0 }),
       })),
@@ -565,6 +597,7 @@ export const getAgentNetwork = service(NetworkInput, async (ctx, { days }): Prom
         name: row.name,
         kind: "guest" as const,
         detail: `for ${row.humanName}`,
+        parentRef: null,
         active: row.status === "active",
         ...(counts.get(`g:${row.id}`) ?? { sent: 0, received: 0 }),
       })),
@@ -673,7 +706,7 @@ export const createInvite = service(CreateInviteInput, async (ctx, input): Promi
 
 export interface ListedInvite extends Invite {
   agentNames: string[];
-  state: "open" | "used" | "expired" | "revoked";
+  state: InviteState;
 }
 
 export function inviteState(invite: Pick<Invite, "usedAt" | "revokedAt" | "expiresAt">, now = new Date()): ListedInvite["state"] {

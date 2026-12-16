@@ -20,6 +20,16 @@ import { formToInput } from "@/server/forms";
 import { cancelInvitation, inviteMember, removeMember } from "@/server/auth/workspaces";
 import { archiveAgent, archiveRevokedAgents, createAgent, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
 import { decideCommsAccount, saveCommsPrompt, updateCommsAccount, updateConversation } from "@/server/domain/comms";
+import {
+  createInvite,
+  removeMessagingTopic,
+  reviewMessage,
+  revokeGuest,
+  revokeInvite,
+  saveMessagingSettings,
+  saveMessagingTopic,
+  testClassifier,
+} from "@/server/domain/agent-messaging";
 import { saveDigestSubscription, stopDigestSubscription } from "@/server/domain/digest";
 import { attachDocument, deleteDocument, updateDocument } from "@/server/domain/documents";
 import { createGoal, setGoalStatus, updateGoal } from "@/server/domain/goals";
@@ -165,6 +175,29 @@ export const saveDigestAction = tenantAction(saveDigestSubscription);
 export const muteWorkspaceAction = tenantAction(muteWorkspace);
 export const unmuteWorkspaceAction = tenantAction(unmuteWorkspace);
 export const stopDigestAction = tenantAction(stopDigestSubscription);
+
+// Agent messaging: invites, guests, held messages, the rules
+export const createInviteAction = tenantAction(createInvite, {
+  // The token is shown once, as the invite's link; the page makes it absolute on the origin in use.
+  data: ({ path, invite }) => ({
+    path,
+    label: invite.label,
+    agentsCount: String(invite.agentIds.length),
+    topicsCount: String(invite.topics.length),
+    anyTopic: String(invite.topics.includes("*")),
+  }),
+});
+export const revokeInviteAction = tenantAction(revokeInvite, { success: (invite) => `Called off the invite for ${invite.label}.` });
+export const revokeGuestAction = tenantAction(revokeGuest, { success: (guest) => `Revoked ${guest.name}.` });
+export const reviewMessageAction = tenantAction(reviewMessage, {
+  success: (message) => (message.state === "sent" ? `Released the message to ${message.toName}.` : `Rejected the message from ${message.fromName}.`),
+});
+export const saveMessagingSettingsAction = tenantAction(saveMessagingSettings, { success: "Saved." });
+export const saveMessagingTopicAction = tenantAction(saveMessagingTopic, { success: "Topic saved." });
+export const removeMessagingTopicAction = tenantAction(removeMessagingTopic, { success: "Topic removed." });
+export const testClassifierAction = tenantAction(testClassifier, {
+  data: (reading) => ({ verdict: reading.verdict, topic: reading.topic ?? "", reason: reading.reason, risks: reading.risks.map((risk) => risk.category).join(","), score: String(reading.score) }),
+});
 
 // The workspace itself
 /**

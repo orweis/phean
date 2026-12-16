@@ -8,6 +8,7 @@
  * exchange stays on the record (for `retentionDays`) for people to read.
  */
 
+import type { Tone } from "./domain";
 import { BUILTIN_TOPICS, type MessageTopic } from "./message-classifier";
 
 export { BUILTIN_TOPICS, type MessageTopic };
@@ -53,15 +54,30 @@ export const DEFAULT_INVITE_DAYS = 7;
 export const MESSAGE_STATES = ["sent", "held", "blocked", "rejected"] as const;
 export type MessageState = (typeof MESSAGE_STATES)[number];
 
-export const MESSAGE_STATE_META: Record<MessageState, { label: string; tone: "neutral" | "wait" | "late" | "move" }> = {
-  sent: { label: "Delivered", tone: "move" },
-  held: { label: "Held for review", tone: "wait" },
-  blocked: { label: "Blocked", tone: "late" },
-  rejected: { label: "Rejected", tone: "late" },
+export const MESSAGE_STATE_META: Record<MessageState, { label: string; tone: Tone }> = {
+  sent: { label: "Delivered", tone: "success" },
+  held: { label: "Held for review", tone: "warning" },
+  blocked: { label: "Blocked", tone: "danger" },
+  rejected: { label: "Rejected", tone: "danger" },
 };
 
 export const GUEST_STATES = ["active", "revoked"] as const;
 export type GuestState = (typeof GUEST_STATES)[number];
+
+export const GUEST_STATE_META: Record<GuestState, { label: string; tone: Tone }> = {
+  active: { label: "Active", tone: "success" },
+  revoked: { label: "Revoked", tone: "neutral" },
+};
+
+export const INVITE_STATES = ["open", "used", "expired", "revoked"] as const;
+export type InviteState = (typeof INVITE_STATES)[number];
+
+export const INVITE_STATE_META: Record<InviteState, { label: string; tone: Tone }> = {
+  open: { label: "Open", tone: "info" },
+  used: { label: "Used", tone: "success" },
+  expired: { label: "Expired", tone: "neutral" },
+  revoked: { label: "Called off", tone: "neutral" },
+};
 
 /** What a workspace does with a guest message that matches none of the topics its invite allows. */
 export const OFF_TOPIC_ACTIONS = ["hold", "block"] as const;

@@ -1,5 +1,5 @@
 /** Where the app lives behind a sign-in, or answers machines only: nothing there is worth indexing. */
-export const PRIVATE_PATHS = ["/w/", "/workspaces", "/account", "/admin", "/api/", "/oauth/", "/mcp", "/invite/", "/native/", "/offline", "/sign-in", "/sign-up"];
+export const PRIVATE_PATHS = ["/w/", "/workspaces", "/account", "/admin", "/api/", "/oauth/", "/mcp", "/invite/", "/meet/", "/native/", "/offline", "/sign-in", "/sign-up"];
 
 /** The search and answer engines' crawlers and fetchers, welcome by name on the public site. */
 export const AI_CRAWLERS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended"];

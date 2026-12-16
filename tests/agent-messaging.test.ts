@@ -2,6 +2,8 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { DEFAULT_GUARDIAN_PROMPT, pairKey, partiesOfPair, renderGuardian } from "@/lib/agent-messaging";
+import { edgeWidth, layoutNetwork, perActiveDay, recencyOf, ringOrder } from "@/lib/agent-network";
+import { guestInviteGuide } from "@/lib/guest-invite";
 import { BUILTIN_TOPICS, classifyMessage, detectRisks, scoreTopics, stem } from "@/lib/message-classifier";
 import { agentMessages, agents, events } from "@/server/db/schema";
 import { createSubagent, revokeAgent } from "@/server/domain/agents";
@@ -29,6 +31,7 @@ import {
   testClassifier,
 } from "@/server/domain/agent-messaging";
 import type { Ctx } from "@/server/domain/context";
+import { JoinAsGuestInput } from "@/server/domain/schemas";
 import { inTenant } from "@/server/domain/context";
 import { routeEvent } from "@/server/webhooks/routing";
 import { createGuestMcpHandler, GUEST_TOOL_NAMES } from "@/server/mcp/guest";
@@ -174,6 +177,18 @@ describe("guest invites and the handshake", () => {
     expect(preview!.topics.map((t) => t.key)).toEqual(["scheduling", "introductions", "questions"]);
     expect(JSON.stringify(preview)).not.toContain(token);
     expect(await previewInvite(testDb.db, "phi_unknown")).toBeNull();
+  });
+
+  it("writes the guest's guide from the preview: who, what, where, and the join call", async () => {
+    const { token } = await createInvite(ws.human, { label: "Max's assistant", agents: ["Scout"], note: "Mornings only" });
+    const guide = guestInviteGuide((await previewInvite(testDb.db, token))!, { base: "https://phean.example", token });
+    expect(guide).toContain("https://phean.example/mcp/guest");
+    expect(guide).toContain(`"inviteToken": "${token}"`);
+    expect(guide).toContain("**Scout**");
+    expect(guide).toContain("Mornings only");
+    for (const tool of GUEST_TOOL_NAMES) expect(guide).toContain(tool);
+    const fields = Object.keys(JoinAsGuestInput.shape).filter((field) => field !== "inviteToken");
+    for (const field of fields) expect(guide).toContain(`"${field}"`);
   });
 });
 
@@ -396,5 +411,41 @@ describe.each(PROTOCOLS)("the guest endpoint over MCP %s", (protocol) => {
     } finally {
       await client.close();
     }
+  });
+});
+
+describe("the network's layout", () => {
+  const now = new Date("2026-12-16T12:00:00Z");
+  const node = (ref: string, name: string, kind: "agent" | "guest" = "agent", parentRef: string | null = null, sent = 1) => ({ ref, name, kind, parentRef, sent, received: 0 });
+
+  it("keeps a sub-agent beside its parent on the ring, and puts guests outside it", () => {
+    const nodes = [node("a:1", "Bravo"), node("a:2", "Alpha"), node("a:3", "Alpha worker", "agent", "a:2"), node("g:1", "Visitor", "guest")];
+    expect(ringOrder(nodes).map((n) => n.name)).toEqual(["Alpha", "Alpha worker", "Bravo"]);
+    const layout = layoutNetwork(nodes, [{ pair: "a:1|g:1", a: "a:1", b: "g:1", total: 3, held: 0, blocked: 0, lastAt: now }], now);
+    const at = (ref: string) => layout.nodes.find((n) => n.ref === ref)!;
+    const distance = (ref: string) => Math.hypot(at(ref).x - layout.width / 2, at(ref).y - layout.height / 2);
+    expect(distance("g:1")).toBeGreaterThan(distance("a:1") + 50);
+    // The guest sits on the side of the agent it talks to.
+    expect(Math.hypot(at("g:1").x - at("a:1").x, at("g:1").y - at("a:1").y)).toBeLessThan(Math.hypot(at("g:1").x - at("a:2").x, at("g:1").y - at("a:2").y));
+  });
+
+  it("thickens busy lines on a log scale and fades old ones", () => {
+    expect(edgeWidth(1, 100)).toBeLessThan(edgeWidth(10, 100));
+    expect(edgeWidth(100, 100)).toBe(9);
+    expect(edgeWidth(0, 0)).toBe(1.5);
+    expect(recencyOf(new Date(now.getTime() - 3_600_000), now)).toBe("today");
+    expect(recencyOf(new Date(now.getTime() - 3 * 86_400_000), now)).toBe("week");
+    expect(recencyOf(new Date(now.getTime() - 9 * 86_400_000), now)).toBe("older");
+    expect(perActiveDay(9, 2)).toBe(4.5);
+    expect(perActiveDay(0, 0)).toBe(0);
+  });
+
+  it("draws busy, fresh lines last, so they sit on top", () => {
+    const nodes = [node("a:1", "A"), node("a:2", "B"), node("a:3", "C")];
+    const edges = [
+      { pair: "a:1|a:2", a: "a:1", b: "a:2", total: 50, held: 0, blocked: 0, lastAt: now },
+      { pair: "a:1|a:3", a: "a:1", b: "a:3", total: 2, held: 0, blocked: 0, lastAt: new Date(now.getTime() - 9 * 86_400_000) },
+    ];
+    expect(layoutNetwork(nodes, edges, now).edges.map((e) => e.pair)).toEqual(["a:1|a:3", "a:1|a:2"]);
   });
 });

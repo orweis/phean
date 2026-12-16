@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { archiveAgentAction, archiveRevokedAgentsAction, deleteWebhookAction, revokeAgentAction, unarchiveAgentAction } from "@/app/w/[slug]/actions";
+import { AgentsTabs } from "@/components/agent-messaging/agents-tabs";
 import { ConnectAgentForm, SignInSetup } from "@/components/connect-agent-form";
 import { ConnectAgentSection } from "@/components/connect-agent-section";
 import { PageHeader } from "@/components/page-header";
@@ -33,6 +34,7 @@ import { mcpResourceUrl } from "@/server/config";
 import { canRevoke, listAgents, type ListedAgent } from "@/server/domain/agents";
 import { getAgentWorkload } from "@/server/domain/overview";
 import { can } from "@/server/domain/policy";
+import { listHeldMessages } from "@/server/domain/agent-messaging";
 import { listWebhooks, type Webhook } from "@/server/domain/webhooks";
 import { absoluteUrl } from "@/server/web";
 
@@ -72,6 +74,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
     absoluteUrl(routes.mcp(slug)),
     listWebhooks(ctx, {}),
   ]);
+  const held = can(ctx.actor, "guest:review") ? (await listHeldMessages(ctx, {})).length : 0;
   const signInUrl = mcpResourceUrl(slug);
   const loadById = new Map(workload.map((load) => [load.agent.id, load]));
   const hookByAgent = new Map(hooks.map((hook) => [hook.agentId, hook]));
@@ -128,6 +131,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
         title="Agents"
         description="Every agent connected to this workspace shares its goals, tasks, and memory. Each is approved on its own, so its work is attributed and it can be cut off on its own. Agents can run sub-agents of their own, listed under them."
       />
+      <AgentsTabs slug={slug} current="agents" held={held} />
 
       {/* The connect card leads only until the first agent is connected; then it folds to a bar and the agents lead. */}
       <ConnectAgentSection

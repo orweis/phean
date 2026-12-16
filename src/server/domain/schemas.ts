@@ -1097,3 +1097,11 @@ export const GuestSendInput = z.object({
 export const GuestCheckInput = z.object({
   waitSeconds: z.coerce.number().int().min(0).max(240).default(0).describe("Wait up to this long for a reply when none is waiting"),
 });
+
+/** One topic of the workspace's own, from the settings page: examples one per line. */
+export const SaveTopicInput = z.object({
+  label: z.string().trim().min(1).max(MESSAGING_LIMITS.name),
+  description: z.string().trim().max(MESSAGING_LIMITS.topicText).default(""),
+  examples: z.string().trim().max(MESSAGING_LIMITS.topicText * MESSAGING_LIMITS.topicExamples).default("").describe("One example message per line"),
+});
+export const TopicRefInput = z.object({ key: z.string().trim().regex(TOPIC_KEY_PATTERN) });
