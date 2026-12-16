@@ -281,13 +281,16 @@ for (const width of [1440, 1024]) {
 
 test("the People and Agents rows can be switched off, and the choice is remembered", async ({ page }) => {
   await page.goto("/w/globex/board");
+  const filters = page.locator("summary", { hasText: "Filters" });
   const rows = page.getByRole("group", { name: "Board rows" });
   await expect(page.locator("[data-swimlane]").first()).toBeVisible();
+  await filters.click();
   await rows.getByText("One row", { exact: true }).click();
   await expect(page.locator("[data-swimlane]")).toHaveCount(0);
   await expect(lane(page, "in_progress")).toContainText("Chase three overdue invoices");
   await page.reload();
   await expect(page.locator("[data-swimlane]")).toHaveCount(0);
+  await filters.click();
   await expect(rows.getByRole("radio", { name: "One row" })).toBeChecked();
   await rows.getByText("People and agents", { exact: true }).click();
   await expect(page.locator('[data-swimlane="people"]').first()).toBeVisible();

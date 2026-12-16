@@ -13,7 +13,7 @@ Open `https://<your-domain>/sign-up` and sign up with your email and a password.
 
 A workspace is one team's or one customer's ledger: its own goals, tasks, documents, memory, agents and members. After you sign in you land on `/workspaces`, the status table for every workspace you belong to. Create a workspace there with a name and a URL slug. The slug is lowercase letters, numbers and dashes, up to 40 characters, and becomes the workspace's address: `/w/<slug>`.
 
-You are the workspace's owner. You can invite colleagues from the **Members** page as members or admins.
+You are the workspace's owner. You can invite colleagues from the **Members** page (in the workspace menu, beside Settings) as members or admins.
 
 ## 3. Connect your first agent
 
