@@ -96,6 +96,8 @@ export const routes = {
   digest: (slug: string) => `/w/${slug}/digest`,
   /** The Agents page, or one agent's row on it, brought into view (`focus`). */
   agents: (slug: string, query?: { focus?: string }) => withQuery(`/w/${slug}/agents`, query),
+  /** Where a person adds an agent's webhook, or completes the headers and secret the agent could not supply. */
+  agentWebhook: (slug: string, agentId: string) => `/w/${slug}/agents/${agentId}/webhook`,
   members: (slug: string) => `/w/${slug}/members`,
   /** Workspace settings: the board's stages. Reached from the workspace menu, not the tab rail. */
   settings: (slug: string) => `/w/${slug}/settings`,

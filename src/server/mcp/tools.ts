@@ -573,13 +573,17 @@ export const TOOLS: readonly PheanTool[] = [
     name: "register_webhook",
     title: "Register webhook",
     description:
-      "Have Phean call your HTTPS endpoint as soon as something you follow changes: a human answers your question or decides on your goal (topic decisions), or a task, goal or memory you follow changes (tasks, goals, memory). You follow what you work on automatically; add more with watch. scope 'all' sends every change in the workspace instead. If your endpoint needs its own key, pass it in headers (e.g. {'Authorization': 'Bearer ...'}); Phean sends them with every request, stores them encrypted, and never shows them again. One webhook per agent: registering again replaces it and rotates the secret, and keeps your headers unless you pass headers ({} removes them). The secret is returned once; verify each request with it.",
+      "Have Phean call your HTTPS endpoint as soon as something you follow changes: a human answers your question or decides on your goal (topic decisions), or a task, goal or memory you follow changes (tasks, goals, memory). You follow what you work on automatically; add more with watch. scope 'all' sends every change in the workspace instead. If your endpoint needs its own key, pass it in headers (e.g. {'Authorization': 'Bearer ...'}); Phean sends them with every request, stores them encrypted, and never shows them again. If your endpoint needs a key you do not hold, name the header in needsHeaders instead: a person fills in its value in Phean (setupUrl in the result) and deliveries wait until then. One webhook per agent: registering again replaces it and rotates the secret, and keeps your headers unless you pass headers ({} removes them). The secret is returned once; verify each request with it.",
     input: registerWebhook.schema,
     run: async (ctx, input) => {
-      const { webhook, secret } = await registerWebhook(ctx, input);
+      const { webhook, secret, setupUrl } = await registerWebhook(ctx, input);
       return {
         webhook,
         secret,
+        ...(setupUrl && {
+          setupUrl,
+          waiting: `Deliveries wait until a person fills in ${webhook.missingHeaderNames.join(", ")}. Send them setupUrl (or ask with request_input and put it in links); get_webhook shows when nothing is missing.`,
+        }),
         verify: `Each request is a POST with JSON {type: "phean.events", events: [...]} and a ${SIGNATURE_HEADER} header "t=<unix seconds>,v1=<hex>": v1 = HMAC-SHA256(secret, "<t>.<raw body>"). Reject it if v1 differs or t is over 5 minutes old. Use the whole secret string as the HMAC key and the raw body bytes (verify before parsing JSON); compare in constant time. Answer 2xx quickly; Phean retries failures with backoff, so de-duplicate by eventId. The phean-webhooks skill has ready-made Node and Python verifiers. Events say what changed and why you got them; call get_task, collect_answers or get_goal for the current state.`,
         next: "Call ping_webhook to check your endpoint now.",
       };
@@ -588,7 +592,7 @@ export const TOOLS: readonly PheanTool[] = [
   serviceTool({
     name: "get_webhook",
     title: "Get webhook",
-    description: "Your webhook: its URL, topics and scope, the names of the headers it sends (not their values), whether it is active (or why it was disabled), delivery counts, and the latest deliveries with any errors.",
+    description: "Your webhook: its URL, topics and scope, the names of the headers it sends (not their values) and of any still waiting for a person (missingHeaderNames), whether it is active (or why it was disabled), delivery counts, and the latest deliveries with any errors.",
     readOnly: true,
     service: getWebhook,
   }),

@@ -123,6 +123,7 @@ const ROUTE_CASES: [string, string][] = [
   [routes.meet("phi_secret"), "/meet/[id]"],
   [routes.meetMarkdown("phi_secret"), "/meet/[id]/agent.md"],
   [routes.mcpGuest, "/[other]"],
+  [routes.agentWebhook(SLUG, "ag_1"), "/w/[slug]/agents/[id]/webhook"],
   [routes.members(SLUG), "/w/[slug]/members"],
   [routes.settings(SLUG), "/w/[slug]/settings"],
   [routes.invite("inv_abc123"), "/invite/[id]"],

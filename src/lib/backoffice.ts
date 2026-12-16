@@ -313,7 +313,7 @@ export const ADOPTION_FEATURES = [
   { key: "pipelines", label: "Pipelines", actions: ["pipeline.run_started"] },
   { key: "documents", label: "Documents", actions: ["document.attached", "document.updated"] },
   { key: "memory", label: "Memory", actions: ["memory.saved", "memory.updated"] },
-  { key: "webhooks", label: "Webhooks", actions: ["webhook.registered"] },
+  { key: "webhooks", label: "Webhooks", actions: ["webhook.registered", "webhook.configured"] },
   { key: "sessions", label: "Linked sessions", actions: ["task.session_linked"] },
 ] as const;
 export type AdoptionFeature = (typeof ADOPTION_FEATURES)[number]["key"];

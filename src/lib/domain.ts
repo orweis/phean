@@ -130,6 +130,16 @@ export type WatchedEntityType = (typeof WATCHED_ENTITY_TYPES)[number];
 export const WEBHOOK_TOPICS = ["decisions", "tasks", "goals", "memory", "pipelines", "comms"] as const;
 export type WebhookTopic = (typeof WEBHOOK_TOPICS)[number];
 
+/** What each topic sends, for the person setting a webhook up. */
+export const WEBHOOK_TOPIC_META: Record<WebhookTopic, { label: string; hint: string }> = {
+  decisions: { label: "Decisions", hint: "A person answers the agent, or decides on its goal" },
+  tasks: { label: "Tasks", hint: "Changes to tasks it follows" },
+  goals: { label: "Goals", hint: "Changes to goals it follows" },
+  memory: { label: "Memory", hint: "Changes to memories it follows" },
+  pipelines: { label: "Pipelines", hint: "Runs and stops it takes part in" },
+  comms: { label: "Messages", hint: "Messages reported to accounts it reads" },
+};
+
 /**
  * Pipelines (see `lib/pipelines.ts`): a named route of stops that work rides along by handoff.
  * `regular` repeats (a schedule, an event, a person or an agent starts each run); `adhoc` is one job
@@ -284,6 +294,8 @@ export const LIMITS = {
   requestSummary: 400,
   option: 200,
   headerValue: 2000,
+  /** An endpoint's own signing secret, pasted in when it will not take one Phean makes. */
+  webhookSecret: 200,
   linkTitle: 120,
   /** A pipeline run's name: the thing it makes ("Issue 42: AI agents roundup"). */
   runName: 120,
@@ -375,18 +387,26 @@ export const REQUEST_OUTCOME_META: Record<RequestOutcome, EnumMeta> = {
   closed: { label: "Closed with the task", tone: "neutral" },
 };
 
-export const WEBHOOK_STATES = ["active", "failing", "disabled"] as const;
+/** What saving a webhook does with its signing secret: keep it, have Phean make one, or use the endpoint's own. */
+export const WEBHOOK_SECRET_CHOICES = ["keep", "generate", "own"] as const;
+export type WebhookSecretChoice = (typeof WEBHOOK_SECRET_CHOICES)[number];
+export const WEBHOOK_SECRET_MIN = 16;
+
+export const WEBHOOK_STATES = ["setup", "active", "failing", "disabled"] as const;
 export type WebhookState = (typeof WEBHOOK_STATES)[number];
 
 export const WEBHOOK_STATE_META: Record<WebhookState, EnumMeta> = {
+  setup: { label: "Needs setup", tone: "warning" },
   active: { label: "Delivering", tone: "success" },
   failing: { label: "Retrying", tone: "warning" },
   disabled: { label: "Disabled", tone: "danger" },
 };
 
 /** How a webhook is doing, from its status and its run of failures. */
-export function webhookState(webhook: { status: "active" | "disabled"; consecutiveFailures: number }): WebhookState {
+export function webhookState(webhook: { status: "active" | "disabled"; consecutiveFailures: number; missingHeaderNames: readonly string[] }): WebhookState {
   if (webhook.status === "disabled") return "disabled";
+  // Deliveries wait until a person fills in the headers the agent could not.
+  if (webhook.missingHeaderNames.length > 0) return "setup";
   return webhook.consecutiveFailures > 0 ? "failing" : "active";
 }
 

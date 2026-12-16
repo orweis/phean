@@ -162,7 +162,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `decision_snooze` | A request is snoozed | `gesture` (Quick Decisions only: `swipe`, `button`, `keyboard`) | | |
 | `decision_undo` | An answer is taken back | | | |
 | `decision_mark_answered` | A request is marked answered | | | |
-| `quick_decisions_open` | Quick Decisions opens | `from` (`button` on the Decisions page, `phone` from its phone banner, `link` from anywhere else) | | |
+| `quick_decisions_open` | Quick Decisions opens | `from` (`button` on the Decisions page, `phone` from its phone banner, `rail` from the Decide button beside the tab rail, `link` from anywhere else) | | |
 | `quick_context_open` | A request's full context opens in Quick Decisions, or another of its tabs is chosen | `tab` (`context`, `files`, `links`) | | |
 | `quick_file_open` | A request's file opens in Quick Decisions' file viewer | | | |
 | `quick_decisions_done` | Quick Decisions runs out of requests and shows its done screen | `answered_bucket` (answered in this session, as `countBucket`) | | |
@@ -253,7 +253,9 @@ Never a channel's handle, a sender, a subject or any text of a message: only wha
 | `two_factor_enable` | Two-factor is turned on | | | |
 | `account_link` | GitHub or Google is connected to the account | `provider` | | |
 | `workflow_save` | The board's stages are saved | `stages_count` | | |
-| `webhook_view` | A webhook's details are viewed (not sent yet: webhooks show only as a cell on the Agents page) | | | |
+| `webhook_view` | An agent's webhook page is opened (to add one, or to complete or change it) | `needs_setup` | | |
+| `webhook_save` | A person saves an agent's webhook | `is_new`, `header_count`, `signing` (`keep`, `generate`, `own`) | | |
+| `webhook_test` | A person sends a webhook a test request | | | |
 
 ### Server only (Measurement Protocol)
 

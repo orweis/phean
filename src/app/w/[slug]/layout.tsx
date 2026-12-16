@@ -48,7 +48,7 @@ export default async function WorkspaceLayout({ children, peek, params }: Layout
         chrome={
           <>
             <AppHeader user={viewer.user} workspace={{ current: membership.tenant, all: workspaces }}>
-              <WorkspaceNav slug={slug} counts={{ waitingOnYou: stats.waitingOnYou, decisions: stats.waitingOnYou, inbox: stats.inbox, messages: comms.needsYou + comms.accountsToAllow }} />
+              <WorkspaceNav slug={slug} counts={{ decisions: stats.waitingOnYou, inbox: stats.inbox, messages: comms.needsYou + comms.accountsToAllow }} />
             </AppHeader>
             {membership.role === "platform_admin" && (
               <p className="flex items-center justify-center gap-1.5 border-b border-wait/50 bg-wait-tint px-4 py-2 text-xs font-semibold text-wait-ink">

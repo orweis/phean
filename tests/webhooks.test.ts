@@ -22,7 +22,7 @@ import {
   transferClaims,
   updateTask,
 } from "@/server/domain/tasks";
-import { deleteWebhook, getWebhook, listWatches, pingWith, registerWebhook, unwatch, watch } from "@/server/domain/webhooks";
+import { configureWebhook, deleteWebhook, getWebhook, listWatches, pingWith, registerWebhook, unwatch, watch } from "@/server/domain/webhooks";
 import { backoffSeconds, dispatchDue, MAX_CONSECUTIVE_FAILURES, type DispatchDeps, type WebhookPayload } from "@/server/webhooks/dispatch";
 import { isRoutineFireUrl, ROUTINE_BETA, ROUTINE_TEXT_MAX, routineText } from "@/server/webhooks/routines";
 import { SIGNATURE_HEADER, verifySignature } from "@/server/webhooks/signing";
@@ -568,6 +568,104 @@ describe("delivering", () => {
     expect(ping!.payload).toMatchObject({ type: "phean.ping", events: [] });
     expect(verifySignature(secret, ping!.body, ping!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
     expect((await getWebhook(scout, {})).webhook).toMatchObject({ consecutiveFailures: 0 });
+  });
+});
+
+describe("people set webhooks up", () => {
+  const pending = async (webhookId: string) =>
+    (await testDb.db.select({ id: webhookDeliveries.id }).from(webhookDeliveries).where(and(eq(webhookDeliveries.webhookId, webhookId), eq(webhookDeliveries.status, "pending")))).length;
+
+  it("holds an agent's deliveries until a person fills in the headers it could not", async () => {
+    const url = endpoint();
+    const registered = await registerWebhook(scout, { url, topics: ["tasks"], needsHeaders: ["Authorization"] });
+    expect(registered.webhook.missingHeaderNames).toEqual(["Authorization"]);
+    expect(registered.setupUrl).toMatch(new RegExp(`/w/${ws.tenant.slug}/agents/${ws.scout.agentId}/webhook$`));
+
+    await updateTask(human, { taskId: (await todo(scout, "Renew the domain")).id, priority: "high" });
+    const before = receiver();
+    await dispatchDue(testDb.db, before.deps);
+    expect(mine(before.received, url)).toEqual([]);
+    expect(await pending(registered.webhook.id)).toBe(1);
+
+    // Registering again keeps what is still missing unless the agent says otherwise.
+    const again = await registerWebhook(scout, { url, topics: ["tasks"] });
+    expect(again.webhook.missingHeaderNames).toEqual(["Authorization"]);
+
+    const saved = await configureWebhook(human, { agentId: ws.scout.agentId, url, topics: ["tasks"], headers: { Authorization: "Bearer from-a-person" } });
+    expect(saved).toMatchObject({ created: false, webhook: { headerNames: ["Authorization"], missingHeaderNames: [] } });
+    // The agent's secret stays: it already verifies with it.
+    expect(saved.secret).toBeUndefined();
+    expect(JSON.stringify(await getWebhook(human, { agentId: ws.scout.agentId }))).not.toContain("from-a-person");
+
+    const after = receiver();
+    await dispatchDue(testDb.db, after.deps);
+    const [sent] = mine(after.received, url);
+    expect(sent!.headers.get("authorization")).toBe("Bearer from-a-person");
+    expect(verifySignature(again.secret, sent!.body, sent!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
+  });
+
+  it("adds a webhook for an agent, shows a secret it made once, and keeps write-only values on later saves", async () => {
+    const url = endpoint();
+    const added = await configureWebhook(human, { agentId: ws.closer.agentId, url, topics: ["decisions"], headers: { "X-Api-Key": "k-1" } });
+    expect(added).toMatchObject({ created: true, webhook: { url, headerNames: ["X-Api-Key"], scope: "related", status: "active" } });
+    expect(added.secret).toMatch(/^whsec_/);
+
+    const ping = receiver();
+    expect(await pingWith(human, ping.deps, { agentId: ws.closer.agentId })).toMatchObject({ ok: true });
+    const [first] = mine(ping.received, url);
+    expect(first!.payload).toMatchObject({ type: "phean.ping", agent: { id: ws.closer.agentId, name: "Closer" } });
+    expect(first!.headers.get("x-api-key")).toBe("k-1");
+    expect(verifySignature(added.secret!, first!.body, first!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
+
+    // A blank (null) value keeps the stored one; a new header needs its value; the endpoint's own secret replaces Phean's.
+    await expect(configureWebhook(human, { agentId: ws.closer.agentId, url, topics: ["decisions"], headers: { "X-Api-Key": null, "X-Team": null } })).rejects.toMatchObject({
+      code: "invalid",
+    });
+    const own = "endpoint-own-secret-0123456789";
+    const edited = await configureWebhook(human, { agentId: ws.closer.agentId, url, topics: ["decisions", "tasks"], headers: { "X-Api-Key": null, "X-Team": "ops" }, secret: "own", signingSecret: own });
+    expect(edited).toMatchObject({ created: false, webhook: { headerNames: ["X-Api-Key", "X-Team"], topics: ["decisions", "tasks"] } });
+    expect(edited.secret).toBeUndefined();
+    const again = receiver();
+    await pingWith(human, again.deps, { agentId: ws.closer.agentId });
+    const [second] = mine(again.received, url);
+    expect(second!.headers.get("x-api-key")).toBe("k-1");
+    expect(second!.headers.get("x-team")).toBe("ops");
+    expect(verifySignature(own, second!.body, second!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
+
+    // A header left out is removed; generating rotates the secret and shows the new one.
+    const rotated = await configureWebhook(human, { agentId: ws.closer.agentId, url, topics: ["decisions"], headers: {}, secret: "generate" });
+    expect(rotated.webhook.headerNames).toEqual([]);
+    expect(rotated.secret).toMatch(/^whsec_/);
+    await expect(configureWebhook(human, { agentId: ws.closer.agentId, url, topics: ["decisions"], secret: "own", signingSecret: "short" })).rejects.toMatchObject({ code: "invalid" });
+  });
+
+  it("lets a person drop a header the agent asked for, and re-enables a disabled webhook", async () => {
+    const url = endpoint();
+    const { webhook } = await registerWebhook(scout, { url, needsHeaders: ["X-Token", "Authorization"] });
+    await testDb.db.update(webhooks).set({ status: "disabled", disabledReason: "Too many failures." }).where(eq(webhooks.id, webhook.id));
+    // Leaving a needed header blank keeps it waiting; leaving it out says it is not needed after all.
+    const partly = await configureWebhook(human, { agentId: ws.scout.agentId, url, topics: ["decisions"], headers: { "X-Token": null, Authorization: "Bearer a" } });
+    expect(partly.webhook).toMatchObject({ missingHeaderNames: ["X-Token"], status: "active", disabledReason: null });
+    const done = await configureWebhook(human, { agentId: ws.scout.agentId, url, topics: ["decisions"], headers: { Authorization: null } });
+    expect(done.webhook).toMatchObject({ missingHeaderNames: [], headerNames: ["Authorization"] });
+  });
+
+  it("is for owners, admins and the person who approved the agent; agents register their own", async () => {
+    const url = endpoint();
+    const input = { agentId: ws.scout.agentId, url, topics: ["decisions" as const] };
+    const someone = await seedUser(testDb.db, "Sam");
+    await addMember(testDb.db, ws.tenant, someone, "member");
+    const memberCtx = asUser(testDb.db, ws.tenant, someone, "member");
+    await expect(configureWebhook(memberCtx, input)).rejects.toMatchObject({ code: "forbidden" });
+    await expect(pingWith(memberCtx, receiver().deps, { agentId: ws.scout.agentId })).rejects.toMatchObject({ code: "forbidden" });
+    await expect(configureWebhook(scout, input)).rejects.toMatchObject({ code: "invalid" });
+
+    // A member who approved an agent sets up its webhook, as they may revoke it.
+    await testDb.db.update(agents).set({ createdByUserId: someone.id, authKind: "oauth" }).where(eq(agents.id, ws.scout.agentId));
+    await expect(configureWebhook(memberCtx, input)).resolves.toMatchObject({ created: true });
+
+    await revokeAgent(human, { agentId: ws.closer.agentId });
+    await expect(configureWebhook(human, { ...input, agentId: ws.closer.agentId })).rejects.toMatchObject({ code: "not_found" });
   });
 });
 

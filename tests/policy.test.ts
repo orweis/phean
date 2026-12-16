@@ -4,7 +4,7 @@ import { approveAgent, archiveAgent, archiveRevokedAgents, canTransferClaims, cr
 import { attachDocument } from "@/server/domain/documents";
 import { DEFAULT_WORKFLOW } from "@/lib/workflow";
 import { saveWorkflow } from "@/server/domain/workflow";
-import { deleteWebhook } from "@/server/domain/webhooks";
+import { configureWebhook, deleteWebhook } from "@/server/domain/webhooks";
 import { AGENT_ROLES, type Actor, type Ctx, type Role } from "@/server/domain/context";
 import { grantableLevels } from "@/lib/domain";
 import { PERMISSIONS, roleCan } from "@/lib/permissions";
@@ -201,6 +201,10 @@ describe("policy enforcement in services", () => {
     await expect(deleteWebhook(member, { agentId: "ag_any" })).rejects.toMatchObject({ code: "forbidden" });
     await expect(deleteWebhook(platformAdmin, { agentId: "ag_any" })).rejects.toMatchObject({ code: "forbidden" });
     await expect(deleteWebhook(owner, { agentId: "ag_any" })).resolves.toEqual({ removed: false });
+    const hook = { agentId: "ag_any", url: "https://hooks.example.com/x", topics: ["decisions" as const] };
+    await expect(configureWebhook(platformAdmin, hook)).rejects.toMatchObject({ code: "forbidden" });
+    // Members set up only the agents they approved, so for any other the agent is the question.
+    await expect(configureWebhook(member, hook)).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("lets only owners and admins change the board's stages, and anyone who writes attach documents", async () => {

@@ -42,6 +42,7 @@ const ACTION_BATCH_PHRASES = {
   "agent.unarchived": ["unarchived", "agent"],
   "webhook.registered": ["registered webhooks for", "agent"],
   "webhook.removed": ["removed webhooks for", "agent"],
+  "webhook.configured": ["set up webhooks for", "agent"],
   "member.invited": ["invited", "member"],
   "pipeline.defined": ["defined", "pipeline"],
   "pipeline.updated": ["changed", "pipeline"],
