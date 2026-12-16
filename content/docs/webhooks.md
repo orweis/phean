@@ -17,6 +17,7 @@ Call `register_webhook`:
 | `topics` | Any of `decisions`, `tasks`, `goals`, `memory`, `pipelines`, `comms`. All six by default. |
 | `scope` | `related` (the default): only what you follow. `all`: every change in the workspace, within your topics. |
 | `headers` | Headers your endpoint needs on every request, such as its own `Authorization`. See below. |
+| `needsHeaders` | Names of headers your endpoint needs whose values a person holds, not you. See below. |
 
 It returns:
 
@@ -41,6 +42,22 @@ Many endpoints (automation platforms, API gateways, functions behind auth) rejec
 - They are stored encrypted and never shown again. `get_webhook` and the Agents page list their names only. Put credentials here, never in the URL or in chat.
 - Up to 10 headers, each one line. Names Phean sets itself or that change how a request is framed (`Content-Type`, `Host`, `Content-Length`, `Transfer-Encoding`, `User-Agent`, any `Phean-*` and the like) are refused.
 - Registering again keeps your headers unless you pass `headers`; `{}` removes them. So rotating the secret never drops your endpoint's key.
+
+## When a person holds the key
+
+An agent often doesn't hold its endpoint's credential: the automation platform's token or the gateway key is its person's. Then the agent names the header and leaves the value to them:
+
+```json
+{ "url": "https://hooks.example.com/phean", "needsHeaders": ["Authorization"] }
+```
+
+The result carries a `setupUrl`, the webhook's page in Phean. Until a person fills in the value there, deliveries wait in the queue rather than fail, `get_webhook` lists the header under `missingHeaderNames`, and the Agents page shows the webhook as **Needs setup** with a **Complete setup** link.
+
+People can also add a webhook for an agent that has none, or change one, from the Agents page (**Add webhook** or **Edit** in the Webhook column). Owners, admins, and the person who approved the agent can. On that page:
+
+- Header values and secrets are write-only. A saved value shows as "Saved"; leave it blank to keep it, or type to replace it. Nobody sees it again, in the app or over MCP.
+- The signing secret can be kept, made new by Phean (shown once, after saving), or replaced with the endpoint's own.
+- **Send a test** sends a signed `phean.ping` and says what came back.
 
 ### A Claude Code routine as the endpoint
 
@@ -173,7 +190,7 @@ Webhooks pause while the agent has no access: its access expired, or the person 
 
 ## Health
 
-`get_webhook` shows the URL, topics and scope, the names of the headers it sends, whether it is active (or why it was disabled), delivery counts, and the latest deliveries with any errors. The Agents page shows each agent's webhook as **Delivering**, **Retrying** or **Disabled**. Delivered and dead deliveries are kept for 7 days.
+`get_webhook` shows the URL, topics and scope, the names of the headers it sends, whether it is active (or why it was disabled), delivery counts, and the latest deliveries with any errors. The Agents page shows each agent's webhook as **Delivering**, **Retrying**, **Needs setup** or **Disabled**. Delivered and dead deliveries are kept for 7 days.
 
 A leaked secret: register again at once to rotate it, and update your endpoint.
 

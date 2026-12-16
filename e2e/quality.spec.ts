@@ -47,6 +47,7 @@ const PAGES = [
   "/w/globex/pipelines?kind=adhoc",
   "/w/globex/pipelines?runs=stuck",
   "/w/globex/pipelines/p_missing",
+  "/w/globex/agents/ag_missing/webhook",
   "/w/globex/pipelines/runs/r_missing",
   "/docs",
   "/docs/agent-setup",
@@ -133,6 +134,14 @@ async function goalPage(page: Page): Promise<string> {
   return href!;
 }
 
+/** The first agent's webhook page, from its link on the Agents page; ids are only known at run time. */
+async function webhookPage(page: Page): Promise<string> {
+  await page.goto("/w/globex/agents");
+  const href = await page.locator('a[href$="/webhook"]').first().getAttribute("href");
+  expect(href).toMatch(/^\/w\/globex\/agents\/ag_[^/]+\/webhook$/);
+  return href!;
+}
+
 test.describe("signed in", () => {
   test.use({ storageState: DEMO_SESSION });
 
@@ -177,6 +186,11 @@ test.describe("signed in", () => {
       await page.goto(path);
       await expectAccessible(page);
     }
+  });
+
+  test("an agent's webhook page has no detectable accessibility violations", async ({ page }) => {
+    await page.goto(await webhookPage(page));
+    await expectAccessible(page);
   });
 
   test("a run's Re-run panel has no detectable accessibility violations", async ({ page }) => {
@@ -301,7 +315,7 @@ test.describe("signed in", () => {
     await page.goto("/w/globex");
     const rail = page.getByRole("navigation", { name: "Workspace" });
     const countOf = async (tab: RegExp) => Number(((await rail.getByRole("link", { name: tab }).locator("span").first().textContent()) ?? "0").replace(/\D.*$/, "") || 0);
-    const expected = (await countOf(/^Decisions/)) + (await countOf(/^Tasks/));
+    const expected = (await countOf(/^Decisions/)) + (await countOf(/^Work/));
     expect(expected).toBeGreaterThan(0);
     // Every icon link carries the badge: browsers pick among them by size and type, not order.
     const icons = page.locator('head link[rel~="icon"]');
@@ -390,6 +404,11 @@ test.describe("signed in", () => {
       await expectNowClearOfDates(page);
     });
 
+    test("an agent's webhook page keeps everything inside the screen", async ({ page }) => {
+      await page.goto(await webhookPage(page));
+      await expectNothingCutOff(page);
+    });
+
     test("a pipeline's tabs and a run's views keep everything inside the screen", async ({ page }) => {
       for (const path of await pipelinePages(page)) {
         await page.goto(path);
@@ -420,9 +439,10 @@ test.describe("signed in", () => {
       expect(tops).toEqual([...tops].sort((a, b) => a - b));
     });
 
-    test("the tab rail keeps the active tab in view", async ({ page }) => {
-      await page.goto("/w/globex/members");
-      await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Members" })).toBeInViewport({ ratio: 1 });
+    test("the tab rail keeps the active section in view", async ({ page }) => {
+      await page.goto("/w/globex/pipelines");
+      await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Agents" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("navigation", { name: "Agents" }).getByRole("link", { name: "Pipelines" })).toHaveAttribute("aria-current", "page");
     });
 
     test("the board shows one lane at a time, picked from a sticky bar held in the URL", async ({ page }) => {

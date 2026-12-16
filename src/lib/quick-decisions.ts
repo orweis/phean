@@ -59,7 +59,7 @@ export const CONTEXT_TABS = ["context", "files", "links"] as const;
 export type ContextTab = (typeof CONTEXT_TABS)[number];
 
 /** Where Quick Decisions was opened from, for `quick_decisions_open` (`?from=`). */
-export const QUICK_ENTRIES = ["button", "phone", "link"] as const;
+export const QUICK_ENTRIES = ["button", "phone", "link", "rail"] as const;
 export type QuickEntry = (typeof QUICK_ENTRIES)[number];
 
 type Queued = Pick<InputRequest, "id" | "askedAt" | "snoozedAt" | "pipeline">;

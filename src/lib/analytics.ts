@@ -117,7 +117,7 @@ export const EVENTS = {
   decision_snooze: { params: { gesture: ["swipe", "button", "keyboard"] } },
   decision_undo: { params: {} },
   decision_mark_answered: { params: {} },
-  quick_decisions_open: { params: { from: ["button", "phone", "link"] } },
+  quick_decisions_open: { params: { from: ["button", "phone", "link", "rail"] } },
   quick_context_open: { params: { tab: ["context", "files", "links"] } },
   quick_file_open: { params: {} },
   quick_decisions_done: { params: { answered_bucket: BUCKET } },
@@ -200,7 +200,9 @@ export const EVENTS = {
   two_factor_enable: { params: {} },
   account_link: { params: { provider: ["github", "google"] } },
   workflow_save: { params: { stages_count: NUM } },
-  webhook_view: { params: {} },
+  webhook_view: { params: { needs_setup: BOOL } },
+  webhook_save: { params: { is_new: BOOL, header_count: NUM, signing: ["keep", "generate", "own"] } },
+  webhook_test: { params: {} },
 
   // Server only (Measurement Protocol): what agents do over MCP, with no page
   agent_first_call: { params: { client_hint: KNOWN_CLIENTS, level: LEVELS }, server: "only" },

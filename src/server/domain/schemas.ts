@@ -23,6 +23,8 @@ import {
   STATIONS,
   TASK_STATUSES,
   WATCHED_ENTITY_TYPES,
+  WEBHOOK_SECRET_CHOICES,
+  WEBHOOK_SECRET_MIN,
   WEBHOOK_TOPICS,
   WORKSPACE_SLUG_PATTERN,
 } from "@/lib/domain";
@@ -563,37 +565,85 @@ const RESERVED_HEADERS = new Set([
 ]);
 const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$/;
 
-const WebhookHeaders = z
-  .record(z.string(), z.string().max(LIMITS.headerValue))
-  .superRefine((headers, issue) => {
-    const names = Object.keys(headers);
-    if (names.length > MAX_WEBHOOK_HEADERS) issue.addIssue({ code: "custom", message: `At most ${MAX_WEBHOOK_HEADERS} headers.` });
-    const seen = new Set<string>();
-    for (const name of names) {
-      const lower = name.toLowerCase();
-      if (!HEADER_NAME.test(name)) issue.addIssue({ code: "custom", message: `"${name}" is not a valid header name.` });
-      else if (RESERVED_HEADERS.has(lower) || lower.startsWith("phean-")) issue.addIssue({ code: "custom", message: `Phean sets "${name}" itself; use another header.` });
-      if (seen.has(lower)) issue.addIssue({ code: "custom", message: `"${name}" is given twice.` });
-      seen.add(lower);
-      if (/[\r\n\0]/.test(headers[name]!)) issue.addIssue({ code: "custom", message: `The value of "${name}" must be one line.` });
-    }
-  });
+/** Why a header name cannot be one an endpoint asks for, or null when it can. */
+function headerNameProblem(name: string): string | null {
+  const lower = name.toLowerCase();
+  if (!HEADER_NAME.test(name)) return `"${name}" is not a valid header name.`;
+  if (RESERVED_HEADERS.has(lower) || lower.startsWith("phean-")) return `Phean sets "${name}" itself; use another header.`;
+  return null;
+}
+
+/** Header names: valid, not Phean's own, each once, at most `MAX_WEBHOOK_HEADERS`. */
+function checkHeaderNames(names: string[], issue: z.core.$RefinementCtx): void {
+  if (names.length > MAX_WEBHOOK_HEADERS) issue.addIssue({ code: "custom", message: `At most ${MAX_WEBHOOK_HEADERS} headers.` });
+  const seen = new Set<string>();
+  for (const name of names) {
+    const problem = headerNameProblem(name);
+    if (problem) issue.addIssue({ code: "custom", message: problem });
+    if (seen.has(name.toLowerCase())) issue.addIssue({ code: "custom", message: `"${name}" is given twice.` });
+    seen.add(name.toLowerCase());
+  }
+}
+
+const oneLine = (headers: Record<string, string | null>, issue: z.core.$RefinementCtx) => {
+  for (const [name, value] of Object.entries(headers)) {
+    if (value !== null && /[\r\n\0]/.test(value)) issue.addIssue({ code: "custom", message: `The value of "${name}" must be one line.` });
+  }
+};
+
+const WebhookHeaders = z.record(z.string(), z.string().max(LIMITS.headerValue)).superRefine((headers, issue) => {
+  checkHeaderNames(Object.keys(headers), issue);
+  oneLine(headers, issue);
+});
+
+const WebhookUrl = z.string().trim().min(1).max(LIMITS.url);
+const WebhookTopics = z.array(z.enum(WEBHOOK_TOPICS)).min(1);
+const WebhookScope = z.enum(["related", "all"]).default("related");
 
 export const RegisterWebhookInput = z.object({
-  url: z.string().trim().min(1).max(LIMITS.url).describe("Your HTTPS endpoint. Phean POSTs signed JSON to it"),
-  topics: z
-    .array(z.enum(WEBHOOK_TOPICS))
-    .min(1)
-    .default([...WEBHOOK_TOPICS])
-    .describe("decisions: a human answered you, or approved or closed a goal. tasks, goals, memory: changes to the ones you follow"),
-  scope: z
-    .enum(["related", "all"])
-    .default("related")
-    .describe("related: only what you follow (what you worked on, plus watch). all: every change in the workspace within the topics"),
+  url: WebhookUrl.describe("Your HTTPS endpoint. Phean POSTs signed JSON to it"),
+  topics: WebhookTopics.default([...WEBHOOK_TOPICS]).describe(
+    "decisions: a human answered you, or approved or closed a goal. tasks, goals, memory: changes to the ones you follow",
+  ),
+  scope: WebhookScope.describe("related: only what you follow (what you worked on, plus watch). all: every change in the workspace within the topics"),
   headers: WebhookHeaders.optional().describe(
     "Headers your endpoint requires on every request, e.g. {\"Authorization\": \"Bearer <your endpoint's key>\"}. Stored encrypted and never shown again. Omit to keep the ones already registered; {} removes them",
   ),
+  needsHeaders: z
+    .array(z.string().trim())
+    .superRefine(checkHeaderNames)
+    .optional()
+    .describe(
+      "Names of headers your endpoint requires whose values you do not hold, e.g. [\"Authorization\"]. A person fills them in on Phean's webhook page (the result's setupUrl), and deliveries wait in the queue until they do. Omit to keep what is still missing; [] says nothing is",
+    ),
 });
+
+/**
+ * A person adds or completes an agent's webhook in the app. Header values are write-only: `null`
+ * keeps the value already stored under that name, and a stored name left out is removed. The
+ * signing secret is kept, or Phean makes a new one (shown once), or the endpoint's own is used.
+ */
+export const ConfigureWebhookInput = z
+  .object({
+    agentId: z.string().trim().min(1),
+    url: WebhookUrl,
+    topics: WebhookTopics,
+    scope: WebhookScope,
+    headers: z
+      .record(z.string(), z.string().max(LIMITS.headerValue).nullable())
+      .default({})
+      .superRefine((headers, issue) => {
+        checkHeaderNames(Object.keys(headers), issue);
+        oneLine(headers, issue);
+      }),
+    secret: z.enum(WEBHOOK_SECRET_CHOICES).default("keep"),
+    signingSecret: z.string().trim().max(LIMITS.webhookSecret).optional(),
+  })
+  .superRefine((input, issue) => {
+    if (input.secret === "own" && (input.signingSecret ?? "").length < WEBHOOK_SECRET_MIN) {
+      issue.addIssue({ code: "custom", path: ["signingSecret"], message: `Paste your endpoint's signing secret, at least ${WEBHOOK_SECRET_MIN} characters.` });
+    }
+  });
 export const WebhookRefInput = z.object({
   agentId: z.string().trim().min(1).optional().describe("For owners and admins: whose webhook. Agents always act on their own"),
 });
