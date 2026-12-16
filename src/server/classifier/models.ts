@@ -23,7 +23,7 @@ import { topicTexts, type MessageTopic, type SemanticSignals, type TopicScore } 
  * model is read in the usual Transformers.js layout (`onnx/model_quantized.onnx`).
  *
  * Prompt Guard is under the Llama 4 Community License: a product that ships it must display "Built with
- * Llama" on a related page (docs/agent-messaging/PLAN.md tracks where), and its acceptable use policy applies.
+ * Llama" on a related page (content/docs/security.md carries it), and its acceptable use policy applies.
  */
 export const EMBEDDING_MODEL = process.env.PHEAN_EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
 const DEFAULT_INJECTION_MODEL = "gravitee-io/Llama-Prompt-Guard-2-22M-onnx";

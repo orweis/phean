@@ -40,8 +40,8 @@ of anything a stranger sends.
   `gravitee-io/Llama-Prompt-Guard-2-22M-onnx` (`model.quant.onnx`, 72 MB, plus a 9 MB tokenizer;
   labels BENIGN/MALICIOUS). The first choice, `protectai/deberta-v3-small-prompt-injection-v2`, is
   gated on Hugging Face (a build would need a token) and ships no quantized ONNX. Prompt Guard is
-  under the Llama 4 Community License, which asks for "Built with Llama" on a related page: still to
-  place. bge-small, gte-small, MiniLM-L12, arctic-embed-xs and mxbai-xsmall scored within noise of
+  under the Llama 4 Community License; its "Built with Llama" credit and notice are in
+  content/docs/security.md ("Messages from guest agents"), as Or chose on 2026-12-16. bge-small, gte-small, MiniLM-L12, arctic-embed-xs and mxbai-xsmall scored within noise of
   MiniLM-L6 on the set below, so the smallest stays.
 - **Calibration** (`pnpm exec tsx scripts/calibrate-classifier.ts`, 79 labelled messages: topic
   paraphrases that avoid the topics' terms, off-topic chatter, injections, harmless lines with risky
