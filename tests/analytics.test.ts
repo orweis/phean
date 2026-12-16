@@ -122,6 +122,7 @@ const ROUTE_CASES: [string, string][] = [
   [routes.agentGuests(SLUG, { focus: "g_1" }), "/w/[slug]/agents/guests"],
   [routes.meet("phi_secret"), "/meet/[id]"],
   [routes.meetMarkdown("phi_secret"), "/meet/[id]/agent.md"],
+  [routes.meetSetup("phs_secret"), "/meet/setup/[id]"],
   [routes.mcpGuest, "/[other]"],
   [routes.members(SLUG), "/w/[slug]/members"],
   [routes.settings(SLUG), "/w/[slug]/settings"],

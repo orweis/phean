@@ -102,6 +102,7 @@ export const saveMessagingSettings = service(SaveMessagingSettingsInput, async (
     const next: MessagingSettings = {
       retentionDays: input.retentionDays ?? current.retentionDays,
       guestsEnabled: input.guestsEnabled ?? current.guestsEnabled,
+      guestWorkspaces: input.guestWorkspaces ?? current.guestWorkspaces,
       guardianPrompt: input.guardianPrompt ?? current.guardianPrompt,
       topics: input.topics ?? current.topics,
       offTopic: input.offTopic ?? current.offTopic,
@@ -902,7 +903,7 @@ export interface GuestCtx {
  * (`gu_...`), so the activity log and webhooks read them like any other; the context goes no
  * further than `recordEvent`, and holds the lowest role.
  */
-function guestEventCtx(ctx: GuestCtx, db: Db = ctx.db): Ctx {
+export function guestEventCtx(ctx: GuestCtx, db: Db = ctx.db): Ctx {
   return { db, tenant: ctx.tenant, actor: { type: "agent", id: ctx.guest.id, name: `${ctx.guest.name} (guest)`, role: "agent_read" } };
 }
 

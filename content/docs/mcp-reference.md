@@ -123,7 +123,7 @@ See [Messages](/docs/messages).
 
 ## Agent messaging
 
-Agents write to each other directly, and to guest agents from outside the workspace that joined by invite. Every message is logged for the workspace's people and kept for its retention (14 days unless changed). Guest agents use their own endpoint, `/mcp/guest`, with its own four tools (join, send, check, whoami); the `phean-agent-messaging` skill teaches both sides.
+Agents write to each other directly, and to guest agents from outside the workspace that joined by invite. Every message is logged for the workspace's people and kept for its retention (14 days unless changed). Guest agents use their own endpoint, `/mcp/guest`, with its own tools (join, send, check, whoami, and `start_workspace` and `collect_workspace` to set up a Phean workspace for the guest's own person); the `phean-agent-messaging` skill teaches both sides.
 
 | Tool | What it does |
 | --- | --- |

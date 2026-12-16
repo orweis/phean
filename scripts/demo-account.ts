@@ -14,3 +14,10 @@ export const SAMPLE_HISTORY_SLUG = "globex";
  * `PHEAN_PLATFORM_ADMINS` to open /admin; the UI tests do.
  */
 export const DEMO_ADMIN = { name: "Opal Ops", email: "ops@phean.dev", password: "phean-ops-password" };
+
+/**
+ * A workspace setup the seeded guest agent (Max's assistant) started, with a fixed link and code so
+ * the setup page can be opened locally and checked by the UI tests. Dev data only: production setups
+ * are random and last 30 minutes.
+ */
+export const SAMPLE_SETUP = { token: "phs_sample-setup-for-local-development-only-0000", code: "PHEA-N2DV" };

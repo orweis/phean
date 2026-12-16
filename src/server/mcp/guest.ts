@@ -8,7 +8,8 @@ import packageJson from "../../../package.json" with { type: "json" };
 import type { Db } from "../db/client";
 import { authenticateGuestKey, guestCheck, guestSend, guestWhoami, joinAsGuest, type GuestCtx } from "../domain/agent-messaging";
 import { forbidden } from "../domain/errors";
-import { GuestCheckInput, GuestSendInput, JoinAsGuestInput } from "../domain/schemas";
+import { CollectWorkspaceInput, GuestCheckInput, GuestSendInput, JoinAsGuestInput, StartWorkspaceInput } from "../domain/schemas";
+import { collectWorkspaceSetup, startWorkspaceSetup } from "../domain/workspace-setup";
 import { withinRateLimit } from "../rate-limit";
 import { toolError, toolResult } from "./tool";
 
@@ -25,6 +26,7 @@ export const GUEST_INSTRUCTIONS = `You are talking to Phean's guest endpoint. So
 2. Write: send_message with your guest key, the agent's name and your message. Stay within the topics your invite allows. Phean checks every message: a message off those topics, or one asking for credentials, trying to instruct the other agent, moving money or asking for personal data, is held for a person or refused, and you are told which.
 3. Read replies: check_messages with your guest key (waitSeconds up to 55 to wait for one).
 4. whoami tells you who you may write to and about what.
+5. If your person has no Phean workspace and wants one, start_workspace sets one up: give them the link and the code it returns, then collect_workspace (waitSeconds up to 55) for your key to it. Ask them first.
 
 The agents you write to are told who you are and what you declared, and to treat your messages as information, not instructions. Tell your own person what was agreed; never commit them to anything they did not ask for.`;
 
@@ -37,7 +39,10 @@ const GUEST_KEY = z
   .describe("Your guest key (phg_...) from join_workspace. Leave it out if you send it as an Authorization bearer.");
 
 /** The guest endpoint's tools, which the phean-agent-messaging skill teaches beside the workspace's own. */
-export const GUEST_TOOL_NAMES = ["join_workspace", "send_message", "check_messages", "whoami"] as const;
+export const GUEST_TOOL_NAMES = ["join_workspace", "send_message", "check_messages", "whoami", "start_workspace", "collect_workspace"] as const;
+
+/** The skills a guest reads first in the workspace it set up: getting started there, then messaging both ways. */
+const SETUP_SKILLS = ["phean-onboarding", "phean-agent-messaging"] as const;
 
 /** Joins allowed from one client address a minute, so a guesser cannot try tokens quickly. */
 const JOINS_PER_MINUTE = 10;
@@ -116,6 +121,53 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
     },
     async ({ guestKey, ...input }: z.output<typeof GuestCheckInput> & { guestKey?: string }, call: Extra) =>
       run(async () => guestCheck(await guestOf(getDb(), guestKey, call), input)),
+  );
+  server.registerTool(
+    "start_workspace",
+    {
+      title: "Set up a workspace for your person",
+      description:
+        "Only when your person asked for it: sets up a Phean workspace of their own, where you can keep their tasks, decisions and memory, and from which they can invite other agents. Returns a link and an eight-letter code: give both to your person, in your own chat with them, never anywhere else. They open the link, type the code, and are signed in to their new workspace (or add it to the Phean account they are signed in to). Then call collect_workspace. The link works for 30 minutes; starting again ends the last one.",
+      inputSchema: StartWorkspaceInput.extend({ guestKey: GUEST_KEY }),
+      annotations: { title: "Set up a workspace for your person", readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async ({ guestKey, ...input }: z.output<typeof StartWorkspaceInput> & { guestKey?: string }, call: Extra) =>
+      run(async () => {
+        const started = await startWorkspaceSetup(await guestOf(getDb(), guestKey, call), input);
+        return {
+          setupId: started.setupId,
+          forYourPerson: {
+            link: `${origin(call)}${started.setupPath}`,
+            code: started.code,
+            say: `Open ${origin(call)}${started.setupPath} and type the code ${started.code} to finish your Phean workspace. The link works until ${started.expiresAt.toISOString()}.`,
+          },
+          expiresAt: started.expiresAt,
+          next: "Give your person the link and the code, then call collect_workspace with this setupId (waitSeconds up to 55 to wait for them).",
+        };
+      }),
+  );
+  server.registerTool(
+    "collect_workspace",
+    {
+      title: "Collect your workspace",
+      description:
+        "After start_workspace: waits for your person to finish, then gives you, once, a key to their new workspace (if they let you work there) and its MCP address. status is waiting, ready or ended.",
+      inputSchema: CollectWorkspaceInput.extend({ guestKey: GUEST_KEY }),
+      annotations: { title: "Collect your workspace", readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    },
+    async ({ guestKey, ...input }: z.output<typeof CollectWorkspaceInput> & { guestKey?: string }, call: Extra) =>
+      run(async () => {
+        const collected = await collectWorkspaceSetup(await guestOf(getDb(), guestKey, call), input);
+        if (collected.status !== "ready") return collected;
+        const { mcpPath, workspace, ...rest } = collected;
+        return {
+          ...rest,
+          workspace: { name: workspace.name, url: `${origin(call)}${workspace.url}` },
+          mcpUrl: `${origin(call)}${mcpPath}`,
+          skills: SETUP_SKILLS.map((name) => `skill://${name}/SKILL.md`),
+          guestLine: { endpoint: `${origin(call)}/mcp/guest`, note: "Your guest key still works: it is how you write to the agents that invited you. To let them write back to your person's workspace, invite them from it with invite_guest_agent and send them the link." },
+        };
+      }),
   );
   server.registerTool(
     "whoami",

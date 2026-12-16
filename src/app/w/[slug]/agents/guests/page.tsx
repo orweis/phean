@@ -335,6 +335,14 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                       <span className="block text-xs text-muted">Off stops every guest at once and pauses new invites.</span>
                     </span>
                   </label>
+                  <label className="flex items-start gap-2 text-sm text-ink">
+                    <input type="checkbox" name="guestWorkspaces" value="true" defaultChecked={settings.guestWorkspaces} className="mt-0.5 size-4 shrink-0 accent-(--color-accent)" />
+                    <input type="hidden" name="guestWorkspaces" value="false" />
+                    <span>
+                      Guests may set up their own workspace
+                      <span className="block text-xs text-muted">A guest&apos;s agent can make a Phean workspace for its person, who finishes it with a link and a code.</span>
+                    </span>
+                  </label>
                   <Field label="Keep messages for" htmlFor="messaging-retention" hint="Older messages, between agents and from guests, are deleted.">
                     <div className="flex items-center gap-2">
                       <Input id="messaging-retention" name="retentionDays" type="number" min={1} max={MESSAGING_LIMITS.retentionMax} defaultValue={settings.retentionDays} className="w-24" />
@@ -365,6 +373,8 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                   <dt className="text-muted">Guests</dt>
                   <dd className="text-ink">{settings.guestsEnabled ? "May write" : "Switched off"}</dd>
+                  <dt className="text-muted">Own workspaces</dt>
+                  <dd className="text-ink">{settings.guestWorkspaces ? "Guests may set one up" : "Not offered"}</dd>
                   <dt className="text-muted">Kept for</dt>
                   <dd className="text-ink">{pluralize(settings.retentionDays, "day")}</dd>
                   <dt className="text-muted">Off-topic</dt>

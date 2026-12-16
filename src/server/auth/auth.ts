@@ -26,6 +26,7 @@ import { findTenantBySlug } from "../domain/tenants";
 import { forgetAllDevices } from "../domain/notifications";
 import { reportSignUp, signalProviderSignIn } from "./analytics";
 import { pruneUnusedClients } from "./clients";
+import { guestWorkspaceSetup, type OrganizationMaker } from "./guest-setup";
 import { nativeSignIn } from "./native";
 import { pushDeviceSessions } from "./push-devices";
 import { signedInAtField, stampSignIn } from "./signed-in-at";
@@ -87,7 +88,9 @@ const approvedAgent = new AsyncLocalStorage<string>();
 export const withApprovedAgent = <T>(agentId: string, run: () => Promise<T>): Promise<T> => approvedAgent.run(agentId, run);
 
 export function createAuth(database: Db, baseUrl: string) {
-  return betterAuth({
+  // The guest setup plugin makes workspaces through this very instance, so it is handed a holder filled below.
+  const organizations: { maker?: OrganizationMaker } = {};
+  const built = betterAuth({
     appName: "Phean",
     baseURL: baseUrl,
     trustedOrigins: [...new Set([baseUrl, ...trustedOrigins()])],
@@ -198,12 +201,16 @@ export function createAuth(database: Db, baseUrl: string) {
       cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
       // The desktop app's sign-in through the system browser; see native.ts.
       nativeSignIn(),
+      // A guest agent's person finishing the workspace it set up for them; see guest-setup.ts.
+      guestWorkspaceSetup(database, organizations),
       // Notification devices end with their sessions and follow one Better Auth replaces; see push-devices.ts.
       pushDeviceSessions(database),
       // Must be last: lets server actions set auth cookies.
       nextCookies(),
     ],
   });
+  organizations.maker = built;
+  return built;
 }
 
 export type Auth = ReturnType<typeof createAuth>;

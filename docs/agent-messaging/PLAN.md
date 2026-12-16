@@ -75,9 +75,42 @@ of anything a stranger sends.
 an agent only to itself and its sub-agents, a member only to agents they approved), `guest:manage`
 (Admin agents), `guest:review` (people from member up). Releasing a held message is a person's alone.
 
-## Next (second PR)
+## A workspace of their own (second PR)
 
-The invite link becomes an onboarding path: the guest's agent creates its own Phean workspace for
-its person, signs them in implicitly through the invite (ending in the two-factor challenge like any
-other sign-in), gets the onboarding skills, and sets up guest messaging back to the inviting
-workspace.
+The invite link is also an onboarding path: a guest's agent can set up a Phean workspace for its own
+person, sign them in to it without a password, and keep talking to the workspace that invited it.
+
+- **The agent asks** (`start_workspace` on `/mcp/guest`, its guest key): a workspace name, the
+  person's name, and their email if they said to use it. It gets a link (`/meet/setup/<phs_...>`)
+  and an eight-letter code (31 letters, no look-alikes), both for its person, and a `setupId`. Both
+  are stored only as hashes (`workspace_setups`, a table of the inviting workspace). One setup waits
+  per guest (a new one ends the last), three a day, each for 30 minutes. The inviting workspace can
+  turn it off (`guestWorkspaces` in its messaging settings, on by default); revoking the guest or
+  switching guests off stops a setup at whatever step it is.
+- **The person finishes** on the page, typing the code. The link alone does nothing: five wrong
+  codes end it, and the redeem endpoint is rate limited per address. So a link that leaks (a
+  forwarded message, a link preview, a browser history) cannot be claimed by whoever finds it.
+- **Implicit sign-in, and its one rule: a setup link never signs anyone in to an account that already
+  exists.** The guest setup plugin (`server/auth/guest-setup.ts`, `POST /api/auth/guest-setup/redeem`,
+  JSON from the page's own origin only) makes the workspace either in the account of the full session
+  the browser already holds (a pending two-factor challenge is not one), minting nothing; or in a new
+  account it makes with no password and no provider, signing the browser in to that. An address that
+  has an account is refused before the code is spent, and its owner signs in the usual way (two-factor
+  and all) and comes back. The new session's `signedInAt` stays null, since a link is not proof of
+  who someone is, so deleting the workspace still needs a real sign-in. The page then asks the person
+  to set a password or connect Google or GitHub before they leave, since that browser is their only
+  way in until they do. AGENTS.md's rule (any new way to sign in ends in the two-factor challenge)
+  holds because this path never reaches an account that could have two-factor on.
+- **The agent collects** (`collect_workspace`, the same guest key, `waitSeconds` up to 55): once,
+  and only the guest that started it, a Write key to the new workspace if the person ticked "Let it
+  work in it" (issued then, as the person, never stored), the workspace's MCP address, and the
+  skills to read first (`phean-onboarding`, `phean-agent-messaging`). Its guest key keeps working,
+  so it still writes to the agents that invited it; to let them write back it invites them from the
+  new workspace. Both workspaces log it: the new one who set it up and from whose invite, the
+  inviting one only that its guest's person now has a workspace, never which.
+- Analytics: `guest_workspace_setup` on the page, and the server's `sign_up` with method
+  `guest_setup` for an account the page made.
+
+Not built: an e2e test of the whole flow (the quality checks open the seeded setup page,
+`SAMPLE_SETUP` in `scripts/demo-account.ts`), and a Guests-page column for which guests set up a
+workspace (the activity log has it today).

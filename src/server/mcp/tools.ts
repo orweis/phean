@@ -803,7 +803,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "update_messaging_settings",
     title: "Change messaging settings",
     description:
-      "Change agent messaging: retentionDays (1 to 365), guestsEnabled, guardianPrompt (variables {{guest}}, {{human}}, {{intent}}, {{inviter}}, {{topics}}, {{topic}}, {{note}}; empty restores the default), topics (the whole list of the workspace's own: key, label, description, examples), offTopic (hold or block) and minScore. Admin access.",
+      "Change agent messaging: retentionDays (1 to 365), guestsEnabled, guestWorkspaces (may a guest set up its own workspace for its person), guardianPrompt (variables {{guest}}, {{human}}, {{intent}}, {{inviter}}, {{topics}}, {{topic}}, {{note}}; empty restores the default), topics (the whole list of the workspace's own: key, label, description, examples), offTopic (hold or block) and minScore. Admin access.",
     adminOnly: true,
     service: saveMessagingSettings,
     key: "settings",

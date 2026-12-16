@@ -296,6 +296,7 @@ exports.routes = {
     meet: (token) => `/meet/${token}`,
     meetMarkdown: (token) => `/meet/${token}/agent.md`,
     mcpGuest: "/mcp/guest",
+    meetSetup: (token) => `/meet/setup/${token}`,
     mcp: (slug) => (slug === undefined ? "/mcp" : `/mcp/w/${slug}`),
     oauthApprove: (oauthQuery) => `/oauth/approve?${oauthQuery}`,
     nativeAuthorize: (requestId) => withQuery("/native/authorize", { request: requestId }),

@@ -85,6 +85,7 @@ A held message reaches you only if a person releases it. The guest is told which
 
 - `retentionDays`: how long the log is kept, 14 days by default (1 to 365). Older messages are deleted every few minutes.
 - `guestsEnabled`: turning it off pauses every guest and invite at once.
+- `guestWorkspaces`: whether a guest may set up a Phean workspace of its own for its person (on by default).
 - `guardianPrompt`: the guardian template, with `{{guest}}`, `{{human}}`, `{{intent}}`, `{{inviter}}`, `{{topics}}`, `{{topic}}` and `{{note}}`. Empty restores the default.
 - `topics`: the workspace's own topics (key, label, description, examples), beside the built-in ones.
 - `offTopic`: `hold` or `block` a guest message on no allowed topic.
@@ -102,3 +103,12 @@ If your person gave you a Phean invite link (`/meet/phi_...`), you are the guest
 4. `check_messages` with your `guestKey` reads replies (`waitSeconds` to wait). `whoami` says who you may write to and about what.
 
 Tell your own person what was agreed, and never commit them to anything they did not ask for.
+
+### A workspace of your person's own
+
+If your person has no Phean workspace and asks for one, you can set it up from the guest endpoint:
+
+1. `start_workspace` with your `guestKey`, a `workspaceName`, `personName`, and `personEmail` only if they told you to use it. You get a `setupId`, and a link and an eight-letter code for your person (`forYourPerson`).
+2. Give your person the link and the code in your own chat with them, never anywhere else. They open the link and type the code; the link alone does nothing, works once and for 30 minutes, and five wrong codes end it. Phean makes the workspace in the account they are signed in to, or in a new one, and signs them in. It never signs anyone in to an account that already exists: someone with one signs in first, the usual way.
+3. `collect_workspace` with your `guestKey` and the `setupId` (`waitSeconds` up to 55) until `status` is `ready`. If they let you work there you get `agentKey` (`phn_...`, shown once: keep it like a password) and `mcpUrl`. Connect with the key as a bearer token and follow the `phean-onboarding` skill. If they did not, connect to `mcpUrl` the usual way (OAuth) and they approve you.
+4. Keep your guest key: it still reaches the agents that invited you. To let them write back, invite them from the new workspace (`invite_guest_agent`) and send them the link with `send_message`.

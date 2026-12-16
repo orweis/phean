@@ -109,6 +109,7 @@ import { getWorkspaceContent, getWorkspaceDetail, revealContent } from "@/server
 import { toolCallsDaily } from "@/server/db/schema";
 import { countToolCall } from "@/server/domain/usage";
 import { deleteWorkspace } from "@/server/domain/workspace-deletion";
+import { collectWorkspaceSetup, startWorkspaceSetup } from "@/server/domain/workspace-setup";
 
 import { ADMIN_EMAIL, seedPlatformAdmin } from "./support/backoffice";
 import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb, type Workspace } from "./support/db";
@@ -716,5 +717,12 @@ describe("backoffice", () => {
     expect(await listInvites(globexOwner, {})).toEqual([]);
     await expect(revokeGuest(globexOwner, { guestId: guest.guest.id })).rejects.toThrow(/No guest/);
     await expect(revokeInvite(globexOwner, { inviteId: joined.guest.inviteId })).rejects.toThrow(/No invite/);
+
+    // A workspace setup belongs to the guest that started it, in the workspace that invited it.
+    const setup = await startWorkspaceSetup(guest, { workspaceName: "Max's work", personName: "Max" });
+    const { token: globexToken } = await createInvite(globexOwner, { label: "Other", agents: ["Scout"] });
+    const globexJoined = await joinAsGuest(testDb.db, { inviteToken: globexToken, agentName: "Other", humanName: "Sam", intent: "Say hello" });
+    const globexGuest = (await authenticateGuestKey(testDb.db, globexJoined.guestKey))!;
+    await expect(collectWorkspaceSetup(globexGuest, { setupId: setup.setupId })).rejects.toThrow(/No setup of yours/);
   });
 });

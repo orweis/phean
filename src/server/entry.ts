@@ -14,6 +14,7 @@ import { getWorkspaceOverviews, findInvitation, type InvitationView, type Worksp
 import { createPheanMcpHandler } from "./mcp/handler";
 import { createGuestMcpHandler } from "./mcp/guest";
 import { previewInvite, purgeExpiredMessages, type InvitePreview } from "./domain/agent-messaging";
+import { previewWorkspaceSetup, type SetupPreview } from "./domain/workspace-setup";
 import { pingDatabase } from "./db/health";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
 import { handlePipelineTrigger } from "./pipelines/trigger";
@@ -81,6 +82,9 @@ export const guestMcpHandler = () => createGuestMcpHandler(getDb);
 
 /** What an agent invite's page shows, by its token; null for a token that names none. */
 export const invitePreview = (token: string): Promise<InvitePreview | null> => previewInvite(getDb(), token);
+
+/** What a guest agent's workspace setup page shows, by its token; null for a token that names none. */
+export const workspaceSetupPreview = (token: string): Promise<SetupPreview | null> => previewWorkspaceSetup(getDb(), token);
 
 /** Deletes agent messages past each workspace's retention (from the pipelines tick). */
 export const purgeExpiredMessagesNow = (): Promise<number> => purgeExpiredMessages(getDb());
