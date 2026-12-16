@@ -75,6 +75,8 @@ async function claimWebhooks(db: Db, limit: number): Promise<Claimed[]> {
       WHERE id IN (
         SELECT w.id FROM webhooks w
         WHERE w.status = 'active' AND w.agent_id IN (${live}) AND w.next_attempt_at <= now() AND (w.lease_until IS NULL OR w.lease_until < now())
+          -- A webhook waiting for a person to fill in its headers keeps its deliveries queued.
+          AND cardinality(w.missing_header_names) = 0
           AND EXISTS (SELECT 1 FROM webhook_deliveries d WHERE d.webhook_id = w.id AND d.status = 'pending')
         ORDER BY w.next_attempt_at
         LIMIT ${limit}

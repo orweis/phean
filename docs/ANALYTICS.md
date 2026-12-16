@@ -240,7 +240,9 @@ Never a channel's handle, a sender, a subject or any text of a message: only wha
 | `two_factor_enable` | Two-factor is turned on | | | |
 | `account_link` | GitHub or Google is connected to the account | `provider` | | |
 | `workflow_save` | The board's stages are saved | `stages_count` | | |
-| `webhook_view` | A webhook's details are viewed (not sent yet: webhooks show only as a cell on the Agents page) | | | |
+| `webhook_view` | An agent's webhook page is opened (to add one, or to complete or change it) | `needs_setup` | | |
+| `webhook_save` | A person saves an agent's webhook | `is_new`, `header_count`, `signing` (`keep`, `generate`, `own`) | | |
+| `webhook_test` | A person sends a webhook a test request | | | |
 
 ### Server only (Measurement Protocol)
 

@@ -39,7 +39,7 @@ import {
   updatePipeline,
   updateRun,
 } from "@/server/domain/pipelines";
-import { deleteWebhook } from "@/server/domain/webhooks";
+import { configureWebhook, deleteWebhook, testWebhook } from "@/server/domain/webhooks";
 import { saveWorkflow } from "@/server/domain/workflow";
 import {
   addTask,
@@ -148,6 +148,19 @@ export const archiveRevokedAgentsAction = tenantAction(archiveRevokedAgents, {
   success: ({ archived }) => (archived ? `Archived ${archived === 1 ? "1 revoked agent" : `${archived} revoked agents`}.` : "No revoked agents to archive."),
 });
 export const deleteWebhookAction = tenantAction(deleteWebhook, { success: "Webhook removed." });
+export const configureWebhookAction = tenantAction(configureWebhook, {
+  success: ({ created, webhook }) =>
+    webhook.missingHeaderNames.length
+      ? `Saved. Deliveries still wait for ${webhook.missingHeaderNames.join(", ")}.`
+      : created
+        ? "Webhook added."
+        : "Webhook saved. Anything that waited is on its way.",
+  // A secret Phean made is shown exactly once; the analytics params say only what kind of save it was.
+  data: ({ secret, created, webhook }) => ({ ...(secret && { webhookSecret: secret }), analytics: { is_new: created, header_count: webhook.headerNames.length } }),
+});
+export const testWebhookAction = tenantAction(testWebhook, {
+  success: (result) => (result.ok ? `It answered ${result.status} in ${result.latencyMs} ms.` : `It failed: ${result.error ?? `HTTP ${result.status}`}.`),
+});
 
 // Settings
 export const saveWorkflowAction = tenantAction(saveWorkflow, { success: "Saved the board's stages." });

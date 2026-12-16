@@ -40,6 +40,7 @@ const PAGES = [
   "/w/globex/pipelines?kind=adhoc",
   "/w/globex/pipelines?runs=stuck",
   "/w/globex/pipelines/p_missing",
+  "/w/globex/agents/ag_missing/webhook",
   "/w/globex/pipelines/runs/r_missing",
   "/docs",
   "/docs/agent-setup",
@@ -126,6 +127,14 @@ async function goalPage(page: Page): Promise<string> {
   return href!;
 }
 
+/** The first agent's webhook page, from its link on the Agents page; ids are only known at run time. */
+async function webhookPage(page: Page): Promise<string> {
+  await page.goto("/w/globex/agents");
+  const href = await page.locator('a[href$="/webhook"]').first().getAttribute("href");
+  expect(href).toMatch(/^\/w\/globex\/agents\/ag_[^/]+\/webhook$/);
+  return href!;
+}
+
 test.describe("signed in", () => {
   test.use({ storageState: DEMO_SESSION });
 
@@ -170,6 +179,11 @@ test.describe("signed in", () => {
       await page.goto(path);
       await expectAccessible(page);
     }
+  });
+
+  test("an agent's webhook page has no detectable accessibility violations", async ({ page }) => {
+    await page.goto(await webhookPage(page));
+    await expectAccessible(page);
   });
 
   test("a run's Re-run panel has no detectable accessibility violations", async ({ page }) => {
@@ -381,6 +395,11 @@ test.describe("signed in", () => {
       await page.goto(await goalPage(page));
       await expectNothingCutOff(page);
       await expectNowClearOfDates(page);
+    });
+
+    test("an agent's webhook page keeps everything inside the screen", async ({ page }) => {
+      await page.goto(await webhookPage(page));
+      await expectNothingCutOff(page);
     });
 
     test("a pipeline's tabs and a run's views keep everything inside the screen", async ({ page }) => {

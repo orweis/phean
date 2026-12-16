@@ -1,0 +1,1 @@
+ALTER TABLE "webhooks" ADD COLUMN "missing_header_names" text[] DEFAULT '{}'::text[] NOT NULL;
