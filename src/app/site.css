@@ -134,9 +134,23 @@
     }
   }
 
-  /* Beside the sign-in form the whole crew is in view, holding on. */
+  /*
+   * Beside the sign-in form the whole crew is in view, and the mouse pushes them as far as the panel
+   * still shows the boulder whole (its visible part of the hill grows with the screen).
+   */
   .auth-hill .crew {
     --x: 0.79;
+    --travel: 10.5;
+
+    @media (width >= 80rem) {
+      --x: 0.72;
+      --travel: 17.5;
+    }
+
+    @media (width >= 90rem) {
+      --x: 0.64;
+      --travel: 24.5;
+    }
   }
 
   /* One piece of an agent, or the boulder, placed by its joint (crew-pose.ts): its transform moves that point. */
