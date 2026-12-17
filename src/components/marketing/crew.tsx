@@ -19,9 +19,11 @@ const SIZES: Record<Part["kind"], string> = {
  * The hill and the crew on it (`.hill` in site.css). The picture's slope is one exact straight line,
  * so the crew stands on it at any width. Each agent is in parts, and `crewPose` says where every part
  * is for how far they have pushed; `CrewDriver` moves them as the page scrolls. `climb` is `scroll`
- * where the visitor's scrolling pushes the boulder up, `hold` where they just hold it there.
+ * where the visitor's scrolling pushes the boulder up, `hold` where they just hold it there, and
+ * `pointer` where each move of the mouse pushes it a paced step, over the top and again from the
+ * bottom (holding it, where there is no mouse).
  */
-export function Hill({ climb, night = false, children, className, label, priority = false }: { climb: "scroll" | "hold"; night?: boolean; priority?: boolean; children?: ReactNode; className?: string; /** What the scene shows; without it the scene is decoration. */ label?: string }) {
+export function Hill({ climb, night = false, children, className, label, priority = false }: { climb: "scroll" | "hold" | "pointer"; night?: boolean; priority?: boolean; children?: ReactNode; className?: string; /** What the scene shows; without it the scene is decoration. */ label?: string }) {
   const rest = crewPose(0).parts;
   const light = rest.find(({ kind }) => kind === "light");
   return (
