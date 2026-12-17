@@ -26,7 +26,7 @@ export function WorkspaceFrame({ chrome, children }: { chrome: ReactNode; childr
         className={
           focused
             ? "flex min-h-dvh flex-col overflow-x-clip pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] outline-none"
-            : "mx-auto max-w-7xl px-4 py-6 outline-none sm:px-6 sm:py-8"
+            : "page-enter mx-auto max-w-7xl px-4 py-6 outline-none sm:px-6 sm:py-8"
         }
       >
         {children}

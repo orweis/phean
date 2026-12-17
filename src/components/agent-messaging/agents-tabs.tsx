@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { routes } from "@/lib/routes";
 
+import { GlideGroup } from "../ui/chip-rail";
 import { SEGMENTED, segment } from "../ui/segmented";
 
 const TABS = [
@@ -22,7 +23,7 @@ export type AgentsTab = (typeof TABS)[number]["key"];
 export function AgentsTabs({ slug, current, held = 0 }: { slug: string; current: AgentsTab; held?: number }) {
   return (
     <nav aria-label="Agents views" className="mb-5">
-      <div className={`${SEGMENTED} w-fit`}>
+      <GlideGroup selected={current} className={`${SEGMENTED} w-fit`}>
         {TABS.map((tab) => (
           <Link key={tab.key} href={tab.href(slug)} aria-current={tab.key === current ? "page" : undefined} data-selected={tab.key === current || undefined} className={segment(tab.key === current)}>
             {tab.label}
@@ -33,7 +34,7 @@ export function AgentsTabs({ slug, current, held = 0 }: { slug: string; current:
             )}
           </Link>
         ))}
-      </div>
+      </GlideGroup>
     </nav>
   );
 }

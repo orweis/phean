@@ -6,6 +6,7 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V5 · weakest: E, many screens share one system; every surface goes through the same primitives and tokens */
 /* Hallmark · app pass · the signed-in app looked at whole under Dusk: toned cards (waiting, late) are a quiet wash of their tone lit along the top edge in it rather than a band of colour, since Dusk's signals are never a large fill; cards are one `surface` with a hairline of light on top in dark; empty icons sit in a fill disc and two moments (nothing waiting, no agent yet) carry the spot illustrations; capsules give a little when pressed (motion-safe); the theme picker on the Account page shows each theme as a picture of the app */
 /* Hallmark · open 63 · the app's meta lines still join a few facts with a middle dot ("set 1 minute ago · demo@…", "Nov 17 · 1 day late"); left as they are in this pass, since each is a sentence fragment people scan and the rewrite touches every list */
+/* Hallmark · app redesign (2026-12-17) · clean modern pass on the signed-in app, rubrics Hallmark, impeccable, unslop, Wondel UX and Meta's Astryx: a deeper ground under near-white panels with one soft ink shadow (the Soft Layer Rule), radii 8/12/16, toned cards keep a white header with a tone dot, secondary buttons are outline, and motion throughout (gliding tab and segment lights, page fade, ticking counts, bar reveals, row arrivals, disclosure heights, sheets, skeleton sheen), all off under reduced motion; hues untouched, only the light grounds' lightness moved · three polish passes, each reviewed by an independent critic */
 /* Hallmark · themes · a theme is a colourway of this one system: Dusk, Ink and Console lend Hallmark's palettes, mapped onto Phean's roles (brand, signal, late, the stations), and Ledger keeps the earlier custom palette value for value; the type stays Phean's in all of them, so a person's pick never moves a layout */
 /* Hallmark · answered dusk hour · the hero and the auth panel are a violet hill (hill-light, hill-dark) with the crew cut out and standing on it, so they can climb · an illustration by request instead of a photograph: the hill the agents roll the boulder up is the name's own story */
 /* Hallmark · waive dusk "never a glow behind glass" · the ground keeps its two faint top glows, at a fraction of Ledger's strength, so the glass bar has light to pick up as content scrolls beneath it */
@@ -69,6 +70,8 @@
   --text-xl--line-height: 1.8rem;
   --text-2xl: 1.75rem;
   --text-2xl--line-height: 2.15rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.4rem;
 
   --tracking-title: -0.016em;
   --tracking-display: -0.028em;
@@ -76,16 +79,94 @@
 
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-xl: 16px;
 
+  /* Arrivals and state changes decelerate; leaving accelerates away from rest (Astryx's exit curve). */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.6, 0.6);
   --dur-micro: 120ms;
   --dur-short: 220ms;
+  --dur-glide: 320ms;
+  --dur-long: 420ms;
+
+  /*
+   * The soft layer: a card's 1px contact shadow and a short spread, neutral and faint, in light only
+   * (the `surface` utility drops it in dark, where the lit top edge does the work).
+   */
+  --shadow-card: 0 1px 2px color-mix(in oklch, var(--color-ink) 6%, transparent), 0 2px 8px -2px color-mix(in oklch, var(--color-ink) 7%, transparent);
+  --shadow-card-hover: 0 1px 2px color-mix(in oklch, var(--color-ink) 7%, transparent), 0 8px 20px -8px color-mix(in oklch, var(--color-ink) 16%, transparent);
 
   --animate-glass-in: glass-in var(--dur-short) var(--ease-out);
   --animate-tick: tick var(--dur-short) var(--ease-out);
+  --animate-enter: enter var(--dur-short) var(--ease-out) backwards;
+  --animate-sheet-in: sheet-in var(--dur-long) var(--ease-out);
+  --animate-rise-in: rise-in var(--dur-glide) var(--ease-out);
+  --animate-count: count var(--dur-short) var(--ease-out);
+  --animate-reveal-x: reveal-x 520ms var(--ease-out) backwards;
+  --animate-sheen: sheen 1.6s linear infinite;
+  --animate-fade-in: fade-in var(--dur-short) var(--ease-out);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * A page's blocks arriving: a fade, never a transform, so a fixed bar or a phone sheet inside a block
+   * keeps the screen as its frame while the block arrives.
+   */
+  @keyframes enter {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* The peek's side sheet, from the screen's right edge. */
+  @keyframes sheet-in {
+    from {
+      opacity: 0.6;
+      transform: translateX(2.5rem);
+    }
+  }
+
+  /* A notice or a centred sheet: up into place from just below. */
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.98);
+    }
+  }
+
+  /* A count that changed ticks over: the new figure drops in from above, like a counter's wheel. */
+  @keyframes count {
+    from {
+      opacity: 0;
+      transform: translateY(-70%);
+    }
+  }
+
+  /* A bar drawn from its start: uncovered left to right, so its rounded ends never squash. */
+  @keyframes reveal-x {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  /* Skeletons: a slow band of light across the well, instead of a blink. */
+  @keyframes sheen {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
 
   @keyframes glass-in {
     from {
@@ -257,15 +338,90 @@
 }
 
 /*
- * The content layer's one surface, a card on the ground. It casts no shadow (the Flat Content Rule); in
- * dark it carries a hairline of light along its top edge, as Dusk's panels do, so the step from the
- * slate ground to the panel reads without a heavier border.
+ * The content layer's one surface, a card on the ground. In light it sits on the ground with one soft
+ * shadow (the Soft Layer Rule: never stacked, never on glass); in dark it carries a hairline of light
+ * along its top edge instead, as Dusk's panels do, so the step from the slate ground reads without one.
  */
 @utility surface {
   background-color: var(--color-panel);
+  box-shadow: var(--shadow-card);
 
   @variant dark {
     box-shadow: inset 0 1px 0 var(--color-glass-sheen);
+  }
+}
+
+/*
+ * A card that can be picked up or opened (a board card): under a pointer its shadow lengthens, as if it
+ * lifted, in light; in dark its edge does the work. The box itself never moves, so the pointer never
+ * loses it. Carries `opacity` too, for a card that fades as it leaves.
+ */
+@utility hover-lift {
+  transition-property: box-shadow, background-color, opacity;
+  transition-duration: var(--dur-short);
+  transition-timing-function: var(--ease-out);
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    @variant dark {
+      &:hover {
+        box-shadow: inset 0 1px 0 var(--color-glass-sheen);
+        background-color: color-mix(in oklch, var(--color-raised) 30%, var(--color-panel));
+      }
+    }
+  }
+}
+
+/* A gliding segment's raised shadow, as a filter: the light's clip-path would cut a box-shadow off. */
+@utility glide-lift {
+  filter: drop-shadow(0 1px 1px color-mix(in oklch, var(--color-ink) 12%, transparent));
+
+  @variant dark {
+    filter: none;
+  }
+}
+
+/* The card's soft shadow alone, for a box that paints its own ground (the stat strip's hairline grid). */
+@utility card-shadow {
+  box-shadow: var(--shadow-card);
+
+  @variant dark {
+    box-shadow: none;
+  }
+}
+
+/*
+ * A page's blocks arriving after a navigation: each direct child of the page fades in, 30ms after the
+ * one before, so the eye reads top to bottom once. A CSS animation from a visible end state, so a page
+ * with no script or no motion is simply there; opacity only, so nothing fixed inside loses its frame.
+ */
+@utility page-enter {
+  @media (prefers-reduced-motion: no-preference) {
+    & > * {
+      animation: var(--animate-enter);
+    }
+
+    & > :nth-child(2) {
+      animation-delay: 30ms;
+    }
+
+    & > :nth-child(n + 3) {
+      animation-delay: 60ms;
+    }
+  }
+}
+
+/* A loading placeholder: a fill well with a slow band of light passing over it. */
+@utility skeleton {
+  background-color: var(--color-fill);
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in oklch, var(--color-raised) 60%, transparent) 50%, transparent 70%);
+  background-size: 200% 100%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: var(--animate-sheen);
   }
 }
 
@@ -319,6 +475,11 @@
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     caret-color: var(--color-accent);
+  }
+
+  /* The app's ground is flat: the content carries the colour. The glows stay on the marketing site. */
+  body:has([data-shell="app"]) {
+    background-image: none;
   }
 
   h1,
@@ -376,6 +537,49 @@
 }
 
 /*
+ * Disclosures (a <details> that is not a menu) open and close by growing to their content's height,
+ * where the browser can animate to `auto`; elsewhere they snap, as before.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    :root {
+      interpolate-size: allow-keywords;
+    }
+
+    details:not([data-menu])::details-content {
+      block-size: 0;
+      overflow: clip;
+      overflow-clip-margin: 4px;
+      transition:
+        block-size var(--dur-short) var(--ease-out),
+        content-visibility var(--dur-short) allow-discrete;
+    }
+
+    details:not([data-menu])[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+
+/*
+ * Rows fade in where they land: on first paint and navigation, and when one arrives while the page is
+ * open (a new request, a captured task). In the base layer, so a row that sets its own transition must
+ * list opacity in it to keep this fade.
+ */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-entry],
+    li[data-task] {
+      transition: opacity var(--dur-short) var(--ease-out);
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+/*
  * Finding an item: the entry a link pointed at (#task-…), or a card that just landed in its lane.
  * Only under motion-safe; under reduced motion nothing rings and the scroll alone finds it.
  */
@@ -402,6 +606,25 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * A board card's secondary actions (Edit, Resume, ⋯) wait under a mouse until the card is pointed at
+ * or holds focus, so a lane reads as titles; the next step (Start, Done) always shows. Touch screens
+ * and keyboards see them all, always: focus inside the card, or an open panel, brings them up.
+ */
+@layer components {
+  @media (hover: hover) and (pointer: fine) {
+    [data-card] [data-quiet-actions] > :not(:first-child) {
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    [data-card]:is(:hover, :focus-within, :has([open])) [data-quiet-actions] > *,
+    [data-selected] [data-card] [data-quiet-actions] > * {
+      opacity: 1;
+    }
   }
 }
 

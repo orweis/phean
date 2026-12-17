@@ -7,7 +7,7 @@ const SEGMENT = "rounded-full px-3 py-1.5 text-xs font-semibold transition-[back
 
 /** One option; the selected one is raised out of the track, as in a native segmented control. */
 export function segment(selected: boolean): string {
-  return cx(SEGMENT, selected ? "bg-raised text-ink shadow-raised" : "text-ink-2 hover:text-ink");
+  return cx(SEGMENT, selected ? "relative bg-raised text-ink shadow-raised in-data-glide:bg-transparent in-data-glide:shadow-none" : "relative text-ink-2 hover:text-ink");
 }
 
 /** An option that is a label around a visually hidden radio, selected by `:has(:checked)` without JavaScript. */

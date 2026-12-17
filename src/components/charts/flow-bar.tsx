@@ -25,13 +25,15 @@ interface FlowBarProps {
 /** Tasks by station as one stacked bar, in the order work flows. */
 export function FlowBar({ counts, label, size = "sm", stations = STATIONS, className, hrefFor }: FlowBarProps) {
   const shown = stations.filter((station) => (counts[station] ?? 0) > 0);
+  // The larger bars draw themselves in, station after station, in the order work flows.
   const segment = cx("min-w-1 rounded-xs", hrefFor && "transition-opacity duration-(--dur-micro) hover:opacity-80");
   return (
     <div
       role={hrefFor ? undefined : "img"}
       aria-label={hrefFor ? undefined : `${label}: ${describeCounts(counts, stations)}`}
       aria-hidden={hrefFor ? true : undefined}
-      className={cx("flex gap-0.5", SIZES[size], className)}
+      // The larger bars draw themselves in once, left to right, in the order work flows.
+      className={cx("flex gap-0.5", size !== "sm" && "motion-safe:animate-reveal-x", SIZES[size], className)}
     >
       {shown.length === 0 ? (
         // Nothing open: a dashed hairline, so an empty bar draws less attention than a full one.
@@ -105,7 +107,7 @@ interface FlowStatProps {
 /** The wide first cell of a `StatStrip`: work by station as a bar with its key. */
 export function FlowStat({ label, figure, counts, stations, caption = label, hrefFor }: FlowStatProps) {
   return (
-    <div className="col-span-2 min-w-0 bg-panel px-4 py-3 sm:col-span-4 lg:col-span-1">
+    <div className="col-span-2 min-w-0 bg-panel px-5 py-4 sm:col-span-4 lg:col-span-1">
       <p className="flex items-baseline justify-between gap-3 text-xs text-muted">
         {caption}
         <span className="text-sm font-bold text-ink">{figure}</span>

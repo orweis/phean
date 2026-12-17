@@ -106,7 +106,7 @@ interface AppHeaderProps {
 /** The functional layer: a Liquid Glass bar that stays on top while the ledger scrolls beneath it. */
 export function AppHeader({ user, workspace, children }: AppHeaderProps) {
   return (
-    <header className="glass-bar text-ink">
+    <header data-shell="app" className="glass-bar text-ink">
       <KeyboardShortcuts />
       <Suspense>
         <CloseMenusOnNavigate />

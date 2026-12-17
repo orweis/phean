@@ -7,23 +7,28 @@ import { InfoTip } from "./info-tip";
 export type PanelTone = "plain" | "wait" | "late";
 
 const PANEL_TONES: Record<PanelTone, string> = {
-  plain: "border-rule",
-  wait: "border-wait/45",
-  late: "border-late/30",
+  plain: "border-rule/80",
+  wait: "border-wait/25",
+  late: "border-late/20",
 };
 
 /**
- * A toned header is a quiet wash of its tone over the panel, lit along its top edge in the tone itself,
- * so the card reads as waiting or late at a glance without a band of colour across the page. The wash
- * sits between the tint and the panel, so the tone's ink holds its contrast on it in every theme.
+ * A toned card keeps a white header: its tone is the card's softened border and a dot beside the title,
+ * so two toned cards side by side read as panels first, never as bands of alarm.
  */
 const HEADER_TONES: Record<PanelTone, string> = {
-  plain: "border-rule",
-  wait: "border-wait/35 bg-wait-tint/55 shadow-[inset_0_2px_0_var(--color-wait)]",
-  late: "border-late/25 bg-late-tint/60 shadow-[inset_0_2px_0_var(--color-late)]",
+  plain: "border-rule/70",
+  wait: "border-wait/25",
+  late: "border-late/20",
 };
 
-/** On a tinted header, grey would wash out; the description takes the tone's ink instead. */
+/** The tone's mark beside the title: a dot in the tone, beside words that already say it (Waiting on you, Late). */
+const TONE_DOTS: Record<Exclude<PanelTone, "plain">, string> = {
+  wait: "bg-wait",
+  late: "bg-late",
+};
+
+/** On a toned card the description takes the tone's ink. */
 const DESCRIPTION_TONES: Record<PanelTone, string> = {
   plain: "text-muted",
   wait: "text-wait-ink",
@@ -47,13 +52,14 @@ export function CardHeader({ title, description, action, tone = "plain", divided
   return (
     <header
       className={cx(
-        "flex items-start justify-between gap-4 rounded-t-[calc(var(--radius-lg)-1px)] px-5 py-3.5",
-        divided && "border-b",
+        "flex items-start justify-between gap-4 rounded-t-[calc(var(--radius-lg)-1px)] px-5",
+        divided ? "border-b py-3.5" : "pt-4 pb-1",
         HEADER_TONES[tone],
       )}
     >
       <div className="min-w-0">
         <div className="flex items-center gap-1">
+          {tone !== "plain" && <span aria-hidden data-tone-dot className={cx("mr-1 size-2 shrink-0 rounded-full", TONE_DOTS[tone])} />}
           <h2 className="text-md font-semibold tracking-title text-ink">{title}</h2>
           {description && (
             <InfoTip about={typeof title === "string" ? title : "this section"} className={DESCRIPTION_TONES[tone]}>

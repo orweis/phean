@@ -119,7 +119,7 @@ export function StatusRegion({ children }: { children: ReactNode }) {
             key={notice.id}
             data-notice
             className={cx(
-              "glass-float flex max-w-lg min-w-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-4 text-sm motion-safe:animate-glass-in",
+              "glass-float flex max-w-lg min-w-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-4 text-sm motion-safe:animate-rise-in",
               notice.compact ? "pointer-events-none [&_button]:pointer-events-auto" : "pointer-events-auto",
               notice.tone === "error" ? "text-late-ink" : "text-ink",
             )}

@@ -12,9 +12,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent hover:bg-accent-2 active:bg-accent-2",
   /** The forward step repeated on every row of a list, coloured but not prominent. */
   tinted: "bg-accent-tint text-accent-ink hover:bg-accent/20 active:bg-accent/25",
-  secondary: "bg-fill text-ink hover:bg-rule active:bg-rule",
+  secondary: "bg-panel text-ink ring-1 ring-rule ring-inset hover:bg-fill active:bg-fill",
   ghost: "text-ink-2 hover:bg-fill hover:text-ink active:bg-rule",
-  danger: "bg-late-tint text-late-ink hover:bg-late/20 active:bg-late/25",
+  /** Quiet until it is meant: late ink, a wash of red under the pointer; it always asks first. */
+  danger: "text-late-ink hover:bg-late-tint active:bg-late-tint",
   /** For quiet controls on a dusk band. */
   dusk: "text-dusk-muted hover:bg-dusk-2 hover:text-dusk-ink active:bg-dusk-2",
   /** The one call to action on a dusk band: the ember of the logo's boulder. */

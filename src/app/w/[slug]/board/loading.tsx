@@ -1,6 +1,6 @@
 import { cx } from "@/lib/cx";
 
-const BAR = "rounded-sm bg-fill motion-safe:animate-pulse";
+const BAR = "skeleton rounded-sm";
 
 /** The board's frame while it loads: four lanes of empty cards, so the layout is already the board's. */
 export default function BoardLoading() {

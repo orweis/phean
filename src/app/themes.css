@@ -2,10 +2,10 @@
 
 @theme {
   --color-*: initial;
-  --color-paper: oklch(95.5% 0.008 75);
-  --color-panel: oklch(99.5% 0.003 75);
+  --color-paper: oklch(94.2% 0.009 75);
+  --color-panel: oklch(99.9% 0.002 75);
   --color-fill: oklch(92% 0.01 75);
-  --color-raised: oklch(99.5% 0.003 75);
+  --color-raised: oklch(99.9% 0.002 75);
   --color-rule: oklch(87.5% 0.009 75);
   --color-edge: oklch(58% 0.018 266);
   --color-ink: oklch(21% 0.016 268);
@@ -60,7 +60,7 @@
   --color-glass-thick: oklch(99% 0.004 75 / 0.88);
   --color-glass-rim: oklch(21% 0.016 268 / 0.1);
   --color-glass-sheen: oklch(100% 0 0 / 0.8);
-  --color-glass-fade: oklch(95.5% 0.008 75 / 0.7);
+  --color-glass-fade: oklch(94.2% 0.009 75 / 0.7);
   --shadow-float: 0 18px 40px -16px oklch(18% 0.03 268 / 0.3), 0 3px 10px -3px oklch(18% 0.03 268 / 0.14);
   --shadow-raised: 0 1px 2px oklch(21% 0.016 268 / 0.14), 0 1px 1px -0.5px oklch(21% 0.016 268 / 0.08);
   --shadow-lift: 0 40px 80px -32px oklch(18% 0.04 268 / 0.38), 0 12px 24px -12px oklch(18% 0.03 268 / 0.18), 0 0 0 1px oklch(21% 0.016 268 / 0.06);
@@ -72,10 +72,10 @@
   /* dusk */
   [data-theme="dusk"] {
     color-scheme: light;
-    --color-paper: oklch(95.5% 0.008 75);
-    --color-panel: oklch(99.5% 0.003 75);
+    --color-paper: oklch(94.2% 0.009 75);
+    --color-panel: oklch(99.9% 0.002 75);
     --color-fill: oklch(92% 0.01 75);
-    --color-raised: oklch(99.5% 0.003 75);
+    --color-raised: oklch(99.9% 0.002 75);
     --color-rule: oklch(87.5% 0.009 75);
     --color-edge: oklch(58% 0.018 266);
     --color-ink: oklch(21% 0.016 268);
@@ -130,7 +130,7 @@
     --color-glass-thick: oklch(99% 0.004 75 / 0.88);
     --color-glass-rim: oklch(21% 0.016 268 / 0.1);
     --color-glass-sheen: oklch(100% 0 0 / 0.8);
-    --color-glass-fade: oklch(95.5% 0.008 75 / 0.7);
+    --color-glass-fade: oklch(94.2% 0.009 75 / 0.7);
     --shadow-float: 0 18px 40px -16px oklch(18% 0.03 268 / 0.3), 0 3px 10px -3px oklch(18% 0.03 268 / 0.14);
     --shadow-raised: 0 1px 2px oklch(21% 0.016 268 / 0.14), 0 1px 1px -0.5px oklch(21% 0.016 268 / 0.08);
     --shadow-lift: 0 40px 80px -32px oklch(18% 0.04 268 / 0.38), 0 12px 24px -12px oklch(18% 0.03 268 / 0.18), 0 0 0 1px oklch(21% 0.016 268 / 0.06);
@@ -279,10 +279,10 @@
   /* ledger */
   [data-theme="ledger"] {
     color-scheme: light;
-    --color-paper: oklch(97.3% 0.008 300);
-    --color-panel: oklch(99.5% 0.002 300);
+    --color-paper: oklch(95.9% 0.009 300);
+    --color-panel: oklch(99.9% 0.002 300);
     --color-fill: oklch(94.4% 0.011 300);
-    --color-raised: oklch(99.5% 0.002 300);
+    --color-raised: oklch(99.9% 0.002 300);
     --color-rule: oklch(90.6% 0.014 300);
     --color-edge: oklch(61% 0.03 298);
     --color-ink: oklch(22% 0.04 295);
@@ -337,7 +337,7 @@
     --color-glass-thick: oklch(99.2% 0.004 300 / 0.88);
     --color-glass-rim: oklch(22% 0.04 295 / 0.1);
     --color-glass-sheen: oklch(99% 0.005 300 / 0.8);
-    --color-glass-fade: oklch(97.3% 0.008 300 / 0.7);
+    --color-glass-fade: oklch(95.9% 0.009 300 / 0.7);
     --shadow-float: 0 18px 40px -16px oklch(22% 0.06 292 / 0.3), 0 3px 10px -3px oklch(22% 0.06 292 / 0.14);
     --shadow-raised: 0 1px 2px oklch(22% 0.04 295 / 0.14), 0 1px 1px -0.5px oklch(22% 0.04 295 / 0.08);
     --shadow-lift: 0 40px 80px -32px oklch(22% 0.08 292 / 0.38), 0 12px 24px -12px oklch(22% 0.06 292 / 0.18), 0 0 0 1px oklch(22% 0.04 295 / 0.06);
@@ -486,7 +486,7 @@
   /* ink */
   [data-theme="ink"] {
     color-scheme: light;
-    --color-paper: oklch(97.6% 0.003 100);
+    --color-paper: oklch(96.2% 0.003 100);
     --color-panel: oklch(99.8% 0.002 100);
     --color-fill: oklch(94.2% 0.004 100);
     --color-raised: oklch(99.8% 0.002 100);
@@ -544,7 +544,7 @@
     --color-glass-thick: oklch(99.5% 0.002 100 / 0.9);
     --color-glass-rim: oklch(16% 0 0 / 0.12);
     --color-glass-sheen: oklch(100% 0 0 / 0.8);
-    --color-glass-fade: oklch(97.6% 0.003 100 / 0.7);
+    --color-glass-fade: oklch(96.2% 0.003 100 / 0.7);
     --shadow-float: 0 20px 40px -16px oklch(20% 0 0 / 0.22), 0 3px 10px -3px oklch(20% 0 0 / 0.12);
     --shadow-raised: 0 1px 2px oklch(16% 0 0 / 0.14), 0 1px 1px -0.5px oklch(16% 0 0 / 0.08);
     --shadow-lift: 0 40px 80px -32px oklch(20% 0 0 / 0.32), 0 12px 24px -12px oklch(20% 0 0 / 0.16), 0 0 0 1px oklch(16% 0 0 / 0.08);
@@ -693,10 +693,10 @@
   /* console */
   [data-theme="console"] {
     color-scheme: light;
-    --color-paper: oklch(96.4% 0.005 85);
-    --color-panel: oklch(99.4% 0.003 85);
+    --color-paper: oklch(95% 0.006 85);
+    --color-panel: oklch(99.9% 0.002 85);
     --color-fill: oklch(92.6% 0.006 85);
-    --color-raised: oklch(99.4% 0.003 85);
+    --color-raised: oklch(99.9% 0.002 85);
     --color-rule: oklch(88% 0.006 85);
     --color-edge: oklch(57% 0.012 250);
     --color-ink: oklch(19% 0.01 250);
@@ -751,7 +751,7 @@
     --color-glass-thick: oklch(99% 0.003 85 / 0.9);
     --color-glass-rim: oklch(19% 0.01 250 / 0.12);
     --color-glass-sheen: oklch(100% 0 0 / 0.75);
-    --color-glass-fade: oklch(96.4% 0.005 85 / 0.7);
+    --color-glass-fade: oklch(95% 0.006 85 / 0.7);
     --shadow-float: 0 18px 40px -16px oklch(19% 0.02 250 / 0.26), 0 3px 10px -3px oklch(19% 0.02 250 / 0.12);
     --shadow-raised: 0 1px 2px oklch(19% 0.01 250 / 0.14), 0 1px 1px -0.5px oklch(19% 0.01 250 / 0.08);
     --shadow-lift: 0 40px 80px -32px oklch(19% 0.03 250 / 0.34), 0 12px 24px -12px oklch(19% 0.02 250 / 0.16), 0 0 0 1px oklch(19% 0.01 250 / 0.07);

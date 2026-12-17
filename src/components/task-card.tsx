@@ -96,7 +96,8 @@ async function NextStep({ task, slug }: { task: TaskView; slug: string }) {
       undo={back}
       analytics={moved(task, next.status)}
       size="sm"
-      variant="tinted"
+      // Reopen and Restore step backwards, so they stay quiet; a lane of brand pills read as the next move.
+      variant={task.status === "done" || task.status === "dropped" ? "secondary" : "tinted"}
     >
       {next.label}
     </ActionButton>
@@ -358,10 +359,10 @@ interface TaskViewProps {
 const LEAVING = "has-[[data-exit][data-pending]]:opacity-40 motion-safe:transition-opacity motion-safe:duration-300";
 
 /** The row of actions every task listing shares: the next step, Edit, Resume and ⋯, in that order. */
-export function TaskActionRow({ task, slug, canWrite, goals, className }: TaskViewProps & { className?: string }) {
+export function TaskActionRow({ task, slug, canWrite, goals, className, quiet = false }: TaskViewProps & { className?: string; quiet?: boolean }) {
   if (!canWrite && task.agentSessions.length === 0) return null;
   return (
-    <div className={cx("flex flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
+    <div data-quiet-actions={quiet || undefined} className={cx("flex flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
       {canWrite && <NextStep task={task} slug={slug} />}
       {canWrite && <EditTaskPopover task={task} slug={slug} goals={goals ?? []} compact={task.agentSessions.length > 0} />}
       <ResumePopover sessions={task.agentSessions} />
@@ -379,11 +380,13 @@ export function TaskCard({ task, slug, canWrite, showGoal = true, goals = [] }: 
   return (
     <article
       data-task={task.id}
+      data-card
       className={cx(
-        "@container surface rounded-md border p-3 has-[a[data-task-link]:focus-visible]:outline-2 has-[a[data-task-link]:focus-visible]:outline-offset-2 has-[a[data-task-link]:focus-visible]:outline-focus",
+        "@container surface hover-lift rounded-md border p-3 has-[a[data-task-link]:focus-visible]:outline-2 has-[a[data-task-link]:focus-visible]:outline-offset-2 has-[a[data-task-link]:focus-visible]:outline-focus",
         // Late work stays loud; a task on its way to another operator gets a dashed edge, in transit.
         isLate(task) ? "border-late/45" : task.delegation === "handing_off" ? "border-dashed border-line-inbox" : "border-rule hover:border-edge/60",
-        LEAVING,
+        // hover-lift carries the opacity transition, so the card fades as it leaves.
+        "has-[[data-exit][data-pending]]:opacity-40",
       )}
     >
       <TaskTitle task={task} slug={slug} />
@@ -394,7 +397,7 @@ export function TaskCard({ task, slug, canWrite, showGoal = true, goals = [] }: 
       <TaskLinks links={task.links} className="mt-2" />
       <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
       {task.inputRequest && <QuestionNote request={task.inputRequest} className="mt-2" />}
-      <TaskActionRow task={task} slug={slug} canWrite={canWrite} goals={goals} className="mt-2.5" />
+      <TaskActionRow task={task} slug={slug} canWrite={canWrite} goals={goals} className="mt-2.5" quiet />
     </article>
   );
 }

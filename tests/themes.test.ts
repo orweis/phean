@@ -96,7 +96,7 @@ describe("themes", () => {
         expect(THEME_PAPER[theme][scheme], `${theme} ${scheme}`).toBe(toHex(THEME_TOKENS[theme][scheme].colors.paper));
       }
     }
-    expect(themeColorFor("ledger", "system", "light")).toBe("#f7f5fb");
+    expect(themeColorFor("ledger", "system", "light")).toBe("#f2f0f7");
     expect(themeColorFor("ledger", "system", "dark")).toBe("#0e0d17");
     expect(themeColorFor("ledger", "dark", "light")).toBe("#0e0d17");
     expect(themeColorFor("dusk", "light", "dark")).toBe(THEME_PAPER.dusk.light);

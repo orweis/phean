@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { useChipRail } from "@/components/ui/chip-rail";
+import { GlideLight, useGlide } from "@/components/ui/glide";
 import { track } from "@/lib/analytics";
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
@@ -61,12 +62,15 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
   const pathname = usePathname();
   const [clicked, setClicked] = useState<{ from: string; to: string } | null>(null);
   const rail = useRef<HTMLElement>(null);
+  const row = useRef<HTMLElement>(null);
   const heading = clicked && clicked.from === pathname ? clicked.to : null;
   const where = heading ?? pathname;
   const page = currentPage(slug, where);
   const open = sectionOf(page?.key);
 
   useChipRail(rail, where);
+  const light = useGlide(rail, "a[aria-current]", where);
+  const underline = useGlide(row, 'a[aria-current="page"]', `${open?.key}:${where}`);
 
   const follow = (target: string, key: string) => (event: React.MouseEvent) => {
     if (target === pathname) return;
@@ -78,6 +82,7 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
     <>
       <div className="flex items-center gap-2">
         <nav ref={rail} aria-label="Workspace" className="chip-rail relative -mx-1 flex min-w-0 flex-1 gap-0.5 after:block after:w-1 after:shrink-0 after:content-['']">
+          <GlideLight box={light} className="bg-accent-tint" />
           {WORKSPACE_SECTIONS.map((section) => {
             const { icon: Icon, ...extra } = SECTION_EXTRAS[section.key];
             const target = workspacePage(section.pages[0]).href(slug);
@@ -91,7 +96,7 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
                 aria-current={active ? (page?.key === section.pages[0] ? "page" : "true") : undefined}
                 className={cx(
                   "relative my-1 flex h-9 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors duration-(--dur-micro)",
-                  active ? "bg-accent-tint font-semibold text-accent-ink" : "text-ink-2 hover:bg-fill hover:text-ink",
+                  active ? "bg-accent-tint font-semibold text-accent-ink in-data-glide:bg-transparent" : "text-ink-2 hover:bg-fill hover:text-ink",
                 )}
               >
                 <Icon className="size-4" aria-hidden />
@@ -99,12 +104,12 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
                 {count > 0 && extra.count && (
                   <span
                     className={cx(
-                      "min-w-4.5 rounded-full px-1.5 text-center text-xs leading-4.5 font-bold",
+                      "min-w-4.5 overflow-hidden rounded-full px-1.5 text-center text-xs leading-4.5 font-bold",
                       extra.quiet ? "bg-fill text-ink-2" : "bg-signal text-on-signal",
                       extra.quiet && active && "bg-panel",
                     )}
                   >
-                    {count}
+                    <TickingCount value={count} />
                     <span className="sr-only"> {COUNT_LABELS[extra.count]}</span>
                   </span>
                 )}
@@ -124,7 +129,8 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
         )}
       </div>
       {open && open.pages.length > 1 && (
-        <nav aria-label={open.label} className="-mx-1 flex gap-1 overflow-x-auto pb-1">
+        <nav ref={row} aria-label={open.label} className="relative -mx-1 flex gap-1 overflow-x-auto pb-1">
+          <GlideLight box={underline} bar={{ inset: 10, gap: 2, height: 2 }} className="bg-accent" />
           {open.pages.map((key) => {
             const sub = workspacePage(key);
             const Icon = PAGE_ICONS[key];
@@ -139,7 +145,7 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
                 className={cx(
                   "relative flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] whitespace-nowrap transition-colors duration-(--dur-micro)",
                   "after:absolute after:inset-x-2.5 after:-bottom-1 after:h-0.5 after:rounded-full after:content-['']",
-                  here ? "font-semibold text-ink after:bg-accent" : "text-ink-2 hover:bg-fill hover:text-ink",
+                  here ? "font-semibold text-ink after:bg-accent in-data-glide:after:bg-transparent" : "text-ink-2 hover:bg-fill hover:text-ink",
                 )}
               >
                 {Icon && <Icon className="size-3.5" aria-hidden />}
@@ -150,5 +156,21 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
         </nav>
       )}
     </>
+  );
+}
+
+/**
+ * A count on the rail. When it changes while the page is open (an agent asked something, a decision
+ * was answered), the new figure ticks in from above, so the change is seen as well as read.
+ */
+function TickingCount({ value }: { value: number }) {
+  // The value last drawn, and whether it has changed since the rail first showed: compared with the
+  // last value, not the first, so 3, 4 and back to 3 ticks over both times.
+  const [shown, setShown] = useState({ value, changed: false });
+  if (shown.value !== value) setShown({ value, changed: true });
+  return (
+    <span key={value} className={cx("inline-block", shown.changed && "motion-safe:animate-count")}>
+      {value}
+    </span>
   );
 }

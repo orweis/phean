@@ -129,10 +129,10 @@ function over(light: Palette, colors: Partial<Own>, shadows: Partial<Record<Shad
  */
 const DUSK_LIGHT = palette(
   {
-    paper: "oklch(95.5% 0.008 75)",
-    panel: "oklch(99.5% 0.003 75)",
+    paper: "oklch(94.2% 0.009 75)",
+    panel: "oklch(99.9% 0.002 75)",
     fill: "oklch(92% 0.01 75)",
-    raised: "oklch(99.5% 0.003 75)",
+    raised: "oklch(99.9% 0.002 75)",
     rule: "oklch(87.5% 0.009 75)",
     edge: "oklch(58% 0.018 266)",
     ink: "oklch(21% 0.016 268)",
@@ -181,7 +181,7 @@ const DUSK_LIGHT = palette(
     "glass-thick": "oklch(99% 0.004 75 / 0.88)",
     "glass-rim": "oklch(21% 0.016 268 / 0.1)",
     "glass-sheen": "oklch(100% 0 0 / 0.8)",
-    "glass-fade": "oklch(95.5% 0.008 75 / 0.7)",
+    "glass-fade": "oklch(94.2% 0.009 75 / 0.7)",
   },
   {
     float: "0 18px 40px -16px oklch(18% 0.03 268 / 0.3), 0 3px 10px -3px oklch(18% 0.03 268 / 0.14)",
@@ -260,10 +260,10 @@ const DUSK_DARK = palette(
 /* Ledger: Phean's first theme, a lavender ledger under a violet brand with one ember. Kept value for value. */
 const LEDGER_LIGHT = palette(
   {
-    paper: "oklch(97.3% 0.008 300)",
-    panel: "oklch(99.5% 0.002 300)",
+    paper: "oklch(95.9% 0.009 300)",
+    panel: "oklch(99.9% 0.002 300)",
     fill: "oklch(94.4% 0.011 300)",
-    raised: "oklch(99.5% 0.002 300)",
+    raised: "oklch(99.9% 0.002 300)",
     rule: "oklch(90.6% 0.014 300)",
     edge: "oklch(61% 0.03 298)",
     ink: "oklch(22% 0.04 295)",
@@ -312,7 +312,7 @@ const LEDGER_LIGHT = palette(
     "glass-thick": "oklch(99.2% 0.004 300 / 0.88)",
     "glass-rim": "oklch(22% 0.04 295 / 0.1)",
     "glass-sheen": "oklch(99% 0.005 300 / 0.8)",
-    "glass-fade": "oklch(97.3% 0.008 300 / 0.7)",
+    "glass-fade": "oklch(95.9% 0.009 300 / 0.7)",
   },
   {
     float: "0 18px 40px -16px oklch(22% 0.06 292 / 0.3), 0 3px 10px -3px oklch(22% 0.06 292 / 0.14)",
@@ -392,7 +392,7 @@ const LEDGER_DARK = over(
  */
 const INK_LIGHT = palette(
   {
-    paper: "oklch(97.6% 0.003 100)",
+    paper: "oklch(96.2% 0.003 100)",
     panel: "oklch(99.8% 0.002 100)",
     fill: "oklch(94.2% 0.004 100)",
     raised: "oklch(99.8% 0.002 100)",
@@ -444,7 +444,7 @@ const INK_LIGHT = palette(
     "glass-thick": "oklch(99.5% 0.002 100 / 0.9)",
     "glass-rim": "oklch(16% 0 0 / 0.12)",
     "glass-sheen": "oklch(100% 0 0 / 0.8)",
-    "glass-fade": "oklch(97.6% 0.003 100 / 0.7)",
+    "glass-fade": "oklch(96.2% 0.003 100 / 0.7)",
   },
   {
     float: "0 20px 40px -16px oklch(20% 0 0 / 0.22), 0 3px 10px -3px oklch(20% 0 0 / 0.12)",
@@ -528,10 +528,10 @@ const INK_DARK = palette(
  */
 const CONSOLE_LIGHT = palette(
   {
-    paper: "oklch(96.4% 0.005 85)",
-    panel: "oklch(99.4% 0.003 85)",
+    paper: "oklch(95% 0.006 85)",
+    panel: "oklch(99.9% 0.002 85)",
     fill: "oklch(92.6% 0.006 85)",
-    raised: "oklch(99.4% 0.003 85)",
+    raised: "oklch(99.9% 0.002 85)",
     rule: "oklch(88% 0.006 85)",
     edge: "oklch(57% 0.012 250)",
     ink: "oklch(19% 0.01 250)",
@@ -580,7 +580,7 @@ const CONSOLE_LIGHT = palette(
     "glass-thick": "oklch(99% 0.003 85 / 0.9)",
     "glass-rim": "oklch(19% 0.01 250 / 0.12)",
     "glass-sheen": "oklch(100% 0 0 / 0.75)",
-    "glass-fade": "oklch(96.4% 0.005 85 / 0.7)",
+    "glass-fade": "oklch(95% 0.006 85 / 0.7)",
   },
   {
     float: "0 18px 40px -16px oklch(19% 0.02 250 / 0.26), 0 3px 10px -3px oklch(19% 0.02 250 / 0.12)",
