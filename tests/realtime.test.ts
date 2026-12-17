@@ -8,6 +8,7 @@ import { eq, sql } from "drizzle-orm";
 
 import { agents, realtimeStreams } from "@/server/db/schema";
 import { agentContext, authenticateAgentToken, createSubagent, resolveNamedSubagent, revokeAgent } from "@/server/domain/agents";
+import { sendAgentMessage } from "@/server/domain/agent-messaging";
 import { answerInput, captureTasks, claimTask, completeTask, handOffTask, requestInput, updateTask } from "@/server/domain/tasks";
 import { authenticateStream, streamRefusal, streamToken, STREAM_PROTOCOL, TOKEN_PROTOCOL_PREFIX } from "@/server/realtime/auth";
 import { CLOSE, parseStreamOptions, runEventStream, STREAM_LIMITS, type StreamLimits, type StreamMessage } from "@/server/realtime/stream";
@@ -129,6 +130,14 @@ describe("the realtime event stream", () => {
       ["task.picked_up", ["handed_off_by_you"], forWriter],
       ["task.handed_off", ["handed_to_you", "handed_off_by_you"], forWriter],
     ]);
+  });
+
+  it("pushes a message to its recipient as messaged_you, whatever topics it streams", async () => {
+    const client = connect(ws.closer.token, "?topics=decisions");
+    await client.next("ready");
+    const { message } = await sendAgentMessage(ws.scout.ctx, { to: "Closer", subject: "Hello", body: "Are you there?" });
+    const pushed = (await client.next("events")) as Extract<StreamMessage, { type: "events" }>;
+    expect(pushed.events).toEqual([expect.objectContaining({ action: "agent_message.sent", entityId: message.id, reasons: ["messaged_you"] })]);
   });
 
   it("resumes after a cursor, so a reconnecting agent misses nothing and repeats nothing", async () => {
