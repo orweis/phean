@@ -383,7 +383,8 @@ export function TaskCard({ task, slug, canWrite, showGoal = true, goals = [] }: 
         "@container surface hover-lift rounded-md border p-3 has-[a[data-task-link]:focus-visible]:outline-2 has-[a[data-task-link]:focus-visible]:outline-offset-2 has-[a[data-task-link]:focus-visible]:outline-focus",
         // Late work stays loud; a task on its way to another operator gets a dashed edge, in transit.
         isLate(task) ? "border-late/45" : task.delegation === "handing_off" ? "border-dashed border-line-inbox" : "border-rule hover:border-edge/60",
-        LEAVING,
+        // hover-lift carries the opacity transition, so the card fades as it leaves.
+        "has-[[data-exit][data-pending]]:opacity-40",
       )}
     >
       <TaskTitle task={task} slug={slug} />

@@ -164,10 +164,12 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
  * was answered), the new figure ticks in from above, so the change is seen as well as read.
  */
 function TickingCount({ value }: { value: number }) {
-  const [first] = useState(value);
-  const changed = value !== first;
+  // The value last drawn, and whether it has changed since the rail first showed: compared with the
+  // last value, not the first, so 3, 4 and back to 3 ticks over both times.
+  const [shown, setShown] = useState({ value, changed: false });
+  if (shown.value !== value) setShown({ value, changed: true });
   return (
-    <span key={value} className={cx("inline-block", changed && "motion-safe:animate-count")}>
+    <span key={value} className={cx("inline-block", shown.changed && "motion-safe:animate-count")}>
       {value}
     </span>
   );

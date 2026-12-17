@@ -31,13 +31,13 @@ export function Stat({ label, value, hint, tone, href }: StatProps) {
   const body = (
     <>
       <span className="block text-xs text-muted">{label}</span>
-      <span className={cx("figure mt-0.5 block text-xl font-bold", (tone && VALUE_TONES[tone]) || "text-ink")}>
+      <span className={cx("figure mt-1 block text-2xl font-bold", (tone && VALUE_TONES[tone]) || "text-ink")}>
         {value}
       </span>
       {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
     </>
   );
-  const className = "block min-w-0 bg-panel px-4 py-3";
+  const className = "block min-w-0 bg-panel px-5 py-4";
   return href ? (
     <Link href={href} className={cx(className, "transition-colors duration-(--dur-micro) hover:bg-fill")}>
       {body}
@@ -58,7 +58,7 @@ export function ProgressBar({ value, className, label }: { value: number; classN
       aria-valuemax={100}
       className={cx("h-1.5 overflow-hidden rounded-full bg-fill", className)}
     >
-      <div className={cx("h-full origin-left rounded-full motion-safe:animate-grow-x", pct === 100 ? "bg-arrive" : "bg-accent")} style={{ width: `${pct}%` }} />
+      <div className={cx("h-full rounded-full motion-safe:animate-reveal-x", pct === 100 ? "bg-arrive" : "bg-accent")} style={{ width: `${pct}%` }} />
     </div>
   );
 }

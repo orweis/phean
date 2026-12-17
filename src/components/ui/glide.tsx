@@ -15,7 +15,7 @@ import { cx } from "@/lib/cx";
  */
 export function useGlide(row: RefObject<HTMLElement | null>, selector: string, watch: unknown) {
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number; W: number; H: number } | null>(null);
-  const placed = useRef(false);
+  const placed = useRef<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
     const element = row.current;
@@ -35,8 +35,10 @@ export function useGlide(row: RefObject<HTMLElement | null>, selector: string, w
         W: element.scrollWidth,
         H: element.scrollHeight,
       });
-      element.setAttribute("data-glide", placed.current ? "moving" : "placed");
-      placed.current = true;
+      // A row that is new (a section's sub-row that just mounted) places its light without gliding there
+      // from where the last row's light was.
+      element.setAttribute("data-glide", placed.current === element ? "moving" : "placed");
+      placed.current = element;
     };
     place();
     // The row or any tab changing size (a count appearing, a font arriving) moves the light with it.

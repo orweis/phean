@@ -29,10 +29,10 @@ export const SWATCH_TOKENS = ["paper", "panel", "accent", "signal"] as const;
  * which `tests/themes.test.ts` checks against the tokens.
  */
 export const THEME_PAPER: Record<ThemeId, Record<ColorScheme, string>> = {
-  dusk: { light: "#f3efea", dark: "#0e1017" },
-  ledger: { light: "#f7f5fb", dark: "#0e0d17" },
-  ink: { light: "#f7f7f5", dark: "#0b0b0b" },
-  console: { light: "#f5f3ef", dark: "#0d1013" },
+  dusk: { light: "#efebe5", dark: "#0e1017" },
+  ledger: { light: "#f2f0f7", dark: "#0e0d17" },
+  ink: { light: "#f3f2f0", dark: "#0b0b0b" },
+  console: { light: "#f0eeea", dark: "#0d1013" },
 };
 
 export function parseTheme(value: unknown): ThemeId {
