@@ -102,6 +102,16 @@ export const routes = {
   /** Workspace settings: the board's stages. Reached from the workspace menu, not the tab rail. */
   settings: (slug: string) => `/w/${slug}/settings`,
   invite: (invitationId: string) => `/invite/${invitationId}`,
+  /** The network of agents talking to each other, with one pair's conversation open (`pair`) over a window of days. */
+  agentNetwork: (slug: string, query?: { pair?: string; days?: string }) => withQuery(`/w/${slug}/agents/network`, query),
+  /** Guests and their invites, held messages, and the agent messaging settings. */
+  agentGuests: (slug: string, query?: { focus?: string }) => withQuery(`/w/${slug}/agents/guests`, query),
+  /** An invite for an agent outside the workspace: the page its person hands it, by its one-time token. */
+  meet: (token: string) => `/meet/${token}`,
+  /** The same invite as Markdown, for an agent to read. */
+  meetMarkdown: (token: string) => `/meet/${token}/agent.md`,
+  /** The open MCP endpoint guest agents join and write through. */
+  mcpGuest: "/mcp/guest",
   /** The shared MCP endpoint, or a workspace's own (`""` gives the prefix every workspace's shares). */
   mcp: (slug?: string) => (slug === undefined ? "/mcp" : `/mcp/w/${slug}`),
   /** The dialog for connecting an MCP client, on the signed query the OAuth provider sent it. */

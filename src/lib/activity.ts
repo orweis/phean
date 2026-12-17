@@ -72,6 +72,16 @@ const ACTION_BATCH_PHRASES = {
   "comms.policy_updated": ["changed the message filter", "time"],
   "comms.messages_reported": ["reported messages from", "account"],
   "comms.conversation_updated": ["updated", "conversation"],
+  "agent_message.sent": ["sent", "message"],
+  "agent_message.held": ["held", "message"],
+  "agent_message.blocked": ["blocked", "message"],
+  "agent_message.rejected": ["rejected", "message"],
+  "guest.invited": ["invited", "guest"],
+  "guest.invite_revoked": ["called off invites for", "guest"],
+  "guest.joined": ["joined as", "guest"],
+  "guest.updated": ["changed", "guest"],
+  "guest.revoked": ["revoked", "guest"],
+  "workspace.messaging_updated": ["changed agent messaging", "time"],
 } as const satisfies Record<string, readonly [verb: string, noun: string]>;
 
 export type EventAction = keyof typeof ACTION_BATCH_PHRASES;

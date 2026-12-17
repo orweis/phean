@@ -21,6 +21,7 @@ import { rollUpUsage } from "../src/server/backoffice/rollup";
 import { DEMO_ADMIN, DEMO_USER, DEMO_WORKSPACES as WORKSPACES, SAMPLE_HISTORY_SLUG } from "./demo-account";
 import { seedSampleCustomers } from "./sample-customers";
 import { seedSampleHistory } from "./sample-history";
+import { seedSampleAgentMessages } from "./sample-agent-messages";
 import { seedSampleMessages } from "./sample-messages";
 import { seedSamplePipelines } from "./sample-pipelines";
 
@@ -61,6 +62,7 @@ const history = memberships.find((membership) => membership.tenant.slug === SAMP
 const sampled = history ? await seedSampleHistory(db, history.tenant, owner) : 0;
 const pipelineRuns = history ? await seedSamplePipelines(db, userContext(db, history, owner)) : 0;
 const messageAccounts = history ? await seedSampleMessages(db, userContext(db, history, owner)) : 0;
+const agentMessageCount = history ? await seedSampleAgentMessages(db, userContext(db, history, owner)) : 0;
 
 // The backoffice: an operator whose address counts as verified, twelve weeks of sample customers, and the rollup.
 const admin = await ensureUser(DEMO_ADMIN);
@@ -75,6 +77,7 @@ console.log(`Workspaces: ${memberships.map((membership) => `/w/${membership.tena
 if (sampled) console.log(`Added ${sampled} sample tasks with three weeks of history to /w/${SAMPLE_HISTORY_SLUG}`);
 if (pipelineRuns) console.log(`Added a sample pipeline with ${pipelineRuns} runs to /w/${SAMPLE_HISTORY_SLUG}/pipelines`);
 if (messageAccounts) console.log(`Added ${messageAccounts} sample message accounts to /w/${SAMPLE_HISTORY_SLUG}/messages`);
+if (agentMessageCount) console.log(`Added ${agentMessageCount} sample agent messages and a guest agent to /w/${SAMPLE_HISTORY_SLUG}/agents/network`);
 if (customers) console.log(`Added ${customers} sample customers with twelve weeks of history for the backoffice`);
 console.log(`Backoffice: sign in as ${DEMO_ADMIN.email} / ${DEMO_ADMIN.password} with PHEAN_PLATFORM_ADMINS=${DEMO_ADMIN.email} (and PHEAN_ADMIN_REQUIRE_2FA=0, or turn on two-factor), then open /admin`);
 console.log(`Agent tokens for /w/${primary.tenant.slug} (shown once):`);

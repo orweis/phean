@@ -12,6 +12,8 @@ import { clearPendingWorkspaceBlobs, type DeletionProof } from "./domain/workspa
 import { personContext, type PersonCtx } from "./domain/context";
 import { getWorkspaceOverviews, findInvitation, type InvitationView, type WorkspaceOverview } from "./domain/tenants";
 import { createPheanMcpHandler } from "./mcp/handler";
+import { createGuestMcpHandler } from "./mcp/guest";
+import { previewInvite, purgeExpiredMessages, type InvitePreview } from "./domain/agent-messaging";
 import { pingDatabase } from "./db/health";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
 import { handlePipelineTrigger } from "./pipelines/trigger";
@@ -73,6 +75,15 @@ export const workspaceMcpMetadata = () => workspaceResourceMetadata(auth, getDb)
 
 /** The cron run that applies pipelines' time limits and starts the runs their schedules call for. */
 export const sweepPipelinesNow = (): Promise<SweepReport> => sweepPipelines(getDb());
+
+/** The open MCP endpoint guest agents join and write through (`/mcp/guest`). */
+export const guestMcpHandler = () => createGuestMcpHandler(getDb);
+
+/** What an agent invite's page shows, by its token; null for a token that names none. */
+export const invitePreview = (token: string): Promise<InvitePreview | null> => previewInvite(getDb(), token);
+
+/** Deletes agent messages past each workspace's retention (from the pipelines tick). */
+export const purgeExpiredMessagesNow = (): Promise<number> => purgeExpiredMessages(getDb());
 
 /** Retries deleting deleted workspaces' files from the blob store (from the pipelines tick). */
 export const clearDeletedWorkspaceFilesNow = (): Promise<number> => clearPendingWorkspaceBlobs(getDb());

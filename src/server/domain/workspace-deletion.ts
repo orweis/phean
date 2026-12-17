@@ -7,6 +7,9 @@ import { confirmsWorkspace, isRecentSignIn, RECENT_SIGN_IN_MINUTES, type Deletio
 
 import type { Db } from "../db/client";
 import {
+  agentGuests,
+  agentInvites,
+  agentMessages,
   agents,
   backofficeAudit,
   commsAccounts,
@@ -75,6 +78,9 @@ export const WORKSPACE_TABLES: readonly { table: PgTable; column: PgColumn }[] =
   { table: pipelineTriggers, column: pipelineTriggers.tenantId },
   { table: pipelineVersions, column: pipelineVersions.tenantId },
   { table: pipelines, column: pipelines.tenantId },
+  { table: agentMessages, column: agentMessages.tenantId },
+  { table: agentGuests, column: agentGuests.tenantId },
+  { table: agentInvites, column: agentInvites.tenantId },
   { table: commsLinks, column: commsLinks.tenantId },
   { table: messages, column: messages.tenantId },
   { table: conversations, column: conversations.tenantId },

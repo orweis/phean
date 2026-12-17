@@ -34,6 +34,7 @@ import {
   WEBHOOK_TOPICS,
 } from "../../../lib/domain";
 import type { CommsPolicy } from "../../../lib/comms";
+import type { MessagingSettings } from "../../../lib/agent-messaging";
 
 import { organization, session, user } from "./auth";
 
@@ -359,6 +360,8 @@ export const workspaceSettings = pgTable("workspace_settings", {
   workflow: jsonb("workflow").$type<unknown[]>().notNull().default(sql`'[]'::jsonb`),
   /** The comms filter prompt and its earlier versions (`CommsPolicy` in `lib/comms.ts`); null until first saved. */
   commsPolicy: jsonb("comms_policy").$type<CommsPolicy>(),
+  /** Agent messaging: retention, guests, the guardian prompt and topics (`MessagingSettings` in `lib/agent-messaging.ts`); null until first saved. */
+  agentMessaging: jsonb("agent_messaging").$type<Partial<MessagingSettings>>(),
   ...timestamps,
 });
 

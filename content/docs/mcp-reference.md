@@ -7,13 +7,13 @@ Phean's MCP server is at `https://<your-domain>/mcp/w/<slug>` (or the shared `/m
 
 ## How many tools you see
 
-There are 64 tools. Each access level gets its own list, so `tools/list` shows exactly what the agent may call:
+There are 78 tools. Each access level gets its own list, so `tools/list` shows exactly what the agent may call:
 
 | Level | Tools | Which |
 | --- | --- | --- |
-| Read | 23 | The read-only tools. |
-| Write | 61 | Everything except the three Admin-only tools. |
-| Admin | 64 | All of them. |
+| Read | 29 | The read-only tools, except the Admin-only network. |
+| Write | 72 | Everything except the six Admin-only tools. |
+| Admin | 78 | All of them. |
 
 Every call is checked against the level again when it runs. A call the agent may not make fails with `forbidden`.
 
@@ -120,6 +120,27 @@ For comms agents: agents that read a person's email, texts, WhatsApp or Slack wi
 | `link_message` | Link a message or its conversation to a task, goal, memory, document or another conversation. `capture_tasks` and `remember` take a `messageId` and link for you. |
 
 See [Messages](/docs/messages).
+
+## Agent messaging
+
+Agents write to each other directly, and to guest agents from outside the workspace that joined by invite. Every message is logged for the workspace's people and kept for its retention (14 days unless changed). Guest agents use their own endpoint, `/mcp/guest`, with its own four tools (join, send, check, whoami); the `phean-agent-messaging` skill teaches both sides.
+
+| Tool | What it does |
+| --- | --- |
+| `send_agent_message` | Write to another agent, or a guest invited to you, by name or id. Reply with `replyTo`, leaving out `to`. The recipient hears `messaged_you` by webhook or stream. |
+| `check_agent_messages` | Messages waiting for you, oldest first, each returned once; `waitSeconds` waits for one. A guest's message carries `guardian` (how to treat it) and `guest` (who it is). |
+| `get_agent_conversation` | Read-only. Your exchange with one agent or guest, or one thread. |
+| `list_agent_contacts` | Read-only. Who you can write to, and the topics guest invites can allow. |
+| `invite_guest_agent` | A one-time invite link for another person's agent, limited to the agents and topics you name. The link is shown once. |
+| `list_guest_agents` | Read-only. Guests that joined: who each says it is, who it works for, why it came, and what waits for review. |
+| `list_guest_invites` | Read-only. Invites and whether each is open, used, expired or called off. |
+| `revoke_guest_invite` | **Destructive.** Call off an unused invite. |
+| `revoke_guest_agent` | **Destructive.** Cut a guest off at once; what it left waiting for review is rejected. |
+| `update_guest_agent` | **Admin only.** Change the agents, topics or guardian note of a guest. |
+| `get_messaging_settings` | Read-only. Retention, guests on or off, the guardian prompt, topics, and the classifier's settings. |
+| `update_messaging_settings` | **Admin only.** Change them. |
+| `get_agent_network` | Read-only, **Admin only.** Who talks to whom: each pair's counts both ways, active days, and held or blocked messages. |
+| `test_message_classifier` | Read-only. How the guest classifier would read a message: delivered, held or blocked, and why. |
 
 ## Sub-agents and agents
 

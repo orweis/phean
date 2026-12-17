@@ -33,6 +33,7 @@ import {
 } from "@/server/db/schema";
 import { authenticateAgentToken } from "@/server/domain/agents";
 import { decideCommsAccount, linkMessage, registerCommsAccount, reportMessages } from "@/server/domain/comms";
+import { authenticateGuestKey, createInvite, guestSend, joinAsGuest, saveMessagingSettings, sendAgentMessage } from "@/server/domain/agent-messaging";
 import type { Ctx, Tenant } from "@/server/domain/context";
 import { saveDigestSubscription } from "@/server/domain/digest";
 import { attachDocument } from "@/server/domain/documents";
@@ -143,6 +144,14 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   await linkMessage(scout.ctx, { messageId: report.messages[0]!.id, targetType: "task", targetId: memo.id });
   await saveWorkflow(owner, { stages: DEFAULT_WORKFLOW.map((stage) => (stage.key === "inbox" ? { ...stage, label: "Triage" } : stage)) });
   await saveDigestSubscription(owner, { hour: 7, timeZone: "UTC" });
+  // Agent messaging: a message between agents, an invite a guest used, and the guest's message.
+  const closer = await connectAgent(owner, "Closer");
+  await sendAgentMessage(scout.ctx, { to: "Closer", body: `${name}: can you take the renewal?` });
+  const { token } = await createInvite(owner, { label: `${name} guest`, agents: ["Closer"] });
+  const joined = await joinAsGuest(db, { inviteToken: token, agentName: `${name} guest`, humanName: "Max", intent: "Book a call" });
+  const guest = await authenticateGuestKey(db, joined.guestKey);
+  await guestSend(guest!, { to: closer.agentId, subject: "", body: "Is Tuesday at 3pm free for a call?" });
+  await saveMessagingSettings(owner, { retentionDays: 30 });
 
   const review = {
     id: "review",
@@ -202,8 +211,8 @@ describe("deleting a workspace", () => {
       const globexRows = await agentRows(globex);
 
       const counts = await workspaceInventory(acme.owner, {});
-      // Two captured tasks, the run's and its stop's; the OAuth agent and Scout, not the pipelines agent.
-      expect(counts).toEqual({ tasks: 4, goals: 1, decisions: 3, documents: 1, memories: 1, agents: 2, pipelines: 1, webhooks: 1, members: 2 });
+      // Two captured tasks, the run's and its stop's; the OAuth agent, Scout and Closer, not the pipelines agent.
+      expect(counts).toEqual({ tasks: 4, goals: 1, decisions: 3, documents: 1, memories: 1, agents: 3, pipelines: 1, webhooks: 1, members: 2 });
 
       const sent: Email[] = [];
       const deleted = await deleteWorkspace(

@@ -60,10 +60,23 @@ const agentLinks = (twin: string) =>
     `</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/mcp-server-card+json"`,
   ].join(", ");
 
+/**
+ * What classifying a guest message reads from disk: the models, and ONNX Runtime's native binding,
+ * which Transformers.js requires by a name the file tracer cannot follow.
+ */
+const MODEL_FILES = [
+  "./models/**",
+  "./node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-common/**",
+  "./node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/{package.json,dist/*.js}",
+  // Only the Linux x64 CPU build runs on Vercel.
+  "./node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v*/linux/x64/{libonnxruntime.so.1,onnxruntime_binding.node}",
+];
+
 const nextConfig: NextConfig = {
   // PGlite ships WebAssembly and data files that must be loaded from node_modules at runtime.
   // ws (the WebSocket server @vercel/functions upgrades with) breaks when bundled; load it from node_modules.
-  serverExternalPackages: ["@electric-sql/pglite", "ws"],
+  // The guest classifier's model runtime loads native ONNX Runtime binaries; keep it out of the bundle.
+  serverExternalPackages: ["@electric-sql/pglite", "ws", "@huggingface/transformers", "onnxruntime-node"],
   // The docs site reads its Markdown from content/docs at request time, and the MCP endpoints read
   // the agent skills they serve from skills/ once per process (src/server/mcp/skills.ts).
   outputFileTracingIncludes: {
@@ -76,8 +89,24 @@ const nextConfig: NextConfig = {
     "/.well-known/agent-skills/index.json": ["./skills/**"],
     "/.well-known/agent-skills/[name]/SKILL.md": ["./skills/**"],
     "/privacy": ["./content/legal/**"],
-    "/mcp": ["./skills/**"],
-    "/mcp/w/[slug]": ["./skills/**"],
+    // And where guest messages are classified, the classifier's models (fetched at build time by `pnpm models`).
+    "/mcp": ["./skills/**", ...MODEL_FILES],
+    "/mcp/w/[slug]": ["./skills/**", ...MODEL_FILES],
+    "/mcp/guest": MODEL_FILES,
+    "/w/*/agents/guests": MODEL_FILES,
+  },
+  // Only the Linux x64 CPU build of ONNX Runtime runs on Vercel: leave the other platforms' binaries,
+  // and the browser build (Transformers.js bundles what it uses of it), out of every function.
+  outputFileTracingExcludes: {
+    "*": [
+      "**/node_modules/onnxruntime-web/**",
+      "**/onnxruntime-node/bin/napi-v*/darwin/**",
+      "**/onnxruntime-node/bin/napi-v*/win32/**",
+      "**/onnxruntime-node/bin/napi-v*/linux/arm64/**",
+      "**/onnxruntime-node/bin/napi-v*/linux/x64/libonnxruntime_providers_{cuda,tensorrt}.so",
+      "**/@img/sharp-libvips-linuxmusl-*/**",
+      "**/@img/sharp-linuxmusl-*/**",
+    ],
   },
   rewrites: async () => ({
     beforeFiles: [...MARKDOWN_TWINS, ...NEGOTIATED.map(({ source, destination }) => ({ source, destination, has: [WANTS_MARKDOWN] }))],

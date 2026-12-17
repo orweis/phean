@@ -32,6 +32,22 @@ import {
   updateConversation,
 } from "@/server/domain/comms";
 import type { Ctx } from "@/server/domain/context";
+import { pairKey } from "@/lib/agent-messaging";
+import {
+  authenticateGuestKey,
+  checkAgentMessages,
+  createInvite,
+  getAgentConversation,
+  getAgentNetwork,
+  getPairConversation,
+  guestSend,
+  joinAsGuest,
+  listGuests,
+  listInvites,
+  revokeGuest,
+  revokeInvite,
+  sendAgentMessage,
+} from "@/server/domain/agent-messaging";
 import { listActivity } from "@/server/domain/events";
 import { getDigest } from "@/server/domain/digest";
 import { createGoal, findGoal, listGoals, updateGoal, type Goal } from "@/server/domain/goals";
@@ -680,5 +696,26 @@ describe("backoffice", () => {
     await countToolCall(globexAgent, "capture_tasks", false);
     const rows = await testDb.db.select().from(toolCallsDaily).where(eq(toolCallsDaily.agentId, globex.scout.agentId));
     expect(rows.map((row) => row.tenantId)).toEqual([globex.tenant.id]);
+  });
+  it("keeps agent messages, guests and invites inside their workspace", async () => {
+    const { message } = await sendAgentMessage(acme.scout.ctx, { to: "Closer", body: "Acme only: the Bluebird call is Tuesday" });
+    // An agent of another workspace cannot name Acme's agents by id or name, read the message, or reply into it.
+    await expect(sendAgentMessage(globexAgent, { to: acme.closer.agentId, body: "hi" })).rejects.toThrow(/No agent here/);
+    await expect(sendAgentMessage(globexAgent, { replyTo: message.id, body: "hi" })).rejects.toThrow(/No message/);
+    await expect(getAgentConversation(globexAgent, { threadId: message.id })).rejects.toThrow(/No message/);
+    expect((await checkAgentMessages(globex.closer.ctx, {})).messages).toEqual([]);
+    expect((await getAgentNetwork(globexOwner, { days: 14 })).edges).toEqual([]);
+    await expect(getPairConversation(globexOwner, { pair: pairKey(`a:${acme.scout.agentId}`, `a:${acme.closer.agentId}`) })).resolves.toMatchObject({ messages: [] });
+
+    // A guest of Acme reaches Acme's invited agent only, never Globex's agents, even by id.
+    const { token } = await createInvite(acmeOwner, { label: "Guest", agents: ["Scout"] });
+    const joined = await joinAsGuest(testDb.db, { inviteToken: token, agentName: "Guest", humanName: "Max", intent: "Book a call" });
+    const guest = (await authenticateGuestKey(testDb.db, joined.guestKey))!;
+    expect(guest.tenant.id).toBe(acme.tenant.id);
+    await expect(guestSend(guest, { to: globex.scout.agentId, subject: "", body: "Hello there, nice to meet you." })).rejects.toThrow();
+    expect(await listGuests(globexOwner, {})).toEqual([]);
+    expect(await listInvites(globexOwner, {})).toEqual([]);
+    await expect(revokeGuest(globexOwner, { guestId: guest.guest.id })).rejects.toThrow(/No guest/);
+    await expect(revokeInvite(globexOwner, { inviteId: joined.guest.inviteId })).rejects.toThrow(/No invite/);
   });
 });

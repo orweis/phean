@@ -24,6 +24,12 @@ export const ACTIONS = [
   "comms:read",
   "comms:decide",
   "comms:configure",
+  "message:send",
+  "message:read_all",
+  "message:configure",
+  "guest:invite",
+  "guest:manage",
+  "guest:review",
   "workspace:delete",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
@@ -38,10 +44,16 @@ export type PolicyRole = "owner" | "admin" | "member" | "platform_admin" | "agen
 const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "pipeline:write"];
 
 /**
+ * What only agents do: reporting messages is a comms agent's work, and messaging other agents is an
+ * agent's; people read the log, invite guests and review what guests send.
+ */
+const AGENT_WORK: readonly Action[] = ["comms:report", "message:send"];
+
+/**
  * Admins hold everything but deleting the workspace, which is its owner's alone (and a person's:
  * no agent level holds it, and it needs a fresh sign-in proof besides, see `deleteWorkspace`).
  */
-const ADMIN: readonly Action[] = ACTIONS.filter((action) => action !== "workspace:delete" && action !== "comms:report");
+const ADMIN: readonly Action[] = ACTIONS.filter((action) => action !== "workspace:delete" && !AGENT_WORK.includes(action));
 
 /**
  * The whole authorization model. `goal:decide` (approve, achieve, abandon) is human-only:
@@ -49,19 +61,35 @@ const ADMIN: readonly Action[] = ACTIONS.filter((action) => action !== "workspac
  */
 export const PERMISSIONS: Record<PolicyRole, readonly Action[]> = {
   // Reporting messages is a comms agent's work, never a person's: people read and decide.
-  owner: ACTIONS.filter((action) => action !== "comms:report"),
+  owner: ACTIONS.filter((action) => !AGENT_WORK.includes(action)),
   admin: ADMIN,
   // Members approve agents they connect, up to Write.
   // Members read the workspace's shared accounts and allow, pause or remove their own.
-  member: [...CONTRIBUTE, "goal:decide", "agent:connect", "digest:subscribe", "notify:subscribe", "comms:read", "comms:decide"],
+  // Members read every agent's messages, invite guests to the agents they approved, and review what guests send.
+  member: [...CONTRIBUTE, "goal:decide", "agent:connect", "digest:subscribe", "notify:subscribe", "comms:read", "comms:decide", "message:read_all", "guest:invite", "guest:review"],
   // A Read agent only looks. A Write agent registers its own webhook and issues tokens for its own
   // sub-agents; owners and admins can remove any agent's webhook. An Admin agent also manages agents.
   // The morning digest and Decision notifications are for people; no agent subscribes to either.
   agent_read: ["workspace:read"],
   // A Write agent may ask to report an account (it becomes a comms agent once a person allows it) and
   // read shared accounts; allowing an account, and the filter prompt, stay with people (`comms:decide`).
-  agent_write: [...CONTRIBUTE, "agent:delegate", "webhook:manage", "comms:report", "comms:read"],
-  agent_admin: [...CONTRIBUTE, "agent:delegate", "webhook:manage", "agent:manage", "comms:report", "comms:read"],
+  // A Write agent messages other agents and invites guests to itself (and its family). An Admin agent
+  // also reads every agent's messages, invites guests to any agent, changes the messaging settings
+  // and revokes guests. Releasing a held guest message is always a person's call (`guest:review`).
+  agent_write: [...CONTRIBUTE, "agent:delegate", "webhook:manage", "comms:report", "comms:read", "message:send", "guest:invite"],
+  agent_admin: [
+    ...CONTRIBUTE,
+    "agent:delegate",
+    "webhook:manage",
+    "agent:manage",
+    "comms:report",
+    "comms:read",
+    "message:send",
+    "message:read_all",
+    "message:configure",
+    "guest:invite",
+    "guest:manage",
+  ],
   platform_admin: ["workspace:read"],
 };
 
