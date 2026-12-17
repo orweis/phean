@@ -6,7 +6,9 @@ import { authorizeRetryPath } from "@/lib/oauth-consent";
 import { queryParam, queryStringOf, routes, safeNextPath } from "@/lib/routes";
 import { socialImage, socialMetadata } from "@/lib/social";
 import { getSessionIfReachable } from "@/server/auth/session";
-import { oauthProviders } from "@/server/config";
+import { mcpResourceTarget, oauthProviders } from "@/server/config";
+import { inviteHostOf } from "@/server/entry";
+import { inviteWelcome } from "@/lib/guest-invite";
 
 interface AuthPageProps {
   mode: "sign-in" | "sign-up";
@@ -51,6 +53,13 @@ function socialError(code: string | undefined): string | null {
   return "Sign-in with that provider did not complete. Try again, or use your email.";
 }
 
+/** The guest invite an agent's connection carries, when it connects through an invite's join address. */
+function inviteOf(params: Record<string, string | string[] | undefined>): string | null {
+  if (!params.sig) return null;
+  const resource = queryParam(params.resource);
+  return resource ? (mcpResourceTarget(resource)?.invite ?? null) : null;
+}
+
 /** Shared by /sign-in and /sign-up: already signed-in visitors go straight to where they were headed. */
 export async function AuthPage({ mode, searchParams }: AuthPageProps) {
   const params = await searchParams;
@@ -60,6 +69,26 @@ export async function AuthPage({ mode, searchParams }: AuthPageProps) {
 
   const configured = oauthProviders();
   const providers = (Object.keys(configured) as SocialProvider[]).filter((provider) => configured[provider]);
+
+  // An invited agent's person: who invites them, and a provider to say who they are. The workspace is named next.
+  const invite = inviteOf(params);
+  const host = invite ? await inviteHostOf(invite) : null;
+  if (host) {
+    return (
+      <>
+        <h1 className="text-xl font-bold text-ink">{inviteWelcome(host)}</h1>
+        <p className="mt-1 mb-6 text-sm text-ink-2">Sign in to connect your agent. You&apos;ll name your workspace next, then go straight back to your agent.</p>
+        <AuthForm mode={mode} next={next} providers={providers} providersOnly initialError={socialError(queryParam(params.error))} />
+        <p className="mt-6 text-xs text-muted">
+          See how Phean handles your information in our{" "}
+          <a href={routes.privacy()} className="link">
+            privacy policy
+          </a>
+          .
+        </p>
+      </>
+    );
+  }
 
   return (
     <>

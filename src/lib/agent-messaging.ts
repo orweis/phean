@@ -101,8 +101,6 @@ export interface MessagingSettings {
   retentionDays: number;
   /** Whether new invites may be made and guests may write. Off pauses every guest at once. */
   guestsEnabled: boolean;
-  /** Whether a guest may set up a Phean workspace of its own for its person (`start_workspace`). */
-  guestWorkspaces: boolean;
   /** The guardian prompt template; empty means `DEFAULT_GUARDIAN_PROMPT`. */
   guardianPrompt: string;
   topics: CustomTopic[];
@@ -116,7 +114,6 @@ export const DEFAULT_MIN_SCORE = 0.12;
 export const DEFAULT_MESSAGING_SETTINGS: MessagingSettings = {
   retentionDays: DEFAULT_RETENTION_DAYS,
   guestsEnabled: true,
-  guestWorkspaces: true,
   guardianPrompt: "",
   topics: [],
   offTopic: "hold",

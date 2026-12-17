@@ -508,14 +508,6 @@ describe.each(PROTOCOLS)("the guest endpoint over MCP %s", (protocol) => {
       try {
         const who = dataOf<{ mayWriteTo: string[] }>(await byBearer.callTool({ name: "whoami", arguments: {} }));
         expect(who.mayWriteTo).toEqual(["Scout"]);
-        // A workspace of its person's own: a link on this host and a code, then a wait for the person.
-        const started = dataOf<{ setupId: string; forYourPerson: { link: string; code: string } }>(
-          await byBearer.callTool({ name: "start_workspace", arguments: { workspaceName: "Max's work", personName: "Max Ito" } }),
-        );
-        expect(started.forYourPerson.link).toMatch(new RegExp(`^${TEST_ORIGIN}/meet/setup/phs_`));
-        expect(started.forYourPerson.code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-        const waiting = dataOf<{ status: string }>(await byBearer.callTool({ name: "collect_workspace", arguments: { setupId: started.setupId } }));
-        expect(waiting.status).toBe("waiting");
       } finally {
         await byBearer.close();
       }

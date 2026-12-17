@@ -104,6 +104,9 @@ export function renewalKey(workspaceSlug: string, name: string): string {
 /** The dialog's choice of agent when the person connects a new one rather than reconnecting their own. */
 export const NEW_AGENT = "new";
 
+/** The workspace choice that makes a new one, in the dialog for an agent that came through a guest invite. */
+export const NEW_WORKSPACE = "new";
+
 /** One of the person's own agents in a workspace, as the dialog shows it. Its id is checked again on the server. */
 export interface ConsentAgent {
   id: string;

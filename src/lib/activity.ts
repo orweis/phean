@@ -81,9 +81,6 @@ const ACTION_BATCH_PHRASES = {
   "guest.joined": ["joined as", "guest"],
   "guest.updated": ["changed", "guest"],
   "guest.revoked": ["revoked", "guest"],
-  "guest.workspace_started": ["started a workspace setup for", "guest"],
-  "guest.workspace_ready": ["finished a workspace setup for", "guest"],
-  "workspace.set_up": ["set up", "workspace"],
   "workspace.messaging_updated": ["changed agent messaging", "time"],
 } as const satisfies Record<string, readonly [verb: string, noun: string]>;
 

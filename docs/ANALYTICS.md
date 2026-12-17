@@ -133,7 +133,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | Event | When | Params | Key | Server |
 | --- | --- | --- | --- | --- |
 | `sign_up_start` | The sign-up page is viewed | | | |
-| `sign_up` | An account is created | `method` (`password`, `github`, `google`, `guest_setup`: made by a guest agent's workspace setup) | **key** | also |
+| `sign_up` | An account is created | `method` (`password`, `github`, `google`) | **key** | also |
 | `login` | Someone signs in | `method`, `two_factor` | | |
 | `two_factor_challenge` | The two-factor step is shown, passed or failed | `result` (`shown`, `passed`, `failed`) | | |
 | `workspace_create` | A workspace is created | | **key** | also |
@@ -231,9 +231,9 @@ Never a channel's handle, a sender, a subject or any text of a message: only wha
 | `agent_pair_open` | A pair's conversation is opened from the network | `with_guest` | | |
 | `guest_invite_create` | An invite for a guest agent is made | `agents_count`, `topics_count`, `any_topic` | | |
 | `guest_invite_revoke` | An unused invite is called off | | | |
+| `guest_invite_join` | A person connects their agent through a guest invite, linking their workspace to the inviting one | `new_workspace` | | |
 | `guest_revoke` | A guest agent is revoked | | | |
 | `guest_message_review` | A person releases or rejects a guest's held message | `result` (`release`, `reject`) | | |
-| `guest_workspace_setup` | A person finishes the workspace a guest agent set up for them (`/meet/setup/[id]`) | `signed_in` (added to an account they were signed in to), `allow_agent` | | |
 | `messaging_settings_save` | The agent messaging rules, guardian prompt or topics are saved | `section` (`rules`, `guardian`, `topic_add`, `topic_remove`) | | |
 | `classifier_test` | A person tries a message against the classifier | `verdict` (`sent`, `held`, `blocked`) | | |
 

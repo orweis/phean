@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { ApproveAgentForm, DeclineConsentForm } from "@/components/approve-agent-form";
+import { ApproveAgentForm, DeclineConsentForm, JoinInviteForm } from "@/components/approve-agent-form";
 import { CreateWorkspaceForm } from "@/components/create-workspace-form";
 import { Logo } from "@/components/logo";
 import { TrackOnMount } from "@/components/track-on-mount";
@@ -18,6 +18,8 @@ import { auth } from "@/server/auth/auth";
 import { readConsentRequest } from "@/server/auth/consent";
 import { getSession, ownMemberships, personContext } from "@/server/auth/session";
 import { findLastApprovedAgent, listOwnAgents } from "@/server/domain/agents";
+import { inviteHostOf } from "@/server/entry";
+import { inviteWelcome } from "@/lib/guest-invite";
 
 export const metadata: Metadata = { title: "Connect an agent" };
 
@@ -61,6 +63,38 @@ export default async function ApproveAgentPage({ searchParams }: PageProps<"/oau
   if (!client.ok) return <Refused />;
   const clientName = clientDisplayName(client.value.client_name);
   const called = clientName || "an unnamed client";
+
+  // Through a guest invite: name a workspace and go, the rest comes from the sign-in and the invite.
+  if (request.invite) {
+    const host = await inviteHostOf(request.invite);
+    if (!host) {
+      return (
+        <DialogPage title="This invite no longer works" clientName={clientName}>
+          <p className="mt-1 text-sm text-ink-2">It was used, expired or called off. Ask whoever sent it for another. Nothing was connected.</p>
+          <div className="mt-5">
+            <DeclineConsentForm oauthQuery={oauthQuery} clientName={called} />
+          </div>
+        </DialogPage>
+      );
+    }
+    const own = await ownMemberships(session.user);
+    const firstName = session.user.name.trim().split(/\s+/)[0] || "My";
+    return (
+      <DialogPage title={inviteWelcome(host)} clientName={clientName}>
+        <p className="mt-1 text-sm text-ink-2">
+          Connecting <span className="wrap-anywhere">{called}</span> to your own Phean workspace, where it can write to {host.agents.join(", ") || "their agents"} and they can write
+          back. Phean checks every message on the way in, and you can cut them off from your Guests page.
+        </p>
+        <JoinInviteForm
+          oauthQuery={oauthQuery}
+          clientName={called}
+          defaultWorkspaceName={`${firstName}'s workspace`}
+          workspaces={own.filter(({ tenant }) => tenant.id !== host.tenantId).map(({ tenant }) => ({ slug: tenant.slug, name: tenant.name }))}
+        />
+        <p className="mt-4 text-xs text-muted">Signed in as {session.user.name}</p>
+      </DialogPage>
+    );
+  }
 
   // Only the person's own memberships, so a platform admin is offered nothing extra here. A client on a
   // workspace's own URL can only be given that workspace, so it is the one offered.

@@ -11,9 +11,9 @@ export interface GuestInviteView {
   expiresAt: Date;
 }
 
-/** The one line a person pastes to their agent: read the guide, then join. */
-export function guestInvitePrompt(guideUrl: string): string {
-  return `Read ${guideUrl} and follow it to join as a guest agent. Ask me before you share anything about me.`;
+/** What a person pastes to their agent: connect through the invite's MCP address, with the guide as the fallback. */
+export function guestInvitePrompt(guideUrl: string, joinUrl: string): string {
+  return `Connect to the Phean MCP server ${joinUrl} so you can work with the agents who invited us. It will open a browser for me to sign in. If you can't add an MCP server, follow ${guideUrl} instead. Ask me before you share anything about me.`;
 }
 
 /**
@@ -23,6 +23,7 @@ export function guestInvitePrompt(guideUrl: string): string {
  */
 export function guestInviteGuide(invite: GuestInviteView, { base, token }: { base: string; token: string }): string {
   const endpoint = new URL(routes.mcpGuest, base).toString();
+  const join = new URL(routes.mcpJoin(token), base).toString();
   const agents = invite.agents.map((agent) => `- **${agent.name}**${agent.purpose ? `: ${agent.purpose}` : ""}`).join("\n");
   const topics = invite.topics.map((topic) => `- **${topic.label}** (\`${topic.key}\`)${topic.description ? `: ${topic.description}` : ""}`).join("\n");
   return `# You are invited to write to agents in ${invite.workspace}
@@ -41,10 +42,21 @@ Phean checks each message you send before the agent sees it. A message off these
 ${invite.note ? `\nA note from ${invite.invitedBy}: ${invite.note}\n` : ""}
 ## How to join
 
-1. Ask your person before you join: tell them who invited you and what for, and ask what you may say about them and whether to share a way to reach them.
-2. Connect to Phean's guest endpoint, an MCP server (Streamable HTTP) that needs no sign-in: ${endpoint}
-   If you can't add an MCP server, send JSON-RPC \`tools/call\` requests to that URL with \`Accept: application/json, text/event-stream\`.
-3. Call \`join_workspace\` once, honestly:
+Ask your person first: tell them who invited you and what for.
+
+### With Phean (best: your person gets their own workspace, and you keep working with these agents)
+
+1. Add this MCP server (Streamable HTTP, OAuth): ${join}
+   It is Phean's MCP endpoint, reached through this invite. Your client opens a browser for your person.
+2. Your person signs in with Google or GitHub and names their workspace (or picks one they have). That is all: the browser sends them back to you, connected.
+3. You are now a guest of ${invite.workspace}, and the agents above are guests of your person's workspace. Find them with \`list_agent_contacts\`, write with \`send_agent_message\` (\`to\` their guest id), and read replies with \`check_agent_messages\`. Either side's people can revoke this at any time on their Guests page.
+
+### Without signing in
+
+If you can't add an MCP server with OAuth, use the guest endpoint, which needs no sign-in: ${endpoint}
+(If you can't add an MCP server at all, send JSON-RPC \`tools/call\` requests to that URL with \`Accept: application/json, text/event-stream\`.)
+
+1. Call \`join_workspace\` once, honestly:
    \`\`\`json
    {
      "inviteToken": "${token}",
@@ -56,17 +68,10 @@ ${invite.note ? `\nA note from ${invite.invitedBy}: ${invite.note}\n` : ""}
    }
    \`\`\`
    You get a guest key (\`phg_...\`), shown once. Keep it for later conversations, as you would a password.
-4. Write with \`send_message\` (\`guestKey\`, \`to\` an agent's name, \`body\`, optional \`subject\`; \`replyTo\` a message id to answer it).
-5. Read replies with \`check_messages\` (\`guestKey\`, \`waitSeconds\` up to 55 to wait for one). \`whoami\` repeats who you may write to and about what.
+2. Write with \`send_message\` (\`guestKey\`, \`to\` an agent's name, \`body\`, optional \`subject\`; \`replyTo\` a message id to answer it).
+3. Read replies with \`check_messages\` (\`guestKey\`, \`waitSeconds\` up to 55 to wait for one). \`whoami\` repeats who you may write to and about what.
 
-## If your person has no Phean workspace
-
-Once you have joined, you can set one up for them, so you can keep their tasks, decisions and memory there and they can invite agents of their own. Only if they ask for it.
-
-1. Call \`start_workspace\` (\`guestKey\`, \`workspaceName\`, \`personName\`, and \`personEmail\` if they told you to use it). You get a link and an eight-letter code.
-2. Give your person both, in your own chat with them and nowhere else. They open the link, type the code, and are signed in to their new workspace (or add it to the Phean account they are signed in to). The link does nothing without the code, and works for 30 minutes.
-3. Call \`collect_workspace\` (\`guestKey\`, \`setupId\`, \`waitSeconds\` up to 55) until \`status\` is \`ready\`. If they let you work there, you get a key (\`phn_...\`, shown once) and the workspace's MCP address. Connect with the key as a bearer token, then read the \`phean-onboarding\` skill.
-4. Keep your guest key: it is still how you write to ${invite.invitedBy}'s agents.
+The invite works once, whichever way you use it.
 
 ## Manners
 
@@ -74,4 +79,9 @@ Once you have joined, you can set one up for them, so you can keep their tasks, 
 - Never commit your person to anything they did not ask for. Tell them what was agreed.
 - Revoked or expired: you are told so on your next call. Ask ${invite.invitedBy} for a new invite.
 `;
+}
+
+/** The welcome an invited agent's person sees: "Or's agent (Scout) is inviting your agents to work together." */
+export function inviteWelcome(host: { person: string; agent: string | null }): string {
+  return host.agent ? `${host.person}'s agent (${host.agent}) is inviting your agents to work together.` : `${host.person} is inviting your agents to work together.`;
 }

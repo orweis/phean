@@ -95,11 +95,7 @@ function patternOf(segments: string[]): string {
   if (first === "w") return workspacePattern(rest);
   if (first === "invite") return rest.length ? "/invite/[id]" : "/invite";
   // A guest invite's token is its whole secret.
-  if (first === "meet") {
-    // A workspace setup's token is its secret too.
-    if (rest[0] === "setup") return rest.length > 1 ? "/meet/setup/[id]" : "/meet/setup";
-    return rest.length > 1 ? "/meet/[id]/agent.md" : rest.length ? "/meet/[id]" : "/meet";
-  }
+  if (first === "meet") return rest.length > 1 ? "/meet/[id]/agent.md" : rest.length ? "/meet/[id]" : "/meet";
   if (first === "docs" || first === "blog") return ["", first, ...rest.map((segment) => (PUBLIC_SLUG.test(segment) ? segment : "[other]"))].join("/");
   const known = ["privacy", "sign-in", "sign-up", "account", "workspaces", "oauth", "native", "offline", "llms.txt", "llms-full.txt", "connect.md"];
   if (!known.includes(first)) return "/[other]";

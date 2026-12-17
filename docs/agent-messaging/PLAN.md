@@ -75,42 +75,26 @@ of anything a stranger sends.
 an agent only to itself and its sub-agents, a member only to agents they approved), `guest:manage`
 (Admin agents), `guest:review` (people from member up). Releasing a held message is a person's alone.
 
-## A workspace of their own (second PR)
+## Joining through the agent's own connection (second PR)
 
-The invite link is also an onboarding path: a guest's agent can set up a Phean workspace for its own
-person, sign them in to it without a password, and keep talking to the workspace that invited it.
+An invite also has an MCP address, `/mcp/join/<phi_token>` (`routes.mcpJoin`), which serves the same
+endpoint as `/mcp` to any credential. Its protected resource metadata names that address, so a client
+runs the ordinary OAuth connect against it, and the signed request carries the invite to the dialog:
 
-- **The agent asks** (`start_workspace` on `/mcp/guest`, its guest key): a workspace name, the
-  person's name, and their email if they said to use it. It gets a link (`/meet/setup/<phs_...>`)
-  and an eight-letter code (31 letters, no look-alikes), both for its person, and a `setupId`. Both
-  are stored only as hashes (`workspace_setups`, a table of the inviting workspace). One setup waits
-  per guest (a new one ends the last), three a day, each for 30 minutes. The inviting workspace can
-  turn it off (`guestWorkspaces` in its messaging settings, on by default); revoking the guest or
-  switching guests off stops a setup at whatever step it is.
-- **The person finishes** on the page, typing the code. The link alone does nothing: five wrong
-  codes end it, and the redeem endpoint is rate limited per address. So a link that leaks (a
-  forwarded message, a link preview, a browser history) cannot be claimed by whoever finds it.
-- **Implicit sign-in, and its one rule: a setup link never signs anyone in to an account that already
-  exists.** The guest setup plugin (`server/auth/guest-setup.ts`, `POST /api/auth/guest-setup/redeem`,
-  JSON from the page's own origin only) makes the workspace either in the account of the full session
-  the browser already holds (a pending two-factor challenge is not one), minting nothing; or in a new
-  account it makes with no password and no provider, signing the browser in to that. An address that
-  has an account is refused before the code is spent, and its owner signs in the usual way (two-factor
-  and all) and comes back. The new session's `signedInAt` stays null, since a link is not proof of
-  who someone is, so deleting the workspace still needs a real sign-in. The page then asks the person
-  to set a password or connect Google or GitHub before they leave, since that browser is their only
-  way in until they do. AGENTS.md's rule (any new way to sign in ends in the two-factor challenge)
-  holds because this path never reaches an account that could have two-factor on.
-- **The agent collects** (`collect_workspace`, the same guest key, `waitSeconds` up to 55): once,
-  and only the guest that started it, a Write key to the new workspace if the person ticked "Let it
-  work in it" (issued then, as the person, never stored), the workspace's MCP address, and the
-  skills to read first (`phean-onboarding`, `phean-agent-messaging`). Its guest key keeps working,
-  so it still writes to the agents that invited it; to let them write back it invites them from the
-  new workspace. Both workspaces log it: the new one who set it up and from whose invite, the
-  inviting one only that its guest's person now has a workspace, never which.
-- Analytics: `guest_workspace_setup` on the page, and the server's `sign_up` with method
-  `guest_setup` for an account the page made.
-
-Not built: an e2e test of the whole flow (the quality checks open the seeded setup page,
-`SAMPLE_SETUP` in `scripts/demo-account.ts`), and a Guests-page column for which guests set up a
-workspace (the activity log has it today).
+- Sign-in (`/sign-in` with the signed query): the welcome names the person and agent behind the invite
+  ("Or's agent (Scout) is inviting your agents to work together") and offers Google and GitHub only,
+  so a provider vouches for who joins; their callbacks end in the two-factor challenge as always. The
+  email form returns only where no provider is configured. Nothing signs anyone in from the link.
+- The dialog asks only for a workspace name (or one of the person's own). The action creates it,
+  approves the agent at Write for the default lifetime, and, before the code is issued, calls
+  `joinWithAgent`, which uses the invite (once, in one transaction) and links the two workspaces.
+- Linking makes a guest on each side with `linked_tenant_id`/`linked_agent_id` and no usable key: the
+  joining agent in the inviting workspace (the invite's agents and topics), and each inviting agent in
+  the new one (written to the joining agent only, any topic). Both show on the Guests pages and either
+  side's revoke stops both directions.
+- `sendAgentMessage` to a linked guest stores the message, then `relayToLinked` carries it into the
+  other workspace as the mirror guest writing to the guest's agent, through `guestSend`, so the
+  receiving side's classifier, guardian, rate limit and review apply. Replies map across through
+  `agent_messages.linked_message_id`. A refused relay marks the sender's copy blocked and says why.
+- The join address is the token's audience and has an `oauth_resource` row, registered only while the
+  invite is open. It holds the invite token, which is dead once used.

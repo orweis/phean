@@ -8,12 +8,9 @@
 import { and, eq, inArray } from "drizzle-orm";
 
 import type { Db } from "../src/server/db/client";
-import { normalizeSetupCode } from "../src/lib/workspace-setup";
-import { agentMessages, agents, workspaceSetups } from "../src/server/db/schema";
-import { createInvite, guestSend, hashSecret, joinAsGuest, sendAgentMessage, authenticateGuestKey } from "../src/server/domain/agent-messaging";
+import { agentMessages, agents } from "../src/server/db/schema";
+import { createInvite, guestSend, joinAsGuest, sendAgentMessage, authenticateGuestKey } from "../src/server/domain/agent-messaging";
 import type { Ctx } from "../src/server/domain/context";
-import { startWorkspaceSetup } from "../src/server/domain/workspace-setup";
-import { SAMPLE_SETUP } from "./demo-account";
 
 const HOUR = 3_600_000;
 
@@ -94,13 +91,6 @@ export async function seedSampleAgentMessages(db: Db, owner: Ctx): Promise<numbe
     await backdate(message.id, reply.hoursAgo);
     count++;
   }
-
-  // Max's assistant offered Max a workspace of his own: a setup waiting for him, with a known link and code.
-  const setup = await startWorkspaceSetup(guest, { workspaceName: "Max at Initech", personName: "Max Ito", personEmail: "max@initech.example.com" });
-  await db
-    .update(workspaceSetups)
-    .set({ tokenHash: hashSecret(SAMPLE_SETUP.token), codeHash: hashSecret(normalizeSetupCode(SAMPLE_SETUP.code)), expiresAt: new Date(Date.now() + 30 * 24 * HOUR) })
-    .where(eq(workspaceSetups.id, setup.setupId));
 
   // An invite still out, for the Invites table.
   await createInvite(owner, { label: "Priya's agent at Hooli", agents: ["Inbox sweeper", "Calendar planner"], topics: ["introductions", "questions"] });

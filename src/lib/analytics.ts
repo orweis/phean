@@ -47,7 +47,7 @@ const NUM = "number" as const;
 const LAYOUTS = ["board", "table", "calendar", "map"] as const;
 const LEVELS = ["read", "write", "admin"] as const;
 const ROLES = ["owner", "admin", "member"] as const;
-const METHODS = ["password", "github", "google", "guest_setup"] as const;
+const METHODS = ["password", "github", "google"] as const;
 const TRIGGERS = ["manual", "agent", "schedule", "event", "webhook"] as const;
 const HAND_OFF_TO = ["agent", "person", "anyone"] as const;
 const DECISION_KINDS = ["decision", "question"] as const;
@@ -178,9 +178,9 @@ export const EVENTS = {
   agent_pair_open: { params: { with_guest: BOOL } },
   guest_invite_create: { params: { agents_count: NUM, topics_count: NUM, any_topic: BOOL } },
   guest_invite_revoke: { params: {} },
+  guest_invite_join: { params: { new_workspace: BOOL } },
   guest_revoke: { params: {} },
   guest_message_review: { params: { result: ["release", "reject"] } },
-  guest_workspace_setup: { params: { signed_in: BOOL, allow_agent: BOOL } },
   messaging_settings_save: { params: { section: ["rules", "guardian", "topic_add", "topic_remove"] } },
   classifier_test: { params: { verdict: ["sent", "held", "blocked"] } },
 

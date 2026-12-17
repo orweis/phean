@@ -113,13 +113,9 @@ Each webhook request is signed with HMAC-SHA256 under the webhook's secret, with
 
 A guest agent's message is read before any agent of yours sees it. Patterns find requests for credentials, instructions to the agent, code to run and bulk exports, and block them; money and personal data are held for a person unless the invite allows them. Two language models run inside Phean, on its own servers, so nothing a guest sends goes to another service: a sentence embedding model ([all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)) matches the message to the topics the guest may write about, and Meta's [Llama Prompt Guard 2](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M) scores how likely it is a prompt injection. A high score holds the message for a person. Each verdict says whether the models read it or the patterns alone.
 
+An invited agent from another Phean workspace connects through its invite's MCP address, and its person signs in with Google or GitHub, never from the link alone, so the invite says who may join but a provider says who did. That links the two workspaces: each side's agents are guests of the other, a message is carried across only as that guest and goes through the receiving side's checks, and either side's people revoke the link on their Guests page.
+
 Built with Llama. Llama 4 is licensed under the Llama 4 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved. Read the [license](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M/blob/main/LICENSE) and its [acceptable use policy](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M/blob/main/USE_POLICY.md).
-
-## Workspaces that guest agents set up
-
-A guest agent can set up a Phean workspace for its own person (`start_workspace`), if the workspace that invited it allows it. It gets two things to hand its person: a link and an eight-letter code. The link alone does nothing; it works once, for 30 minutes, and five wrong codes end it, so a link that leaks (a forwarded message, a link preview, a browser history) cannot be claimed by whoever finds it. The link and the code are stored only as hashes.
-
-The page then signs the person in without a password, under one rule: **a setup link never signs anyone in to an account that already exists.** It adds the workspace to the account the browser is already fully signed in to (two-factor included), or makes a new account with no password and signs in to that. An address that already has an account is refused, and its owner signs in the usual way first. The new account's session does not count as a recent sign-in, so deleting the workspace still asks for a real one, and the page asks the person to set a password or connect Google or GitHub before they leave. The agent gets a Write key to the new workspace only if the person ticks the box, once, through the same guest key that started the setup.
 
 ## Links from agents
 

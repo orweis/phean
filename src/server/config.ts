@@ -24,9 +24,29 @@ export function mcpResourceUrl(slug?: string): string {
 
 const WORKSPACE_SLUG = new RegExp(`^${WORKSPACE_SLUG_PATTERN}$`);
 
-/** Which of this deployment's MCP endpoints a resource names: the shared one (`slug: null`), a workspace's, or none. */
-export function mcpResourceTarget(resource: string): { slug: string | null } | null {
+/** A guest invite's MCP address: the shared endpoint, reached through an invite (`routes.mcpJoin`). */
+export function mcpJoinUrl(inviteToken: string): string {
+  return `${appUrl()}${routes.mcpJoin(inviteToken)}`;
+}
+
+/** An invite token as it appears in a join address: `phi_` and 32 random bytes, base64url. */
+export const INVITE_TOKEN_SHAPE = /^phi_[A-Za-z0-9_-]{43}$/;
+
+export interface McpTarget {
+  /** The workspace whose own URL it is, which the agent must work in; null for the shared endpoint and join addresses. */
+  slug: string | null;
+  /** For a join address: the invite it carries. Connecting through it joins the agent to the inviting workspace as a guest. */
+  invite?: string;
+}
+
+/** Which of this deployment's MCP endpoints a resource names: the shared one (`slug: null`), a workspace's, an invite's join address, or none. */
+export function mcpResourceTarget(resource: string): McpTarget | null {
   if (resource === mcpResourceUrl()) return { slug: null };
+  const joinPrefix = mcpJoinUrl("");
+  if (resource.startsWith(joinPrefix)) {
+    const invite = resource.slice(joinPrefix.length);
+    return INVITE_TOKEN_SHAPE.test(invite) ? { slug: null, invite } : null;
+  }
   const prefix = mcpResourceUrl("");
   if (!resource.startsWith(prefix)) return null;
   const slug = resource.slice(prefix.length);

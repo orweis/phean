@@ -16,17 +16,17 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { LIMITS, WORKSPACE_SLUG_PATTERN } from "@/lib/domain";
 import { routes } from "@/lib/routes";
 
-import { appUrl, mcpResourceUrl, oauthAuthorizeLimit, oauthProviders, oauthRegisterLimit, trustedOrigins } from "../config";
+import { appUrl, INVITE_TOKEN_SHAPE, mcpJoinUrl, mcpResourceUrl, oauthAuthorizeLimit, oauthProviders, oauthRegisterLimit, trustedOrigins } from "../config";
 import { sendServerEvents } from "../analytics";
 import { lazyDb, type Db } from "../db/client";
 import * as authSchema from "../db/schema/auth";
 import { oauthResource } from "../db/schema/auth";
+import { isOpenInvite } from "../domain/invite-tokens";
 import { resolveOAuthAgent } from "../domain/agents";
 import { findTenantBySlug } from "../domain/tenants";
 import { forgetAllDevices } from "../domain/notifications";
 import { reportSignUp, signalProviderSignIn } from "./analytics";
 import { pruneUnusedClients } from "./clients";
-import { guestWorkspaceSetup, type OrganizationMaker } from "./guest-setup";
 import { nativeSignIn } from "./native";
 import { pushDeviceSessions } from "./push-devices";
 import { signedInAtField, stampSignIn } from "./signed-in-at";
@@ -58,8 +58,13 @@ function requestedResources(params: unknown): string[] {
 }
 
 /** Which of this provider's MCP endpoints a resource names. Mirrors `mcpResourceTarget` for a given base. */
-function resourceTarget(baseUrl: string, resource: string): { slug: string | null } | null {
+function resourceTarget(baseUrl: string, resource: string): { slug: string | null; invite?: string } | null {
   if (resource === `${baseUrl}${routes.mcp()}`) return { slug: null };
+  const joinPrefix = `${baseUrl}${routes.mcpJoin("")}`;
+  if (resource.startsWith(joinPrefix)) {
+    const invite = resource.slice(joinPrefix.length);
+    return INVITE_TOKEN_SHAPE.test(invite) ? { slug: null, invite } : null;
+  }
   const prefix = `${baseUrl}${routes.mcp("")}`;
   const slug = resource.startsWith(prefix) ? resource.slice(prefix.length) : "";
   return WORKSPACE_SLUG.test(slug) ? { slug } : null;
@@ -69,15 +74,23 @@ const WORKSPACE_SLUG = new RegExp(`^${WORKSPACE_SLUG_PATTERN}$`);
 
 /**
  * The provider only grants resources it has a row for. A workspace's URL gets one the first time a
- * client asks for it, and only if the workspace exists; anything else is left for it to refuse.
+ * client asks for it, and only if the workspace exists; an invite's join address only while the
+ * invite is open. Anything else is left for it to refuse.
  */
 async function registerWorkspaceResources(database: Db, baseUrl: string, resources: string[]): Promise<void> {
   for (const resource of resources) {
-    const slug = resourceTarget(baseUrl, resource)?.slug;
-    if (!slug || !(await findTenantBySlug(database, slug))) continue;
+    const target = resourceTarget(baseUrl, resource);
+    let name: string;
+    if (target?.slug) {
+      if (!(await findTenantBySlug(database, target.slug))) continue;
+      name = `Phean MCP (${target.slug})`;
+    } else if (target?.invite) {
+      if (!(await isOpenInvite(database, target.invite))) continue;
+      name = "Phean MCP (guest invite)";
+    } else continue;
     await database
       .insert(oauthResource)
-      .values({ id: randomUUID(), identifier: resource, name: `Phean MCP (${slug})`, createdAt: new Date(), updatedAt: new Date() })
+      .values({ id: randomUUID(), identifier: resource, name, createdAt: new Date(), updatedAt: new Date() })
       .onConflictDoNothing({ target: oauthResource.identifier });
   }
 }
@@ -88,9 +101,7 @@ const approvedAgent = new AsyncLocalStorage<string>();
 export const withApprovedAgent = <T>(agentId: string, run: () => Promise<T>): Promise<T> => approvedAgent.run(agentId, run);
 
 export function createAuth(database: Db, baseUrl: string) {
-  // The guest setup plugin makes workspaces through this very instance, so it is handed a holder filled below.
-  const organizations: { maker?: OrganizationMaker } = {};
-  const built = betterAuth({
+  return betterAuth({
     appName: "Phean",
     baseURL: baseUrl,
     trustedOrigins: [...new Set([baseUrl, ...trustedOrigins()])],
@@ -201,16 +212,12 @@ export function createAuth(database: Db, baseUrl: string) {
       cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
       // The desktop app's sign-in through the system browser; see native.ts.
       nativeSignIn(),
-      // A guest agent's person finishing the workspace it set up for them; see guest-setup.ts.
-      guestWorkspaceSetup(database, organizations),
       // Notification devices end with their sessions and follow one Better Auth replaces; see push-devices.ts.
       pushDeviceSessions(database),
       // Must be last: lets server actions set auth cookies.
       nextCookies(),
     ],
   });
-  organizations.maker = built;
-  return built;
 }
 
 export type Auth = ReturnType<typeof createAuth>;
@@ -273,6 +280,21 @@ export function workspaceResourceMetadata(provider: Auth, getDatabase: () => Db)
     if (!shared.ok) return shared;
     const body = (await shared.json()) as Record<string, unknown>;
     return new Response(JSON.stringify({ ...body, resource: mcpResourceUrl(slug) }), { status: 200, headers: shared.headers });
+  };
+}
+
+/**
+ * RFC 9728 metadata for an invite's join address: the shared endpoint's, naming that address as the
+ * resource. Served for any well-formed token, open or not: a client that joined keeps the address as
+ * its server and reads this again whenever it signs in anew, long after the invite was used.
+ */
+export function joinResourceMetadata(provider: Auth): (request: Request, token: string) => Promise<Response> {
+  return async (_request, token) => {
+    if (!INVITE_TOKEN_SHAPE.test(token)) return new Response("Not found", { status: 404 });
+    const shared = await provider.handler(new Request(`${appUrl()}/.well-known/oauth-protected-resource${routes.mcp()}`));
+    if (!shared.ok) return shared;
+    const body = (await shared.json()) as Record<string, unknown>;
+    return new Response(JSON.stringify({ ...body, resource: mcpJoinUrl(token) }), { status: 200, headers: { ...Object.fromEntries(shared.headers), "cache-control": "no-store", "referrer-policy": "no-referrer" } });
   };
 }
 

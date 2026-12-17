@@ -1,15 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { SAMPLE_SETUP } from "../scripts/demo-account";
 import { DEFAULT_THEME, THEME_COOKIE, THEMES } from "../src/lib/themes";
 import { expectAccessible, expectNothingCutOff, expectNowClearOfDates } from "./support/checks";
 import { ADMIN_SESSION, BASE_URL, DEMO_SESSION } from "./support/env";
 import { desktopSignIn } from "./support/desktop-client";
 import { card, entryKind, popover } from "./support/locators";
 import { oauthClient } from "./support/oauth-client";
-
-/** Pages for people who are not signed in: the setup page is the seeded guest's (`SAMPLE_SETUP`). */
-const SIGNED_OUT_PAGES = ["/", "/sign-in", "/sign-up", "/sign-in/two-factor", `/meet/setup/${SAMPLE_SETUP.token}`];
 
 const PAGES = [
   "/workspaces",
@@ -517,7 +513,7 @@ test.describe("signed in", () => {
 test.describe("in the dark appearance", () => {
   test.use({ colorScheme: "dark" });
 
-  for (const path of SIGNED_OUT_PAGES) {
+  for (const path of ["/", "/sign-in", "/sign-up", "/sign-in/two-factor"]) {
     test(`${path} has no detectable accessibility violations`, async ({ page }) => {
       await page.goto(path);
       await expectAccessible(page);
@@ -614,7 +610,7 @@ for (const theme of THEMES.filter((theme) => theme !== DEFAULT_THEME)) {
 test.describe("signed out, on a 375px phone", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  for (const path of SIGNED_OUT_PAGES) {
+  for (const path of ["/", "/sign-in", "/sign-up", "/sign-in/two-factor"]) {
     test(`${path} keeps everything inside the screen`, async ({ page }) => {
       await page.goto(path);
       await expectNothingCutOff(page);

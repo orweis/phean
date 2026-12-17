@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 
@@ -27,8 +27,9 @@ import { readMessage } from "../classifier/models";
 import type { Db } from "../db/client";
 import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
-import { agentGuests, agentInvites, agentMessages, agents, organization, workspaceSettings, type AgentGuestRow, type AgentInviteRow, type AgentMessageRow } from "../db/schema";
+import { agentGuests, agentInvites, agentMessages, agents, organization, user, workspaceSettings, type AgentGuestRow, type AgentInviteRow, type AgentMessageRow } from "../db/schema";
 import { liveAgent } from "./agent-liveness";
+import { hashSecret } from "./invite-tokens";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx, type Tenant } from "./context";
 import { conflict, DomainError, forbidden, invalid } from "./errors";
 import { recordEvent } from "./events";
@@ -73,9 +74,7 @@ const inviteColumns = publicColumns(agentInvites, ["tenantId", "tokenHash"]);
 /** How often a waiting agent's inbox is read again. */
 const INBOX_POLL_MS = 1500;
 
-export function hashSecret(secret: string): string {
-  return createHash("sha256").update(secret).digest("hex");
-}
+export { hashSecret };
 
 function newSecret(prefix: string): { secret: string; hash: string; shown: string } {
   const secret = `${prefix}${randomBytes(32).toString("base64url")}`;
@@ -102,7 +101,6 @@ export const saveMessagingSettings = service(SaveMessagingSettingsInput, async (
     const next: MessagingSettings = {
       retentionDays: input.retentionDays ?? current.retentionDays,
       guestsEnabled: input.guestsEnabled ?? current.guestsEnabled,
-      guestWorkspaces: input.guestWorkspaces ?? current.guestWorkspaces,
       guardianPrompt: input.guardianPrompt ?? current.guardianPrompt,
       topics: input.topics ?? current.topics,
       offTopic: input.offTopic ?? current.offTopic,
@@ -259,6 +257,8 @@ export interface SentMessage {
   message: AgentMessage;
   /** Who it went to, and whether they hear it now or a person reviews it first. */
   delivered: boolean;
+  /** For a guest in another Phean workspace: what happened to the copy carried there. */
+  note?: string;
 }
 
 function messageEvent(message: AgentMessageRow) {
@@ -308,7 +308,7 @@ export const sendAgentMessage = service(SendAgentMessageInput, async (ctx, input
     if (!settings.guestsEnabled) throw forbidden("Guests are turned off in this workspace.");
     if (!(await guestMayTalkTo(ctx, to.guest, me))) throw forbidden(`${to.name} was not invited to talk with you.`);
   }
-  return inTransaction(ctx, async (tx) => {
+  const sent = await inTransaction(ctx, async (tx) => {
     const id = newId("am");
     const row = (await tx.db
       .insert(agentMessages)
@@ -331,6 +331,8 @@ export const sendAgentMessage = service(SendAgentMessageInput, async (ctx, input
     await recordEvent(tx, messageEvent(row!));
     return { message: withoutTenant(row!), delivered: true };
   });
+  if (to.kind === "guest" && to.guest.linkedTenantId) return relayToLinked(ctx, sent, to.guest, parent);
+  return sent;
 });
 
 // Reading
@@ -903,7 +905,7 @@ export interface GuestCtx {
  * (`gu_...`), so the activity log and webhooks read them like any other; the context goes no
  * further than `recordEvent`, and holds the lowest role.
  */
-export function guestEventCtx(ctx: GuestCtx, db: Db = ctx.db): Ctx {
+function guestEventCtx(ctx: GuestCtx, db: Db = ctx.db): Ctx {
   return { db, tenant: ctx.tenant, actor: { type: "agent", id: ctx.guest.id, name: `${ctx.guest.name} (guest)`, role: "agent_read" } };
 }
 
@@ -1153,6 +1155,234 @@ export async function guestWhoami(ctx: GuestCtx) {
     guestsEnabled: settings.guestsEnabled,
     rateLimit: `${sent} of ${MESSAGING_LIMITS.guestPerHour} messages this hour`,
   };
+}
+
+// Linked workspaces: an invited agent that connects through its own Phean workspace.
+//
+// Joining makes two guests, one on each side: the joining agent is a guest of the inviting workspace,
+// and the inviting agents are guests of the new one. Neither has a usable key. A message to either
+// is carried across as that guest writing in the other workspace (`relayToLinked`), so each side's
+// classifier, guardian, rate limit and review apply to what arrives there, and revoking either guest
+// stops both directions.
+
+/** Who is behind an open invite: the person, and the agent that made it when an agent did. */
+export interface InviteHost {
+  person: string;
+  /** The agent that made the invite, or null when a person did. */
+  agent: string | null;
+  /** The agents the invite lets the guest write to. */
+  agents: string[];
+  workspace: string;
+  /** The inviting workspace, which the joining agent cannot be in. */
+  tenantId: string;
+}
+
+/** The person an agent works for: whoever approved it, or its parent. */
+async function personBehind(db: Db, tenantId: string, agentId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: user.name, parentAgentId: agents.parentAgentId })
+    .from(agents)
+    .leftJoin(user, eq(user.id, agents.createdByUserId))
+    .where(and(eq(agents.tenantId, tenantId), eq(agents.id, agentId)));
+  if (!row) return null;
+  if (row.name) return row.name;
+  return row.parentAgentId ? personBehind(db, tenantId, row.parentAgentId) : null;
+}
+
+export async function inviteHost(db: Db, token: string): Promise<InviteHost | null> {
+  if (!token.startsWith(INVITE_TOKEN_PREFIX) || token.length > 120) return null;
+  const [row] = await db
+    .select({ invite: { ...inviteColumns, tenantId: agentInvites.tenantId }, workspace: organization.name })
+    .from(agentInvites)
+    .innerJoin(organization, eq(organization.id, agentInvites.tenantId))
+    .where(eq(agentInvites.tokenHash, hashSecret(token)));
+  if (!row || inviteState(row.invite) !== "open" || !(await settingsFor(db, row.invite.tenantId)).guestsEnabled) return null;
+  const { invite } = row;
+  const byAgent = invite.createdByType === "agent";
+  const named = invite.agentIds.length
+    ? await db.select({ id: agents.id, name: agents.name }).from(agents).where(and(eq(agents.tenantId, invite.tenantId), inArray(agents.id, invite.agentIds)))
+    : [];
+  return {
+    person: (byAgent ? await personBehind(db, invite.tenantId, invite.createdById) : null) ?? (byAgent ? row.workspace : invite.createdByName),
+    agent: byAgent ? invite.createdByName : null,
+    agents: invite.agentIds.map((id) => named.find((agent) => agent.id === id)?.name).filter((name): name is string => Boolean(name)),
+    workspace: row.workspace,
+    tenantId: invite.tenantId,
+  };
+}
+
+/** A key nobody holds: linked guests are reached by relay, never by a guest key. */
+const unusableKey = () => ({ keyHash: hashSecret(`linked:${randomBytes(32).toString("base64url")}`), keyPrefix: "" });
+
+export interface LinkedJoin {
+  /** The inviting workspace. */
+  inviter: Tenant;
+  /** The joining agent, as a guest there. */
+  guest: Guest;
+  /** The inviting agents, as guests of the joining workspace. */
+  hosts: Guest[];
+}
+
+/**
+ * Uses a one-time invite for an agent of another workspace (`ctx`'s, whose person just approved it):
+ * the agent becomes a guest of the inviting workspace, and the inviting agents guests of its own, each
+ * revocable on its side's Guests page. The invite is used up in the same transaction.
+ */
+export async function joinWithAgent(ctx: Ctx, input: { inviteToken: string; agentId: string }): Promise<LinkedJoin> {
+  const hash = hashSecret(input.inviteToken);
+  return inTransaction(ctx, async (tx) => {
+    const [row] = await tx.db
+      .select({ invite: { ...inviteColumns, tenantId: agentInvites.tenantId }, slug: organization.slug, workspace: organization.name })
+      .from(agentInvites)
+      .innerJoin(organization, eq(organization.id, agentInvites.tenantId))
+      .where(eq(agentInvites.tokenHash, hash))
+      .for("update", { of: agentInvites });
+    const unusable = forbidden("That invite is not valid: it may be used, expired or called off. Ask the person who sent it for a new link.");
+    if (!row) throw unusable;
+    const { invite } = row;
+    if (!(await settingsFor(tx.db, invite.tenantId)).guestsEnabled || inviteState(invite) !== "open") throw unusable;
+    if (invite.tenantId === tx.tenant.id) throw invalid("That invite is from this same workspace: its agents can already write to each other.");
+    const inviter: Tenant = { id: invite.tenantId, slug: row.slug, name: row.workspace };
+    const [joining] = await tx.db.select({ id: agents.id, name: agents.name, purpose: agents.purpose }).from(agents).where(tenantRow(tx, agents, input.agentId));
+    if (!joining) throw missing(`No agent ${input.agentId}.`);
+    const personName = tx.actor.name;
+    const hostPerson = (invite.createdByType === "agent" ? await personBehind(tx.db, inviter.id, invite.createdById) : invite.createdByName) ?? inviter.name;
+
+    // The joining agent, as a guest of the inviting workspace (or the one it already is).
+    const [existing] = await tx.db
+      .select(guestColumns)
+      .from(agentGuests)
+      .where(and(eq(agentGuests.tenantId, inviter.id), eq(agentGuests.status, "active"), eq(agentGuests.linkedTenantId, tx.tenant.id), eq(agentGuests.linkedAgentId, joining.id)));
+    const guest = existing
+      ? (await tx.db
+          .update(agentGuests)
+          .set({ agentIds: [...new Set([...existing.agentIds, ...invite.agentIds])], topics: [...new Set([...existing.topics, ...invite.topics])] })
+          .where(and(eq(agentGuests.tenantId, inviter.id), eq(agentGuests.id, existing.id)))
+          .returning(guestColumns))[0]!
+      : (await tx.db
+          .insert(agentGuests)
+          .values({
+            id: newId("gu"),
+            tenantId: inviter.id,
+            inviteId: invite.id,
+            name: joining.name,
+            about: joining.purpose,
+            humanName: personName,
+            intent: `Accepted the invite for ${invite.label}, from the Phean workspace ${tx.tenant.name}.`,
+            ...unusableKey(),
+            agentIds: invite.agentIds,
+            topics: invite.topics,
+            note: invite.note,
+            invitedByName: invite.createdByName,
+            linkedTenantId: tx.tenant.id,
+            linkedAgentId: joining.id,
+          })
+          .returning(guestColumns))[0]!;
+    await tx.db.update(agentInvites).set({ usedAt: new Date(), guestId: guest.id }).where(and(eq(agentInvites.tenantId, inviter.id), eq(agentInvites.id, invite.id)));
+    await recordEvent(guestEventCtx({ db: tx.db, tenant: inviter, guest }, tx.db), {
+      action: "guest.joined",
+      entityType: "agent_guest",
+      entityId: guest.id,
+      summary: `${guest.name}, an agent for ${personName}, joined as a guest from its own Phean workspace`,
+      data: { guestId: guest.id, inviteId: invite.id, agentIds: invite.agentIds },
+    });
+
+    // The inviting agents, as guests of the joining workspace that may write to the joining agent.
+    const inviting = invite.agentIds.length
+      ? await tx.db
+          .select({ id: agents.id, name: agents.name, purpose: agents.purpose })
+          .from(agents)
+          .where(and(eq(agents.tenantId, inviter.id), inArray(agents.id, invite.agentIds), liveAgent(), ne(agents.authKind, "system")))
+      : [];
+    const hosts: Guest[] = [];
+    for (const host of inviting) {
+      const [already] = await tx.db
+        .select(guestColumns)
+        .from(agentGuests)
+        .where(and(inTenant(tx, agentGuests), eq(agentGuests.status, "active"), eq(agentGuests.linkedTenantId, inviter.id), eq(agentGuests.linkedAgentId, host.id)));
+      const hostGuest = already
+        ? (await tx.db
+            .update(agentGuests)
+            .set({ agentIds: [...new Set([...already.agentIds, joining.id])] })
+            .where(tenantRow(tx, agentGuests, already.id))
+            .returning(guestColumns))[0]!
+        : (await tx.db
+            .insert(agentGuests)
+            .values({
+              id: newId("gu"),
+              tenantId: tx.tenant.id,
+              inviteId: null,
+              name: host.name,
+              about: host.purpose,
+              humanName: hostPerson,
+              intent: `Invited ${joining.name} to work together, from the Phean workspace ${inviter.name}.`,
+              ...unusableKey(),
+              agentIds: [joining.id],
+              topics: ["*"],
+              invitedByName: personName,
+              linkedTenantId: inviter.id,
+              linkedAgentId: host.id,
+            })
+            .returning(guestColumns))[0]!;
+      hosts.push(hostGuest);
+      await recordEvent(tx, {
+        action: "guest.joined",
+        entityType: "agent_guest",
+        entityId: hostGuest.id,
+        summary: `${host.name}, ${hostPerson}'s agent, can now write to ${joining.name}`,
+        data: { guestId: hostGuest.id, inviteId: null, agentIds: hostGuest.agentIds },
+      });
+    }
+    return { inviter, guest, hosts };
+  });
+}
+
+/**
+ * Carries a message an agent just sent to a linked guest into that guest's own workspace, as its
+ * mirror guest (the sending agent, as a guest there) writing to the guest's agent. What arrives
+ * passes that workspace's classifier and review like any guest's message. If it cannot be carried,
+ * the sender's copy is marked blocked and the reason comes back.
+ */
+async function relayToLinked(ctx: Ctx, sent: SentMessage, to: Guest, parent: AgentMessageRow | null): Promise<SentMessage> {
+  const local = sent.message;
+  const refuse = async (reason: string): Promise<SentMessage> => {
+    await ctx.db.update(agentMessages).set({ state: "blocked" }).where(tenantRow(ctx, agentMessages, local.id));
+    return { message: { ...local, state: "blocked" }, delivered: false, note: reason };
+  };
+  const [other] = await ctx.db.select({ id: organization.id, slug: organization.slug, name: organization.name }).from(organization).where(eq(organization.id, to.linkedTenantId!));
+  if (!other) return refuse(`${to.name}'s workspace no longer exists.`);
+  const family = await familyOf(ctx, local.fromAgentId!);
+  const otherCtx: Ctx = { db: ctx.db, tenant: other, actor: ctx.actor };
+  const mirrors = await ctx.db
+    .select(guestColumns)
+    .from(agentGuests)
+    .where(and(inTenant(otherCtx, agentGuests), eq(agentGuests.status, "active"), eq(agentGuests.linkedTenantId, ctx.tenant.id), inArray(agentGuests.linkedAgentId, [...family])));
+  const mirror = mirrors.find((guest) => guest.linkedAgentId === local.fromAgentId) ?? mirrors.find((guest) => guest.agentIds.includes(to.linkedAgentId!));
+  if (!mirror) return refuse(`${other.name} no longer takes messages from you: its people revoked your access there.`);
+  try {
+    const carried = await guestSend(
+      { db: ctx.db, tenant: other, guest: mirror },
+      { to: to.linkedAgentId!, body: local.body, subject: local.subject, replyTo: parent?.linkedMessageId ?? undefined },
+    );
+    await ctx.db
+      .update(agentMessages)
+      // Held there waits for their review, not ours: here it stays sent unless it was refused outright.
+      .set({ linkedMessageId: carried.messageId, readAt: new Date(), ...(carried.state === "blocked" ? { state: "blocked" as const } : {}) })
+      .where(tenantRow(ctx, agentMessages, local.id));
+    await ctx.db
+      .update(agentMessages)
+      .set({ linkedMessageId: local.id })
+      .where(tenantRow(otherCtx, agentMessages, carried.messageId));
+    await ctx.db.update(agentGuests).set({ lastSeenAt: new Date() }).where(tenantRow(otherCtx, agentGuests, mirror.id));
+    return {
+      message: { ...local, linkedMessageId: carried.messageId, state: carried.state === "blocked" ? "blocked" : local.state },
+      delivered: carried.state === "sent",
+      note: carried.reason,
+    };
+  } catch (error) {
+    if (error instanceof DomainError) return refuse(error.message);
+    throw error;
+  }
 }
 
 export const describeCount = (n: number) => pluralize(n, "message");

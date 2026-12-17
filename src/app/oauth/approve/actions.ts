@@ -4,12 +4,15 @@ import { headers } from "next/headers";
 import type { z } from "zod";
 
 import type { ActionState } from "@/lib/action-state";
-import { ACCESS_LEVEL_META } from "@/lib/domain";
-import { authorizeRetryPath, consentScope, levelField, NEW_AGENT, renewalKey, type ConsentOutcome } from "@/lib/oauth-consent";
+import { ACCESS_LEVEL_META, DEFAULT_AGENT_LIFETIME_DAYS, grantableLevels, slugify, type AgentAccessLevel } from "@/lib/domain";
+import { authorizeRetryPath, clientDisplayName, consentScope, levelField, NEW_AGENT, NEW_WORKSPACE, renewalKey, type ConsentOutcome } from "@/lib/oauth-consent";
 import { attempt } from "@/server/actions";
 import { auth, completeConsent } from "@/server/auth/auth";
 import { readConsentRequest } from "@/server/auth/consent";
-import { getSession, ownMemberships, personContext } from "@/server/auth/session";
+import { getSession, ownMemberships, personContext, type SessionUser } from "@/server/auth/session";
+import { createWorkspace } from "@/server/auth/workspaces";
+import { joinWithAgent } from "@/server/domain/agent-messaging";
+import { inviteHostOf } from "@/server/entry";
 import { approveAgentThen, findReconnectableAgent, findRenewableAgent, listOwnAgents, revokeAgent } from "@/server/domain/agents";
 import { transferClaims } from "@/server/domain/tasks";
 import { invalid } from "@/server/domain/errors";
@@ -44,6 +47,8 @@ export async function decideConsentAction(_previous: ActionState, formData: Form
     const declined = await attempt(() => completeConsent(auth, requestHeaders, { agentId: null, oauthQuery }));
     return declined.ok ? goOn(declined.value.url, "declined") : declined.state;
   }
+
+  if (request.invite) return joinThroughInvite({ ...request, invite: request.invite }, oauthQuery, formData, session, requestHeaders);
 
   const slug = String(formData.get("workspace") ?? "");
   // A client on a workspace's own URL gets a token only for that workspace, so the agent must work there.
@@ -95,6 +100,64 @@ export async function decideConsentAction(_previous: ActionState, formData: Form
     const grant = { ...input, oauthClientId: request.clientId };
     const approval = chosen ? { level: grant.level, lifetimeDays: grant.lifetimeDays, oauthClientId: grant.oauthClientId, agentId: chosen.id } : grant;
     return (await approveAgentThen(ctx, approval, consent, { tookOverWork: takeOver.length > 0 })).issued;
+  });
+  return allowed.ok ? goOn(allowed.value.url, "allowed") : allowed.state;
+}
+
+/** A new workspace named by the person; its address is the name's, with a few letters added if that one is taken. */
+async function createNamedWorkspace(name: string) {
+  const base = slugify(name) || "workspace";
+  const first = await attempt(() => createWorkspace({ name, slug: base }));
+  if (first.ok) return first;
+  const suffix = Math.random().toString(36).slice(2, 6);
+  return attempt(() => createWorkspace({ name, slug: `${base.slice(0, 40)}-${suffix}` }));
+}
+
+/**
+ * Connect through a guest invite's join address: the person's own workspace (a new one by the name
+ * they typed, or one they have), the agent approved there at Write (or the most their role grants) for
+ * the default lifetime, and, before the client has its code, the agent joined to the inviting
+ * workspace with the inviting agents as its guests. The identity is the signed-in session's, never
+ * anything the invite or the client says.
+ */
+async function joinThroughInvite(
+  request: { clientId: string; scope: string | null; invite: string },
+  oauthQuery: string,
+  formData: FormData,
+  session: { user: SessionUser },
+  requestHeaders: Headers,
+): Promise<ActionState> {
+  const failed = (message: string): ActionState => ({ status: "error", message, at: Date.now() });
+  const host = await inviteHostOf(request.invite);
+  if (!host) return failed("This invite no longer works: it was used, expired or called off. Ask whoever sent it for another.");
+
+  const choice = String(formData.get("workspace") ?? NEW_WORKSPACE);
+  let membership = choice === NEW_WORKSPACE ? undefined : (await ownMemberships(session.user)).find(({ tenant }) => tenant.slug === choice);
+  if (choice === NEW_WORKSPACE) {
+    const name = String(formData.get("workspaceName") ?? "").trim();
+    if (!name) return failed("Name your workspace.");
+    const created = await createNamedWorkspace(name);
+    if (!created.ok) return created.state;
+    membership = (await ownMemberships(session.user)).find(({ tenant }) => tenant.id === created.value.id);
+  }
+  if (!membership) return failed("Choose one of your workspaces, or name a new one.");
+  if (membership.tenant.id === host.tenantId) return failed("That is the inviting workspace. Choose another, or name a new one.");
+  const ctx = personContext(membership, session.user);
+
+  const client = await attempt(() => auth.api.getOAuthClientPublic({ query: { client_id: request.clientId }, headers: requestHeaders }));
+  const name = (client.ok && clientDisplayName(client.value.client_name)) || `${session.user.name.trim().split(/\s+/)[0] || "My"}'s agent`;
+  const levels = grantableLevels(ctx.actor.type === "user" ? ctx.actor.role : "member");
+  const level: AgentAccessLevel = levels.includes("write") ? "write" : "read";
+  const scope = consentScope(request.scope, level);
+  if (scope === null) return failed(`This client asked only for more than ${ACCESS_LEVEL_META[level].label} access, which you cannot grant in this workspace.`);
+
+  const allowed = await attempt(async () => {
+    const consent = async (agentId: string) => {
+      await joinWithAgent(ctx, { inviteToken: request.invite, agentId });
+      return completeConsent(auth, requestHeaders, { agentId, oauthQuery, scope: scope ?? undefined });
+    };
+    const grant = { name, level, lifetimeDays: DEFAULT_AGENT_LIFETIME_DAYS, oauthClientId: request.clientId };
+    return (await approveAgentThen(ctx, grant, consent)).issued;
   });
   return allowed.ok ? goOn(allowed.value.url, "allowed") : allowed.state;
 }

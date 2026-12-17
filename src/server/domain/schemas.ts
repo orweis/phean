@@ -47,7 +47,6 @@ import { DOCUMENT_FORMATS } from "@/lib/documents";
 import { DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVITE_TOKEN_PREFIX, MESSAGING_LIMITS, OFF_TOPIC_ACTIONS, TOPIC_KEY_PATTERN } from "@/lib/agent-messaging";
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
-import { SETUP_CODE_LENGTH, SETUP_TOKEN_PREFIX } from "@/lib/workspace-setup";
 
 const goalId = z.string().trim().min(1).describe("Goal id (g_...)");
 const taskId = z.string().trim().min(1).describe("Task id (t_...)");
@@ -1090,7 +1089,6 @@ const customTopic = z.object({
 export const SaveMessagingSettingsInput = z.object({
   retentionDays: z.coerce.number().int().min(1).max(MESSAGING_LIMITS.retentionMax).optional().describe("Days the message log is kept (default 14)"),
   guestsEnabled: flag.optional().describe("Whether guests may write and new invites may be made"),
-  guestWorkspaces: flag.optional().describe("Whether a guest may set up a Phean workspace of its own for its person"),
   guardianPrompt: z.string().trim().max(MESSAGING_LIMITS.guardian).optional().describe("The guardian prompt attached to guest messages; empty restores the default"),
   topics: z
     .preprocess(jsonArray, z.array(customTopic).max(MESSAGING_LIMITS.topics))
@@ -1148,36 +1146,6 @@ export const GuestSendInput = z.object({
 
 export const GuestCheckInput = z.object({
   waitSeconds: z.coerce.number().int().min(0).max(240).default(0).describe("Wait up to this long for a reply when none is waiting"),
-});
-
-/** A guest agent asks for a workspace of its own for its person (`start_workspace`). */
-export const StartWorkspaceInput = z.object({
-  workspaceName: name.describe("What to call the workspace: \"Max's work\". The person can change it"),
-  personName: z.string().trim().min(1).max(MESSAGING_LIMITS.name).describe("The person it is for, as they want to be called"),
-  personEmail: z
-    .union([z.literal(""), z.email().trim().toLowerCase()])
-    .default("")
-    .describe("Their email, if they told you to use it: it is filled in on their page, and they can change it"),
-});
-
-export const CollectWorkspaceInput = z.object({
-  setupId: z.string().trim().startsWith("su_").max(40).describe("The setup's id (su_...), from start_workspace"),
-  waitSeconds: z.coerce.number().int().min(0).max(240).default(0).describe("Wait up to this long for your person to finish"),
-});
-
-/** What the setup page posts: the link's token, the code the person typed, and their choices. */
-export const RedeemWorkspaceSetupInput = z.object({
-  token: z.string().trim().startsWith(SETUP_TOKEN_PREFIX).max(120),
-  code: z
-    .string()
-    .trim()
-    .max(SETUP_CODE_LENGTH + 4)
-    .min(1, "Type the code your agent gave you."),
-  workspaceName: name,
-  /** Only when the page makes a new account. */
-  personName: z.string().trim().min(1).max(LIMITS.name).optional(),
-  personEmail: z.email("Use a full email address.").trim().toLowerCase().optional(),
-  allowAgent: z.boolean().default(true),
 });
 
 /** One topic of the workspace's own, from the settings page: examples one per line. */

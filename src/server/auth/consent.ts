@@ -14,6 +14,8 @@ export type ConsentRequest =
       scope: string | null;
       /** The workspace whose own URL the client connects to, which the agent must work in; null for the shared URL. */
       workspace: string | null;
+      /** The invite whose join address the client connects to: approving it makes the agent a guest of the inviting workspace. */
+      invite: string | null;
     }
   /** Past its time limit: authorize signs a new one. */
   | { status: "stale"; retryPath: string }
@@ -44,5 +46,5 @@ export async function readConsentRequest(provider: Auth, oauthQuery: string): Pr
   const redirectUri = params.get("redirect_uri");
   const target = redirectUri ? redirectTarget(redirectUri) : null;
   if (!clientId || !redirectUri || !target) return { status: "invalid" };
-  return { status: "ok", clientId, redirectUri, target, scope: params.get("scope"), workspace: endpoint.slug };
+  return { status: "ok", clientId, redirectUri, target, scope: params.get("scope"), workspace: endpoint.slug, invite: endpoint.invite ?? null };
 }

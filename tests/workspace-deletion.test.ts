@@ -34,7 +34,6 @@ import {
 import { authenticateAgentToken } from "@/server/domain/agents";
 import { decideCommsAccount, linkMessage, registerCommsAccount, reportMessages } from "@/server/domain/comms";
 import { authenticateGuestKey, createInvite, guestSend, joinAsGuest, saveMessagingSettings, sendAgentMessage } from "@/server/domain/agent-messaging";
-import { startWorkspaceSetup } from "@/server/domain/workspace-setup";
 import type { Ctx, Tenant } from "@/server/domain/context";
 import { saveDigestSubscription } from "@/server/domain/digest";
 import { attachDocument } from "@/server/domain/documents";
@@ -152,7 +151,6 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   const joined = await joinAsGuest(db, { inviteToken: token, agentName: `${name} guest`, humanName: "Max", intent: "Book a call" });
   const guest = await authenticateGuestKey(db, joined.guestKey);
   await guestSend(guest!, { to: closer.agentId, subject: "", body: "Is Tuesday at 3pm free for a call?" });
-  await startWorkspaceSetup(guest!, { workspaceName: `${name} guest's work`, personName: "Max" });
   await saveMessagingSettings(owner, { retentionDays: 30 });
 
   const review = {

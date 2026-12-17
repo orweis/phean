@@ -1,8 +1,7 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 import { GUEST_STATES, MESSAGE_STATES } from "../../../lib/agent-messaging";
-import { SETUP_STATES } from "../../../lib/workspace-setup";
 import type { Classification } from "../../../lib/message-classifier";
 
 import { organization, user } from "./auth";
@@ -59,7 +58,8 @@ export const agentGuests = pgTable(
   {
     id: text("id").primaryKey(),
     tenantId: tenantId(),
-    inviteId: text("invite_id").notNull(),
+    /** The invite that admitted it; null for an inviting agent added to the workspace its invite made (`linked`). */
+    inviteId: text("invite_id"),
     /** What it calls itself, and what it says it is. */
     name: text("name").notNull(),
     about: text("about").notNull().default(""),
@@ -77,6 +77,13 @@ export const agentGuests = pgTable(
     lastSeenAt: timestampTz("last_seen_at"),
     /** Who invited it: copied from the invite, so the guardian names them. */
     invitedByName: text("invited_by_name").notNull(),
+    /**
+     * A guest that is itself an agent in another Phean workspace: its agent there, and that workspace.
+     * Messages to it are carried across (`relayToLinked`) rather than waiting for a guest key to read
+     * them, and it has no usable key. Set when an invited agent connects through its own workspace.
+     */
+    linkedTenantId: text("linked_tenant_id"),
+    linkedAgentId: text("linked_agent_id"),
     createdAt: timestampTz("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -111,6 +118,8 @@ export const agentMessages = pgTable(
     state: text("state", { enum: MESSAGE_STATES }).notNull().default("sent"),
     /** The classifier's reading of a guest's message; null between workspace agents. */
     classification: jsonb("classification").$type<Classification>(),
+    /** Its copy in the other workspace, for a message carried between linked workspaces; replies follow it across. */
+    linkedMessageId: text("linked_message_id"),
     /** When its recipient read it. */
     readAt: timestampTz("read_at"),
     reviewedByUserId: text("reviewed_by_user_id").references(() => user.id, { onDelete: "set null" }),
@@ -135,46 +144,6 @@ export const agentMessages = pgTable(
   ],
 );
 
-/**
- * A guest agent setting up a workspace of its own for its person (`domain/workspace-setup.ts`). It
- * belongs to the workspace that invited the guest, since that is where the guest is known; the new
- * workspace is only named once it exists. Its link token and code are stored only as hashes.
- */
-export const workspaceSetups = pgTable(
-  "workspace_setups",
-  {
-    id: text("id").primaryKey(),
-    tenantId: tenantId(),
-    guestId: text("guest_id").notNull(),
-    tokenHash: text("token_hash").notNull().unique(),
-    codeHash: text("code_hash").notNull(),
-    /** Wrong codes typed so far; at `SETUP_LIMITS.attempts` the setup is dead. */
-    attempts: integer("attempts").notNull().default(0),
-    /** What the agent proposed; the person may change them on the page. */
-    workspaceName: text("workspace_name").notNull(),
-    personName: text("person_name").notNull(),
-    personEmail: text("person_email").notNull().default(""),
-    state: text("state", { enum: SETUP_STATES }).notNull().default("open"),
-    expiresAt: timestampTz("expires_at").notNull(),
-    /** Whether the person let the agent work in the new workspace (it then collects a key). */
-    allowAgent: boolean("allow_agent").notNull().default(false),
-    /** Whether the page made the person's account, which then has no way to sign in until they add one. */
-    createdUser: boolean("created_user").notNull().default(false),
-    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
-    newTenantId: text("new_tenant_id").references(() => organization.id, { onDelete: "set null" }),
-    /** The agent made in the new workspace when it collected its key. */
-    agentId: text("agent_id"),
-    redeemedAt: timestampTz("redeemed_at"),
-    collectedAt: timestampTz("collected_at"),
-    createdAt: timestampTz("created_at").notNull().defaultNow(),
-  },
-  (t) => [
-    foreignKey({ name: "workspace_setups_guest_fk", columns: [t.tenantId, t.guestId], foreignColumns: [agentGuests.tenantId, agentGuests.id] }).onDelete("cascade"),
-    index("workspace_setups_guest_idx").on(t.tenantId, t.guestId, t.createdAt.desc()),
-  ],
-);
-
-export type WorkspaceSetupRow = typeof workspaceSetups.$inferSelect;
 export type AgentInviteRow = typeof agentInvites.$inferSelect;
 export type AgentGuestRow = typeof agentGuests.$inferSelect;
 export type AgentMessageRow = typeof agentMessages.$inferSelect;

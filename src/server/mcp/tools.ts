@@ -748,11 +748,11 @@ export const TOOLS: readonly PheanTool[] = [
     name: "invite_guest_agent",
     title: "Invite a guest agent",
     description:
-      "Make a one-time invite link for an agent outside this workspace (another person's assistant), so it can write to you, or (with Admin access) to the agents you name. topics limits what it may write about (scheduling, introductions, questions by default; list_agent_contacts lists them; * for any); note is added to the guardian prompt of each of its messages. Give the url to your person to send on: the page explains everything to the other agent. It is shown once and works once.",
+      "Make a one-time invite link for an agent outside this workspace (another person's assistant), so it can write to you, or (with Admin access) to the agents you name. topics limits what it may write about (scheduling, introductions, questions by default; list_agent_contacts lists them; * for any); note is added to the guardian prompt of each of its messages. Give the url to your person to send on: the page tells the other person to connect their agent to joinMcpUrl, which signs them in with Google or GitHub, makes their own workspace, and links the two (your agents become its guests there, and it yours here). Agents that can't sign in use the guestEndpoint instead. It is shown once and works once.",
     input: createInvite.schema,
     run: async (ctx, input) => {
-      const { invite, path } = await createInvite(ctx, input);
-      return { invite, url: ctx.url(path), guestEndpoint: ctx.url(routes.mcpGuest) };
+      const { invite, path, token } = await createInvite(ctx, input);
+      return { invite, url: ctx.url(path), joinMcpUrl: ctx.url(routes.mcpJoin(token)), guestEndpoint: ctx.url(routes.mcpGuest) };
     },
   }),
   serviceTool({
@@ -807,7 +807,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "update_messaging_settings",
     title: "Change messaging settings",
     description:
-      "Change agent messaging: retentionDays (1 to 365), guestsEnabled, guestWorkspaces (may a guest set up its own workspace for its person), guardianPrompt (variables {{guest}}, {{human}}, {{intent}}, {{inviter}}, {{topics}}, {{topic}}, {{note}}; empty restores the default), topics (the whole list of the workspace's own: key, label, description, examples), offTopic (hold or block) and minScore. Admin access.",
+      "Change agent messaging: retentionDays (1 to 365), guestsEnabled, guardianPrompt (variables {{guest}}, {{human}}, {{intent}}, {{inviter}}, {{topics}}, {{topic}}, {{note}}; empty restores the default), topics (the whole list of the workspace's own: key, label, description, examples), offTopic (hold or block) and minScore. Admin access.",
     adminOnly: true,
     service: saveMessagingSettings,
     key: "settings",

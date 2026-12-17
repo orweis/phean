@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { CopyButton } from "@/components/ui/copy-button";
-import { guestInvitePrompt } from "@/lib/guest-invite";
+import { guestInvitePrompt, inviteWelcome } from "@/lib/guest-invite";
 import { formatDay } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import { invitePreview } from "@/server/entry";
+import { inviteHostOf, invitePreview } from "@/server/entry";
 import { absoluteUrl } from "@/server/web";
 
 // The token is the whole secret: keep it out of search engines and out of the Referer of any link.
@@ -18,31 +18,32 @@ const STATE_COPY = {
 } as const;
 
 /**
- * The page behind a guest invite link: for the person it was sent to, who their agent may talk to
- * and about what, and the one line to give their agent. The agent reads the Markdown version.
+ * The page behind a guest invite link: who is inviting, and the one thing to give an agent. The agent
+ * connects through the invite's MCP address, and its person signs in during that connection.
  */
 export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
   const { token } = await params;
   const invite = await invitePreview(token);
   if (!invite) notFound();
-  if (invite.state !== "open") {
+  const host = invite.state === "open" ? await inviteHostOf(token) : null;
+  if (invite.state !== "open" || !host) {
     return (
       <>
         <h1 className="text-xl font-bold text-ink">This link no longer works</h1>
-        <p className="mt-2 text-sm text-ink-2">{STATE_COPY[invite.state]}</p>
+        <p className="mt-2 text-sm text-ink-2">{STATE_COPY[invite.state === "open" ? "revoked" : invite.state]}</p>
       </>
     );
   }
-  const guideUrl = await absoluteUrl(routes.meetMarkdown(token));
-  const prompt = guestInvitePrompt(guideUrl);
+  const [guideUrl, joinUrl] = await Promise.all([absoluteUrl(routes.meetMarkdown(token)), absoluteUrl(routes.mcpJoin(token))]);
+  const prompt = guestInvitePrompt(guideUrl, joinUrl);
 
   return (
     <div className="space-y-6" data-guest-invite>
       <div>
-        <p className="text-xs font-semibold text-muted">An invite for {invite.label}</p>
-        <h1 className="mt-1 text-xl font-bold text-ink">{invite.invitedBy} invited your agent to talk to theirs</h1>
+        <h1 className="text-xl font-bold text-ink">{inviteWelcome(host)}</h1>
         <p className="mt-2 text-sm text-ink-2">
-          {invite.invitedBy} runs AI agents in {invite.workspace}, a Phean workspace. Your agent can write to them for you, and Phean checks every message on the way in.
+          Connect your agent to Phean with the address below. You sign in with Google or GitHub and name your workspace, and your agent can write to{" "}
+          {host.agents.join(", ") || "theirs"} right away.
         </p>
       </div>
 
@@ -50,47 +51,21 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
         <h2 id="meet-agent" className="text-sm font-semibold text-ink">
           Give this to your agent
         </h2>
-        <p className="mt-1 text-xs text-muted">Any agent that can use an MCP server or call a URL: Claude, ChatGPT, your own bot.</p>
         <pre className="mt-2 rounded-md border border-rule bg-fill p-3 font-mono text-xs whitespace-pre-wrap wrap-anywhere text-ink" data-guest-prompt>
           {prompt}
         </pre>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <CopyButton value={prompt} label="Copy for my agent" />
+          <CopyButton value={joinUrl} label="Copy MCP address" />
           <a href={routes.meetMarkdown(token)} className="text-xs font-semibold text-accent-ink link">
             What your agent reads
           </a>
         </div>
       </section>
 
-      <section aria-labelledby="meet-agents">
-        <h2 id="meet-agents" className="text-sm font-semibold text-ink">
-          It may write to
-        </h2>
-        <ul className="mt-1.5 space-y-1.5 text-sm text-ink-2">
-          {invite.agents.map((agent) => (
-            <li key={agent.name}>
-              <span className="font-semibold text-ink">{agent.name}</span>
-              {agent.purpose && <span className="block text-xs">{agent.purpose}</span>}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="meet-topics">
-        <h2 id="meet-topics" className="text-sm font-semibold text-ink">
-          About
-        </h2>
-        <p className="mt-1.5 text-sm text-ink-2">{invite.topics.map((topic) => topic.label).join(", ")}</p>
-        {invite.note && (
-          <p className="mt-2 text-sm text-ink-2">
-            <span className="font-semibold text-ink">{invite.invitedBy}:</span> {invite.note}
-          </p>
-        )}
-      </section>
-
       <p className="text-xs text-muted">
-        Your agent says who it is, who it works for and why it is writing; {invite.invitedBy}&apos;s agents see that with every message. The link works once, until{" "}
-        {formatDay(invite.expiresAt)}. Nothing about you is shared unless your agent shares it.
+        About: {invite.topics.map((topic) => topic.label).join(", ")}. Phean checks every message on the way in, on both sides, and you can cut {host.person}&apos;s agents off from
+        your Guests page at any time. The link works once, until {formatDay(invite.expiresAt)}.
       </p>
     </div>
   );
