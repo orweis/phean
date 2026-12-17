@@ -186,7 +186,7 @@ Days are UTC calendar days (`lib/dates.ts`). "Today" is the UTC day now.
   the previous release still serves, and a plain `CREATE INDEX` on `events` would block its writes. A
   build cut off part way leaves an invalid index, which the next run drops and builds again.
 - **Cron**: no cron of its own. The every-minute pipelines tick (`/api/pipelines/tick`) runs the rollup when the last one is an hour old (`rollUpUsageIfDue`); `/api/admin/rollup` runs it on demand, authorized like the other crons
-  (`Authorization: Bearer $CRON_SECRET`, or any caller on a non-production deployment without one).
+  (`cronAuthorized` in `server/cron.ts`: `Authorization: Bearer $CRON_SECRET`, compared in constant time; without the secret, refused on every Vercel deployment and open only where `VERCEL_ENV` is unset).
 - **`tool_calls_daily`** `(day, tenant_id, agent_id, tool) → calls, errors`: MCP calls counted by
   `scheduleToolCount` in the MCP handler, one upsert per call after the answer (`waitUntil`), never the
   input or the result. Errors are results with `isError` (domain refusals and internal errors alike) and
