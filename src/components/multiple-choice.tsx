@@ -45,7 +45,7 @@ export function MultipleChoice({ taskId, slug, request, title, analytics }: { ta
             className={cx(
               buttonClasses("secondary", "choice"),
               "cursor-pointer select-none max-sm:w-full",
-              "bg-panel ring-1 ring-rule ring-inset hover:bg-fill has-checked:bg-accent-tint has-checked:text-accent-ink has-checked:ring-accent/70",
+              "bg-panel ring-1 ring-rule ring-inset hover:bg-fill has-checked:bg-accent-tint has-checked:text-accent-ink has-checked:ring-accent/35",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
             )}
           >
@@ -56,7 +56,7 @@ export function MultipleChoice({ taskId, slug, request, title, analytics }: { ta
               defaultChecked={suggested.has(index)}
               data-option={index < 9 ? String(index + 1) : undefined}
               aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-              className="size-4 shrink-0 accent-accent motion-safe:checked:animate-tick"
+              className="size-4 shrink-0 accent-accent motion-safe:[&:checked:not(:default)]:animate-tick"
             />
             {index < 9 && (
               <kbd aria-hidden className="hidden h-5 min-w-5 shrink-0 items-center justify-center rounded-xs bg-panel/70 px-1 font-sans text-2xs pointer-fine:inline-flex">

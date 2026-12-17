@@ -49,7 +49,7 @@ export function useGlide(row: RefObject<HTMLElement | null>, selector: string, w
  * The light itself, the first child of the row (which must be `relative`). `look` is its paint: a
  * capsule fill for the tab rail, a short bar under the tab for a row of sub-pages.
  */
-export function GlideLight({ box, bar, className }: { box: ReturnType<typeof useGlide>; bar?: { inset: number; gap: number; height: number }; className?: string }) {
+export function GlideLight({ box, bar, lift, className }: { box: ReturnType<typeof useGlide>; bar?: { inset: number; gap: number; height: number }; lift?: boolean; className?: string }) {
   if (!box) return null;
   const { W, H } = box;
   // As a bar: a strip `height` tall, `gap` below the tab, drawn in from its sides by `inset`.
@@ -57,14 +57,16 @@ export function GlideLight({ box, bar, className }: { box: ReturnType<typeof use
   const w = bar ? box.w - 2 * bar.inset : box.w;
   const y = bar ? box.y + box.h + bar.gap : box.y;
   const h = bar ? bar.height : box.h;
+  // The clip would cut a shadow off, so a lifted light takes its shadow from a filter on a wrapper.
   return (
-    <span
-      aria-hidden
-      className={cx(
-        "pointer-events-none absolute top-0 left-0 transition-[clip-path] duration-(--dur-glide) ease-(--ease-out) in-data-[glide=placed]:transition-none",
-        className,
-      )}
-      style={{ width: W, height: H, clipPath: `inset(${y}px ${W - x - w}px ${H - y - h}px ${x}px round 9999px)` }}
-    />
+    <span aria-hidden className={cx("pointer-events-none absolute inset-0", lift && "glide-lift")}>
+      <span
+        className={cx(
+          "absolute top-0 left-0 transition-[clip-path] duration-(--dur-glide) ease-(--ease-out) in-data-[glide=placed]:transition-none",
+          className,
+        )}
+        style={{ width: W, height: H, clipPath: `inset(${y}px ${W - x - w}px ${H - y - h}px ${x}px round 9999px)` }}
+      />
+    </span>
   );
 }

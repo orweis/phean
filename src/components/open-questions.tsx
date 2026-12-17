@@ -270,10 +270,10 @@ export function OpenQuestions({
             tabIndex={-1}
             aria-label={task.title}
             className={cx(
-              "relative -mx-3 scroll-mt-32 rounded-md border-b border-rule px-3 py-3.5 outline-none last:border-b-0 motion-safe:transition-colors motion-safe:duration-(--dur-micro)",
+              "relative -mx-3 scroll-mt-32 rounded-md border-b border-rule px-3 py-3.5 outline-none last:border-b-0 motion-safe:transition-[color,background-color,opacity] motion-safe:duration-(--dur-micro)",
               // Selected (it holds focus, or J and K moved to it): an accent bar, a tint and a ring, never a hue alone.
               "before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:origin-center before:scale-y-0 before:rounded-full before:bg-accent before:transition-transform before:duration-(--dur-short) before:ease-(--ease-out)",
-              "data-selected:bg-accent-tint/20 data-selected:before:scale-y-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+              "data-selected:bg-accent-tint/20 pointer-coarse:data-selected:bg-transparent data-selected:before:scale-y-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
               // The one a link pointed at keeps the same accent bar, so it reads as where the link landed.
               "data-focused:before:scale-y-100",
             )}

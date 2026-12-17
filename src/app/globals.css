@@ -356,14 +356,13 @@
  * loses it. Carries `opacity` too, for a card that fades as it leaves.
  */
 @utility hover-lift {
-  transition-property: box-shadow, border-color, opacity;
+  transition-property: box-shadow, background-color, opacity;
   transition-duration: var(--dur-short);
   transition-timing-function: var(--ease-out);
 
   @media (hover: hover) {
     &:hover {
       box-shadow: var(--shadow-card-hover);
-      border-color: color-mix(in oklch, var(--color-edge) 55%, transparent);
     }
 
     @variant dark {
@@ -372,6 +371,15 @@
         background-color: color-mix(in oklch, var(--color-raised) 30%, var(--color-panel));
       }
     }
+  }
+}
+
+/* A gliding segment's raised shadow, as a filter: the light's clip-path would cut a box-shadow off. */
+@utility glide-lift {
+  filter: drop-shadow(0 1px 1px color-mix(in oklch, var(--color-ink) 12%, transparent));
+
+  @variant dark {
+    filter: none;
   }
 }
 
@@ -539,7 +547,8 @@
 
     details:not([data-menu])::details-content {
       block-size: 0;
-      overflow-y: clip;
+      overflow: clip;
+      overflow-clip-margin: 4px;
       transition:
         block-size var(--dur-short) var(--ease-out),
         content-visibility var(--dur-short) allow-discrete;
@@ -552,8 +561,9 @@
 }
 
 /*
- * Rows that arrive while the page is open (a new request, a captured task) fade in where they land. In
- * the base layer, so a row's own transition (a leaving fade, a selection tint) still wins over this one.
+ * Rows fade in where they land: on first paint and navigation, and when one arrives while the page is
+ * open (a new request, a captured task). In the base layer, so a row that sets its own transition must
+ * list opacity in it to keep this fade.
  */
 @layer base {
   @media (prefers-reduced-motion: no-preference) {

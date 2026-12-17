@@ -69,7 +69,7 @@ export function ChipRail({
   const light = useGlide(ref, glide ? SELECTED : "", selected);
   return (
     <nav ref={ref} aria-label={label} className={cx("chip-rail", glide && "relative", className)}>
-      {glide && <GlideLight box={light} className="bg-raised" />}
+      {glide && <GlideLight box={light} lift className="bg-raised" />}
       {children}
     </nav>
   );
@@ -84,7 +84,7 @@ export function GlideGroup({ selected, className, children }: { selected: unknow
   const light = useGlide(ref, SELECTED, selected);
   return (
     <div ref={ref} className={cx("relative", className)}>
-      <GlideLight box={light} className="bg-raised" />
+      <GlideLight box={light} lift className="bg-raised" />
       {children}
     </div>
   );

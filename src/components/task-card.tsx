@@ -96,7 +96,8 @@ async function NextStep({ task, slug }: { task: TaskView; slug: string }) {
       undo={back}
       analytics={moved(task, next.status)}
       size="sm"
-      variant="tinted"
+      // Reopen and Restore step backwards, so they stay quiet; a lane of brand pills read as the next move.
+      variant={task.status === "done" || task.status === "dropped" ? "secondary" : "tinted"}
     >
       {next.label}
     </ActionButton>

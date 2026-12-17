@@ -8,8 +8,8 @@ export type PanelTone = "plain" | "wait" | "late";
 
 const PANEL_TONES: Record<PanelTone, string> = {
   plain: "border-rule/80",
-  wait: "border-wait/45",
-  late: "border-late/30",
+  wait: "border-wait/25",
+  late: "border-late/20",
 };
 
 /**
