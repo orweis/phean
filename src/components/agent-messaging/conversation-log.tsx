@@ -1,7 +1,7 @@
-import { Check, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { Check, CheckCheck, ShieldAlert, ShieldCheck, X } from "lucide-react";
 
 import { reviewMessageAction } from "@/app/w/[slug]/actions";
-import { MESSAGE_STATE_META, partyRef, type PartyRef } from "@/lib/agent-messaging";
+import { MESSAGE_STATE_META, partyRef, receiptsOf, type PartyRef, type Receipt } from "@/lib/agent-messaging";
 import { cx } from "@/lib/cx";
 import { formatDay, timeAgo } from "@/lib/format";
 import { engineLabel, RISK_META, type Classification } from "@/lib/message-classifier";
@@ -50,14 +50,30 @@ function ClassifierVerdict({ message, reading, topicLabels }: { message: AgentMe
   );
 }
 
+/** One check when the recipient saw it, two when it answered; none yet while it waits unread. */
+function ReadReceipt({ message, receipt }: { message: AgentMessage; receipt: Receipt }) {
+  const carried = Boolean(message.toGuestId && message.linkedMessageId);
+  const seenWords = carried ? `Carried to ${message.toName}'s workspace` : `Seen by ${message.toName}`;
+  const label = receipt === "answered" ? `${message.toName} answered` : receipt === "seen" ? seenWords : `Not seen by ${message.toName} yet`;
+  const when = receipt !== "sent" && message.readAt ? ` ${timeAgo(message.readAt)}` : "";
+  return (
+    <span className={cx("ml-auto inline-flex items-center", receipt === "answered" ? "text-accent-ink" : "text-muted")} data-receipt={receipt} title={`${label}${when}`}>
+      {receipt === "answered" ? <CheckCheck className="size-4" aria-hidden /> : receipt === "seen" ? <Check className="size-4" aria-hidden /> : null}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 /**
  * One pair's messages, oldest first, as a chat: the first party on the left, the second on the
  * right, grouped by day, a subject where it changes. A guest's message shows how the
  * classifier read it, anything not delivered says so in words, and a held one can be released or
- * rejected in place by someone who reviews guests. Text is shown as the agents wrote it, as plain text.
+ * rejected in place by someone who reviews guests. Delivered messages carry read receipts: one
+ * check once the recipient saw it, two once it answered. Text is shown as the agents wrote it, as plain text.
  */
 export function ConversationLog({ parties, messages, topicLabels, review }: ConversationLogProps) {
   const left = parties[0]!.ref;
+  const receipts = receiptsOf(messages);
   return (
     <ol className="space-y-3" data-conversation>
       {messages.map((message, index) => {
@@ -86,6 +102,7 @@ export function ConversationLog({ parties, messages, topicLabels, review }: Conv
                     {timeAgo(message.createdAt)}
                   </time>
                   {message.state !== "sent" && <MetaBadge meta={MESSAGE_STATE_META} value={message.state} />}
+                  {receipts.has(message.id) && <ReadReceipt message={message} receipt={receipts.get(message.id)!} />}
                 </p>
                 {showSubject && <p className="mt-1 text-sm font-semibold text-ink wrap-anywhere">{message.subject}</p>}
                 <p className="mt-1 text-sm wrap-anywhere whitespace-pre-wrap text-ink-2">{message.body}</p>

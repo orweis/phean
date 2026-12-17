@@ -288,6 +288,7 @@ exports.routes = {
     search: (slug, query) => withQuery(`/w/${slug}/search`, { q: query }),
     digest: (slug) => `/w/${slug}/digest`,
     agents: (slug, query) => withQuery(`/w/${slug}/agents`, query),
+    agentProfile: (slug, id) => `/w/${slug}/agents/${id}`,
     agentWebhook: (slug, agentId) => `/w/${slug}/agents/${agentId}/webhook`,
     members: (slug) => `/w/${slug}/members`,
     settings: (slug) => `/w/${slug}/settings`,

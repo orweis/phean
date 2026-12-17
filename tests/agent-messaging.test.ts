@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AGENT_SAFETY_RULES, DEFAULT_GUARDIAN_PROMPT, pairKey, partiesOfPair, renderGuardian } from "@/lib/agent-messaging";
+import { AGENT_SAFETY_RULES, DEFAULT_GUARDIAN_PROMPT, pairKey, partiesOfPair, receiptsOf, renderGuardian } from "@/lib/agent-messaging";
 import { edgeWidth, layoutNetwork, perActiveDay, recencyOf, ringOrder } from "@/lib/agent-network";
 import { guestInviteGuide } from "@/lib/guest-invite";
 import { blendTopicScores, BUILTIN_TOPICS, classifyMessage, detectRisks, modelRisks, scoreTopics, SEMANTIC_SCALE, semanticScore, stem } from "@/lib/message-classifier";
@@ -331,6 +331,37 @@ describe("the network and the log", () => {
     expect(pair.pair).toBe(latest!.pair);
     expect(pair.messages[0]!.classification).toMatchObject({ verdict: "held" });
     await expect(listAgentConversations(scout, {})).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("marks each delivered message sent, seen once its recipient took it, and answered once it wrote back", async () => {
+    const { message: first } = await sendAgentMessage(scout, { to: "Closer", body: "one" });
+    const { message: second } = await sendAgentMessage(scout, { to: "Closer", body: "two" });
+    let log = await getPairConversation(ws.human, { pair: pairKey(`a:${ws.scout.agentId}`, `a:${ws.closer.agentId}`) });
+    expect([...receiptsOf(log.messages)]).toEqual([
+      [first.id, "sent"],
+      [second.id, "sent"],
+    ]);
+    await checkAgentMessages(closer, {});
+    log = await getPairConversation(ws.human, { pair: log.pair });
+    expect(receiptsOf(log.messages).get(second.id)).toBe("seen");
+    const { message: answer } = await sendAgentMessage(closer, { to: "Scout", body: "got both" });
+    log = await getPairConversation(ws.human, { pair: log.pair });
+    const receipts = receiptsOf(log.messages);
+    expect([receipts.get(first.id), receipts.get(second.id), receipts.get(answer.id)]).toEqual(["answered", "answered", "sent"]);
+  });
+
+  it("gives held and refused messages no receipt, and counts a reply by thread", () => {
+    const at = new Date();
+    const base = { replyToId: null, readAt: null, fromGuestId: null, toGuestId: null };
+    const receipts = receiptsOf([
+      { ...base, id: "m1", state: "held", fromAgentId: null, fromGuestId: "g1", toAgentId: "a1" },
+      { ...base, id: "m2", state: "sent", fromAgentId: "a1", toAgentId: "a2", readAt: at },
+      { ...base, id: "m3", state: "sent", fromAgentId: "a1", toAgentId: "a2", replyToId: "m2" },
+    ]);
+    expect([...receipts]).toEqual([
+      ["m2", "answered"],
+      ["m3", "sent"],
+    ]);
   });
 
   it("deletes messages past the workspace's retention", async () => {

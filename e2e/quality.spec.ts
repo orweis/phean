@@ -45,6 +45,7 @@ const PAGES = [
   "/w/globex/pipelines?kind=adhoc",
   "/w/globex/pipelines?runs=stuck",
   "/w/globex/pipelines/p_missing",
+  "/w/globex/agents/ag_missing",
   "/w/globex/agents/ag_missing/webhook",
   "/w/globex/pipelines/runs/r_missing",
   "/docs",

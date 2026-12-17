@@ -1,5 +1,6 @@
 import { Check, Link2, ShieldCheck, Trash2, UserRoundX, X } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import {
   removeMessagingTopicAction,
@@ -37,7 +38,7 @@ import {
 import { cx } from "@/lib/cx";
 import { agentStatus } from "@/lib/domain";
 import { formatDay, pluralize, timeAgo } from "@/lib/format";
-import { queryParam } from "@/lib/routes";
+import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
 import { getMessagingSettings, listGuests, listHeldMessages, listInvites } from "@/server/domain/agent-messaging";
 import { listAgents } from "@/server/domain/agents";
@@ -199,7 +200,11 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                       className={cx("align-top data-focused:bg-accent-tint/30", guest.status === "revoked" && "text-muted")}
                     >
                       <td className={cx("min-w-48 py-3 pr-3 pl-5", PINNED_CELL)}>
-                        <p className="text-sm font-semibold text-ink">{guest.name}</p>
+                        <p className="text-sm font-semibold text-ink">
+                          <Link href={routes.agentProfile(slug, guest.id)} className="link">
+                            {guest.name}
+                          </Link>
+                        </p>
                         {guest.about && <p className="max-w-64 text-xs text-ink-2">{guest.about}</p>}
                         <p className="mt-1 max-w-64 text-xs text-muted">Here to: {guest.intent}</p>
                       </td>

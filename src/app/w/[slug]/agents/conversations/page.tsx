@@ -1,15 +1,14 @@
-import { ChevronLeft, MessagesSquare, Network } from "lucide-react";
+import { Bot, ChevronLeft, ChevronRight, MessagesSquare, Network, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { AgentsTabs } from "@/components/agent-messaging/agents-tabs";
-import { AgentConversationFeed, ConversationFilters, conversationQuery, pairTitle, type ConversationQuery } from "@/components/agent-messaging/conversation-feed";
+import { AgentConversationFeed, ConversationFilters, conversationQuery, type ConversationQuery } from "@/components/agent-messaging/conversation-feed";
 import { ConversationLog } from "@/components/agent-messaging/conversation-log";
 import { PageHeader } from "@/components/page-header";
 import { QueryFilter } from "@/components/query-filter";
 import { SearchForm } from "@/components/search-form";
-import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/stat";
@@ -19,7 +18,7 @@ import { cx } from "@/lib/cx";
 import { pluralize } from "@/lib/format";
 import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
-import { getMessagingSettings, getPairConversation, listAgentConversations } from "@/server/domain/agent-messaging";
+import { getMessagingSettings, getPairConversation, listAgentConversations, type ConversationParty } from "@/server/domain/agent-messaging";
 import { can } from "@/server/domain/policy";
 
 export const metadata: Metadata = { title: "Agent conversations" };
@@ -116,16 +115,23 @@ export default async function AgentConversationsPage({ params, searchParams }: P
               <Card id="conversation" className="min-w-0 self-start">
                 <header className="flex flex-wrap items-start justify-between gap-3 border-b border-rule px-5 py-4">
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold text-ink wrap-anywhere">{pairTitle(conversation.parties)}</h2>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                      {conversation.parties.map((party) => (
-                        <span key={party.ref} className="inline-flex items-center gap-1.5">
-                          <span className="font-semibold text-ink-2">{party.name}</span>
-                          {party.kind === "guest" ? <Badge tone="info">Guest</Badge> : null}
-                          {party.detail && <span>{party.detail}</span>}
+                    <h2 className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-lg font-bold text-ink">
+                      {conversation.parties.map((party, index) => (
+                        <span key={party.ref} className="contents">
+                          {index > 0 && <span className="text-sm font-normal text-muted">and</span>}
+                          <PartyChip slug={slug} party={party} />
                         </span>
                       ))}
-                      <span>· {pluralize(conversation.messages.length, "message")}</span>
+                    </h2>
+                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                      {conversation.parties
+                        .filter((party) => party.detail)
+                        .map((party) => (
+                          <span key={party.ref}>
+                            {party.name}: {party.detail}
+                          </span>
+                        ))}
+                      <span>{pluralize(conversation.messages.length, "message")}</span>
                     </p>
                   </div>
                   <ButtonLink href={routes.agentNetwork(slug, { pair })} variant="ghost" size="sm">
@@ -154,5 +160,24 @@ export default async function AgentConversationsPage({ params, searchParams }: P
         </div>
       </div>
     </>
+  );
+}
+
+/** One side of the conversation as a button to its profile: an agent's, or a guest's with its dashed ring. */
+function PartyChip({ slug, party }: { slug: string; party: ConversationParty }) {
+  const guest = party.kind === "guest";
+  return (
+    <Link
+      href={routes.agentProfile(slug, party.ref.slice(2))}
+      className={cx(
+        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-base font-semibold text-ink transition-colors duration-(--dur-micro) hover:bg-fill",
+        guest ? "border-dashed border-ink-2" : "border-rule",
+      )}
+    >
+      {guest ? <ShieldCheck className="size-4 shrink-0 text-muted" aria-hidden /> : <Bot className="size-4 shrink-0 text-muted" aria-hidden />}
+      <span className="truncate">{party.name}</span>
+      {guest && <span className="text-xs font-normal text-muted">(guest)</span>}
+      <ChevronRight className="size-3.5 shrink-0 text-faint" aria-hidden />
+    </Link>
   );
 }

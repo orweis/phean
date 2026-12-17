@@ -205,6 +205,42 @@ export function partyRef(party: { agentId?: string | null; guestId?: string | nu
   throw new Error("A party is an agent or a guest");
 }
 
+export type Receipt = "sent" | "seen" | "answered";
+
+type ReceiptFields = {
+  id: string;
+  state: MessageState;
+  replyToId: string | null;
+  readAt: Date | null;
+  fromAgentId: string | null;
+  fromGuestId: string | null;
+  toAgentId: string | null;
+  toGuestId: string | null;
+};
+
+/**
+ * Where each delivered message of a conversation (oldest first) stands with its recipient, as a chat
+ * app shows it: sent, seen (the recipient took it from its inbox), or answered (it replied to it, or
+ * wrote back to its sender after it). Messages not delivered (held, blocked, rejected) have none.
+ */
+export function receiptsOf(messages: readonly ReceiptFields[]): Map<string, Receipt> {
+  const receipts = new Map<string, Receipt>();
+  const sides = messages.map((message) => ({
+    from: partyRef({ agentId: message.fromAgentId, guestId: message.fromGuestId }),
+    to: partyRef({ agentId: message.toAgentId, guestId: message.toGuestId }),
+  }));
+  messages.forEach((message, index) => {
+    if (message.state !== "sent") return;
+    const { from, to } = sides[index]!;
+    let answered = false;
+    for (let later = index + 1; later < messages.length && !answered; later++) {
+      answered = messages[later]!.replyToId === message.id || (sides[later]!.from === to && sides[later]!.to === from);
+    }
+    receipts.set(message.id, answered ? "answered" : message.readAt ? "seen" : "sent");
+  });
+  return receipts;
+}
+
 /** The same key for both directions of an exchange, so a pair's messages group together. */
 export function pairKey(a: PartyRef, b: PartyRef): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
