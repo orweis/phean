@@ -75,7 +75,7 @@ We store and process information in the United States, and our service providers
 
 ## Who is responsible for your information
 
-Phean is run by Or Weis, an individual, who is the controller of your Account Information, Usage Information, session and security information, and inquiries, under the EU and UK General Data Protection Regulation (GDPR) and similar laws. Under the California Consumer Privacy Act (CCPA), Or Weis is the "business" for that information. You can reach the controller at privacy@phean.ai.
+Phean is run by Or Weis, an individual, who is the controller of your Account Information, Usage Information, session and security information, and inquiries, under the EU and UK General Data Protection Regulation (GDPR) and similar laws. Under the California Consumer Privacy Act (CCPA), Or Weis is the "business" for that information. You can reach the controller at or@bitweis.com.
 
 For Workspace Content, and for member and invitation information inside a workspace, the Customer who owns the workspace is the controller (or "business"), and we process it only on their behalf and on their instructions, as their processor (or "service provider"). Please send requests about that information to the Customer first. We will help them answer it, and if you write to us we will pass your request on to them.
 
@@ -124,7 +124,7 @@ You can use these rights yourself or through an authorized agent. We will ask an
 
 ## How to make a request
 
-To use any of the rights above, or to ask us to delete your account, write to privacy@phean.ai from the email address on your account, and say which right you want to use. If you write from another address, we may ask you to confirm your identity first, by asking for details only the account holder would know. We will not ask for more information than we need to confirm who you are, and we use it only for that.
+To use any of the rights above, or to ask us to delete your account, write to or@bitweis.com from the email address on your account, and say which right you want to use. If you write from another address, we may ask you to confirm your identity first, by asking for details only the account holder would know. We will not ask for more information than we need to confirm who you are, and we use it only for that.
 
 We will answer within one month under the GDPR, or 45 days under the CCPA. Where a request is complex or there are many, we may extend that once, by up to two more months under the GDPR or 45 more days under the CCPA, and we will tell you why. Requests are free, unless they are clearly unfounded or excessive. If we cannot do what you ask, we will tell you why, and you may appeal by replying to our answer.
 
@@ -141,6 +141,6 @@ If we change this policy, we will update the date below and, for material change
 ## Contact
 
 Phean.ai, a project by Or Weis
-privacy@phean.ai
+or@bitweis.com
 
 Last updated December 17, 2026.
