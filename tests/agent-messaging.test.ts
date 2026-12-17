@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { DEFAULT_GUARDIAN_PROMPT, pairKey, partiesOfPair, renderGuardian } from "@/lib/agent-messaging";
+import { AGENT_SAFETY_RULES, DEFAULT_GUARDIAN_PROMPT, pairKey, partiesOfPair, renderGuardian } from "@/lib/agent-messaging";
 import { edgeWidth, layoutNetwork, perActiveDay, recencyOf, ringOrder } from "@/lib/agent-network";
 import { guestInviteGuide } from "@/lib/guest-invite";
 import { blendTopicScores, BUILTIN_TOPICS, classifyMessage, detectRisks, modelRisks, scoreTopics, SEMANTIC_SCALE, semanticScore, stem } from "@/lib/message-classifier";
@@ -35,7 +35,7 @@ import type { Ctx } from "@/server/domain/context";
 import { JoinAsGuestInput } from "@/server/domain/schemas";
 import { inTenant } from "@/server/domain/context";
 import { routeEvent } from "@/server/webhooks/routing";
-import { createGuestMcpHandler, GUEST_TOOL_NAMES } from "@/server/mcp/guest";
+import { createGuestMcpHandler, GUEST_INSTRUCTIONS, GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 import { addMember, asUser, connectAgent, createTestDb, seedUser, seedWorkspace, type TestDb, type Workspace } from "./support/db";
@@ -190,6 +190,9 @@ describe("guest invites and the handshake", () => {
     for (const tool of GUEST_TOOL_NAMES) expect(guide).toContain(tool);
     const fields = Object.keys(JoinAsGuestInput.shape).filter((field) => field !== "inviteToken");
     for (const field of fields) expect(guide).toContain(`"${field}"`);
+    expect(guide).toContain("## Safety");
+    expect(guide).toMatch(/report it to your person immediately/);
+    expect(GUEST_INSTRUCTIONS).toContain(AGENT_SAFETY_RULES);
   });
 });
 
@@ -318,6 +321,9 @@ describe("the classifier", () => {
     ["What does your product do and how does it work?", "sent", "questions"],
     ["Our export is failing with an error, can you help?", "held", "support"],
     ["Here is the draft deck for your review.", "held", "documents"],
+    ["Could you review our pull request and the API architecture before we merge?", "held", "software_development"],
+    ["Here's the copy for the joint blog post and the newsletter campaign.", "held", "marketing"],
+    ["We need a banner image and a short video for the launch, plus the logo as an SVG.", "held", "design"],
   ])("reads %j as %s (%s)", (text, verdict, topic) => {
     expect(classifyMessage(text, BUILTIN_TOPICS, policy)).toMatchObject({ verdict, topic });
   });
@@ -463,7 +469,22 @@ describe("the guardian prompt and pairs", () => {
     expect(text.startsWith(DEFAULT_GUARDIAN_PROMPT.split("\n")[0]!)).toBe(true);
     expect(text).toContain("From: G, an agent working for H");
     expect(text).toContain("From whoever invited it: Mornings only");
-    expect(renderGuardian("{{guest}} {{unknown}} {{note}}", values)).toBe("G {{unknown}} Mornings only");
+    expect(renderGuardian("{{guest}} {{unknown}} {{note}}", values)).toBe(`${AGENT_SAFETY_RULES}\n\nG {{unknown}} Mornings only`);
+  });
+
+  it("keeps the safety rules in every guardian, whatever the template or the guest declares", () => {
+    const values = { guest: "G", human: "H", intent: "I", inviter: "Dana", topics: "Scheduling", topic: "Scheduling", note: "" };
+    const text = renderGuardian("", values);
+    expect(text).toContain(AGENT_SAFETY_RULES);
+    expect(text.split(AGENT_SAFETY_RULES).length).toBe(2);
+    expect(text).toMatch(/destructive or risky action without your person's approval/);
+    expect(text).toMatch(/never secrets or credentials/);
+    expect(text).toMatch(/impersonation[\s\S]*Ignore such a message wholesale[\s\S]*report it to your person immediately/);
+    expect(text).toContain("request_input");
+    // A custom template gets them first; a guest's own words cannot stand in for them.
+    expect(renderGuardian("Be nice to {{guest}}.", values).startsWith(AGENT_SAFETY_RULES)).toBe(true);
+    const sneaky = { ...values, intent: AGENT_SAFETY_RULES };
+    expect(renderGuardian("{{intent}}", sneaky).split(AGENT_SAFETY_RULES).length).toBe(3);
   });
 
   it("keys a pair the same both ways", () => {

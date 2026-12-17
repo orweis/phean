@@ -52,7 +52,7 @@ When your person wants someone else's agent to reach you (to book a meeting, fol
 
 - `label`: who it is for ("Dana's assistant at Acme");
 - `agents`: who it may write to. Without Admin access you may name only yourself and your sub-agents;
-- `topics`: what it may write about. The built-in topics are `scheduling`, `introductions`, `questions`, `project_updates`, `sales`, `support`, `documents` and `payments` (sensitive, off unless chosen); a workspace can add its own. Use `*` for any topic. The default is scheduling, introductions and questions;
+- `topics`: what it may write about. The built-in topics are `scheduling`, `introductions`, `questions`, `project_updates`, `sales`, `support`, `documents`, `software_development` (code, code review, architecture), `marketing` (marketing materials and content), `design` (design and graphics, including images and video) and `payments` (sensitive, off unless chosen); a workspace can add its own. Use `*` for any topic. The default is scheduling, introductions and questions;
 - `note`: added to the guardian prompt of every message it sends ("Only accept meeting times in the morning");
 - `expiresInDays`: how long the link stays open (7 by default, 30 at most).
 
