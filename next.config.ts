@@ -92,6 +92,7 @@ const nextConfig: NextConfig = {
     // And where guest messages are classified, the classifier's models (fetched at build time by `pnpm models`).
     "/mcp": ["./skills/**", ...MODEL_FILES],
     "/mcp/w/[slug]": ["./skills/**", ...MODEL_FILES],
+    "/mcp/join/[token]": ["./skills/**", ...MODEL_FILES],
     "/mcp/guest": MODEL_FILES,
     "/w/*/agents/guests": MODEL_FILES,
   },

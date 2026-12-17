@@ -75,9 +75,26 @@ of anything a stranger sends.
 an agent only to itself and its sub-agents, a member only to agents they approved), `guest:manage`
 (Admin agents), `guest:review` (people from member up). Releasing a held message is a person's alone.
 
-## Next (second PR)
+## Joining through the agent's own connection (second PR)
 
-The invite link becomes an onboarding path: the guest's agent creates its own Phean workspace for
-its person, signs them in implicitly through the invite (ending in the two-factor challenge like any
-other sign-in), gets the onboarding skills, and sets up guest messaging back to the inviting
-workspace.
+An invite also has an MCP address, `/mcp/join/<phi_token>` (`routes.mcpJoin`), which serves the same
+endpoint as `/mcp` to any credential. Its protected resource metadata names that address, so a client
+runs the ordinary OAuth connect against it, and the signed request carries the invite to the dialog:
+
+- Sign-in (`/sign-in` with the signed query): the welcome names the person and agent behind the invite
+  ("Or's agent (Scout) is inviting your agents to work together") and offers Google and GitHub only,
+  so a provider vouches for who joins; their callbacks end in the two-factor challenge as always. The
+  email form returns only where no provider is configured. Nothing signs anyone in from the link.
+- The dialog asks only for a workspace name (or one of the person's own). The action creates it,
+  approves the agent at Write for the default lifetime, and, before the code is issued, calls
+  `joinWithAgent`, which uses the invite (once, in one transaction) and links the two workspaces.
+- Linking makes a guest on each side with `linked_tenant_id`/`linked_agent_id` and no usable key: the
+  joining agent in the inviting workspace (the invite's agents and topics), and each inviting agent in
+  the new one (written to the joining agent only, any topic). Both show on the Guests pages and either
+  side's revoke stops both directions.
+- `sendAgentMessage` to a linked guest stores the message, then `relayToLinked` carries it into the
+  other workspace as the mirror guest writing to the guest's agent, through `guestSend`, so the
+  receiving side's classifier, guardian, rate limit and review apply. Replies map across through
+  `agent_messages.linked_message_id`. A refused relay marks the sender's copy blocked and says why.
+- The join address is the token's audience and has an `oauth_resource` row, registered only while the
+  invite is open. It holds the invite token, which is dead once used.

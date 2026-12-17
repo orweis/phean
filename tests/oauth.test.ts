@@ -1,11 +1,12 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { authRouteHandler, authServerMetadataRoute, completeConsent, workspaceResourceMetadata } from "@/server/auth/auth";
+import { authRouteHandler, authServerMetadataRoute, completeConsent, joinResourceMetadata, workspaceResourceMetadata } from "@/server/auth/auth";
 import { readConsentRequest } from "@/server/auth/consent";
 import { pruneUnusedClients, UNUSED_CLIENT_HOURS } from "@/server/auth/clients";
 import { createOAuthVerifier } from "@/server/auth/oauth";
 import { agents, member, oauthClient, oauthConsent, oauthRefreshToken } from "@/server/db/schema";
+import { checkAgentMessages, createInvite, joinWithAgent, listGuests, sendAgentMessage } from "@/server/domain/agent-messaging";
 import { approveAgent, approveAgentThen, createAgent, resolveOAuthAgent, revokeAgent } from "@/server/domain/agents";
 import { createPheanMcpHandler } from "@/server/mcp/handler";
 import { authenticateStream } from "@/server/realtime/auth";
@@ -679,5 +680,104 @@ describe("the event stream on an OAuth token", () => {
 
     await revokeAgent(connected.ctx, { agentId: connected.agentId });
     await expect(openStream(connected.accessToken)).resolves.toMatchObject({ status: 401 });
+  });
+});
+
+describe("a guest invite's join address", () => {
+  const joinUrl = (token: string) => `${OAUTH_BASE}/mcp/join/${token}`;
+
+  async function openInvite() {
+    const host = await seedWorkspace(testDb.db, { name: "Acme", owner: "Or" });
+    const { token } = await createInvite(host.scout.ctx, { label: "Dana's agents", agents: ["Scout"] });
+    return { host, token };
+  }
+
+  /** The dialog's invite path: approve the agent, join it, then issue the code, as `joinThroughInvite` does. */
+  async function connectThroughInvite(signedIn: SignedIn, token: string) {
+    const clientId = await registerClientId(server);
+    const { verifier, challenge } = pkce();
+    const response = await server.auth.handler(authorizeRequest(server, signedIn.cookie, clientId, challenge, { resource: joinUrl(token) }));
+    const location = new URL(response.headers.get("location") ?? "", OAUTH_BASE);
+    if (location.pathname !== "/oauth/approve") return { location, tokens: null };
+    const { issued, agent } = await approveAgentThen(signedIn.ctx, { name: "Claude", level: "write", lifetimeDays: 30, oauthClientId: clientId }, async (agentId) => {
+      await joinWithAgent(signedIn.ctx, { inviteToken: token, agentId });
+      return completeConsent(server.auth, new Headers({ cookie: signedIn.cookie }), { agentId, oauthQuery: location.search.slice(1) });
+    });
+    const code = new URL(issued.url).searchParams.get("code")!;
+    const redeemed = await server.auth.handler(
+      new Request(`${OAUTH_BASE}/api/auth/oauth2/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ grant_type: "authorization_code", client_id: clientId, code, redirect_uri: REDIRECT_URI, code_verifier: verifier, resource: joinUrl(token) }),
+      }),
+    );
+    const tokens = redeemed.ok ? ((await redeemed.json()) as { access_token: string }) : null;
+    return { location, tokens, agentId: agent.id };
+  }
+
+  it("publishes resource metadata naming its own address, never cached, and none for a malformed token", async () => {
+    const { token } = await openInvite();
+    const response = await joinResourceMetadata(server.auth)(new Request(`${OAUTH_BASE}/.well-known/oauth-protected-resource/mcp/join/${token}`), token);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toMatchObject({ resource: joinUrl(token), authorization_servers: [OAUTH_ISSUER] });
+    expect((await joinResourceMetadata(server.auth)(new Request(`${OAUTH_BASE}/x`), "phi_short")).status).toBe(404);
+  });
+
+  it("challenges with its own metadata address", async () => {
+    const { token } = await openInvite();
+    const response = await initialize(undefined, joinUrl(token));
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain(`resource_metadata="${OAUTH_BASE}/.well-known/oauth-protected-resource/mcp/join/${token}"`);
+  });
+
+  it("the dialog learns the invite from the signed request", async () => {
+    const { token } = await openInvite();
+    const signedIn = await signUpOwner(testDb.db, server, "initech");
+    const clientId = await registerClientId(server);
+    const response = await server.auth.handler(authorizeRequest(server, signedIn.cookie, clientId, pkce().challenge, { resource: joinUrl(token) }));
+    const location = new URL(response.headers.get("location") ?? "", OAUTH_BASE);
+    expect(location.pathname).toBe("/oauth/approve");
+    expect(await readConsentRequest(server.auth, location.search.slice(1))).toMatchObject({ status: "ok", workspace: null, invite: token });
+  });
+
+  it("full flow: the agent connects, joins as a guest, and messages the inviting agent", async () => {
+    const { host, token } = await openInvite();
+    const signedIn = await signUpOwner(testDb.db, server, "initech");
+    const { tokens, agentId } = await connectThroughInvite(signedIn, token);
+    expect(tokens).not.toBeNull();
+    const claims = JSON.parse(Buffer.from(tokens!.access_token.split(".")[1]!, "base64url").toString()) as Record<string, unknown>;
+    expect(claims.aud).toBe(joinUrl(token));
+
+    const client = await connectMcpClient(server.handler, tokens!.access_token, { url: joinUrl(token) });
+    try {
+      const me = dataOf<{ agent: { id: string }; workspace: { id: string } }>(await client.callTool({ name: "whoami", arguments: {} }));
+      expect(me).toMatchObject({ agent: { id: agentId }, workspace: { id: signedIn.tenant.id } });
+      const [scoutGuest] = await listGuests(signedIn.ctx, {});
+      expect(scoutGuest).toMatchObject({ name: "Scout", linkedTenantId: host.tenant.id });
+      const sent = dataOf<{ delivered: boolean }>(await client.callTool({ name: "send_agent_message", arguments: { to: scoutGuest!.id, body: "Hello! Could we schedule a short intro call next week?" } }));
+      expect(sent.delivered).toBe(true);
+    } finally {
+      await client.close();
+    }
+    expect((await checkAgentMessages(host.scout.ctx, {})).messages.map((m) => m.fromName)).toEqual(["Claude"]);
+    // The token is for the join address, not the shared one.
+    expect((await initialize(tokens!.access_token)).status).toBe(401);
+  });
+
+  it("is refused once the invite is used, and for one that never existed", async () => {
+    const { token, host } = await openInvite();
+    const first = await signUpOwner(testDb.db, server, "initech");
+    await connectThroughInvite(first, token);
+    await sendAgentMessage(host.scout.ctx, { to: (await listGuests(host.human, {}))[0]!.id, body: "Welcome aboard, nice to meet you." });
+
+    const second = await signUpOwner(testDb.db, server, "umbrella");
+    await expect(connectThroughInvite(second, token)).rejects.toThrow(/not valid/);
+
+    const { cookie } = await signUpOwner(testDb.db, server, "hooli");
+    const clientId = await registerClientId(server);
+    const never = `phi_${"A".repeat(43)}`;
+    const response = await server.auth.handler(authorizeRequest(server, cookie, clientId, pkce().challenge, { resource: joinUrl(never) }));
+    expect(response.headers.get("location")).toContain("invalid_target");
   });
 });

@@ -7,7 +7,7 @@ import { routes } from "@/lib/routes";
 
 import packageJson from "../../../package.json" with { type: "json" };
 import { verifyOAuthToken as verifyDeploymentToken, type OAuthTokenVerifier } from "../auth/oauth";
-import { appUrl, mcpResourceTarget, mcpResourceUrl } from "../config";
+import { appUrl, mcpResourceTarget } from "../config";
 import type { Db } from "../db/client";
 import { agentRole } from "../domain/context";
 import { AGENT_NAME_HEADER, agentContext, authenticateAgentToken, noteToolCall, resolveNamedSubagent, resolveOAuthAgent, type AgentPrincipal } from "../domain/agents";
@@ -171,19 +171,20 @@ export function createPheanMcpHandler(deps: PheanMcpDeps): (request: Request) =>
   };
 
   /** The workspace the endpoint's address names, if any; a credential for any other is refused there. */
-  const authenticate = async (bearerToken: string, slug: string | null): Promise<AgentPrincipal | null> => {
+  const authenticate = async (bearerToken: string, slug: string | null, resource: string): Promise<AgentPrincipal | null> => {
     let principal: AgentPrincipal | null;
     if (bearerToken.startsWith(AGENT_TOKEN_PREFIX)) principal = await authenticateAgentToken(getDb(), bearerToken);
     else {
-      const verified = await verifyOAuthToken(bearerToken, mcpResourceUrl(slug ?? undefined));
+      // The token's audience is the address it was granted for: the shared one, a workspace's, or an invite's join address.
+      const verified = await verifyOAuthToken(bearerToken, resource);
       principal = verified && (await resolveOAuthAgent(getDb(), verified.agentId, verified));
     }
     return principal && (slug === null || principal.tenant.slug === slug) ? principal : null;
   };
 
-  const verifierFor = (slug: string | null) => async (request: Request, bearerToken?: string): Promise<AuthInfo | undefined> => {
+  const verifierFor = (slug: string | null, resource: string) => async (request: Request, bearerToken?: string): Promise<AuthInfo | undefined> => {
     if (!bearerToken) return undefined;
-    const token = await authenticate(bearerToken, slug);
+    const token = await authenticate(bearerToken, slug, resource);
     if (!token) return undefined;
     // A worker sharing its agent's key names itself, by header or (for clients that only take a URL) `?agent=`.
     const named = request.headers.get(AGENT_NAME_HEADER) ?? new URL(request.url).searchParams.get("agent");
@@ -195,12 +196,14 @@ export function createPheanMcpHandler(deps: PheanMcpDeps): (request: Request) =>
 
   return (request: Request) => {
     // The path names the endpoint; the configured address, not the request's host, makes it a resource.
-    const target = mcpResourceTarget(`${appUrl()}${new URL(request.url).pathname}`);
+    const resource = `${appUrl()}${new URL(request.url).pathname}`;
+    const target = mcpResourceTarget(resource);
     if (!target) return Promise.resolve(new Response("Not found", { status: 404 }));
+    const path = target.invite ? routes.mcpJoin(target.invite) : routes.mcp(target.slug ?? undefined);
     // resourceUrl keeps the challenge on the real address, whatever X-Forwarded-Host says.
-    return withMcpAuth(handler, verifierFor(target.slug), {
+    return withMcpAuth(handler, verifierFor(target.slug, resource), {
       required: true,
-      resourceMetadataPath: `/.well-known/oauth-protected-resource${routes.mcp(target.slug ?? undefined)}`,
+      resourceMetadataPath: `/.well-known/oauth-protected-resource${path}`,
       resourceUrl: appUrl(),
     })(request);
   };

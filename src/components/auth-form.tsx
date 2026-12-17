@@ -21,17 +21,21 @@ interface AuthFormProps {
   providers: readonly SocialProvider[];
   /** Why a sign-in with a provider came back without a session, in words. */
   initialError?: string | null;
+  /** Only the providers, no email and password: for an invited agent's person, whose identity a provider vouches for. */
+  providersOnly?: boolean;
 }
 
 export type { SocialProvider };
 
-export function AuthForm({ mode, next, providers, initialError = null }: AuthFormProps) {
+export function AuthForm({ mode, next, providers, initialError = null, providersOnly = false }: AuthFormProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(initialError);
   const [pending, startTransition] = useTransition();
   const signingUp = mode === "sign-up";
   // In the desktop app a provider's page never loads in the window: the system browser signs in, then the app reloads.
   const desktop = useDesktopShell();
+  // Never without any way in: with no provider configured, the email form stays.
+  const emailOffered = !providersOnly || providers.length === 0;
 
   // A tick later, so on a fresh load the analytics loader (an ancestor) has applied consent.
   useEffect(() => {
@@ -47,13 +51,13 @@ export function AuthForm({ mode, next, providers, initialError = null }: AuthFor
         try {
           await desktop.signInWithBrowser(provider);
         } catch {
-          setError(`Signing in with ${PROVIDER_LABELS[provider]} in your browser did not finish. Try again, or use your email.`);
+          setError(`Signing in with ${PROVIDER_LABELS[provider]} in your browser did not finish. Try again${emailOffered ? ", or use your email" : ""}.`);
         }
         return;
       }
       // On success the browser leaves for the provider; a failure stays here and says why.
       const { error: failure } = await authClient.signIn.social({ provider, callbackURL: next, errorCallbackURL: `${mode === "sign-up" ? routes.signUp(next) : routes.signIn(next)}` });
-      if (failure) setError(failure.message ?? `Could not reach ${PROVIDER_LABELS[provider]}. Try again, or use your email.`);
+      if (failure) setError(failure.message ?? `Could not reach ${PROVIDER_LABELS[provider]}. Try again${emailOffered ? ", or use your email" : ""}.`);
     });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -103,15 +107,23 @@ export function AuthForm({ mode, next, providers, initialError = null }: AuthFor
               </Button>
             ))}
           </div>
-          <div className="flex items-center gap-3 text-xs text-muted">
-            <span className="h-px flex-1 bg-rule" />
-            or
-            <span className="h-px flex-1 bg-rule" />
-          </div>
+          {emailOffered && (
+            <div className="flex items-center gap-3 text-xs text-muted">
+              <span className="h-px flex-1 bg-rule" />
+              or
+              <span className="h-px flex-1 bg-rule" />
+            </div>
+          )}
         </>
       )}
 
-      <form onSubmit={onSubmit} className="space-y-4">
+      {!emailOffered && error && (
+        <p role="alert" className="rounded-md border border-late/30 bg-late-tint px-3 py-2 text-sm text-late-ink">
+          {error}
+        </p>
+      )}
+
+      {emailOffered && <form onSubmit={onSubmit} className="space-y-4">
         {signingUp && (
           <Field label="Name" htmlFor="name">
             <Input id="name" name="name" autoComplete="name" required maxLength={LIMITS.name} />
@@ -139,9 +151,9 @@ export function AuthForm({ mode, next, providers, initialError = null }: AuthFor
         <Button type="submit" variant="primary" className="w-full" pending={pending}>
           {signingUp ? "Create account" : "Sign in"}
         </Button>
-      </form>
+      </form>}
 
-      <p className="text-center text-sm text-muted">
+      {emailOffered && <p className="text-center text-sm text-muted">
         {signingUp ? "Already have an account? " : "New to Phean? "}
         <Link
           href={signingUp ? routes.signIn(next) : routes.signUp(next)}
@@ -149,7 +161,7 @@ export function AuthForm({ mode, next, providers, initialError = null }: AuthFor
         >
           {signingUp ? "Sign in" : "Create an account"}
         </Link>
-      </p>
+      </p>}
     </div>
   );
 }

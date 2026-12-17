@@ -206,7 +206,9 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                       <td className={TD}>
                         <span className="font-semibold text-ink">{guest.humanName}</span>
                         {guest.humanContact && <span className="block text-muted">{guest.humanContact}</span>}
-                        <span className="block text-muted">Invited by {guest.invitedByName}</span>
+                        <span className="block text-muted">
+                          {guest.linkedTenantId ? (guest.inviteId ? `Phean agent, invited by ${guest.invitedByName}` : `Phean agent, accepted by ${guest.invitedByName}`) : `Invited by ${guest.invitedByName}`}
+                        </span>
                       </td>
                       <td className={TD}>{guest.agentNames.join(", ")}</td>
                       <td className={TD}>

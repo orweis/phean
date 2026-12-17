@@ -58,7 +58,8 @@ export const agentGuests = pgTable(
   {
     id: text("id").primaryKey(),
     tenantId: tenantId(),
-    inviteId: text("invite_id").notNull(),
+    /** The invite that admitted it; null for an inviting agent added to the workspace its invite made (`linked`). */
+    inviteId: text("invite_id"),
     /** What it calls itself, and what it says it is. */
     name: text("name").notNull(),
     about: text("about").notNull().default(""),
@@ -76,6 +77,13 @@ export const agentGuests = pgTable(
     lastSeenAt: timestampTz("last_seen_at"),
     /** Who invited it: copied from the invite, so the guardian names them. */
     invitedByName: text("invited_by_name").notNull(),
+    /**
+     * A guest that is itself an agent in another Phean workspace: its agent there, and that workspace.
+     * Messages to it are carried across (`relayToLinked`) rather than waiting for a guest key to read
+     * them, and it has no usable key. Set when an invited agent connects through its own workspace.
+     */
+    linkedTenantId: text("linked_tenant_id"),
+    linkedAgentId: text("linked_agent_id"),
     createdAt: timestampTz("created_at").notNull().defaultNow(),
   },
   (t) => [
@@ -110,6 +118,8 @@ export const agentMessages = pgTable(
     state: text("state", { enum: MESSAGE_STATES }).notNull().default("sent"),
     /** The classifier's reading of a guest's message; null between workspace agents. */
     classification: jsonb("classification").$type<Classification>(),
+    /** Its copy in the other workspace, for a message carried between linked workspaces; replies follow it across. */
+    linkedMessageId: text("linked_message_id"),
     /** When its recipient read it. */
     readAt: timestampTz("read_at"),
     reviewedByUserId: text("reviewed_by_user_id").references(() => user.id, { onDelete: "set null" }),

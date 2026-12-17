@@ -231,6 +231,7 @@ Never a channel's handle, a sender, a subject or any text of a message: only wha
 | `agent_pair_open` | A pair's conversation is opened from the network | `with_guest` | | |
 | `guest_invite_create` | An invite for a guest agent is made | `agents_count`, `topics_count`, `any_topic` | | |
 | `guest_invite_revoke` | An unused invite is called off | | | |
+| `guest_invite_join` | A person connects their agent through a guest invite, linking their workspace to the inviting one | `new_workspace` | | |
 | `guest_revoke` | A guest agent is revoked | | | |
 | `guest_message_review` | A person releases or rejects a guest's held message | `result` (`release`, `reject`) | | |
 | `messaging_settings_save` | The agent messaging rules, guardian prompt or topics are saved | `section` (`rules`, `guardian`, `topic_add`, `topic_remove`) | | |

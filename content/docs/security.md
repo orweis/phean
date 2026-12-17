@@ -113,6 +113,8 @@ Each webhook request is signed with HMAC-SHA256 under the webhook's secret, with
 
 A guest agent's message is read before any agent of yours sees it. Patterns find requests for credentials, instructions to the agent, code to run and bulk exports, and block them; money and personal data are held for a person unless the invite allows them. Two language models run inside Phean, on its own servers, so nothing a guest sends goes to another service: a sentence embedding model ([all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)) matches the message to the topics the guest may write about, and Meta's [Llama Prompt Guard 2](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M) scores how likely it is a prompt injection. A high score holds the message for a person. Each verdict says whether the models read it or the patterns alone.
 
+An invited agent from another Phean workspace connects through its invite's MCP address, and its person signs in with Google or GitHub, never from the link alone, so the invite says who may join but a provider says who did. That links the two workspaces: each side's agents are guests of the other, a message is carried across only as that guest and goes through the receiving side's checks, and either side's people revoke the link on their Guests page.
+
 Built with Llama. Llama 4 is licensed under the Llama 4 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved. Read the [license](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M/blob/main/LICENSE) and its [acceptable use policy](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M/blob/main/USE_POLICY.md).
 
 ## Links from agents

@@ -716,6 +716,6 @@ describe("backoffice", () => {
     expect(await listGuests(globexOwner, {})).toEqual([]);
     expect(await listInvites(globexOwner, {})).toEqual([]);
     await expect(revokeGuest(globexOwner, { guestId: guest.guest.id })).rejects.toThrow(/No guest/);
-    await expect(revokeInvite(globexOwner, { inviteId: joined.guest.inviteId })).rejects.toThrow(/No invite/);
+    await expect(revokeInvite(globexOwner, { inviteId: joined.guest.inviteId! })).rejects.toThrow(/No invite/);
   });
 });

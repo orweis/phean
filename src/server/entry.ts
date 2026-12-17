@@ -1,7 +1,7 @@
 import "server-only";
 
 import { appUrl, emailConfig } from "./config";
-import { auth, workspaceResourceMetadata } from "./auth/auth";
+import { auth, joinResourceMetadata, workspaceResourceMetadata } from "./auth/auth";
 import { reauthWith } from "./auth/reauth";
 import { clientAddressOf } from "./rate-limit";
 import { visibleWorkspaces, type Viewer } from "./auth/session";
@@ -13,7 +13,7 @@ import { personContext, type PersonCtx } from "./domain/context";
 import { getWorkspaceOverviews, findInvitation, type InvitationView, type WorkspaceOverview } from "./domain/tenants";
 import { createPheanMcpHandler } from "./mcp/handler";
 import { createGuestMcpHandler } from "./mcp/guest";
-import { previewInvite, purgeExpiredMessages, type InvitePreview } from "./domain/agent-messaging";
+import { inviteHost, previewInvite, purgeExpiredMessages, type InviteHost, type InvitePreview } from "./domain/agent-messaging";
 import { pingDatabase } from "./db/health";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
 import { handlePipelineTrigger } from "./pipelines/trigger";
@@ -73,6 +73,9 @@ export const nativeInbox = (request: Request, options: Omit<Parameters<typeof ha
 /** A workspace MCP URL's protected-resource metadata. */
 export const workspaceMcpMetadata = () => workspaceResourceMetadata(auth, getDb);
 
+/** The OAuth metadata of an invite's join address (`/mcp/join/<token>`). */
+export const joinMcpMetadata = () => joinResourceMetadata(auth);
+
 /** The cron run that applies pipelines' time limits and starts the runs their schedules call for. */
 export const sweepPipelinesNow = (): Promise<SweepReport> => sweepPipelines(getDb());
 
@@ -81,6 +84,9 @@ export const guestMcpHandler = () => createGuestMcpHandler(getDb);
 
 /** What an agent invite's page shows, by its token; null for a token that names none. */
 export const invitePreview = (token: string): Promise<InvitePreview | null> => previewInvite(getDb(), token);
+
+/** Who is behind an open guest invite, for the welcome its person sees on signing in; null once it is not open. */
+export const inviteHostOf = (token: string): Promise<InviteHost | null> => inviteHost(getDb(), token);
 
 /** Deletes agent messages past each workspace's retention (from the pipelines tick). */
 export const purgeExpiredMessagesNow = (): Promise<number> => purgeExpiredMessages(getDb());

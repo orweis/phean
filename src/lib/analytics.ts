@@ -178,6 +178,7 @@ export const EVENTS = {
   agent_pair_open: { params: { with_guest: BOOL } },
   guest_invite_create: { params: { agents_count: NUM, topics_count: NUM, any_topic: BOOL } },
   guest_invite_revoke: { params: {} },
+  guest_invite_join: { params: { new_workspace: BOOL } },
   guest_revoke: { params: {} },
   guest_message_review: { params: { result: ["release", "reject"] } },
   messaging_settings_save: { params: { section: ["rules", "guardian", "topic_add", "topic_remove"] } },

@@ -10,7 +10,7 @@ import { cx } from "@/lib/cx";
 import { addDays, dayOf } from "@/lib/dates";
 import { ACCESS_LEVEL_META, AGENT_ACCESS_LEVELS, AGENT_LIFETIME_DAYS, DEFAULT_AGENT_LIFETIME_DAYS, LIMITS, lifetimeLabel, type AgentAccessLevel } from "@/lib/domain";
 import { formatLongDay } from "@/lib/format";
-import { consentAgentDetails, consentLeavingText, levelField, nameConflicts, NEW_AGENT, renewalKey, type ConsentAgent, type ConsentOutcome } from "@/lib/oauth-consent";
+import { consentAgentDetails, consentLeavingText, levelField, nameConflicts, NEW_AGENT, NEW_WORKSPACE, renewalKey, type ConsentAgent, type ConsentOutcome } from "@/lib/oauth-consent";
 
 import { ActionForm } from "./ui/action-form";
 import { Button } from "./ui/button";
@@ -26,14 +26,31 @@ type ApprovedParams = Omit<EventParams<"agent_connect_approve">, "client_hint">;
  * of keeping a live Allow. The analytics event goes first, while the page is still here (gtag sends it
  * by beacon); the server's copy of `agent_connect_approve` is the one to trust.
  */
-function Leaving({ navigate, text, outcome, clientName, approved }: { navigate: string; text: string; outcome: ConsentOutcome; clientName: string; approved?: ApprovedParams }) {
+function Leaving({
+  navigate,
+  text,
+  outcome,
+  clientName,
+  approved,
+  onAllowed,
+}: {
+  navigate: string;
+  text: string;
+  outcome: ConsentOutcome;
+  clientName: string;
+  approved?: ApprovedParams;
+  /** Another event to send on Allow, before the page goes. */
+  onAllowed?: () => void;
+}) {
   const tracked = useRef(false);
   useEffect(() => {
     if (tracked.current) return;
     tracked.current = true;
-    if (outcome === "allowed") track("agent_connect_approve", { ...approved, client_hint: clientHint(clientName) });
-    else if (outcome === "declined") track("agent_connect_deny");
-  }, [outcome, clientName, approved]);
+    if (outcome === "allowed") {
+      track("agent_connect_approve", { ...approved, client_hint: clientHint(clientName) });
+      onAllowed?.();
+    } else if (outcome === "declined") track("agent_connect_deny");
+  }, [outcome, clientName, approved, onAllowed]);
   useEffect(() => {
     window.location.assign(navigate);
   }, [navigate]);
@@ -48,12 +65,14 @@ function ConsentForm({
   oauthQuery,
   clientName,
   approved,
+  onAllowed,
   children,
 }: {
   oauthQuery: string;
   clientName: string;
   /** What Allow chose, for analytics: never a name or an id. */
   approved?: ApprovedParams;
+  onAllowed?: () => void;
   children: (state: ActionState) => ReactNode;
 }) {
   return (
@@ -61,7 +80,16 @@ function ConsentForm({
       {(state) => {
         const { navigate, outcome } = state.data ?? {};
         if (state.status === "success" && typeof navigate === "string") {
-          return <Leaving navigate={navigate} text={consentLeavingText(outcome as ConsentOutcome, clientName)} outcome={outcome as ConsentOutcome} clientName={clientName} approved={approved} />;
+          return (
+            <Leaving
+              navigate={navigate}
+              text={consentLeavingText(outcome as ConsentOutcome, clientName)}
+              outcome={outcome as ConsentOutcome}
+              clientName={clientName}
+              approved={approved}
+              onAllowed={onAllowed}
+            />
+          );
         }
         return (
           <>
@@ -414,5 +442,73 @@ export function ApproveAgentForm({ oauthQuery, clientName, defaultName, workspac
         );
       }}
     </ConsentForm>
+  );
+}
+
+/**
+ * The connect dialog for an agent that came through a guest invite: name a workspace (or pick one of
+ * the person's own) and Connect. The agent gets Write access for the default lifetime, the inviting
+ * agents become its guests, and the browser goes back to the agent.
+ */
+export function JoinInviteForm({
+  oauthQuery,
+  clientName,
+  defaultWorkspaceName,
+  workspaces,
+}: {
+  oauthQuery: string;
+  clientName: string;
+  defaultWorkspaceName: string;
+  /** The person's own workspaces, to join with one instead of making another. */
+  workspaces: readonly { slug: string; name: string }[];
+}) {
+  const [choice, setChoice] = useState(NEW_WORKSPACE);
+  return (
+    <ConsentForm
+      oauthQuery={oauthQuery}
+      clientName={clientName}
+      approved={{ level: "write", lifetime_days: DEFAULT_AGENT_LIFETIME_DAYS, reconnect: false, took_over_work: false }}
+      onAllowed={() => track("guest_invite_join", { new_workspace: choice === NEW_WORKSPACE })}
+    >
+      {(state) => (
+        <div className="mt-5 space-y-4">
+          {workspaces.length > 0 && (
+            <fieldset className="space-y-1.5">
+              <legend className="text-sm font-semibold text-ink">Workspace</legend>
+              {[...workspaces.map((workspace) => ({ value: workspace.slug, label: workspace.name })), { value: NEW_WORKSPACE, label: "A new workspace" }].map((option) => (
+                <label key={option.value} className="flex items-center gap-2 text-sm text-ink">
+                  <input type="radio" name="workspace" value={option.value} checked={choice === option.value} onChange={() => setChoice(option.value)} />
+                  <span className="wrap-anywhere">{option.label}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {workspaces.length === 0 && <input type="hidden" name="workspace" value={NEW_WORKSPACE} />}
+          {choice === NEW_WORKSPACE && (
+            <Field label="Name your workspace" htmlFor="join-workspace-name" hint="You can add the rest later, once you're in.">
+              <Input id="join-workspace-name" name="workspaceName" required maxLength={LIMITS.name} defaultValue={defaultWorkspaceName} autoComplete="organization" />
+            </Field>
+          )}
+          {state.status === "error" && (
+            <p role="alert" className="rounded-md border border-late/30 bg-late-tint px-3 py-2 text-sm text-late-ink">
+              {state.message}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <CancelButton />
+            <ConnectButton />
+          </div>
+        </div>
+      )}
+    </ConsentForm>
+  );
+}
+
+function ConnectButton() {
+  const { pending, data } = useFormStatus();
+  return (
+    <Button type="submit" variant="primary" name="decision" value="allow" disabled={pending} pending={pending && data?.get("decision") !== "decline"}>
+      Connect
+    </Button>
   );
 }

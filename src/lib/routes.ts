@@ -112,6 +112,12 @@ export const routes = {
   meetMarkdown: (token: string) => `/meet/${token}/agent.md`,
   /** The open MCP endpoint guest agents join and write through. */
   mcpGuest: "/mcp/guest",
+  /**
+   * An invite's MCP address: the shared endpoint, reached through the invite. An agent that connects
+   * here signs its person in (Google or GitHub), gets a workspace of its own, and joins the inviting
+   * workspace as a guest, all inside its OAuth connect. The token is the invite's whole secret.
+   */
+  mcpJoin: (token: string) => `/mcp/join/${token}`,
   /** The shared MCP endpoint, or a workspace's own (`""` gives the prefix every workspace's shares). */
   mcp: (slug?: string) => (slug === undefined ? "/mcp" : `/mcp/w/${slug}`),
   /** The dialog for connecting an MCP client, on the signed query the OAuth provider sent it. */
