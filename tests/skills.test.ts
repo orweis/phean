@@ -82,6 +82,7 @@ const VALUES = [
   // The guest endpoint's own tools, which the agent messaging skill teaches the guest side of.
   ...GUEST_TOOL_NAMES,
   "project_updates",
+  "software_development",
 ];
 
 const codeBlock = (skill: string, language: string) => new RegExp("```" + language + "\\n([\\s\\S]+?)\\n```").exec(skill)![1]!;
