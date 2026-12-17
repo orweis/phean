@@ -27,14 +27,8 @@ export function useGlide(row: RefObject<HTMLElement | null>, selector: string, w
         element.removeAttribute("data-glide");
         return;
       }
-      setBox({
-        x: current.offsetLeft,
-        y: current.offsetTop,
-        w: current.offsetWidth,
-        h: current.offsetHeight,
-        W: element.scrollWidth,
-        H: element.scrollHeight,
-      });
+      const next = { x: current.offsetLeft, y: current.offsetTop, w: current.offsetWidth, h: current.offsetHeight, W: element.scrollWidth, H: element.scrollHeight };
+      setBox((box) => (box && (Object.keys(next) as (keyof typeof next)[]).every((key) => box[key] === next[key]) ? box : next));
       // A row that is new (a section's sub-row that just mounted) places its light without gliding there
       // from where the last row's light was.
       element.setAttribute("data-glide", placed.current === element ? "moving" : "placed");

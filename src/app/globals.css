@@ -337,9 +337,9 @@
 }
 
 /*
- * The content layer's one surface, a card on the ground. It casts no shadow (the Flat Content Rule); in
- * dark it carries a hairline of light along its top edge, as Dusk's panels do, so the step from the
- * slate ground to the panel reads without a heavier border.
+ * The content layer's one surface, a card on the ground. In light it sits on the ground with one soft
+ * shadow (the Soft Layer Rule: never stacked, never on glass); in dark it carries a hairline of light
+ * along its top edge instead, as Dusk's panels do, so the step from the slate ground reads without one.
  */
 @utility surface {
   background-color: var(--color-panel);
@@ -363,11 +363,13 @@
   @media (hover: hover) {
     &:hover {
       box-shadow: var(--shadow-card-hover);
+      border-color: color-mix(in oklch, var(--color-edge) 55%, transparent);
     }
 
     @variant dark {
       &:hover {
         box-shadow: inset 0 1px 0 var(--color-glass-sheen);
+        background-color: color-mix(in oklch, var(--color-raised) 30%, var(--color-panel));
       }
     }
   }
@@ -383,9 +385,9 @@
 }
 
 /*
- * A page's blocks arriving after a navigation: each direct child of the page rises into place, 40ms
- * after the one before, four at most, so the eye reads top to bottom once. A CSS animation from a
- * visible end state, so a page with no script or no motion is simply there.
+ * A page's blocks arriving after a navigation: each direct child of the page fades in, 30ms after the
+ * one before, so the eye reads top to bottom once. A CSS animation from a visible end state, so a page
+ * with no script or no motion is simply there; opacity only, so nothing fixed inside loses its frame.
  */
 @utility page-enter {
   @media (prefers-reduced-motion: no-preference) {
@@ -522,6 +524,47 @@
   summary,
   [role="button"] {
     cursor: pointer;
+  }
+}
+
+/*
+ * Disclosures (a <details> that is not a menu) open and close by growing to their content's height,
+ * where the browser can animate to `auto`; elsewhere they snap, as before.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    :root {
+      interpolate-size: allow-keywords;
+    }
+
+    details:not([data-menu])::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size var(--dur-short) var(--ease-out),
+        content-visibility var(--dur-short) allow-discrete;
+    }
+
+    details:not([data-menu])[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+
+/*
+ * Rows that arrive while the page is open (a new request, a captured task) fade in where they land. In
+ * the base layer, so a row's own transition (a leaving fade, a selection tint) still wins over this one.
+ */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-entry],
+    li[data-task] {
+      transition: opacity var(--dur-short) var(--ease-out);
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
   }
 }
 

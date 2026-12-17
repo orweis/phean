@@ -1,6 +1,6 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Send, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { answerInputAction, retractAnswerAction } from "@/app/w/[slug]/actions";
@@ -56,7 +56,7 @@ export function MultipleChoice({ taskId, slug, request, title, analytics }: { ta
               defaultChecked={suggested.has(index)}
               data-option={index < 9 ? String(index + 1) : undefined}
               aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-              className="size-4 shrink-0 accent-accent"
+              className="size-4 shrink-0 accent-accent motion-safe:checked:animate-tick"
             />
             {index < 9 && (
               <kbd aria-hidden className="hidden h-5 min-w-5 shrink-0 items-center justify-center rounded-xs bg-panel/70 px-1 font-sans text-2xs pointer-fine:inline-flex">
@@ -64,7 +64,8 @@ export function MultipleChoice({ taskId, slug, request, title, analytics }: { ta
               </kbd>
             )}
             {option}
-            {suggested.has(index) && <RecommendedTag />}
+            {/* With several picks recommended, each carries the mark alone and the line below says what it means. */}
+            {suggested.has(index) && <RecommendedTag compact={suggested.size > 1} />}
           </label>
         ))}
       </fieldset>
@@ -72,7 +73,15 @@ export function MultipleChoice({ taskId, slug, request, title, analytics }: { ta
         <Send aria-hidden />
         {ticked > 1 ? `Send ${ticked} picks` : "Send pick"}
       </SubmitButton>
-      <p className="w-full text-xs text-muted">Pick any that apply, then send.</p>
+      <p className="w-full text-xs text-muted">
+        Pick any that apply, then send.
+        {suggested.size > 1 && (
+          <>
+            {" "}
+            <Sparkles aria-hidden className="inline size-3 align-[-0.125em] text-accent-ink" /> marks the agent’s picks.
+          </>
+        )}
+      </p>
     </ActionForm>
   );
 }

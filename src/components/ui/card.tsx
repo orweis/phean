@@ -13,17 +13,22 @@ const PANEL_TONES: Record<PanelTone, string> = {
 };
 
 /**
- * A toned header is a breath of its tone that fades into the panel, lit along its top edge in the tone itself,
- * so the card reads as waiting or late at a glance without a band of colour across the page. The wash
- * sits between the tint and the panel, so the tone's ink holds its contrast on it in every theme.
+ * A toned card keeps a white header: its tone is the card's softened border and a dot beside the title,
+ * so two toned cards side by side read as panels first, never as bands of alarm.
  */
 const HEADER_TONES: Record<PanelTone, string> = {
-  plain: "border-rule",
-  wait: "border-wait/30 bg-wait-tint/35 shadow-[inset_0_2px_0_var(--color-wait)]",
-  late: "border-late/20 bg-late-tint/40 shadow-[inset_0_2px_0_var(--color-late)]",
+  plain: "border-rule/70",
+  wait: "border-wait/25",
+  late: "border-late/20",
 };
 
-/** On a tinted header, grey would wash out; the description takes the tone's ink instead. */
+/** The tone's mark beside the title: a dot in the tone, beside words that already say it (Waiting on you, Late). */
+const TONE_DOTS: Record<Exclude<PanelTone, "plain">, string> = {
+  wait: "bg-wait",
+  late: "bg-late",
+};
+
+/** On a toned card the description takes the tone's ink. */
 const DESCRIPTION_TONES: Record<PanelTone, string> = {
   plain: "text-muted",
   wait: "text-wait-ink",
@@ -54,6 +59,7 @@ export function CardHeader({ title, description, action, tone = "plain", divided
     >
       <div className="min-w-0">
         <div className="flex items-center gap-1">
+          {tone !== "plain" && <span aria-hidden data-tone-dot className={cx("mr-1 size-2 shrink-0 rounded-full", TONE_DOTS[tone])} />}
           <h2 className="text-md font-semibold tracking-title text-ink">{title}</h2>
           {description && (
             <InfoTip about={typeof title === "string" ? title : "this section"} className={DESCRIPTION_TONES[tone]}>

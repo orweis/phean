@@ -169,7 +169,7 @@ export function DropLane({ stage, slug, className, children }: { stage: Pick<Sta
         move(dragged);
       }}
     >
-      {over && <span aria-hidden data-drop-line className="absolute inset-x-1 -top-1 h-0.5 rounded-full bg-accent" />}
+      {over && <span aria-hidden data-drop-line className="absolute inset-x-1 -top-1 h-0.5 rounded-full bg-accent motion-safe:animate-reveal-x" />}
       {children}
       <p role="status" className="sr-only">
         {pending ? `Moving the task to ${stage.label}.` : ""}
