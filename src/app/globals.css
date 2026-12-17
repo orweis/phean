@@ -598,6 +598,25 @@
   }
 }
 
+/*
+ * A board card's secondary actions (Edit, Resume, ⋯) wait under a mouse until the card is pointed at
+ * or holds focus, so a lane reads as titles; the next step (Start, Done) always shows. Touch screens
+ * and keyboards see them all, always: focus inside the card, or an open panel, brings them up.
+ */
+@layer components {
+  @media (hover: hover) and (pointer: fine) {
+    [data-card] [data-quiet-actions] > :not(:first-child) {
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out);
+    }
+
+    [data-card]:is(:hover, :focus-within, :has([open])) [data-quiet-actions] > *,
+    [data-selected] [data-card] [data-quiet-actions] > * {
+      opacity: 1;
+    }
+  }
+}
+
 /* Documents: Markdown set in the ledger's type, with token colours in both appearances. */
 @layer components {
   .doc-prose {
