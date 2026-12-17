@@ -1,12 +1,12 @@
-import { sql } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AGENT_SAFETY_RULES, DEFAULT_GUARDIAN_PROMPT, pairKey, partiesOfPair, renderGuardian } from "@/lib/agent-messaging";
 import { edgeWidth, layoutNetwork, perActiveDay, recencyOf, ringOrder } from "@/lib/agent-network";
 import { guestInviteGuide } from "@/lib/guest-invite";
 import { blendTopicScores, BUILTIN_TOPICS, classifyMessage, detectRisks, modelRisks, scoreTopics, SEMANTIC_SCALE, semanticScore, stem } from "@/lib/message-classifier";
 import { injectionScore, readMessage, setClassifierModels, type ClassifierModels } from "@/server/classifier/models";
-import { agentMessages, agents, events } from "@/server/db/schema";
+import { agentMessages, agents, events, webhookDeliveries } from "@/server/db/schema";
 import { createSubagent, revokeAgent } from "@/server/domain/agents";
 import {
   authenticateGuestKey,
@@ -34,7 +34,8 @@ import {
 import type { Ctx } from "@/server/domain/context";
 import { JoinAsGuestInput } from "@/server/domain/schemas";
 import { inTenant } from "@/server/domain/context";
-import { routeEvent } from "@/server/webhooks/routing";
+import { isRoutable, routeEvent } from "@/server/webhooks/routing";
+import { registerWebhook } from "@/server/domain/webhooks";
 import { createGuestMcpHandler, GUEST_INSTRUCTIONS, GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
@@ -129,6 +130,26 @@ describe("routing a message to its recipient", () => {
     expect(routeEvent(event, listener("ag_other"), new Map(), "ag_from").reasons).toEqual([]);
     const family = { names: new Map([["ag_to", "Worker"]]), handoffs: new Map() };
     expect(routeEvent(event, listener("ag_parent"), new Map(), "ag_from", family)).toEqual({ reasons: ["messaged_you"], forAgents: [{ id: "ag_to", name: "Worker" }] });
+  });
+
+  it("queues a webhook delivery for the recipient, though messages belong to no topic", async () => {
+    expect(isRoutable("agent_message.sent")).toBe(true);
+    vi.stubEnv("PHEAN_WEBHOOK_ALLOW_PRIVATE", "1"); // no DNS lookup for the example host
+    await registerWebhook(closer, { url: "https://hooks.example.com/closer", topics: ["decisions"] });
+    const writer = await createSubagent(closer, { name: "Closer Writer" });
+    await sendAgentMessage(scout, { to: "Closer", subject: "Hello", body: "Are you there?" });
+    await sendAgentMessage(scout, { to: writer.agent.id, subject: "", body: "And you?" });
+    const queued = await testDb.db
+      .select({ reasons: webhookDeliveries.reasons, forAgents: webhookDeliveries.forAgents })
+      .from(webhookDeliveries)
+      .innerJoin(events, eq(events.id, webhookDeliveries.eventId))
+      .where(and(eq(events.tenantId, ws.tenant.id), eq(events.action, "agent_message.sent")))
+      .orderBy(asc(events.id));
+    expect(queued).toEqual([
+      { reasons: ["messaged_you"], forAgents: null },
+      { reasons: ["messaged_you"], forAgents: [{ id: writer.agent.id, name: "Closer Writer" }] },
+    ]);
+    vi.unstubAllEnvs();
   });
 });
 

@@ -65,6 +65,15 @@ export function topicsOf(action: string): WebhookTopic[] {
   return topics;
 }
 
+/**
+ * Whether anyone can hear an event: it belongs to a topic, or it is a message, which reaches its
+ * recipient whatever it subscribes to and so has no topic of its own. The outbox and the realtime
+ * stream both filter by this, never by `topicsOf` alone, or messages would never leave.
+ */
+export function isRoutable(action: string): boolean {
+  return topicsOf(action).length > 0 || MESSAGE_ACTIONS.has(action);
+}
+
 const isWatched = (type: string): type is WatchedType => (WATCHED_ENTITY_TYPES as readonly string[]).includes(type);
 const idIn = (data: Record<string, unknown>, key: string) => (typeof data[key] === "string" ? (data[key] as string) : null);
 
@@ -242,7 +251,7 @@ export async function loadFollows(db: Db, tenantId: string, agentIds: readonly s
  * transaction commits.
  */
 export async function enqueueDeliveries(ctx: Ctx, rows: readonly RoutedEvent[]): Promise<number> {
-  const routable = rows.filter((row) => topicsOf(row.action).length > 0);
+  const routable = rows.filter((row) => isRoutable(row.action));
   if (routable.length === 0) return 0;
 
   const hooks = await ctx.db

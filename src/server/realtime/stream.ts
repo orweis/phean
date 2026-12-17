@@ -8,7 +8,7 @@ import { agents, events, realtimeStreams } from "../db/schema";
 import { liveAgent } from "../domain/agent-liveness";
 import type { AgentPrincipal } from "../domain/agents";
 import { eventUrl } from "../webhooks/dispatch";
-import { loadFollows, routeEvent, topicsOf, type ForAgent, type Listener, type RoutedEvent } from "../webhooks/routing";
+import { isRoutable, loadFollows, routeEvent, type ForAgent, type Listener, type RoutedEvent } from "../webhooks/routing";
 
 /**
  * The realtime event stream an agent opens over a WebSocket (`/api/events`): the same events, for
@@ -382,7 +382,7 @@ async function releaseLease(db: Db, id: string): Promise<void> {
 
 /** Keeps the events `listener` hears, with why, shaped as the webhook payload's events are. */
 async function route(db: Db, tenantId: string, listener: Listener, rows: (typeof events.$inferSelect)[], slug: string, origin: string): Promise<StreamEvent[]> {
-  const routable = rows.filter((row) => topicsOf(row.action).length > 0);
+  const routable = rows.filter((row) => isRoutable(row.action));
   if (routable.length === 0) return [];
   // Read on every poll: a sub-agent named for the first time mid-stream is heard from at once.
   const follows = (await loadFollows(db, tenantId, [listener.agentId], routable as RoutedEvent[])).get(listener.agentId);
