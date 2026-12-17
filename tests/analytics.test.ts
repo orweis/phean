@@ -119,6 +119,7 @@ const ROUTE_CASES: [string, string][] = [
   [routes.digest(SLUG), "/w/[slug]/digest"],
   [routes.agents(SLUG), "/w/[slug]/agents"],
   [routes.agentNetwork(SLUG, { pair: "a:secret|g:secret", days: "7" }), "/w/[slug]/agents/network"],
+  [routes.agentConversations(SLUG, { pair: "a:secret|g:secret", show: "review", party: "a:secret", q: "salary" }), "/w/[slug]/agents/conversations"],
   [routes.agentGuests(SLUG, { focus: "g_1" }), "/w/[slug]/agents/guests"],
   [routes.meet("phi_secret"), "/meet/[id]"],
   [routes.meetMarkdown("phi_secret"), "/meet/[id]/agent.md"],

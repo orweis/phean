@@ -104,6 +104,8 @@ export const routes = {
   invite: (invitationId: string) => `/invite/${invitationId}`,
   /** The network of agents talking to each other, with one pair's conversation open (`pair`) over a window of days. */
   agentNetwork: (slug: string, query?: { pair?: string; days?: string }) => withQuery(`/w/${slug}/agents/network`, query),
+  /** Every conversation between agents (own and guest), filtered (`show`, `party`, `q`), with one pair's open (`pair`). */
+  agentConversations: (slug: string, query?: { pair?: string; show?: string; party?: string; q?: string }) => withQuery(`/w/${slug}/agents/conversations`, query),
   /** Guests and their invites, held messages, and the agent messaging settings. */
   agentGuests: (slug: string, query?: { focus?: string }) => withQuery(`/w/${slug}/agents/guests`, query),
   /** An invite for an agent outside the workspace: the page its person hands it, by its one-time token. */

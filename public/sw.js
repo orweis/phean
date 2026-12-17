@@ -293,6 +293,7 @@ exports.routes = {
     settings: (slug) => `/w/${slug}/settings`,
     invite: (invitationId) => `/invite/${invitationId}`,
     agentNetwork: (slug, query) => withQuery(`/w/${slug}/agents/network`, query),
+    agentConversations: (slug, query) => withQuery(`/w/${slug}/agents/conversations`, query),
     agentGuests: (slug, query) => withQuery(`/w/${slug}/agents/guests`, query),
     meet: (token) => `/meet/${token}`,
     meetMarkdown: (token) => `/meet/${token}/agent.md`,

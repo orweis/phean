@@ -6,6 +6,7 @@ import { SEGMENTED, segment } from "../ui/segmented";
 
 const TABS = [
   { key: "agents", label: "Agents", href: routes.agents },
+  { key: "conversations", label: "Conversations", href: routes.agentConversations },
   { key: "network", label: "Network", href: routes.agentNetwork },
   { key: "guests", label: "Guests", href: routes.agentGuests },
 ] as const;
@@ -13,8 +14,9 @@ const TABS = [
 export type AgentsTab = (typeof TABS)[number]["key"];
 
 /**
- * The Agents page's three views: the agents themselves, the network of who talks to whom, and the
- * guest agents with the rules they follow. A sub-navigation inside the Agents tab, so the
+ * The Agents page's four views: the agents themselves, their conversations with each other and with
+ * guests (an inbox to read them), the network of who talks to whom, and the guest agents with the
+ * rules they follow. A sub-navigation inside the Agents tab, so the
  * workspace's own tab rail stays as it is.
  */
 export function AgentsTabs({ slug, current, held = 0 }: { slug: string; current: AgentsTab; held?: number }) {

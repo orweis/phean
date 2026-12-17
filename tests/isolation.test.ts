@@ -40,6 +40,7 @@ import {
   getAgentConversation,
   getAgentNetwork,
   getPairConversation,
+  listAgentConversations,
   guestSend,
   joinAsGuest,
   listGuests,
@@ -705,6 +706,8 @@ describe("backoffice", () => {
     await expect(getAgentConversation(globexAgent, { threadId: message.id })).rejects.toThrow(/No message/);
     expect((await checkAgentMessages(globex.closer.ctx, {})).messages).toEqual([]);
     expect((await getAgentNetwork(globexOwner, { days: 14 })).edges).toEqual([]);
+    expect(await listAgentConversations(globexOwner, {})).toMatchObject({ conversations: [], everyone: [], held: 0 });
+    expect((await listAgentConversations(globexOwner, { party: `a:${acme.scout.agentId}` })).conversations).toEqual([]);
     await expect(getPairConversation(globexOwner, { pair: pairKey(`a:${acme.scout.agentId}`, `a:${acme.closer.agentId}`) })).resolves.toMatchObject({ messages: [] });
 
     // A guest of Acme reaches Acme's invited agent only, never Globex's agents, even by id.

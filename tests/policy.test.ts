@@ -11,7 +11,7 @@ import { PERMISSIONS, roleCan } from "@/lib/permissions";
 import { createGoal, setGoalStatus } from "@/server/domain/goals";
 import { answerFromNotification, muteWorkspace, openDecisions, unmuteWorkspace } from "@/server/domain/notifications";
 import { ACTIONS, can, type Action } from "@/server/domain/policy";
-import { createInvite, getAgentNetwork, listHeldMessages, reviewMessage, saveMessagingSettings, sendAgentMessage } from "@/server/domain/agent-messaging";
+import { createInvite, getAgentNetwork, listAgentConversations, listHeldMessages, reviewMessage, saveMessagingSettings, sendAgentMessage } from "@/server/domain/agent-messaging";
 import { captureTasks, transferClaims } from "@/server/domain/tasks";
 import { approvePipelineVersion, archivePipeline, definePipeline, listStuckStops, resendHandoff, startRun, updatePipeline, updateRun } from "@/server/domain/pipelines";
 import { listPendingInvitations } from "@/server/domain/tenants";
@@ -185,6 +185,9 @@ describe("policy enforcement in services", () => {
     await expect(getAgentNetwork(member, {})).resolves.toMatchObject({ edges: [] });
     await expect(getAgentNetwork(scout.ctx, {})).rejects.toMatchObject({ code: "forbidden" });
     await expect(getAgentNetwork(platformAdmin, {})).rejects.toMatchObject({ code: "forbidden" });
+    await expect(listAgentConversations(member, {})).resolves.toMatchObject({ conversations: [] });
+    await expect(listAgentConversations(scout.ctx, {})).rejects.toMatchObject({ code: "forbidden" });
+    await expect(listAgentConversations(platformAdmin, {})).rejects.toMatchObject({ code: "forbidden" });
     await expect(listHeldMessages(scout.ctx, {})).rejects.toMatchObject({ code: "forbidden" });
     await expect(reviewMessage(scout.ctx, { messageId: "am_x", release: true })).rejects.toMatchObject({ code: "forbidden" });
     await expect(sendAgentMessage(human, { to: "Scout", body: "hi" })).rejects.toMatchObject({ code: "forbidden" });
