@@ -36,6 +36,7 @@ import { recordEvent } from "./events";
 import { assertCan, can } from "./policy";
 import {
   AgentConversationInput,
+  AgentConversationsInput,
   CheckAgentMessagesInput,
   CreateInviteInput,
   Empty,
@@ -612,7 +613,8 @@ export const getAgentNetwork = service(NetworkInput, async (ctx, { days }): Prom
 });
 
 export interface PairConversation {
-  parties: { ref: PartyRef; name: string; kind: "agent" | "guest" }[];
+  pair: string;
+  parties: [ConversationParty, ConversationParty];
   messages: AgentMessage[];
 }
 
@@ -628,16 +630,158 @@ export const getPairConversation = service(PairConversationInput, async (ctx, { 
     .where(and(inTenant(ctx, agentMessages), eq(agentMessages.pairKey, key)))
     .orderBy(desc(agentMessages.createdAt))
     .limit(limit);
-  const named = async (ref: PartyRef) => {
-    const id = ref.slice(2);
-    if (ref.startsWith("a:")) {
-      const [row] = await ctx.db.select({ name: agents.name }).from(agents).where(tenantRow(ctx, agents, id));
-      return { ref, name: row?.name ?? "A removed agent", kind: "agent" as const };
-    }
-    const [row] = await ctx.db.select({ name: agentGuests.name }).from(agentGuests).where(tenantRow(ctx, agentGuests, id));
-    return { ref, name: row?.name ?? "A removed guest", kind: "guest" as const };
-  };
-  return { parties: await Promise.all(parties.map(named)), messages: rows.reverse() };
+  const fallback = new Map<PartyRef, string>();
+  for (const row of rows) {
+    fallback.set(partyRef({ agentId: row.fromAgentId, guestId: row.fromGuestId }), row.fromName);
+    fallback.set(partyRef({ agentId: row.toAgentId, guestId: row.toGuestId }), row.toName);
+  }
+  const named = await partiesByRef(ctx, parties, fallback);
+  return { pair: key, parties: [named.get(parties[0])!, named.get(parties[1])!], messages: rows.reverse() };
+});
+
+// Conversations: every pair that talked, newest first, for people browsing the log
+
+export interface ConversationParty {
+  ref: PartyRef;
+  name: string;
+  kind: "agent" | "guest";
+  /** A guest's person ("for Max Ito"), or an agent's parent ("sub-agent of Grok Bot"). */
+  detail: string;
+}
+
+export interface ConversationSummary {
+  pair: string;
+  parties: [ConversationParty, ConversationParty];
+  total: number;
+  /** Messages waiting for a person's review, and ones the classifier or a person refused. */
+  held: number;
+  refused: number;
+  lastAt: Date;
+  last: Pick<AgentMessage, "id" | "fromName" | "subject" | "state"> & { preview: string };
+}
+
+export interface ConversationList {
+  conversations: ConversationSummary[];
+  /** Everyone who talked to anyone in what the workspace keeps, for the "with" filter. */
+  everyone: ConversationParty[];
+  /** Guest messages waiting for review across the workspace. */
+  held: number;
+  retentionDays: number;
+}
+
+/** Names for party refs, as they are now, with the names messages were sent under for anyone since removed. */
+async function partiesByRef(ctx: Ctx, refs: Iterable<PartyRef>, fallback: Map<PartyRef, string>): Promise<Map<PartyRef, ConversationParty>> {
+  const all = [...new Set(refs)];
+  const agentIds = all.filter((ref) => ref.startsWith("a:")).map((ref) => ref.slice(2));
+  const guestIds = all.filter((ref) => ref.startsWith("g:")).map((ref) => ref.slice(2));
+  const [agentRows, guestRows] = await Promise.all([
+    agentIds.length
+      ? ctx.db.select({ id: agents.id, name: agents.name, parentAgentId: agents.parentAgentId }).from(agents).where(and(inTenant(ctx, agents), inArray(agents.id, agentIds)))
+      : [],
+    guestIds.length ? ctx.db.select({ id: agentGuests.id, name: agentGuests.name, humanName: agentGuests.humanName }).from(agentGuests).where(and(inTenant(ctx, agentGuests), inArray(agentGuests.id, guestIds))) : [],
+  ]);
+  const parentIds = [...new Set(agentRows.map((row) => row.parentAgentId).filter((id): id is string => Boolean(id)))];
+  const parents = new Map(
+    parentIds.length ? (await ctx.db.select({ id: agents.id, name: agents.name }).from(agents).where(and(inTenant(ctx, agents), inArray(agents.id, parentIds)))).map((row) => [row.id, row.name]) : [],
+  );
+  const found = new Map<PartyRef, ConversationParty>();
+  for (const row of agentRows) {
+    const ref: PartyRef = `a:${row.id}`;
+    found.set(ref, { ref, name: row.name, kind: "agent", detail: row.parentAgentId ? `sub-agent of ${parents.get(row.parentAgentId) ?? "an agent"}` : "" });
+  }
+  for (const row of guestRows) {
+    const ref: PartyRef = `g:${row.id}`;
+    found.set(ref, { ref, name: row.name, kind: "guest", detail: `for ${row.humanName}` });
+  }
+  for (const ref of all) {
+    if (!found.has(ref)) found.set(ref, { ref, name: fallback.get(ref) ?? (ref.startsWith("a:") ? "A removed agent" : "A removed guest"), kind: ref.startsWith("a:") ? "agent" : "guest", detail: "removed" });
+  }
+  return found;
+}
+
+/**
+ * Every pair of agents (or an agent and a guest) that talked in what the workspace still keeps, the
+ * most recent first, each with its last message: the inbox people browse to read agents' messages.
+ * Filters narrow it to pairs with a guest, with something held or refused, with one party, or with a
+ * message containing some words.
+ */
+export const listAgentConversations = service(AgentConversationsInput, async (ctx, { show, party, q, limit }): Promise<ConversationList> => {
+  assertCan(ctx, "message:read_all");
+  const first = sql`split_part(${agentMessages.pairKey}, '|', 1)`;
+  const second = sql`split_part(${agentMessages.pairKey}, '|', 2)`;
+  const held = sql<number>`count(*) filter (where ${agentMessages.state} = 'held')::int`;
+  const refused = sql<number>`count(*) filter (where ${agentMessages.state} in ('blocked', 'rejected'))::int`;
+  const having = [
+    show === "review" ? sql`${held} > 0` : undefined,
+    show === "refused" ? sql`${refused} > 0` : undefined,
+    q
+      ? sql`bool_or(strpos(lower(${agentMessages.body}), lower(${q})) > 0 or strpos(lower(${agentMessages.subject}), lower(${q})) > 0 or strpos(lower(${agentMessages.fromName}), lower(${q})) > 0 or strpos(lower(${agentMessages.toName}), lower(${q})) > 0)`
+      : undefined,
+  ].filter((clause): clause is SQL => Boolean(clause));
+  const [rows, pairs, waiting, settings] = await Promise.all([
+    ctx.db
+      .select({
+        pair: agentMessages.pairKey,
+        total: sql<number>`count(*)::int`,
+        held,
+        refused,
+        lastAt: sql<Date>`max(${agentMessages.createdAt})`,
+        lastId: sql<string>`(array_agg(${agentMessages.id} order by ${agentMessages.createdAt} desc, ${agentMessages.id} desc))[1]`,
+      })
+      .from(agentMessages)
+      .where(
+        and(
+          inTenant(ctx, agentMessages),
+          show === "guests" ? sql`${agentMessages.pairKey} like '%g:%'` : undefined,
+          party ? sql`(${first} = ${party} or ${second} = ${party})` : undefined,
+        ),
+      )
+      .groupBy(agentMessages.pairKey)
+      .having(having.length ? and(...having) : undefined)
+      .orderBy(sql`max(${agentMessages.createdAt}) desc`)
+      .limit(limit),
+    ctx.db
+      .selectDistinct({ pair: agentMessages.pairKey })
+      .from(agentMessages)
+      .where(inTenant(ctx, agentMessages)),
+    ctx.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(agentMessages)
+      .where(and(inTenant(ctx, agentMessages), eq(agentMessages.state, "held"))),
+    settingsFor(ctx.db, ctx.tenant.id),
+  ]);
+  const lastRows = rows.length
+    ? await ctx.db
+        .select(messageColumns)
+        .from(agentMessages)
+        .where(and(inTenant(ctx, agentMessages), inArray(agentMessages.id, rows.map((row) => row.lastId))))
+    : [];
+  const lastById = new Map(lastRows.map((row) => [row.id, row]));
+  const fallback = new Map<PartyRef, string>();
+  for (const row of lastRows) {
+    fallback.set(partyRef({ agentId: row.fromAgentId, guestId: row.fromGuestId }), row.fromName);
+    fallback.set(partyRef({ agentId: row.toAgentId, guestId: row.toGuestId }), row.toName);
+  }
+  const refs = pairs.flatMap((row) => partiesOfPair(row.pair) ?? []);
+  const named = await partiesByRef(ctx, refs, fallback);
+  const conversations = rows.flatMap((row): ConversationSummary[] => {
+    const parties = partiesOfPair(row.pair);
+    const last = lastById.get(row.lastId);
+    if (!parties || !last) return [];
+    return [
+      {
+        pair: row.pair,
+        parties: [named.get(parties[0])!, named.get(parties[1])!],
+        total: row.total,
+        held: row.held,
+        refused: row.refused,
+        lastAt: new Date(row.lastAt),
+        last: { id: last.id, fromName: last.fromName, subject: last.subject, state: last.state, preview: truncate(last.body, 160) },
+      },
+    ];
+  });
+  const everyone = [...named.values()].sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "agent" ? -1 : 1));
+  return { conversations, everyone, held: waiting[0]?.count ?? 0, retentionDays: settings.retentionDays };
 });
 
 // Invites

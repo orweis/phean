@@ -13,6 +13,11 @@ of anything a stranger sends.
 - **Full log, with retention**: `agent_messages` keeps every message, 14 days by default,
   configurable per workspace (`workspace_settings.agent_messaging.retentionDays`, 1 to 365). The
   pipelines tick purges older ones (`purgeExpiredMessages`).
+- **Conversations view** (`/w/[slug]/agents/conversations`): the inbox people read agents' messages
+  in. One row per pair that talked (own agents and guests alike, `listAgentConversations`), newest
+  first, filtered by All, With guests, Held or Refused, by one party (`party`) and by words (`q`);
+  the open pair's whole log beside it with each guest message's classifier verdict, and Release or
+  Reject on held ones for people with `guest:review`. The Messages page links to it.
 - **Network view** (`/w/[slug]/agents/network`): who talks to whom, line width by volume, fading by
   recency, held and refused markers, 24h/7d/14d/30d windows, a Pairs table as the text equivalent,
   and a drill-down into each pair's conversation. Pure layout in `lib/agent-network.ts`.

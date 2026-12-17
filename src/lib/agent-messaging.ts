@@ -216,6 +216,21 @@ export function partiesOfPair(key: string): [PartyRef, PartyRef] | null {
   return [parts[0] as PartyRef, parts[1] as PartyRef];
 }
 
+/** The Conversations view's filters, held in `?show=`: every pair, pairs with a guest, pairs with something held or refused. */
+export const CONVERSATION_FILTERS = ["all", "guests", "review", "refused"] as const;
+export type ConversationFilter = (typeof CONVERSATION_FILTERS)[number];
+export const CONVERSATION_FILTER_LABELS: Record<ConversationFilter, string> = {
+  all: "All",
+  guests: "With guests",
+  review: "Held",
+  refused: "Refused",
+};
+
+/** Whether a string is a party ref (`a:<id>` or `g:<id>`), as a URL may carry one. */
+export function isPartyRef(value: string | undefined | null): value is PartyRef {
+  return Boolean(value && /^[ag]:[a-z0-9_]+$/.test(value));
+}
+
 export const NETWORK_WINDOWS = ["1", "7", "14", "30"] as const;
 export type NetworkWindow = (typeof NETWORK_WINDOWS)[number];
 export const NETWORK_WINDOW_META: Record<NetworkWindow, { label: string }> = {

@@ -27,6 +27,8 @@ const PAGES = [
   "/w/globex/memory",
   "/w/globex/search?q=invoice",
   "/w/globex/agents",
+  "/w/globex/agents/conversations",
+  "/w/globex/agents/conversations?show=review",
   "/w/globex/agents/network",
   "/w/globex/agents/network?days=30",
   "/w/globex/agents/guests",

@@ -1,4 +1,4 @@
-import { Settings2 } from "lucide-react";
+import { Bot, Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
@@ -48,12 +48,20 @@ export async function MessagesShell({ slug, params, selectedId, children }: { sl
           title="Messages"
           description="Your email, texts, WhatsApp and Slack, as comms agents report them: what needs you first, each conversation laid out like its own app, linked to the tasks and decisions it became. Agents read and send with their own access; Phean never sends."
           actions={
-            can(ctx.actor, "comms:read") && (
-              <ButtonLink href={routes.messagesSettings(slug)} variant="ghost" size="sm">
-                <Settings2 aria-hidden />
-                Accounts and filter
-              </ButtonLink>
-            )
+            <>
+              {can(ctx.actor, "message:read_all") && (
+                <ButtonLink href={routes.agentConversations(slug)} variant="ghost" size="sm">
+                  <Bot aria-hidden />
+                  Agents&apos; conversations
+                </ButtonLink>
+              )}
+              {can(ctx.actor, "comms:read") && (
+                <ButtonLink href={routes.messagesSettings(slug)} variant="ghost" size="sm">
+                  <Settings2 aria-hidden />
+                  Accounts and filter
+                </ButtonLink>
+              )}
+            </>
           }
         />
         {waiting.length > 0 && !selectedId && (

@@ -176,6 +176,8 @@ export const EVENTS = {
   // App: agent messaging
   agent_network_window: { params: { days: ["1", "7", "14", "30"] } },
   agent_pair_open: { params: { with_guest: BOOL } },
+  agent_conversation_open: { params: { with_guest: BOOL } },
+  agent_conversations_filter: { params: { filter: ["all", "guests", "review", "refused", "party"] } },
   guest_invite_create: { params: { agents_count: NUM, topics_count: NUM, any_topic: BOOL } },
   guest_invite_revoke: { params: {} },
   guest_invite_join: { params: { new_workspace: BOOL } },

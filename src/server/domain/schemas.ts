@@ -44,7 +44,7 @@ import {
   VERDICTS,
 } from "@/lib/comms";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
-import { DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVITE_TOKEN_PREFIX, MESSAGING_LIMITS, OFF_TOPIC_ACTIONS, TOPIC_KEY_PATTERN } from "@/lib/agent-messaging";
+import { CONVERSATION_FILTERS, DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVITE_TOKEN_PREFIX, MESSAGING_LIMITS, OFF_TOPIC_ACTIONS, TOPIC_KEY_PATTERN } from "@/lib/agent-messaging";
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
 
@@ -1075,6 +1075,13 @@ export const AgentConversationInput = z.object({
 export const PairConversationInput = z.object({
   pair: z.string().trim().min(3).max(LIMITS.ref * 3),
   limit: limit(500, 200),
+});
+
+export const AgentConversationsInput = z.object({
+  show: z.enum(CONVERSATION_FILTERS).default("all"),
+  party: z.string().trim().regex(/^[ag]:[a-z0-9_]+$/).max(LIMITS.ref + 2).optional(),
+  q: z.string().trim().max(LIMITS.query).optional(),
+  limit: limit(200, 100),
 });
 
 export const NetworkInput = z.object({ days: z.coerce.number().int().min(1).max(MESSAGING_LIMITS.retentionMax).default(14) });

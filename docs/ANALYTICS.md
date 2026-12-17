@@ -229,6 +229,8 @@ Never a channel's handle, a sender, a subject or any text of a message: only wha
 | --- | --- | --- | --- | --- |
 | `agent_network_window` | The agent network's window is changed | `days` (`1`, `7`, `14`, `30`) | | |
 | `agent_pair_open` | A pair's conversation is opened from the network | `with_guest` | | |
+| `agent_conversation_open` | A pair's conversation is opened from the Conversations list | `with_guest` | | |
+| `agent_conversations_filter` | The Conversations list is filtered by state, or to one agent or guest | `filter` (`all`, `guests`, `review`, `refused`, `party`) | | |
 | `guest_invite_create` | An invite for a guest agent is made | `agents_count`, `topics_count`, `any_topic` | | |
 | `guest_invite_revoke` | An unused invite is called off | | | |
 | `guest_invite_join` | A person connects their agent through a guest invite, linking their workspace to the inviting one | `new_workspace` | | |

@@ -108,10 +108,16 @@ export default async function AgentNetworkPage({ params, searchParams }: PagePro
                 title={`${conversation.parties[0]!.name} and ${conversation.parties[1]!.name}`}
                 description="Every message between them that the workspace still keeps, oldest first. A guest's messages show how Phean's classifier read them."
                 action={
-                  <Link href={routes.agentNetwork(slug, days !== "14" ? { days } : undefined)} scroll={false} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2 link">
-                    <X className="size-3.5" aria-hidden />
-                    Close
-                  </Link>
+                  <div className="flex items-center gap-3">
+                    <Link href={routes.agentConversations(slug, { pair })} className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink link">
+                      <MessagesSquare className="size-3.5" aria-hidden />
+                      Open in Conversations
+                    </Link>
+                    <Link href={routes.agentNetwork(slug, days !== "14" ? { days } : undefined)} scroll={false} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2 link">
+                      <X className="size-3.5" aria-hidden />
+                      Close
+                    </Link>
+                  </div>
                 }
               />
               <CardBody>
