@@ -15,7 +15,7 @@ const VALUE_TONES: Partial<Record<Tone, string>> = {
 
 /** A row of figures separated by hairlines; each cell is a `Stat`. */
 export function StatStrip({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("grid gap-px overflow-hidden rounded-lg border border-rule bg-rule", className)}>{children}</div>;
+  return <div className={cx("card-shadow grid gap-px overflow-hidden rounded-lg border border-rule/80 bg-rule", className)}>{children}</div>;
 }
 
 interface StatProps {
@@ -58,7 +58,7 @@ export function ProgressBar({ value, className, label }: { value: number; classN
       aria-valuemax={100}
       className={cx("h-1.5 overflow-hidden rounded-full bg-fill", className)}
     >
-      <div className={cx("h-full rounded-full", pct === 100 ? "bg-arrive" : "bg-accent")} style={{ width: `${pct}%` }} />
+      <div className={cx("h-full origin-left rounded-full motion-safe:animate-grow-x", pct === 100 ? "bg-arrive" : "bg-accent")} style={{ width: `${pct}%` }} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { cx } from "@/lib/cx";
 
-const BAR = "rounded-sm bg-fill motion-safe:animate-pulse";
+const BAR = "skeleton rounded-sm";
 
 /** Holds a backoffice tab's frame while its figures load: a title, a row of figures and two cards. */
 export default function BackofficeLoading() {

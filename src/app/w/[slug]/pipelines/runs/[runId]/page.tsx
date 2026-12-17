@@ -268,7 +268,7 @@ export default async function RunPage({ params, searchParams }: PageProps<"/w/[s
         <CardHeader
           title="Trip"
           action={
-            <ChipRail label="Run views" selected={current} className={cx(SEGMENTED, "w-fit max-w-full")}>
+            <ChipRail label="Run views" selected={current} glide className={cx(SEGMENTED, "w-fit max-w-full")}>
               {VIEWS.map(({ key, label, icon: Icon }) => (
                 <TrackedLink
                   key={key}

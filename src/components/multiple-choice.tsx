@@ -45,7 +45,7 @@ export function MultipleChoice({ taskId, slug, request, title, analytics }: { ta
             className={cx(
               buttonClasses("secondary", "choice"),
               "cursor-pointer select-none max-sm:w-full",
-              "has-checked:bg-accent-tint has-checked:text-accent-ink has-checked:ring-2 has-checked:ring-accent has-checked:ring-inset",
+              "has-checked:bg-accent-tint has-checked:text-accent-ink has-checked:ring-1 has-checked:ring-accent has-checked:ring-inset",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
             )}
           >

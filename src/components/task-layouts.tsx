@@ -17,7 +17,7 @@ const ICONS: Record<TaskLayout, typeof KanbanSquare> = { board: KanbanSquare, ta
 export function TaskLayoutSwitcher({ slug, layout, query }: { slug: string; layout: TaskLayout; query: TaskQuery }) {
   const kept = carriedFilters(query);
   return (
-    <ChipRail label="Task layout" selected={layout} className={cx(SEGMENTED, "w-fit max-w-full")}>
+    <ChipRail label="Task layout" selected={layout} glide className={cx(SEGMENTED, "w-fit max-w-full")}>
       {TASK_LAYOUTS.map((key) => {
         const Icon = ICONS[key];
         return (

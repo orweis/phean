@@ -61,7 +61,9 @@ export function Peek({ label, layout, pageHref, children }: PeekProps) {
         if (event.target === dialog.current) close();
       }}
       className={cx(
-        "m-0 flex max-h-none max-w-none flex-col overflow-hidden border border-rule bg-paper p-0 text-ink shadow-float outline-none backdrop:bg-ink/25 motion-safe:animate-glass-in",
+        "m-0 flex max-h-none max-w-none flex-col overflow-hidden border border-rule bg-paper p-0 text-ink shadow-float outline-none backdrop:bg-ink/25 motion-safe:backdrop:animate-fade-in",
+        // It arrives from where it lives: a side sheet from the screen's right edge, a reading sheet up into the middle.
+        layout === "side" ? "motion-safe:sm:animate-sheet-in motion-safe:max-sm:animate-rise-in" : "motion-safe:animate-rise-in",
         "max-sm:inset-0 max-sm:h-dvh max-sm:w-screen max-sm:rounded-none max-sm:border-0",
         full
           ? "inset-0 h-dvh w-screen rounded-none border-0"

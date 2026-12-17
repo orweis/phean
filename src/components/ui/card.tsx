@@ -7,20 +7,20 @@ import { InfoTip } from "./info-tip";
 export type PanelTone = "plain" | "wait" | "late";
 
 const PANEL_TONES: Record<PanelTone, string> = {
-  plain: "border-rule",
+  plain: "border-rule/80",
   wait: "border-wait/45",
   late: "border-late/30",
 };
 
 /**
- * A toned header is a quiet wash of its tone over the panel, lit along its top edge in the tone itself,
+ * A toned header is a breath of its tone that fades into the panel, lit along its top edge in the tone itself,
  * so the card reads as waiting or late at a glance without a band of colour across the page. The wash
  * sits between the tint and the panel, so the tone's ink holds its contrast on it in every theme.
  */
 const HEADER_TONES: Record<PanelTone, string> = {
   plain: "border-rule",
-  wait: "border-wait/35 bg-wait-tint/55 shadow-[inset_0_2px_0_var(--color-wait)]",
-  late: "border-late/25 bg-late-tint/60 shadow-[inset_0_2px_0_var(--color-late)]",
+  wait: "border-wait/30 bg-wait-tint/35 shadow-[inset_0_2px_0_var(--color-wait)]",
+  late: "border-late/20 bg-late-tint/40 shadow-[inset_0_2px_0_var(--color-late)]",
 };
 
 /** On a tinted header, grey would wash out; the description takes the tone's ink instead. */
@@ -47,7 +47,7 @@ export function CardHeader({ title, description, action, tone = "plain", divided
   return (
     <header
       className={cx(
-        "flex items-start justify-between gap-4 rounded-t-[calc(var(--radius-lg)-1px)] px-5 py-3.5",
+        "flex items-start justify-between gap-4 rounded-t-[calc(var(--radius-lg)-1px)] px-5 py-4",
         divided && "border-b",
         HEADER_TONES[tone],
       )}

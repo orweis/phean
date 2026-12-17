@@ -19,7 +19,7 @@ const TABS: { key: PipelineTab; label: string; icon: typeof MapIcon }[] = [
 /** Map · Runs · Insights · Definition, as one segmented control of links, each its own URL. */
 export function PipelineTabs({ slug, pipelineId, tab, proposals }: { slug: string; pipelineId: string; tab: PipelineTab; proposals: number }) {
   return (
-    <ChipRail label="Pipeline views" selected={tab} className={cx(SEGMENTED, "mb-5 w-fit max-w-full")}>
+    <ChipRail label="Pipeline views" selected={tab} glide className={cx(SEGMENTED, "mb-5 w-fit max-w-full")}>
       {TABS.map(({ key, label, icon: Icon }) => (
         <TrackedLink
           key={key}

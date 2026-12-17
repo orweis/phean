@@ -25,7 +25,9 @@ interface FlowBarProps {
 /** Tasks by station as one stacked bar, in the order work flows. */
 export function FlowBar({ counts, label, size = "sm", stations = STATIONS, className, hrefFor }: FlowBarProps) {
   const shown = stations.filter((station) => (counts[station] ?? 0) > 0);
-  const segment = cx("min-w-1 rounded-xs", hrefFor && "transition-opacity duration-(--dur-micro) hover:opacity-80");
+  // The larger bars draw themselves in, station after station, in the order work flows.
+  const segment = cx("min-w-1 rounded-xs", size !== "sm" && "origin-left motion-safe:animate-grow-x", hrefFor && "transition-opacity duration-(--dur-micro) hover:opacity-80");
+  const delay = (index: number) => (size !== "sm" ? { animationDelay: `${index * 90}ms` } : undefined);
   return (
     <div
       role={hrefFor ? undefined : "img"}
@@ -37,11 +39,11 @@ export function FlowBar({ counts, label, size = "sm", stations = STATIONS, class
         // Nothing open: a dashed hairline, so an empty bar draws less attention than a full one.
         <span data-empty className="flex-1 self-center border-t border-dashed border-edge" />
       ) : (
-        shown.map((station) =>
+        shown.map((station, index) =>
           hrefFor ? (
-            <Link key={station} href={hrefFor(station)} tabIndex={-1} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
+            <Link key={station} href={hrefFor(station)} tabIndex={-1} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station], ...delay(index) }} />
           ) : (
-            <span key={station} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
+            <span key={station} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station], ...delay(index) }} />
           ),
         )
       )}

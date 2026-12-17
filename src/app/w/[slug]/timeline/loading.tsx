@@ -1,6 +1,6 @@
 import { cx } from "@/lib/cx";
 
-const BAR = "rounded-sm bg-fill motion-safe:animate-pulse";
+const BAR = "skeleton rounded-sm";
 
 /** The timeline's frame while it loads: the flow chart's card, then one wide timetable of empty tracks. */
 export default function TimelineLoading() {
