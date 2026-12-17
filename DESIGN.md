@@ -2,10 +2,10 @@
 name: Phean
 description: The decision center for a fleet of AI agents. A quiet ledger in the person's chosen theme (Dusk by default) under a Liquid Glass bar in the app; a plush violet hill with the agents living on it, night bands and lifted product frames on the site.
 colors:
-  paper: "oklch(95.5% 0.008 75)"
-  panel: "oklch(99.5% 0.003 75)"
+  paper: "oklch(94.2% 0.009 75)"
+  panel: "oklch(99.9% 0.002 75)"
   fill: "oklch(92% 0.01 75)"
-  raised: "oklch(99.5% 0.003 75)"
+  raised: "oklch(99.9% 0.002 75)"
   rule: "oklch(87.5% 0.009 75)"
   edge: "oklch(58% 0.018 266)"
   ink: "oklch(21% 0.016 268)"
@@ -153,8 +153,8 @@ typography:
 rounded:
   xs: "4px"
   sm: "6px"
-  md: "10px"
-  lg: "14px"
+  md: "8px"
+  lg: "12px"
   xl: "16px"
   full: "9999px"
 spacing:
@@ -372,7 +372,7 @@ On phones both columns dissolve into a single stack ordered by what needs a pers
 
 ## Elevation & Depth
 
-Two layers, as in Apple's Liquid Glass: content and the functional layer above it. The content layer is flat, and its depth is tonal: lighter panels on the tinted ground, filled wells and hover fills, the shaded future past the now line. The functional layer is glass: translucent, blurred and saturated, with a hairline rim, so it reads as floating over the content rather than as another band of colour.
+Two layers, as in Apple's Liquid Glass: content and the functional layer above it. The content layer is soft: near-white panels on a deeper ground, each with a faint shadow drawn from ink, and its depth is otherwise tonal: lighter panels on the tinted ground, filled wells and hover fills, the shaded future past the now line. The functional layer is glass: translucent, blurred and saturated, with a hairline rim, so it reads as floating over the content rather than as another band of colour.
 
 ### Glass Vocabulary
 
@@ -383,6 +383,7 @@ Two layers, as in Apple's Liquid Glass: content and the functional layer above i
 ### Shadow Vocabulary
 
 - **Float** (`box-shadow: 0 18px 40px -16px oklch(22% 0.06 292 / 0.3), 0 3px 10px -3px oklch(22% 0.06 292 / 0.14)`; dark `0 18px 40px -16px oklch(8% 0.02 292 / 0.6)`): glass menus and popovers, the only things that float, and the cumulative flow's tooltip.
+- **Card** (`--shadow-card`, `--shadow-card-hover`: a hairline-close drop and a wide faint one, both `color-mix` of `ink`; none in dark, where `surface` keeps its lit top edge): every `surface` panel and board card. `hover-lift` deepens it on hover (pointer devices only, no movement), and in dark lifts the panel's ground a step toward `raised` instead. Hover never repaints a border, so a late or handing-off card keeps its edge.
 - **Raised** (`box-shadow: 0 1px 2px oklch(22% 0.04 295 / 0.14), 0 1px 1px -0.5px oklch(22% 0.04 295 / 0.08)`; none in dark): the selected segment of a segmented control.
 - **Lift** (`--shadow-lift`: a long soft drop under a hairline ring; dark a deeper drop and a faint light ring): the marketing site's product frames only, the pictures of the app that float over the page. Nothing in the app lifts.
 - **Window** and **Window behind** (`--shadow-window`, `--shadow-window-behind`: a hairline rim, a close shadow and a soft spread all round, as a Mac draws a window; dark a light rim and deeper shadows): the cascaded app windows of the landing page's handoff story on a phone, the window in front casting the deeper one. Marketing only.
@@ -391,11 +392,11 @@ Two layers, as in Apple's Liquid Glass: content and the functional layer above i
 
 **The Functional Layer Rule.** Glass is for navigation and controls that float above the content: the header, the switcher, popovers and the phone sheet. Cards, lanes, tables and charts are never glass, and nothing that is content sits on glass.
 
-**The Flat Content Rule.** Cards, task cards and tables never cast a shadow, and a card never sits inside another card. If something needs to stand out, give it a state tone, not elevation. The surface ladder is tonal: `paper` (the ground) → `panel` (cards, through `surface`, with its lit top edge in dark) → `raised` (the selected segment), with `fill` for wells and hovers inside a panel. A board card's hairline deepens toward `edge` on hover.
+**The Soft Layer Rule.** Cards and task cards cast only the card shadow, the same on every panel, never a lift; tables and rows inside a card cast none, and a card never sits inside another card. If something needs to stand out, give it a state tone, not elevation. The surface ladder is tonal: `paper` (the ground) → `panel` (cards, through `surface`, with its lit top edge in dark) → `raised` (the selected segment), with `fill` for wells and hovers inside a panel. A board card's shadow deepens on hover (`hover-lift`), and its secondary actions (Edit, Resume, ⋯) rest hidden until the card is hovered, focused or selected on a fine pointer (`data-quiet-actions`), so a lane reads as titles and one next step.
 
 ## Shapes
 
-Controls are capsules: buttons, tabs, badges, count chips, segmented controls and the workspace switcher are fully rounded. Containers are rounded rectangles that grow with their size: 4px for chart bars, chips and the Now flag, 10px for inputs, task cards, menu rows and code blocks, 14px for cards, 16px for menus, popovers and sheets. Round shapes also belong to the line: the hollow dot where a track sets out, the green dot where it arrives, the stations on the goal map, and the boulder. Each board column is headed by a 4px capsule rail in its station colour, and its task cards stand on the ground beneath it rather than in a box; a dropped track ends in a short slash.
+Controls are capsules: buttons, tabs, badges, count chips, segmented controls and the workspace switcher are fully rounded. Containers are rounded rectangles that grow with their size: 4px for chart bars, chips and the Now flag, 8px for inputs, task cards, menu rows and code blocks, 12px for cards, 16px for menus, popovers and sheets. Round shapes also belong to the line: the hollow dot where a track sets out, the green dot where it arrives, the stations on the goal map, and the boulder. Each board column is headed by a 4px capsule rail in its station colour, and its task cards stand on the ground beneath it rather than in a box; a dropped track ends in a short slash.
 
 ## Components
 
@@ -427,7 +428,7 @@ Controls are capsules: buttons, tabs, badges, count chips, segmented controls an
 
 ### Cards / Containers
 
-- **Corner Style:** 14px.
+- **Corner Style:** 12px.
 - **Background:** panel, through the `surface` utility (globals.css), which in dark adds a hairline of light along the top edge (`glass-sheen`, inset) so the step from the ground to the panel reads without a heavier border. The question and decision cards are ember and the late card crimson: a softened border (the tone at 45% and 30%), and a header that is a quiet wash of the tone's tint over the panel (55% and 60%), lit along its top edge by a 2px inset line in the tone itself, never a full band of colour (Dusk's signals are never a large fill). A tinted header's description takes the tone's ink rather than grey; the wash sits between the tint and the panel, so that ink holds its contrast in every theme. Card titles take `--tracking-title`.
 - **Shadow Strategy:** none (see Elevation & Depth); the dark top edge is an inset line, not a lift.
 - **Border:** one hairline.
@@ -642,7 +643,17 @@ The locked system for Hallmark runs: every page shares it.
 
 ## Motion
 
-- Character: brisk and calm; glass menus grow in from their anchor, nothing else reveals; under reduced motion every transition ends at once.
+- Character: brisk and calm, every move a transform, opacity or clip-path, never a repaint; under reduced motion every transition ends at once and nothing in this list runs.
+- Easing and time: `--ease-out` for arrivals, `--ease-exit` (`cubic-bezier(0.3,0,0.6,0.6)`) for leaving; `--dur-micro` for presses and tints, `--dur-short` for fades and hovers, `--dur-glide` (320ms) for lights that travel, `--dur-long` (420ms) for sheets.
+- Page entrance (`page-enter` on the workspace `main`): its children fade in, 30ms apart, opacity only, so a fixed child (the status dock) is never trapped in a transformed box.
+- Gliding lights (`ui/glide.tsx`, `useGlide` + `GlideLight`): the tab rail's tint, the sub-row's underline and every segmented control's raised segment are one clipped light that slides to the new choice; the first placement snaps (`data-glide="placed"`). The raised segment keeps its shadow through a filter on a wrapper (`glide-lift`), since the clip would cut a box-shadow.
+- Counts tick: a changed tab count slides its new figure in (`TickingCount`, `animate-count`), never on first paint.
+- Bars draw in from the left (`animate-reveal-x`, a clip-path): the flow bar, progress bars and the board's drop line.
+- Rows fade where they land (`@starting-style` on `[data-entry]` and board cards), on load, navigation and arrival; a row that sets its own transition lists opacity in it.
+- Disclosures open and close on their height (`::details-content` with `interpolate-size`, clipped with a 4px margin for focus rings); menus (`data-menu`) keep their own grow-in.
+- Sheets slide in from the side on a wide screen and rise from below on a phone (`animate-sheet-in`, `animate-rise-in`), over a fading backdrop; status notices rise in.
+- Ticks pop when a person ticks a box (`animate-tick` on `:checked:not(:default)`), never on an agent's pre-ticked picks.
+- Loading skeletons carry a slow sheen (`skeleton`), the one infinite animation in the app.
 
 ## Exports
 

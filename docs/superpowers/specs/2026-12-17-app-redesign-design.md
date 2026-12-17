@@ -36,17 +36,16 @@ lines. Phean keeps its own tokens and adopts the structure:
 
 1. **The ground is flat.** The two colour glows behind the app go; the ground is the theme's
    paper, so the content carries the colour. (The marketing site keeps its glows.)
-2. **Cards sit on the ground,** not in it: 16px corners, a softer hairline, and a two-step neutral
+2. **Cards sit on the ground,** not in it: 12px corners (8px for task cards and inputs, 16px for menus), a softer hairline, and a two-step neutral
    shadow (`--shadow-card`, a 1px contact shadow and a 2 to 8px spread at a few percent) in light.
    In dark there is no shadow; the panel's lit top edge stays. This replaces the Flat Content Rule
    with a Soft Layer Rule: one card shadow, never stacked, never on hover, never on glass.
-3. **Toned cards whisper.** Waiting and late cards keep their tone on the border and the 2px top
-   light; the header wash drops to a breath of the tint, so the cards read as white panels first.
+3. **Toned cards whisper.** Waiting and late cards keep a faint tone on the border and a tone dot
+   before the title; the header is white, so the cards read as white panels first.
 4. **The header is one quiet band** of glass; the tab rail's active capsule becomes a single light
    that glides between tabs, and the section's second row gets a gliding underline.
 5. **Rows answer the pointer:** table rows and list rows take a fill on hover; board cards deepen
-   their edge and rise a pixel (the card's surface moves, never its box, so the pointer never
-   loses it).
+   their shadow, never move, and never repaint their border (a late or handing-off edge stays).
 6. **Page titles** step up to 2rem with the display face's tight tracking.
 
 ## Motion (Impeccable `animate`, Hallmark § 5, Astryx's motion tokens)
@@ -62,14 +61,18 @@ Tokens (globals.css): `--ease-out` (arrivals, Astryx's standard curve `cubic-bez
 | --- | --- | --- |
 | Tab rail | The active light glides to the clicked tab (`clip-path`, 320ms) | Continuity: you see where you went |
 | Section row | The underline glides between Tasks, Goals, Timeline | Same |
-| Page change | The page's blocks rise 6px and fade in, 40ms apart, four at most, 260ms each | Arrival, once per navigation |
-| Open-work bar | Each station's segment grows from the left in turn | The moment: the work, drawn |
-| Counts | A changed count ticks over (a short scale and fade) | A number changed, look |
-| Board cards | Hover: the edge deepens and the card rises 1px | It can be picked up |
+| Page change | The page's blocks fade in, 30ms apart (opacity only, so fixed children stay fixed) | Arrival, once per navigation |
+| Open-work bar | The bar draws in from the left (a clip-path reveal); so do progress bars and the drop line | The moment: the work, drawn |
+| Counts | A changed count slides its new figure in, never on first paint | A number changed, look |
+| Board cards | Hover: the shadow deepens; Edit, Resume and ⋯ appear (fine pointers) | It can be picked up |
 | Peek | Slides in from the right edge (side) or rises (center) | Where it came from |
 | Status notices | Rise from the bottom with a short settle | Something happened |
 | Menus, popovers | Grow from their anchor (kept) | |
 | Skeletons | A slow sheen replaces the pulse | Loading, without blinking |
+| Rows | New rows fade in where they land (`@starting-style`) | Something arrived |
+| Disclosures | Open and close on their height (`::details-content`) | Where the content went |
+| Ticks | A box a person ticks pops once | It took |
+| Segmented controls | The raised segment glides like the tab light | Continuity |
 
 Reduced motion: every transition and animation ends at once (the global rule in globals.css); the
 tab light jumps, the bar is drawn, nothing rises. Content is visible with no script and no
