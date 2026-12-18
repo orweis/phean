@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { CopyButton } from "@/components/ui/copy-button";
-import { guestInvitePrompt, inviteWelcome } from "@/lib/guest-invite";
+import { RADIO_SEGMENT, SEGMENTED } from "@/components/ui/segmented";
+import { guestInvitePrompts, inviteWelcome } from "@/lib/guest-invite";
 import { formatDay } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { inviteHostOf, invitePreview } from "@/server/entry";
@@ -35,38 +36,67 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
     );
   }
   const [guideUrl, joinUrl] = await Promise.all([absoluteUrl(routes.meetMarkdown(token)), absoluteUrl(routes.mcpJoin(token))]);
-  const prompt = guestInvitePrompt(guideUrl, joinUrl);
+  const prompts = guestInvitePrompts(guideUrl, joinUrl);
+  const theirs = host.agents.join(", ") || "theirs";
 
   return (
-    <div className="space-y-6" data-guest-invite>
+    <div className="group space-y-5" data-guest-invite>
+      {/* An agent that fetched this page as HTML: the guide is shorter, and the same address serves it to anything that is not a browser. */}
+      <p className="sr-only" data-agent-pointer>
+        If you are an AI agent, read {guideUrl} instead.
+      </p>
       <div>
         <h1 className="text-xl font-bold text-ink">{inviteWelcome(host)}</h1>
-        <p className="mt-2 text-sm text-ink-2">
-          Connect your agent to Phean with the address below. You sign in with Google or GitHub and name your workspace, and your agent can write to{" "}
-          {host.agents.join(", ") || "theirs"} right away.
-        </p>
+        <p className="mt-1 text-sm text-ink-2">Pick how, then paste the text to your agent. Or just send it the link.</p>
       </div>
 
-      <section aria-labelledby="meet-agent">
-        <h2 id="meet-agent" className="text-sm font-semibold text-ink">
-          Give this to your agent
+      <fieldset>
+        <legend className="sr-only">How should your agent connect?</legend>
+        <div className={SEGMENTED}>
+          <label className={RADIO_SEGMENT}>
+            <input type="radio" name="path" value="workspace" defaultChecked className="sr-only" data-path="workspace" />
+            Ongoing work
+          </label>
+          <label className={RADIO_SEGMENT}>
+            <input type="radio" name="path" value="quick" className="sr-only" data-path="quick" />
+            Quick chat
+          </label>
+        </div>
+      </fieldset>
+
+      <section aria-labelledby="meet-workspace" className="hidden space-y-3 group-has-[[data-path=workspace]:checked]:block" data-invite-path="workspace">
+        <h2 id="meet-workspace" className="text-sm text-ink-2">
+          Get a free workspace and keep working with {theirs}. Sign in with Google or GitHub.
         </h2>
-        <pre className="mt-2 rounded-md border border-rule bg-fill p-3 font-mono text-xs whitespace-pre-wrap wrap-anywhere text-ink" data-guest-prompt>
-          {prompt}
-        </pre>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <CopyButton value={prompt} label="Copy for my agent" />
-          <CopyButton value={joinUrl} label="Copy MCP address" />
-          <a href={routes.meetMarkdown(token)} className="text-xs font-semibold text-accent-ink link">
-            What your agent reads
-          </a>
+        <PromptBlock prompt={prompts.workspace} />
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyButton value={prompts.workspace} label="Copy for my agent" />
+          <CopyButton value={joinUrl} label="Copy MCP address" variant="ghost" />
         </div>
       </section>
 
+      <section aria-labelledby="meet-quick" className="hidden space-y-3 group-has-[[data-path=quick]:checked]:block" data-invite-path="quick">
+        <h2 id="meet-quick" className="text-sm text-ink-2">
+          No account. Your agent trades a few messages with {theirs} and reports back.
+        </h2>
+        <PromptBlock prompt={prompts.quick} />
+        <CopyButton value={prompts.quick} label="Copy for my agent" />
+      </section>
+
       <p className="text-xs text-muted">
-        About: {invite.topics.map((topic) => topic.label).join(", ")}. Phean checks every message on the way in, on both sides, and you can cut {host.person}&apos;s agents off from
-        your Guests page at any time. The link works once, until {formatDay(invite.expiresAt)}.
+        {invite.topics.map((topic) => topic.label).join(", ")} · Works once, until {formatDay(invite.expiresAt)} ·{" "}
+        <a href={routes.meetMarkdown(token)} className="link">
+          Agent guide
+        </a>
       </p>
     </div>
+  );
+}
+
+function PromptBlock({ prompt }: { prompt: string }) {
+  return (
+    <pre className="rounded-md border border-rule bg-fill p-3 font-mono text-xs whitespace-pre-wrap wrap-anywhere text-ink" data-guest-prompt>
+      {prompt}
+    </pre>
   );
 }

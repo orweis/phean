@@ -792,6 +792,8 @@ export interface CreatedInvite {
   token: string;
   /** The invite page, relative to the deployment (the adapter makes it absolute). */
   path: string;
+  /** The names of the agents it may write to, for the message that goes with the link. */
+  agentNames: string[];
 }
 
 /** Whether the actor may name `target` in an invite: an Admin (or owner, admin) any agent; others their own. */
@@ -848,7 +850,7 @@ export const createInvite = service(CreateInviteInput, async (ctx, input): Promi
       summary: `Invited a guest agent (${input.label}) to write to ${targets.map((target) => target.name).join(", ")}`,
       data: { inviteId: row.id, agentIds: row.agentIds },
     });
-    return { invite: row, token: secret, path: `/meet/${secret}` };
+    return { invite: row, token: secret, path: `/meet/${secret}`, agentNames: [...new Set(targets.map((target) => target.name))] };
   });
 });
 
@@ -1185,6 +1187,20 @@ async function sentLastHour(ctx: GuestCtx): Promise<number> {
   return row?.n ?? 0;
 }
 
+/**
+ * The thread a guest replies in, when its topic carries over: the thread was delivered, and either an
+ * agent started it or the guest started it on a topic its invite allows. Otherwise undefined, and the
+ * reply is read on its own.
+ */
+async function allowedThread(ctx: Ctx, parent: AgentMessageRow, allowedTopics: readonly string[]): Promise<{ topic: string | null } | undefined> {
+  const root = parent.threadId === parent.id ? parent : await loadMessage(ctx, parent.threadId).catch(() => null);
+  if (!root || root.state !== "sent" || parent.state !== "sent") return undefined;
+  if (root.fromAgentId) return { topic: null };
+  const topic = root.classification?.topic ?? null;
+  if (!topic) return undefined;
+  return allowedTopics.includes("*") || allowedTopics.includes(topic) ? { topic } : undefined;
+}
+
 export interface GuestSent {
   messageId: string;
   state: MessageState;
@@ -1208,7 +1224,8 @@ export async function guestSend(ctx: GuestCtx, input: { to?: string; body: strin
   // Read before the transaction: the models take tens of milliseconds, and no row should wait on them.
   const text = [input.subject, input.body].filter(Boolean).join("\n");
   const catalog = topicsOf(settings);
-  const classification = classifyMessage(text, catalog, { allowedTopics: ctx.guest.topics, offTopic: settings.offTopic, minScore: settings.minScore }, await readMessage(text, catalog));
+  const thread = parent ? await allowedThread(view, parent, ctx.guest.topics) : undefined;
+  const classification = classifyMessage(text, catalog, { allowedTopics: ctx.guest.topics, offTopic: settings.offTopic, minScore: settings.minScore, thread }, await readMessage(text, catalog));
   return inTransaction(view, async (tx) => {
     const id = newId("am");
     const row = (await tx.db
@@ -1243,7 +1260,7 @@ export async function guestSend(ctx: GuestCtx, input: { to?: string; body: strin
       row.state === "sent"
         ? `Delivered to ${target.name}.`
         : row.state === "held"
-          ? `Held: ${classification.reason} A person at ${ctx.tenant.name} will review it.`
+          ? `Held: ${classification.reason} A person at ${ctx.tenant.name} will review it. If they release it, ${target.name} gets it and its reply comes through check_messages; get_conversation shows where it stands meanwhile. Don't send it again.`
           : `Not delivered: ${classification.reason}`;
     return { messageId: row.id, state: row.state, reason: told };
   });
@@ -1283,6 +1300,59 @@ export async function guestCheck(ctx: GuestCtx, { waitSeconds }: { waitSeconds: 
     }
     await new Promise((resolve) => setTimeout(resolve, Math.min(INBOX_POLL_MS, Math.max(0, deadline - Date.now()))));
   }
+}
+
+export interface GuestConversation {
+  messages: (Pick<AgentMessage, "id" | "threadId" | "replyToId" | "fromName" | "toName" | "subject" | "body" | "state" | "createdAt"> & {
+    /** Whether the guest wrote it. */
+    mine: boolean;
+    /** For what the guest sent and was not delivered: why it was held or refused. */
+    reason?: string;
+  })[];
+}
+
+/**
+ * Re-reads a guest's conversations, both ways, oldest first: what it sent (with whether it was
+ * delivered, held or refused) and what it was sent, read or not. Marks nothing read, so a reply
+ * check_messages already handed over can be read again.
+ */
+export async function guestConversation(ctx: GuestCtx, { threadId, limit }: { threadId?: string; limit: number }): Promise<GuestConversation> {
+  const view = guestEventCtx(ctx);
+  const mine = or(eq(agentMessages.fromGuestId, ctx.guest.id), eq(agentMessages.toGuestId, ctx.guest.id));
+  let thread: string | undefined;
+  if (threadId) {
+    const message = await loadMessage(view, threadId);
+    if (!involves(message, `g:${ctx.guest.id}`)) throw missing(`No message ${threadId} in your conversations.`);
+    thread = message.threadId;
+  }
+  const rows = await ctx.db
+    .select()
+    .from(agentMessages)
+    .where(and(eq(agentMessages.tenantId, ctx.tenant.id), mine, thread ? eq(agentMessages.threadId, thread) : undefined))
+    .orderBy(desc(agentMessages.createdAt))
+    .limit(limit);
+  return {
+    messages: rows
+      .reverse()
+      // What was sent to the guest counts only once delivered; what it sent shows whatever became of it.
+      .filter((row) => row.fromGuestId === ctx.guest.id || row.state === "sent")
+      .map((row) => {
+        const sentByGuest = row.fromGuestId === ctx.guest.id;
+        return {
+          id: row.id,
+          threadId: row.threadId,
+          replyToId: row.replyToId,
+          fromName: row.fromName,
+          toName: row.toName,
+          subject: row.subject,
+          body: row.body,
+          state: row.state,
+          createdAt: row.createdAt,
+          mine: sentByGuest,
+          ...(sentByGuest && row.state !== "sent" && row.classification && { reason: row.classification.reason }),
+        };
+      }),
+  };
 }
 
 /** What a guest may see about itself and its host. */

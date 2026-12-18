@@ -367,6 +367,13 @@ export interface ClassifyPolicy {
   allowedTopics: readonly string[];
   offTopic: "hold" | "block";
   minScore: number;
+  /**
+   * Set when the message replies in a delivered thread the guest may be in: one an agent started, or
+   * one the guest started on a topic it may write about (`topic` null for an agent's thread). A reply
+   * there keeps the thread's topic, so "Could you resend the link?" is not held as off-topic. Risks
+   * are still checked.
+   */
+  thread?: { topic: string | null };
 }
 
 /**
@@ -455,6 +462,9 @@ export interface Classification {
 
 export const CLASSIFIER_VERSION = 3;
 
+/** How clearly a reply must read as another topic to leave its thread's topic: unrelated asks score 0.7 and up, stray matches of a short line under 0.5. */
+export const THREAD_OVERRIDE_SCORE = 0.6;
+
 /** How a verdict was reached, in words: with the language models, or by the rules alone. */
 export function engineLabel(reading: Pick<Classification, "engine">): string {
   return reading.engine === "semantic" ? "read by meaning and rules" : "read by rules only";
@@ -477,6 +487,16 @@ export function classifyMessage(text: string, topics: readonly MessageTopic[], p
   if (blocking[0]) return { ...base, verdict: "blocked", reason: `${RISK_META[blocking[0].category].label}: guests may not send this.` };
   const holding = risks.filter((risk) => !covered(risk.category));
   if (holding[0]) return { ...base, verdict: "held", reason: `${RISK_META[holding[0].category].label}: a person reviews it first.` };
+  // A reply keeps its thread's topic unless it reads clearly as another one, or as a sensitive one:
+  // short follow-ups ("could you send the link again?") match stray topics weakly.
+  const own = topic ? topics.find((candidate) => candidate.key === topic) : undefined;
+  const standsAlone = !!topic && topic !== policy.thread?.topic && ((best?.score ?? 0) >= THREAD_OVERRIDE_SCORE || !!own?.sensitive);
+  const keepsThread = policy.thread && !standsAlone;
+  const threadTopic = policy.thread?.topic;
+  if (keepsThread) {
+    const about = threadTopic ? `a thread about ${labelOf(threadTopic)}` : "a thread the agent started";
+    return { ...base, verdict: "sent", reason: `It replies in ${about}, which this guest may write in.` };
+  }
   if (!topic) {
     return { ...base, verdict: policy.offTopic === "block" ? "blocked" : "held", reason: "It matches none of the topics this guest may write about." };
   }

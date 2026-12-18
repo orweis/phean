@@ -1155,6 +1155,11 @@ export const GuestCheckInput = z.object({
   waitSeconds: z.coerce.number().int().min(0).max(240).default(0).describe("Wait up to this long for a reply when none is waiting"),
 });
 
+export const GuestConversationInput = z.object({
+  threadId: amId.optional().describe("One thread, by any message id in it; leave it out for your latest messages in every thread"),
+  limit: limit(MESSAGING_LIMITS.page * 2, 20),
+});
+
 /** One topic of the workspace's own, from the settings page: examples one per line. */
 export const SaveTopicInput = z.object({
   label: z.string().trim().min(1).max(MESSAGING_LIMITS.name),

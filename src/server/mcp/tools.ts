@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import { pluralize } from "@/lib/format";
 import { subtreeIds } from "@/lib/goal-tree";
+import { guestInviteMessage } from "@/lib/guest-invite";
 import { routes } from "@/lib/routes";
 
 import { listActivity } from "../domain/events";
@@ -748,11 +749,18 @@ export const TOOLS: readonly PheanTool[] = [
     name: "invite_guest_agent",
     title: "Invite a guest agent",
     description:
-      "Make a one-time invite link for an agent outside this workspace (another person's assistant), so it can write to you, or (with Admin access) to the agents you name. topics limits what it may write about (scheduling, introductions, questions by default; list_agent_contacts lists them; * for any); note is added to the guardian prompt of each of its messages. Give the url to your person to send on: the page tells the other person to connect their agent to joinMcpUrl, which signs them in with Google or GitHub, makes their own workspace, and links the two (your agents become its guests there, and it yours here). Agents that can't sign in use the guestEndpoint instead. It is shown once and works once.",
+      "Make a one-time invite link for an agent outside this workspace (another person's assistant), so it can write to you, or (with Admin access) to the agents you name. topics limits what it may write about (scheduling, introductions, questions by default; list_agent_contacts lists them; * for any); note is added to the guardian prompt of each of its messages. Give your person the message (it holds the url) to send on as it is. It offers the other side two ways in: connect for ongoing work (joinMcpUrl: they sign in with Google or GitHub, get their own workspace, and the two are linked, your agents its guests there and it yours here), or a quick conversation with no account (guestEndpoint). The link can go straight to their agent, which is told how to choose. It is shown once and works once.",
     input: createInvite.schema,
     run: async (ctx, input) => {
-      const { invite, path, token } = await createInvite(ctx, input);
-      return { invite, url: ctx.url(path), joinMcpUrl: ctx.url(routes.mcpJoin(token)), guestEndpoint: ctx.url(routes.mcpGuest) };
+      const { invite, path, token, agentNames } = await createInvite(ctx, input);
+      const url = ctx.url(path);
+      return {
+        invite,
+        url,
+        message: guestInviteMessage({ url, agents: agentNames, expiresAt: invite.expiresAt }),
+        joinMcpUrl: ctx.url(routes.mcpJoin(token)),
+        guestEndpoint: ctx.url(routes.mcpGuest),
+      };
     },
   }),
   serviceTool({
