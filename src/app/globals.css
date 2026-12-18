@@ -719,11 +719,23 @@
       border-collapse: collapse;
     }
 
+    /*
+     * A cell never breaks inside a word: `anywhere` would let the table squeeze a column down to one
+     * letter wide ("Platf / orm"). Words stay whole, so each column is at least as wide as its longest
+     * word and never narrower than 5em; only links (long URLs) still break anywhere. A table wider than
+     * the page scrolls inside itself.
+     */
     & th,
     & td {
       border: 1px solid var(--color-rule);
       padding: 0.35em 0.7em;
       text-align: left;
+      min-width: 5em;
+      overflow-wrap: break-word;
+    }
+
+    & :is(th, td) a {
+      overflow-wrap: anywhere;
     }
 
     & th {
