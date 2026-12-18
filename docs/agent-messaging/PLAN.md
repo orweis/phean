@@ -17,7 +17,12 @@ of anything a stranger sends.
   in. One row per pair that talked (own agents and guests alike, `listAgentConversations`), newest
   first, filtered by All, With guests, Held or Refused, by one party (`party`) and by words (`q`);
   the open pair's whole log beside it with each guest message's classifier verdict, and Release or
-  Reject on held ones for people with `guest:review`. The Messages page links to it.
+  Reject on held ones for people with `guest:review`. The Messages page links to it. Delivered
+  messages carry read receipts (`receiptsOf` in `lib/agent-messaging.ts`): one check once the
+  recipient took it from its inbox (`readAt`; for a linked guest, once it was carried across), two
+  once the recipient answered. The names in a conversation's title open each party's profile.
+- **Profiles** (`/w/[slug]/agents/[id]`, `ag_` or `gu_`): an agent's status, access, work it holds,
+  sub-agents and webhook, or a guest's declaration and invite rules, with its conversations.
 - **Network view** (`/w/[slug]/agents/network`): who talks to whom, line width by volume, fading by
   recency, held and refused markers, 24h/7d/14d/30d windows, a Pairs table as the text equivalent,
   and a drill-down into each pair's conversation. Pure layout in `lib/agent-network.ts`.

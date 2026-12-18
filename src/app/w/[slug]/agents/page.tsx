@@ -260,7 +260,9 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                           <ActorAvatar type="agent" className="mt-0" />
                           <div className="min-w-0">
                             <p className={cx("font-semibold whitespace-nowrap", status !== "revoked" && "text-ink")}>
-                              {agent.name}
+                              <Link href={routes.agentProfile(slug, agent.id)} className="link">
+                                {agent.name}
+                              </Link>
                               {parent && <span className="sr-only">, sub-agent of {parent.name}</span>}
                             </p>
                             {agent.purpose && (

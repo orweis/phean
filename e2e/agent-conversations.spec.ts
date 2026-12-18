@@ -32,8 +32,30 @@ test("a person reads agents' conversations, guests' included, from the Agents ta
     await expect(held.getByRole("button", { name: "Release" })).toBeVisible();
     await expect(held.getByRole("button", { name: "Reject" })).toBeVisible();
     await expect(log.locator('[data-verdict="sent"]').first()).toContainText(/Classifier passed\s*Topic:/);
-    await expect(page.getByRole("link", { name: "Calendar planner and Max's assistant" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("list", { name: "Conversations" }).getByRole("link", { name: /Calendar planner and Max's assistant/ })).toHaveAttribute("aria-current", "page");
+    // Read receipts: everything delivered here was answered; the held message has none.
+    await expect(log.locator('[data-receipt="answered"]')).toHaveCount(4);
+    await expect(held.locator("[data-receipt]")).toHaveCount(0);
+    await expect(log.locator('[data-receipt="answered"]').first()).toHaveAttribute("title", /answered/);
     await expectAccessible(page);
+  });
+
+  await test.step("each name in the title opens that agent's profile", async () => {
+    const title = page.locator("#conversation h2");
+    await title.getByRole("link", { name: /Max's assistant/ }).click();
+    await expect(page).toHaveURL(/\/w\/globex\/agents\/gu_/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Max's assistant");
+    await expect(page.getByText("Find a time for Max and Rosa to review the renewal with Globex")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Its conversations" }).locator("li")).toHaveCount(1);
+    await expectAccessible(page);
+    // From the guest's profile to the agent it may write to.
+    await page.getByRole("link", { name: "Calendar planner" }).first().click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Calendar planner");
+    await expect(page.getByRole("list", { name: "Its conversations" }).locator("li")).toHaveCount(3);
+    await expectAccessible(page);
+    await page.getByRole("list", { name: "Its conversations" }).getByRole("link", { name: /With Finance clerk/ }).click();
+    await expect(page).toHaveURL(/\/agents\/conversations\?pair=/);
+    await expect(page.locator("[data-conversation] [data-message]")).toHaveCount(8);
   });
 
   await test.step("filters narrow the list to held, one agent, or some words", async () => {

@@ -230,7 +230,11 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                       className={cx("align-top data-focused:bg-accent-tint/30", guest.status === "revoked" && "text-muted")}
                     >
                       <td className={cx("min-w-48 py-3 pr-3 pl-5", PINNED_CELL)}>
-                        <p className="text-sm font-semibold text-ink">{guest.name}</p>
+                        <p className="text-sm font-semibold text-ink">
+                          <Link href={routes.agentProfile(slug, guest.id)} className="link">
+                            {guest.name}
+                          </Link>
+                        </p>
                         {guest.about && <p className="max-w-64 text-xs text-ink-2">{guest.about}</p>}
                         <p className="mt-1 max-w-64 text-xs text-muted">Here to: {guest.intent}</p>
                       </td>
