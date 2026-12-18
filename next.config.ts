@@ -51,6 +51,24 @@ const NEGOTIATED = [
 
 const WANTS_MARKDOWN = { type: "header" as const, key: "accept", value: "(.*)text/markdown(.*)" };
 
+/**
+ * A guest invite's link answers anything that is not a browser with the agent's guide: an agent given
+ * the link directly (curl, a fetch tool) asks for Markdown or for any type, never for HTML,
+ * while a browser's page load always names `text/html`. The app's own client requests carry `RSC`.
+ */
+const INVITE_FOR_AGENTS = [
+  { source: "/meet/:token", destination: "/meet/:token/agent.md", has: [WANTS_MARKDOWN] },
+  {
+    source: "/meet/:token",
+    destination: "/meet/:token/agent.md",
+    missing: [
+      { type: "header" as const, key: "accept", value: "(.*)text/html(.*)" },
+      { type: "header" as const, key: "rsc" },
+      { type: "header" as const, key: "next-router-prefetch" },
+    ],
+  },
+];
+
 /** RFC 8288 links every public page carries, so an agent that fetched any of them finds the rest. */
 const agentLinks = (twin: string) =>
   [
@@ -110,11 +128,12 @@ const nextConfig: NextConfig = {
     ],
   },
   rewrites: async () => ({
-    beforeFiles: [...MARKDOWN_TWINS, ...NEGOTIATED.map(({ source, destination }) => ({ source, destination, has: [WANTS_MARKDOWN] }))],
+    beforeFiles: [...MARKDOWN_TWINS, ...NEGOTIATED.map(({ source, destination }) => ({ source, destination, has: [WANTS_MARKDOWN] })), ...INVITE_FOR_AGENTS],
   }),
   headers: async () => [
     // The same address serves HTML or Markdown by Accept, so caches must keep them apart.
     ...NEGOTIATED.map(({ source, twin }) => ({ source, headers: [{ key: "Vary", value: "Accept" }, { key: "Link", value: agentLinks(twin) }] })),
+    { source: "/meet/:token", headers: [{ key: "Vary", value: "Accept" }, { key: "Link", value: `</meet/:token/agent.md>; rel="alternate"; type="text/markdown"` }] },
     ...APP_PAGES.map((source) => ({ source, headers: [csp(APP_CSP)] })),
     ...WORKSPACE_PAGES.map((source) => ({ source, headers: [csp(WORKSPACE_CSP)] })),
     // A framed dialog could trick someone into clicking Allow (or the desktop app's sign-in). Both headers, for browsers that read only one.

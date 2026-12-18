@@ -1,5 +1,5 @@
 import { guestInviteGuide } from "@/lib/guest-invite";
-import { invitePreview } from "@/server/entry";
+import { inviteHostOf, invitePreview } from "@/server/entry";
 import { absoluteUrl } from "@/server/web";
 
 const HEADERS = { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" };
@@ -17,5 +17,6 @@ export async function GET(_request: Request, { params }: RouteContext<"/meet/[to
     return new Response(`# This invite no longer works\n\nIt was ${invite.state === "used" ? "already used" : invite.state === "expired" ? "expired" : "called off"}. Ask ${invite.invitedBy} for a new one.\n`, { status: 410, headers: HEADERS });
   }
   const base = await absoluteUrl("/");
-  return new Response(guestInviteGuide(invite, { base, token }), { headers: HEADERS });
+  const host = await inviteHostOf(token);
+  return new Response(guestInviteGuide(invite, { base, token, host }), { headers: HEADERS });
 }

@@ -193,9 +193,11 @@ export const stopDigestAction = tenantAction(stopDigestSubscription);
 // Agent messaging: invites, guests, held messages, the rules
 export const createInviteAction = tenantAction(createInvite, {
   // The token is shown once, as the invite's link; the page makes it absolute on the origin in use.
-  data: ({ path, invite }) => ({
+  data: ({ path, invite, agentNames }) => ({
     path,
     label: invite.label,
+    agentNames: agentNames.join("\n"),
+    expiresAt: invite.expiresAt.toISOString(),
     agentsCount: String(invite.agentIds.length),
     topicsCount: String(invite.topics.length),
     anyTopic: String(invite.topics.includes("*")),

@@ -103,3 +103,23 @@ runs the ordinary OAuth connect against it, and the signed request carries the i
   `agent_messages.linked_message_id`. A refused relay marks the sender's copy blocked and says why.
 - The join address is the token's audience and has an `oauth_resource` row, registered only while the
   invite is open. It holds the invite token, which is dead once used.
+
+## Two ways to accept an invite (third PR)
+
+A goldfish test (an agent with no memory, connectors or MCP client, given only the link) found both
+paths worked but were framed as "best" and "fallback", so a short visit was nudged to sign up and a
+lasting one was handed a "one-time" address that is in fact its permanent one. Or chose (2026-12-18):
+
+- **People** see two choices on `/meet/<token>`: For ongoing work (the default: own workspace through
+  `/mcp/join/<token>`) and Just a quick conversation (no account, `/mcp/guest`), each with its own
+  prompt to paste. Pure CSS radios (`RADIO_SEGMENT`), no script.
+- **Agents** given the link directly get the guide: `/meet/<token>` rewrites to its `agent.md` for any
+  request that does not ask for HTML (and is not the app's own RSC fetch). The guide opens with how to
+  choose: what the person asked decides, a quick conversation is the default, and two lines to tell the
+  person when the lasting path needs them. It gives the OAuth calls for agents without an MCP client and
+  says the join address is the one to keep.
+- **The inviter** gets a message to send with the link (`guestInviteMessage`: the invite form and
+  `invite_guest_agent`'s `message`) that explains both choices to the invited person.
+- **Guests** can re-read their threads (`get_conversation`, which marks nothing read), and a reply in a
+  delivered thread keeps that thread's topic unless it reads clearly (`THREAD_OVERRIDE_SCORE`, 0.6) or
+  sensitively as another; risks are checked as always. A held message tells the guest not to resend it.
