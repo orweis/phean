@@ -55,7 +55,7 @@ const DECISION_KINDS = ["decision", "question"] as const;
 const ANSWER_VIA = ["page", "inbox", "notification", "desktop", "pipeline_card", "quick"] as const;
 /** The MCP clients `client_hint` names; anything else is `other`. */
 export const KNOWN_CLIENTS = ["claude_code", "claude_desktop", "claude_ai", "cursor", "vscode", "chatgpt", "windsurf", "codex", "other"] as const;
-export const SKILLS = ["phean-decisions", "phean-handoffs", "phean-pipelines", "phean-webhooks", "phean-documents", "phean-onboarding"] as const;
+export const SKILLS = ["phean-decisions", "phean-handoffs", "phean-pipelines", "phean-webhooks", "phean-documents", "phean-onboarding", "phean-comms", "phean-agent-messaging"] as const;
 const BUCKET = "string" as const;
 
 export const EVENTS = {

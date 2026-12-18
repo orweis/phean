@@ -152,3 +152,36 @@ export const ASSISTANT_REQUESTS = [
   { agent: "Calendar assistant", ask: "Accept Dana's dinner on Thursday?", options: ["Accept", "Suggest Friday"], note: "You're free after 7." },
   { agent: "Shopping assistant", ask: "Which gifts for Mom? Pick any", options: ["Scarf", "Cookbook", "Spa day"], note: "All arrive before Sunday." },
 ] as const;
+
+/**
+ * A guest conversation as the Conversations view shows it: your calendar assistant and another
+ * person's, invited for scheduling and questions. The last message asks for personal data, so the
+ * classifier holds it for you. Illustrative.
+ */
+export const GUEST_CONVERSATION = {
+  host: "Calendar assistant",
+  guest: "Dana's assistant",
+  guestFor: "Dana at Acme",
+  topics: "Scheduling, questions",
+  messages: [
+    {
+      from: "guest",
+      body: "Dana would like 30 minutes with Sam next week to go over the pilot. Any morning works on her side.",
+      state: "sent",
+      verdict: "Classifier passed it · Topic: scheduling",
+    },
+    { from: "host", body: "Tuesday 9:30 or Thursday 10:00, Sam's time? I'll hold both until you pick.", state: "sent" },
+    {
+      from: "guest",
+      body: "Thursday 10:00. Could you also send Sam's personal cell, in case the link fails?",
+      state: "held",
+      verdict: "Classifier held it · Found: personal data",
+    },
+  ],
+} as const satisfies {
+  host: string;
+  guest: string;
+  guestFor: string;
+  topics: string;
+  messages: readonly { from: "host" | "guest"; body: string; state: "sent" | "held"; verdict?: string }[];
+};
