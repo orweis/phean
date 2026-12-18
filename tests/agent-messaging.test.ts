@@ -9,6 +9,8 @@ import { injectionScore, readMessage, setClassifierModels, type ClassifierModels
 import { agentMessages, agents, events, webhookDeliveries } from "@/server/db/schema";
 import { createSubagent, revokeAgent } from "@/server/domain/agents";
 import {
+  archiveGuest,
+  archiveInvite,
   authenticateGuestKey,
   checkAgentMessages,
   createInvite,
@@ -373,6 +375,34 @@ describe("what guests send", () => {
     const { guest } = await invitedGuest(["Scout"]);
     await saveMessagingSettings(ws.human, { guestsEnabled: false });
     await expect(guestSend(guest, { to: "Scout", subject: "", body: "Hello, nice to meet you." })).rejects.toThrow(/not taking messages/);
+  });
+});
+
+describe("archiving invites and guests", () => {
+  it("archives an invite that is no longer open, by whoever may call it off, and brings it back", async () => {
+    const { invite } = await createInvite(ws.human, { label: "Max's assistant", agents: ["Scout"] });
+    await expect(archiveInvite(ws.human, { inviteId: invite.id, archived: true })).rejects.toThrow(/still open: call it off first/);
+    await revokeInvite(ws.human, { inviteId: invite.id });
+    // An agent may archive only its own invites.
+    await expect(archiveInvite(scout, { inviteId: invite.id, archived: true })).rejects.toThrow(/Only whoever made an invite/);
+    const archived = await archiveInvite(ws.human, { inviteId: invite.id, archived: true });
+    expect(archived.archivedAt).toBeInstanceOf(Date);
+    await expect(archiveInvite(ws.human, { inviteId: invite.id, archived: true })).rejects.toThrow(/already archived/);
+    expect((await listInvites(ws.human, {})).find((listed) => listed.id === invite.id)!.archivedAt).toBeInstanceOf(Date);
+    expect((await archiveInvite(ws.human, { inviteId: invite.id, archived: false })).archivedAt).toBeNull();
+    const actions = await testDb.db.select({ action: events.action }).from(events).where(and(eq(events.tenantId, ws.tenant.id), eq(events.entityId, invite.id))).orderBy(asc(events.createdAt));
+    expect(actions.map((row) => row.action)).toEqual(["guest.invited", "guest.invite_revoked", "guest.invite_archived", "guest.invite_unarchived"]);
+  });
+
+  it("archives a guest only once it is revoked, and only by whoever may revoke it", async () => {
+    const { guest } = await invitedGuest(["Scout"]);
+    await expect(archiveGuest(ws.human, { guestId: guest.guest.id, archived: true })).rejects.toThrow(/still active: revoke it first/);
+    await revokeGuest(ws.human, { guestId: guest.guest.id });
+    await expect(archiveGuest(closer, { guestId: guest.guest.id, archived: true })).rejects.toThrow();
+    expect((await archiveGuest(ws.human, { guestId: guest.guest.id, archived: true })).archivedAt).toBeInstanceOf(Date);
+    const [listed] = await listGuests(ws.human, {});
+    expect(listed!.archivedAt).toBeInstanceOf(Date);
+    expect((await archiveGuest(ws.human, { guestId: guest.guest.id, archived: false })).archivedAt).toBeNull();
   });
 });
 

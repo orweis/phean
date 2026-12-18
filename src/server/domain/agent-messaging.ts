@@ -36,6 +36,8 @@ import { recordEvent } from "./events";
 import { assertCan, can } from "./policy";
 import {
   AgentConversationInput,
+  ArchiveGuestInput,
+  ArchiveInviteInput,
   AgentConversationsInput,
   CheckAgentMessagesInput,
   CreateInviteInput,
@@ -899,6 +901,35 @@ export const revokeInvite = service(InviteRefInput, async (ctx, { inviteId }): P
   });
 });
 
+/**
+ * Archives an invite that is no longer open (used, expired or called off), or brings one back. An
+ * open invite is called off first. Whoever may call an invite off may archive it.
+ */
+export const archiveInvite = service(ArchiveInviteInput, async (ctx, { inviteId, archived }): Promise<Invite> => {
+  assertCan(ctx, "guest:invite");
+  return inTransaction(ctx, async (tx) => {
+    const [invite] = await tx.db.select(inviteColumns).from(agentInvites).where(tenantRow(tx, agentInvites, inviteId)).for("update");
+    if (!invite) throw missing(`No invite ${inviteId}.`);
+    const mayAll = can(tx.actor, "guest:manage") || (tx.actor.type === "user" && (tx.actor.role === "owner" || tx.actor.role === "admin"));
+    if (!mayAll && invite.createdById !== tx.actor.id) throw forbidden("Only whoever made an invite, an owner or an admin can archive it.");
+    if (archived && inviteState(invite) === "open") throw conflict("That invite is still open: call it off first.");
+    if (Boolean(invite.archivedAt) === archived) throw invalid(archived ? "That invite is already archived." : "That invite is not archived.");
+    const row = (await tx.db
+      .update(agentInvites)
+      .set({ archivedAt: archived ? new Date() : null })
+      .where(tenantRow(tx, agentInvites, inviteId))
+      .returning(inviteColumns))[0]!;
+    await recordEvent(tx, {
+      action: archived ? "guest.invite_archived" : "guest.invite_unarchived",
+      entityType: "agent_invite",
+      entityId: inviteId,
+      summary: `${archived ? "Archived" : "Restored"} the invite for ${invite.label}`,
+      data: { inviteId },
+    });
+    return row;
+  });
+});
+
 // Guests, as the workspace sees them
 
 export interface ListedGuest extends Guest {
@@ -922,6 +953,31 @@ export const listGuests = service(Empty, async (ctx): Promise<ListedGuest[]> => 
     .orderBy(asc(agentGuests.status), desc(agentGuests.createdAt));
   const names = await agentNamesById(ctx, rows.flatMap((row) => row.agentIds));
   return rows.map((row) => ({ ...row, agentNames: row.agentIds.map((id) => names.get(id) ?? "a removed agent") }));
+});
+
+/** Archives a revoked guest, or brings one back. Whoever may revoke a guest may archive it; an active one is revoked first. */
+export const archiveGuest = service(ArchiveGuestInput, async (ctx, { guestId, archived }): Promise<Guest> => {
+  assertCan(ctx, "workspace:read");
+  return inTransaction(ctx, async (tx) => {
+    const [guest] = await tx.db.select(guestColumns).from(agentGuests).where(tenantRow(tx, agentGuests, guestId)).for("update");
+    if (!guest) throw missing(`No guest ${guestId}.`);
+    await assertMayManageGuest(tx, guest, true);
+    if (archived && guest.status !== "revoked") throw conflict("That guest is still active: revoke it first.");
+    if (Boolean(guest.archivedAt) === archived) throw invalid(archived ? "That guest is already archived." : "That guest is not archived.");
+    const row = (await tx.db
+      .update(agentGuests)
+      .set({ archivedAt: archived ? new Date() : null })
+      .where(tenantRow(tx, agentGuests, guestId))
+      .returning(guestColumns))[0]!;
+    await recordEvent(tx, {
+      action: archived ? "guest.archived" : "guest.unarchived",
+      entityType: "agent_guest",
+      entityId: guestId,
+      summary: `${archived ? "Archived" : "Restored"} ${guest.name}`,
+      data: { guestId },
+    });
+    return row;
+  });
 });
 
 /** Who may cut a guest off: people who review guests, Admin agents, and the agents it was invited to. */

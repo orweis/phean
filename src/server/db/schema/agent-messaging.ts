@@ -44,6 +44,8 @@ export const agentInvites = pgTable(
     usedAt: timestampTz("used_at"),
     guestId: text("guest_id"),
     revokedAt: timestampTz("revoked_at"),
+    /** Put away by a person: hidden from the Guests page unless they ask for archived ones. */
+    archivedAt: timestampTz("archived_at"),
     createdByType: actorTypeEnum("created_by_type").notNull(),
     createdById: text("created_by_id").notNull(),
     createdByName: text("created_by_name").notNull(),
@@ -74,6 +76,8 @@ export const agentGuests = pgTable(
     note: text("note").notNull().default(""),
     status: text("status", { enum: GUEST_STATES }).notNull().default("active"),
     revokedAt: timestampTz("revoked_at"),
+    /** Put away by a person, once revoked: hidden from the Guests page unless they ask for archived ones. */
+    archivedAt: timestampTz("archived_at"),
     lastSeenAt: timestampTz("last_seen_at"),
     /** Who invited it: copied from the invite, so the guardian names them. */
     invitedByName: text("invited_by_name").notNull(),

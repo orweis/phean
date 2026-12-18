@@ -1,0 +1,2 @@
+ALTER TABLE "agent_guests" ADD COLUMN IF NOT EXISTS "archived_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "agent_invites" ADD COLUMN IF NOT EXISTS "archived_at" timestamp with time zone;

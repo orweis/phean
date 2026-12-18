@@ -1,7 +1,10 @@
-import { Check, Link2, ShieldCheck, Trash2, UserRoundX, X } from "lucide-react";
+import { Archive, ArchiveRestore, Check, Link2, ShieldCheck, Trash2, UserRoundX, X } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import {
+  archiveGuestAction,
+  archiveInviteAction,
   removeMessagingTopicAction,
   reviewMessageAction,
   revokeGuestAction,
@@ -37,7 +40,7 @@ import {
 import { cx } from "@/lib/cx";
 import { agentStatus } from "@/lib/domain";
 import { formatDay, pluralize, timeAgo } from "@/lib/format";
-import { queryParam } from "@/lib/routes";
+import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
 import { getMessagingSettings, listGuests, listHeldMessages, listInvites } from "@/server/domain/agent-messaging";
 import { listAgents } from "@/server/domain/agents";
@@ -54,12 +57,15 @@ const TD = "px-3 py-3 text-xs text-ink-2";
  */
 export default async function GuestAgentsPage({ params, searchParams }: PageProps<"/w/[slug]/agents/guests">) {
   const { slug } = await params;
-  const focus = queryParam((await searchParams).focus);
+  const query = await searchParams;
+  const focus = queryParam(query.focus);
+  // Revoked, called-off and archived items stay out of the way unless asked for.
+  const showAll = queryParam(query.show) === "all";
   const { ctx } = await requireWorkspace(slug);
   const canReview = can(ctx.actor, "guest:review");
   const canInvite = can(ctx.actor, "guest:invite");
   const canConfigure = can(ctx.actor, "message:configure");
-  const [settings, guests, invites, held, agents] = await Promise.all([
+  const [settings, allGuests, invites, held, agents] = await Promise.all([
     getMessagingSettings(ctx, {}),
     listGuests(ctx, {}),
     listInvites(ctx, {}),
@@ -75,8 +81,24 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
   const topics = settings.topicCatalog;
   const labelOf = (key: string) => (key === "*" ? "Any topic" : (topics.find((topic) => topic.key === key)?.label ?? key));
   const customTopics = settings.topics;
-  const openInvites = invites.filter((invite) => invite.state === "open");
-  const pastInvites = invites.filter((invite) => invite.state !== "open").slice(0, 20);
+  const hiddenGuest = (guest: (typeof allGuests)[number]) => Boolean(guest.archivedAt) || guest.status === "revoked";
+  const hiddenInvite = (invite: (typeof invites)[number]) => Boolean(invite.archivedAt) || invite.state === "revoked";
+  const guests = showAll ? allGuests : allGuests.filter((guest) => !hiddenGuest(guest) || guest.id === focus);
+  const hiddenGuests = allGuests.length - guests.length;
+  const shownInvites = showAll ? invites : invites.filter((invite) => !hiddenInvite(invite));
+  const hiddenInvites = invites.length - shownInvites.length;
+  const openInvites = shownInvites.filter((invite) => invite.state === "open");
+  const pastInvites = shownInvites.filter((invite) => invite.state !== "open").slice(0, showAll ? 50 : 20);
+  const toggle = (hidden: number) =>
+    showAll ? (
+      <Link href={routes.agentGuests(slug)} className="text-xs font-semibold whitespace-nowrap text-accent-ink link">
+        Hide archived
+      </Link>
+    ) : hidden > 0 ? (
+      <Link href={routes.agentGuests(slug, { show: "all" })} className="text-xs font-semibold whitespace-nowrap text-accent-ink link">
+        Show archived ({hidden})
+      </Link>
+    ) : undefined;
   const guardianIsDefault = !settings.guardianPrompt.trim();
 
   return (
@@ -154,8 +176,17 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
         )}
 
         <Card>
-          <CardHeader title="Guest agents" description="Who each guest is, the person it works for, what it said it is here to do, and what it may write about." divided={guests.length > 0} />
-          {guests.length === 0 ? (
+          <CardHeader
+            title="Guest agents"
+            description="Who each guest is, the person it works for, what it said it is here to do, and what it may write about."
+            action={toggle(hiddenGuests)}
+            divided={guests.length > 0}
+          />
+          {guests.length === 0 && hiddenGuests > 0 ? (
+            <EmptyState icon={<ShieldCheck />} title="No active guests">
+              Revoked and archived guests are hidden.
+            </EmptyState>
+          ) : guests.length === 0 ? (
             <EmptyState icon={<ShieldCheck />} title="No guests yet">
               {canInvite
                 ? "Invite another person's agent: you get a link to send them, and their agent joins with it."
@@ -226,8 +257,20 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <MetaBadge meta={GUEST_STATE_META} value={guest.status} />
+                        {guest.archivedAt && <span className="mt-1 block text-xs text-muted">Archived</span>}
                       </td>
                       <td className="px-5 py-3 text-right">
+                        {guest.status === "revoked" && canReview && (
+                          <ArchiveToggle
+                            action={archiveGuestAction}
+                            slug={slug}
+                            fields={{ guestId: guest.id }}
+                            archived={Boolean(guest.archivedAt)}
+                            name={guest.name}
+                            exits={!showAll}
+                            event="guest_archive"
+                          />
+                        )}
                         {guest.status === "active" && canReview && (
                           <ActionButton
                             action={revokeGuestAction}
@@ -256,9 +299,14 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
           <CardHeader
             title="Invites"
             description="Each link works once, until it expires. Phean keeps only a fingerprint of it, so a lost link can't be shown again: call it off and make another."
-            divided={invites.length > 0}
+            action={toggle(hiddenInvites)}
+            divided={shownInvites.length > 0}
           />
-          {invites.length === 0 ? (
+          {shownInvites.length === 0 && hiddenInvites > 0 ? (
+            <EmptyState icon={<Link2 />} title="No open invites">
+              Called-off and archived invites are hidden.
+            </EmptyState>
+          ) : shownInvites.length === 0 ? (
             <EmptyState icon={<Link2 />} title="No invites yet">
               Agents make them with invite_guest_agent, and people with Invite a guest agent above.
             </EmptyState>
@@ -299,6 +347,7 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <MetaBadge meta={INVITE_STATE_META} value={invite.state} />
+                        {invite.archivedAt && <span className="mt-1 block text-xs text-muted">Archived</span>}
                       </td>
                       <td className="px-5 py-3 text-right">
                         {invite.state === "open" && canInvite && (
@@ -313,6 +362,17 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
                           >
                             Call off
                           </ActionButton>
+                        )}
+                        {invite.state !== "open" && canInvite && (
+                          <ArchiveToggle
+                            action={archiveInviteAction}
+                            slug={slug}
+                            fields={{ inviteId: invite.id }}
+                            archived={Boolean(invite.archivedAt)}
+                            name={`the invite for ${invite.label}`}
+                            exits={!showAll}
+                            event="guest_invite_archive"
+                          />
                         )}
                       </td>
                     </tr>
@@ -477,5 +537,46 @@ export default async function GuestAgentsPage({ params, searchParams }: PageProp
         </Card>
       </div>
     </>
+  );
+}
+
+/** Archive, with an undo, or Restore: the same action both ways. */
+function ArchiveToggle({
+  action,
+  slug,
+  fields,
+  archived,
+  name,
+  exits,
+  event,
+}: {
+  action: typeof archiveGuestAction | typeof archiveInviteAction;
+  slug: string;
+  fields: Record<string, string>;
+  archived: boolean;
+  name: string;
+  exits: boolean;
+  event: "guest_archive" | "guest_invite_archive";
+}) {
+  return archived ? (
+    <ActionButton action={action} workspace={slug} fields={{ ...fields, archived: "false" }} notice={`Restored ${name}`} analytics={{ event, params: { archived: false } }} size="sm" variant="ghost">
+      <ArchiveRestore aria-hidden />
+      Restore
+    </ActionButton>
+  ) : (
+    <ActionButton
+      action={action}
+      workspace={slug}
+      fields={{ ...fields, archived: "true" }}
+      notice={`Archived ${name}`}
+      undo={{ action, fields: { ...fields, archived: "false" }, done: `Restored ${name}` }}
+      exits={exits}
+      analytics={{ event, params: { archived: true } }}
+      size="sm"
+      variant="ghost"
+    >
+      <Archive aria-hidden />
+      Archive
+    </ActionButton>
   );
 }

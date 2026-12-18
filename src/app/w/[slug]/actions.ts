@@ -22,6 +22,8 @@ import { cancelInvitation, inviteMember, removeMember } from "@/server/auth/work
 import { archiveAgent, archiveRevokedAgents, createAgent, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
 import { decideCommsAccount, saveCommsPrompt, updateCommsAccount, updateConversation } from "@/server/domain/comms";
 import {
+  archiveGuest,
+  archiveInvite,
   createInvite,
   removeMessagingTopic,
   reviewMessage,
@@ -203,6 +205,8 @@ export const createInviteAction = tenantAction(createInvite, {
     anyTopic: String(invite.topics.includes("*")),
   }),
 });
+export const archiveInviteAction = tenantAction(archiveInvite);
+export const archiveGuestAction = tenantAction(archiveGuest);
 export const revokeInviteAction = tenantAction(revokeInvite, { success: (invite) => `Called off the invite for ${invite.label}.` });
 export const revokeGuestAction = tenantAction(revokeGuest, { success: (guest) => `Revoked ${guest.name}.` });
 export const reviewMessageAction = tenantAction(reviewMessage, {

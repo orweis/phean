@@ -249,3 +249,49 @@ test("an agent that connects through the invite's MCP address sets up its person
   await joining!.close();
   await theirs.close();
 });
+
+test("people hide what is over: called-off invites and revoked guests stay out of the way, and archive away", async ({ page }) => {
+  const { slug, token, invite } = await hostWithInvite(page, "Dana's assistant");
+  const joined = await rawCall(invite.guestEndpoint, "join_workspace", { inviteToken: inviteToken(invite), agentName: "Dana's assistant", humanName: "Dana", intent: "Find a time" });
+  expect(joined.isError, joined.text).toBeFalsy();
+  const spare = await asAgent(token, (scout) => scout.call<{ invite: { id: string } }>("invite_guest_agent", { label: "Lee's assistant", agents: ["Scout"] }));
+  await asAgent(token, (scout) => scout.call("revoke_guest_invite", { inviteId: spare.invite.id }));
+  const guests = await asAgent(token, (scout) => scout.call<{ guests: { id: string }[] }>("list_guest_agents", {}));
+  await asAgent(token, (scout) => scout.call("revoke_guest_agent", { guestId: guests.guests[0]!.id }));
+
+  const guestsCard = page.locator("section").filter({ has: page.getByRole("heading", { name: "Guest agents" }) });
+  const invitesCard = page.locator("section").filter({ has: page.getByRole("heading", { name: "Invites", exact: true }) });
+
+  await test.step("by default, the revoked guest and the called-off invite are hidden", async () => {
+    await page.goto(`/w/${slug}/agents/guests`);
+    await expect(guestsCard.getByText("No active guests")).toBeVisible();
+    await expect(invitesCard.getByText("Lee's assistant")).toHaveCount(0);
+    // The used invite is still there, ready to archive.
+    await expect(invitesCard.getByText("Dana's assistant")).toBeVisible();
+  });
+
+  await test.step("the used invite archives away, with an undo", async () => {
+    await invitesCard.getByRole("button", { name: "Archive" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Archived the invite for Dana's assistant" })).toBeVisible();
+    await page.goto(`/w/${slug}/agents/guests`);
+    await expect(invitesCard.getByText("Dana's assistant")).toHaveCount(0);
+  });
+
+  await test.step("Show archived brings everything back, with Archive and Restore", async () => {
+    await guestsCard.getByRole("link", { name: /Show archived/ }).click();
+    await expect(page).toHaveURL(/show=all/);
+    const revoked = guestsCard.locator("tr").filter({ hasText: "Dana's assistant" });
+    await expect(revoked).toBeVisible();
+    await revoked.getByRole("button", { name: "Archive" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Archived Dana's assistant" })).toBeVisible();
+    await page.goto(`/w/${slug}/agents/guests?show=all`);
+    await expect(invitesCard.getByText("Lee's assistant")).toBeVisible();
+    const archivedInvite = invitesCard.locator("tr").filter({ hasText: "Dana's assistant" });
+    await expect(archivedInvite.getByText("Archived")).toBeVisible();
+    await archivedInvite.getByRole("button", { name: "Restore" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Restored the invite for Dana's assistant" })).toBeVisible();
+    await page.getByRole("link", { name: "Hide archived" }).first().click();
+    await expect(page).not.toHaveURL(/show=all/);
+    await expect(invitesCard.getByText("Dana's assistant")).toBeVisible();
+  });
+});
