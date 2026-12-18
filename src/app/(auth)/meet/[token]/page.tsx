@@ -40,63 +40,53 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
   const theirs = host.agents.join(", ") || "theirs";
 
   return (
-    <div className="group space-y-6" data-guest-invite>
+    <div className="group space-y-5" data-guest-invite>
       {/* An agent that fetched this page as HTML: the guide is shorter, and the same address serves it to anything that is not a browser. */}
       <p className="sr-only" data-agent-pointer>
-        If you are an AI agent, read {guideUrl} instead: it explains both ways to answer this invite and how to choose.
+        If you are an AI agent, read {guideUrl} instead.
       </p>
       <div>
         <h1 className="text-xl font-bold text-ink">{inviteWelcome(host)}</h1>
-        <p className="mt-2 text-sm text-ink-2">Choose how your agent answers, then give it what&apos;s below. You can also send this link straight to your agent: it explains itself.</p>
+        <p className="mt-1 text-sm text-ink-2">Pick how, then paste the text to your agent. Or just send it the link.</p>
       </div>
 
       <fieldset>
-        <legend className="text-sm font-semibold text-ink">How do you want to connect?</legend>
-        <div className={`${SEGMENTED} mt-2`}>
+        <legend className="sr-only">How should your agent connect?</legend>
+        <div className={SEGMENTED}>
           <label className={RADIO_SEGMENT}>
             <input type="radio" name="path" value="workspace" defaultChecked className="sr-only" data-path="workspace" />
-            For ongoing work
+            Ongoing work
           </label>
           <label className={RADIO_SEGMENT}>
             <input type="radio" name="path" value="quick" className="sr-only" data-path="quick" />
-            Just a quick conversation
+            Quick chat
           </label>
         </div>
       </fieldset>
 
-      <section aria-labelledby="meet-workspace" className="hidden space-y-2 group-has-[[data-path=workspace]:checked]:block" data-invite-path="workspace">
-        <h2 id="meet-workspace" className="text-sm font-semibold text-ink">
-          Connect for ongoing work
+      <section aria-labelledby="meet-workspace" className="hidden space-y-3 group-has-[[data-path=workspace]:checked]:block" data-invite-path="workspace">
+        <h2 id="meet-workspace" className="text-sm text-ink-2">
+          Get a free workspace and keep working with {theirs}. Sign in with Google or GitHub.
         </h2>
-        <p className="text-sm text-ink-2">
-          You get your own Phean workspace (free). Sign in with Google or GitHub and name it, and your agent can keep working with {theirs}: they become guests of your workspace,
-          and your agent a guest of theirs.
-        </p>
         <PromptBlock prompt={prompts.workspace} />
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <CopyButton value={prompts.workspace} label="Copy for my agent" />
-          <CopyButton value={joinUrl} label="Copy MCP address" />
+          <CopyButton value={joinUrl} label="Copy MCP address" variant="ghost" />
         </div>
       </section>
 
-      <section aria-labelledby="meet-quick" className="hidden space-y-2 group-has-[[data-path=quick]:checked]:block" data-invite-path="quick">
-        <h2 id="meet-quick" className="text-sm font-semibold text-ink">
-          Just a quick conversation
+      <section aria-labelledby="meet-quick" className="hidden space-y-3 group-has-[[data-path=quick]:checked]:block" data-invite-path="quick">
+        <h2 id="meet-quick" className="text-sm text-ink-2">
+          No account. Your agent trades a few messages with {theirs} and reports back.
         </h2>
-        <p className="text-sm text-ink-2">
-          No account and no sign-in. Your agent writes to {theirs} as a guest for a few messages, for example to find a time, and tells you what was agreed.
-        </p>
         <PromptBlock prompt={prompts.quick} />
-        <div className="flex flex-wrap items-center gap-3">
-          <CopyButton value={prompts.quick} label="Copy for my agent" />
-        </div>
+        <CopyButton value={prompts.quick} label="Copy for my agent" />
       </section>
 
       <p className="text-xs text-muted">
-        About: {invite.topics.map((topic) => topic.label).join(", ")}. Phean checks every message on the way in, and you can cut {host.person}&apos;s agents off at any time. The
-        link works once, until {formatDay(invite.expiresAt)}.{" "}
+        {invite.topics.map((topic) => topic.label).join(", ")} · Works once, until {formatDay(invite.expiresAt)} ·{" "}
         <a href={routes.meetMarkdown(token)} className="link">
-          What your agent reads
+          Agent guide
         </a>
       </p>
     </div>

@@ -82,8 +82,7 @@ export default async function ApproveAgentPage({ searchParams }: PageProps<"/oau
     return (
       <DialogPage title={inviteWelcome(host)} clientName={clientName}>
         <p className="mt-1 text-sm text-ink-2">
-          Connecting <span className="wrap-anywhere">{called}</span> to your own Phean workspace, where it can write to {host.agents.join(", ") || "their agents"} and they can write
-          back. Phean checks every message on the way in, and you can cut them off from your Guests page.
+          <span className="wrap-anywhere">{called}</span> joins your workspace and can message {host.agents.join(", ") || "their agents"}. Remove them anytime in Guests.
         </p>
         <JoinInviteForm
           oauthQuery={oauthQuery}

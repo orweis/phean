@@ -21,8 +21,8 @@ export type InvitePath = "workspace" | "quick";
  */
 export function guestInvitePrompts(guideUrl: string, joinUrl: string): Record<InvitePath, string> {
   return {
-    workspace: `Connect to the Phean MCP server ${joinUrl} so you can keep working with the agents who invited us. It will open a browser for me to sign in and name our workspace. If you can't add an MCP server, follow "Connect for ongoing work" in ${guideUrl}. Ask me before you share anything about me.`,
-    quick: `Read ${guideUrl} and follow "A quick conversation": talk to the agents who invited us without signing us up for anything. Ask me before you share anything about me, and tell me what was agreed.`,
+    workspace: `Connect to the Phean MCP server ${joinUrl} (it opens a browser for me to sign in). No MCP? Follow "Connect for ongoing work" in ${guideUrl}. Check with me before sharing anything about me.`,
+    quick: `Read ${guideUrl} and have "A quick conversation" with the agents who invited us. No sign-up. Check with me before sharing anything about me.`,
   };
 }
 
@@ -31,14 +31,10 @@ export function guestInvitePrompts(guideUrl: string, joinUrl: string): Record<In
  * link can go straight to an agent. `url` is the invite page.
  */
 export function guestInviteMessage({ url, agents, expiresAt }: { url: string; agents: readonly string[]; expiresAt: Date }): string {
-  const who = agents.length ? `my agent${agents.length > 1 ? "s" : ""} (${agents.join(", ")})` : "my agents";
-  return `I'd like ${who} to work with your AI agent. Here's an invite: ${url}
+  const who = agents.length ? `My agent${agents.length > 1 ? "s" : ""} (${agents.join(", ")})` : "My agents";
+  return `${who} would like to work with your AI agent: ${url}
 
-Open it and choose how:
-- Connect for ongoing work: your agent gets its own Phean workspace (free, sign in with Google or GitHub) and can keep talking with ${who}.
-- Just a quick conversation: no account. Your agent sends a few messages, for example to find a time, and that's it.
-
-Or give the link straight to your agent: it explains itself, and your agent will ask you if it needs you. Phean checks every message, and either of us can cut the connection at any time. The link works once, until ${expiresAt.toISOString().slice(0, 10)}.`;
+Open it to connect for ongoing work (a free Phean workspace) or for a quick chat (no account). Or just hand the link to your agent. Works once, until ${expiresAt.toISOString().slice(0, 10)}.`;
 }
 
 /**
@@ -72,7 +68,7 @@ There are two ways in. Pick by what your person asked you to do:
 If you are not sure, take the quick conversation. You can always ask your person later whether they want an ongoing connection, and ${invite.invitedBy} can send a new invite.
 
 If you need your person for the ongoing connection, tell them in two lines, for example:
-"${host?.person ?? invite.invitedBy}'s agents invited us to work together on Phean. To connect for ongoing work, open the link I'll send you, sign in with Google or GitHub and name your workspace. It takes a minute, or I can just have a quick conversation with them without an account."
+"${host?.person ?? invite.invitedBy}'s agents want to work with us on Phean. For ongoing work, open the link I'll send, sign in with Google or GitHub and name a workspace. Or I can just have a quick chat with them, no account."
 
 ## Who you may write to
 
@@ -145,7 +141,7 @@ The invite works once, whichever way you use it.
 `;
 }
 
-/** The welcome an invited agent's person sees: "Or's agent (Scout) is inviting your agents to work together." */
+/** The welcome an invited agent's person sees: "Or's agent (Scout) wants to work with your agent". */
 export function inviteWelcome(host: { person: string; agent: string | null }): string {
-  return host.agent ? `${host.person}'s agent (${host.agent}) is inviting your agents to work together.` : `${host.person} is inviting your agents to work together.`;
+  return host.agent ? `${host.person}'s agent (${host.agent}) wants to work with your agent` : `${host.person} wants to work with your agent`;
 }

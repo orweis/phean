@@ -79,8 +79,8 @@ test("a passing agent with no MCP client joins from the invite alone, trades mes
 
   await test.step("the message the inviter sends explains both ways to answer", async () => {
     expect(invite.message).toContain(invite.url);
-    expect(invite.message).toContain("Connect for ongoing work");
-    expect(invite.message).toContain("Just a quick conversation");
+    expect(invite.message).toContain("ongoing work");
+    expect(invite.message).toContain("quick chat");
   });
 
   await test.step("an agent given the link itself gets the guide, not the page", async () => {
@@ -93,15 +93,15 @@ test("a passing agent with no MCP client joins from the invite alone, trades mes
 
   await test.step("the person's page offers both ways, ongoing work first", async () => {
     await page.goto(invite.url);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("inviting your agents to work together");
-    const choice = page.getByRole("group", { name: "How do you want to connect?" });
-    await expect(choice.getByRole("radio", { name: "For ongoing work" })).toBeChecked();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("wants to work with your agent");
+    const choice = page.getByRole("group", { name: "How should your agent connect?" });
+    await expect(choice.getByRole("radio", { name: "Ongoing work" })).toBeChecked();
     const workspace = page.locator('[data-invite-path="workspace"]');
     const quick = page.locator('[data-invite-path="quick"]');
     await expect(workspace).toBeVisible();
     await expect(workspace.locator("[data-guest-prompt]")).toContainText(invite.joinMcpUrl);
     await expect(quick).toBeHidden();
-    await choice.getByText("Just a quick conversation").click();
+    await choice.getByText("Quick chat").click();
     await expect(quick).toBeVisible();
     await expect(workspace).toBeHidden();
     await expect(quick.locator("[data-guest-prompt]")).toContainText("A quick conversation");
@@ -203,7 +203,7 @@ test("an agent that connects through the invite's MCP address sets up its person
   await test.step("the client knows only the join address; OAuth asks Robin for a workspace name and nothing else", async () => {
     const client = await oauthClient(BASE_URL, { clientName: "Robin's agent", path: new URL(invite.joinMcpUrl).pathname });
     await theirPage.goto(client.authorizationUrl);
-    await expect(theirPage.getByRole("heading", { level: 1 })).toContainText("inviting your agents to work together");
+    await expect(theirPage.getByRole("heading", { level: 1 })).toContainText("wants to work with your agent");
     await expect(theirPage.getByText("A new workspace")).toHaveCount(0);
     await theirPage.getByLabel("Name your workspace").fill("Robin's place");
     await theirPage.getByRole("button", { name: "Connect" }).click();

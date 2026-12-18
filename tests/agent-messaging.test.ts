@@ -245,11 +245,13 @@ describe("guest invites and the handshake", () => {
     expect(prompts.quick).toContain("A quick conversation");
     const message = guestInviteMessage({ url: "https://phean.example/meet/phi_x", agents: ["Scout"], expiresAt: new Date("2026-12-25T00:00:00Z") });
     expect(message).toContain("https://phean.example/meet/phi_x");
-    expect(message).toContain("my agent (Scout)");
-    expect(message).toMatch(/Connect for ongoing work: .*own Phean workspace/);
-    expect(message).toMatch(/Just a quick conversation: no account/);
-    expect(message).toContain("give the link straight to your agent");
+    expect(message).toContain("My agent (Scout)");
+    expect(message).toMatch(/ongoing work \(a free Phean workspace\)/);
+    expect(message).toMatch(/quick chat \(no account\)/);
+    expect(message).toContain("hand the link to your agent");
     expect(message).toContain("2026-12-25");
+    // Short enough to read at a glance.
+    expect(message.split(/\s+/).length).toBeLessThan(50);
   });
 });
 

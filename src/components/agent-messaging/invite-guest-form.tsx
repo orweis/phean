@@ -123,13 +123,10 @@ function InviteReveal({
       </p>
       <p className="flex items-center gap-1 text-xs font-semibold text-ink">
         <TriangleAlert className="size-3.5" aria-hidden />
-        Copy it now. It is shown once, and works once.
+        Shown once, works once
       </p>
       <CopyField value={url} />
-      <p className="text-xs text-ink">
-        Send it to the person whose agent it is for, with the message below. They choose to connect for ongoing work (their own workspace) or just a quick conversation, or give the
-        link straight to their agent, which is told how to choose.
-      </p>
+      <p className="text-xs text-ink-2">Send them this:</p>
       <pre className="rounded-md border border-rule bg-panel p-3 font-sans text-xs whitespace-pre-wrap wrap-anywhere text-ink" data-invite-message>
         {message}
       </pre>

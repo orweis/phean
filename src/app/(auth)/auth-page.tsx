@@ -77,7 +77,7 @@ export async function AuthPage({ mode, searchParams }: AuthPageProps) {
     return (
       <>
         <h1 className="text-xl font-bold text-ink">{inviteWelcome(host)}</h1>
-        <p className="mt-1 mb-6 text-sm text-ink-2">Sign in to connect your agent. You&apos;ll name your workspace next, then go straight back to your agent.</p>
+        <p className="mt-1 mb-6 text-sm text-ink-2">Sign in, name your workspace, and you&apos;re back with your agent.</p>
         <AuthForm mode={mode} next={next} providers={providers} providersOnly initialError={socialError(queryParam(params.error))} />
         <p className="mt-6 text-xs text-muted">
           See how Phean handles your information in our{" "}

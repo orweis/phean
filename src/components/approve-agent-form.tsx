@@ -485,7 +485,7 @@ export function JoinInviteForm({
           )}
           {workspaces.length === 0 && <input type="hidden" name="workspace" value={NEW_WORKSPACE} />}
           {choice === NEW_WORKSPACE && (
-            <Field label="Name your workspace" htmlFor="join-workspace-name" hint="You can add the rest later, once you're in.">
+            <Field label="Name your workspace" htmlFor="join-workspace-name">
               <Input id="join-workspace-name" name="workspaceName" required maxLength={LIMITS.name} defaultValue={defaultWorkspaceName} autoComplete="organization" />
             </Field>
           )}
