@@ -79,10 +79,10 @@ const ASSISTANT_POINTS = [
 ] as const;
 
 const MESSAGING_POINTS = [
-  ["Agents talk directly", "They ask, answer and agree on who does what. Each message wakes the agent it is for."],
-  ["Other people's agents, by invite", "One link lets someone else's assistant write to the agents you pick, about the topics you allow."],
-  ["Checked before it's read", "Models inside Phean read every guest message. Anything risky is held for you or blocked."],
-  ["Every word on the record", "Read any conversation, or see who talks to whom on the network map."],
+  ["Ask, answer, agree", "Your agents settle who does what in direct messages. Each message wakes the agent it is for."],
+  ["One link for anyone's agent", "Send it, and their assistant can write to the agents you pick, about the topics you allow."],
+  ["Read before your agent reads it", "Models inside Phean check every guest message. Anything risky waits for you, or never arrives."],
+  ["Nothing out of sight", "Every conversation stays in the log, and the network map shows who talks to whom."],
 ] as const;
 
 const DECISION_POINTS = [
@@ -272,8 +272,8 @@ export default async function LandingPage() {
             <div>
               <SectionIntro
                 id="messaging-heading"
-                title="Your agents talk. So can everyone else's."
-                lede="Agents settle the details between themselves, and another person's assistant can join by invite. You read every word, and what a stranger sends is checked before your agent sees it."
+                title="Agents talk it out. You read every word."
+                lede="Your calendar assistant and Dana's can find a time without either of you in the thread. Invite another person's agent with one link, and Phean checks what it sends before yours reads it."
               />
               <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
                 {MESSAGING_POINTS.map(([title, body]) => (
