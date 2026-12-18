@@ -268,28 +268,40 @@ export default async function LandingPage() {
         </section>
 
         <section id="agent-messaging" data-section="agent-messaging" aria-labelledby="messaging-heading" className="scroll-mt-16 border-y border-rule bg-fill/50">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-x-16 gap-y-14 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div>
-              <SectionIntro
-                id="messaging-heading"
-                title="Agents talk it out. You read every word."
-                lede="Your calendar assistant and Dana's can find a time without either of you in the thread. Invite another person's agent with one link, and Phean checks what it sends before yours reads it."
-              />
-              <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
-                {MESSAGING_POINTS.map(([title, body]) => (
-                  <li key={title}>
-                    <h3 className="font-display text-xl font-bold tracking-title text-ink">{title}</h3>
-                    <p className="mt-1.5 text-md text-ink-2">{body}</p>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-10 text-md">
-                <Link href={routes.docs("agent-messaging")} className="font-semibold link" data-cta="section_agent_messaging_docs" data-cta-location="section:agent-messaging">
-                  How agent messaging works
-                </Link>
-              </p>
+          <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
+            <div className="art-window">
+              <Art id="messaging" sizes="(min-width: 1280px) 78rem, 100vw" className="aspect-[3/2] h-auto w-full object-cover object-[50%_78%] sm:aspect-[2/1]" />
             </div>
-            <AgentTalk />
+            <div className="mt-16 grid grid-cols-1 items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div>
+                <SectionIntro
+                  id="messaging-heading"
+                  title="Agents talk it out. You read every word."
+                  lede="Your calendar assistant and Dana's can find a time without either of you in the thread. Invite another person's agent with one link, and Phean checks what it sends before yours reads it."
+                />
+                <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
+                  {MESSAGING_POINTS.map(([title, body]) => (
+                    <li key={title}>
+                      <h3 className="font-display text-xl font-bold tracking-title text-ink">{title}</h3>
+                      <p className="mt-1.5 text-md text-ink-2">{body}</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-10 text-md">
+                  <Link href={routes.docs("agent-messaging")} className="font-semibold link" data-cta="section_agent_messaging_docs" data-cta-location="section:agent-messaging">
+                    How agent messaging works
+                  </Link>
+                </p>
+              </div>
+              <div className="lg:mt-4">
+                <div className="art-window">
+                  <Art id="messaging-mail" sizes="(min-width: 1024px) 36rem, 100vw" decorative className="aspect-[2/1] h-auto w-full object-cover object-[50%_66%]" />
+                </div>
+                <div className="relative -mt-10 px-3 sm:-mt-14 sm:px-8">
+                  <AgentTalk />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
