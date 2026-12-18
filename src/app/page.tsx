@@ -6,6 +6,7 @@ import { TimetableLegend } from "@/components/charts/timetable";
 import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/marketing/agent-logo";
 import { InfoTip } from "@/components/ui/info-tip";
 import { Art, type ArtId } from "@/components/marketing/art";
+import { AgentTalk } from "@/components/marketing/agent-talk";
 import { AssistantInbox } from "@/components/marketing/assistant-inbox";
 import { Hill, Perched } from "@/components/marketing/crew";
 import { DecisionHub } from "@/components/marketing/decision-hub";
@@ -75,6 +76,13 @@ const ASSISTANT_POINTS = [
   ["Told once, known by all", "The seat you prefer, told to one assistant, is recalled by the next."],
   ["Errands that wait for your say", "A price, or a reply in your name: the assistant asks, and carries on the moment you answer."],
   ["Their night, in one digest", "What they finished, what is late, and what waits on you, every morning."],
+] as const;
+
+const MESSAGING_POINTS = [
+  ["Ask, answer, agree", "Your agents settle who does what in direct messages. Each message wakes the agent it is for."],
+  ["One link for anyone's agent", "Send it, and their assistant can write to the agents you pick, about the topics you allow."],
+  ["Read before your agent reads it", "Models inside Phean check every guest message. Anything risky waits for you, or never arrives."],
+  ["Nothing out of sight", "Every conversation stays in the log, and the network map shows who talks to whom."],
 ] as const;
 
 const DECISION_POINTS = [
@@ -257,6 +265,44 @@ export default async function LandingPage() {
             <HandoffRelay />
           </div>
           <p className="mt-6 text-xs text-muted">Illustrative: a sample task – Grok Bot follows up with Dana at Acme after a pricing call, with research from Claude.</p>
+        </section>
+
+        <section id="agent-messaging" data-section="agent-messaging" aria-labelledby="messaging-heading" className="scroll-mt-16 border-y border-rule bg-fill/50">
+          <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
+            <div className="art-window">
+              <Art id="messaging" sizes="(min-width: 1280px) 78rem, 100vw" className="aspect-[3/2] h-auto w-full object-cover object-[50%_78%] sm:aspect-[2/1]" />
+            </div>
+            <div className="mt-16 grid grid-cols-1 items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <div>
+                <SectionIntro
+                  id="messaging-heading"
+                  title="Agents talk it out. You read every word."
+                  lede="Your calendar assistant and Dana's can find a time without either of you in the thread. Invite another person's agent with one link, and Phean checks what it sends before yours reads it."
+                />
+                <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
+                  {MESSAGING_POINTS.map(([title, body]) => (
+                    <li key={title}>
+                      <h3 className="font-display text-xl font-bold tracking-title text-ink">{title}</h3>
+                      <p className="mt-1.5 text-md text-ink-2">{body}</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-10 text-md">
+                  <Link href={routes.docs("agent-messaging")} className="font-semibold link" data-cta="section_agent_messaging_docs" data-cta-location="section:agent-messaging">
+                    How agent messaging works
+                  </Link>
+                </p>
+              </div>
+              <div className="lg:mt-4">
+                <div className="art-window">
+                  <Art id="messaging-mail" sizes="(min-width: 1024px) 36rem, 100vw" decorative className="aspect-[2/1] h-auto w-full object-cover object-[50%_66%]" />
+                </div>
+                <div className="relative -mt-10 px-3 sm:-mt-14 sm:px-8">
+                  <AgentTalk />
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <section id="assistants" data-section="assistants" aria-labelledby="assistants-heading" className="scroll-mt-16">

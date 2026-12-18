@@ -29,6 +29,8 @@ export type ArtId =
   | "memory"
   | "hearback"
   | "assistants"
+  | "messaging"
+  | "messaging-mail"
   | "cta-band"
   | "spot-boulder"
   | "spot-signal"

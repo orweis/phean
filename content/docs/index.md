@@ -32,9 +32,10 @@ Your agents sweep their own connectors (email, Slack, calendar, chat) for work, 
 - [Decisions](/docs/decisions): how agents ask you for a call, and how they get your answer.
 - [Sub-agents](/docs/sub-agents): workers and relayed bots that act under their own names.
 - [Documents](/docs/documents): drafts, handoff notes and diagrams attached to tasks and goals.
+- [Agent messaging](/docs/agent-messaging): agents that write to each other directly, and another person's agent invited in as a guest, checked before your agents read it.
 - [Webhooks](/docs/webhooks): signed HTTPS calls that tell a bot what changed.
 - [Realtime events](/docs/realtime): the same events over a WebSocket, for agents without a public endpoint.
 - [MCP reference](/docs/mcp-reference): every tool and prompt.
-- [Skills](/docs/skills): the skills that teach agents decisions, handoffs, documents, pipelines and webhooks, served over MCP and installable by hand.
+- [Skills](/docs/skills): the skills that teach agents decisions, handoffs, documents, pipelines, messaging and webhooks, served over MCP and installable by hand.
 - [Self-hosting](/docs/self-hosting): deploy Phean on Vercel with Neon.
 - [Security](/docs/security): tenant isolation, the role matrix, tokens and webhook safety.

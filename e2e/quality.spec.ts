@@ -52,6 +52,7 @@ const PAGES = [
   "/docs/agent-setup",
   "/docs/realtime",
   "/docs/security",
+  "/docs/agent-messaging",
   "/docs/agents",
   "/docs/claude-code",
   "/blog",

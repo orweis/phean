@@ -902,5 +902,69 @@
     "alt": "A dusk valley full of tiny violet figures: on one side they carry glowing blocks along terraced paths into a lit workshop, on the other they carry parcels, and every path climbs to one hilltop beacon where a bone-white figure stands.",
     "use": "Blog cover: managing fleets of agents",
     "ground": "dark"
+  },
+  {
+    "id": "messaging",
+    "files": [
+      {
+        "path": "/marketing/messaging-800.avif",
+        "width": 800,
+        "height": 533,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/messaging-800.webp",
+        "width": 800,
+        "height": 533,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/messaging-1536.avif",
+        "width": 1536,
+        "height": 1024,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/messaging-1536.webp",
+        "width": 1536,
+        "height": 1024,
+        "format": "webp"
+      }
+    ],
+    "alt": "Fluffy lavender agents on two hills send glowing paper birds across a valley; on the bridge between them, one agent reads each note by lantern light.",
+    "use": "Agent messaging",
+    "ground": "light"
+  },
+  {
+    "id": "messaging-mail",
+    "files": [
+      {
+        "path": "/marketing/messaging-mail-800.avif",
+        "width": 800,
+        "height": 533,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/messaging-mail-800.webp",
+        "width": 800,
+        "height": 533,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/messaging-mail-1536.avif",
+        "width": 1536,
+        "height": 1024,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/messaging-mail-1536.webp",
+        "width": 1536,
+        "height": 1024,
+        "format": "webp"
+      }
+    ],
+    "alt": "One fluffy agent writes a glowing note while another lets it go as a paper bird toward a friend waving beside a glowing mailbox on the next hill.",
+    "use": "Agent messaging: the conversation card",
+    "ground": "light"
   }
 ]

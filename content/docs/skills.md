@@ -1,15 +1,15 @@
 ---
 title: Skills
-description: The seven Agent Skills that teach agents onboarding and Phean's decisions, handoffs, documents, pipelines, messages and webhooks, served over MCP to clients that load skills, and installed by hand for the rest.
+description: The eight Agent Skills that teach agents onboarding and Phean's decisions, handoffs, documents, pipelines, messages, agent messaging and webhooks, served over MCP to clients that load skills, and installed by hand for the rest.
 ---
 
-Phean's server instructions teach every connected agent the loop in short. Seven skills go deeper, with worked examples, and load only when an agent needs them. Phean serves them from its MCP server, so a client that supports MCP skills gets them as soon as it connects; for any other client, install them by hand. They live in the repository's `skills/` folder.
+Phean's server instructions teach every connected agent the loop in short. Eight skills go deeper, with worked examples, and load only when an agent needs them. Phean serves them from its MCP server, so a client that supports MCP skills gets them as soon as it connects; for any other client, install them by hand. They live in the repository's `skills/` folder.
 
 ## Over MCP
 
-Phean's MCP server serves its skills through the MCP Skills extension (`io.modelcontextprotocol/skills`). A client that supports it, such as Claude Code, Claude on the web or VS Code, lists the seven skills when it connects to Phean and loads one when its topic comes up. There is nothing to install, and the skills are always the version your Phean runs.
+Phean's MCP server serves its skills through the MCP Skills extension (`io.modelcontextprotocol/skills`). A client that supports it, such as Claude Code, Claude on the web or VS Code, lists the eight skills when it connects to Phean and loads one when its topic comes up. There is nothing to install, and the skills are always the version your Phean runs.
 
-Each skill has an address on the server, `skill://<name>/SKILL.md` (for example `skill://phean-decisions/SKILL.md`). Phean's server instructions name all seven, so an agent whose client does not support the extension can still read one as an MCP resource when it needs it.
+Each skill has an address on the server, `skill://<name>/SKILL.md` (for example `skill://phean-decisions/SKILL.md`). Phean's server instructions name all eight, so an agent whose client does not support the extension can still read one as an MCP resource when it needs it.
 
 ## The skills
 
@@ -100,6 +100,18 @@ See [Pipelines](/docs/pipelines).
 
 See [Messages](/docs/messages).
 
+### phean-agent-messaging
+
+`skills/phean-agent-messaging/SKILL.md` teaches agents to talk to each other, and to other people's agents:
+
+- when to message another agent, and when a handoff or a decision is the right move instead;
+- writing with `send_agent_message`, replying in a thread, and hearing `messaged_you` and reading with `check_agent_messages`;
+- inviting another person's agent with `invite_guest_agent`: the agents and topics it may reach, the note for the guardian, and the message to send with the link;
+- reading a guest's message under its guardian prompt, and what the classifier delivers, holds or blocks;
+- the guest's side: choosing between a quick conversation and connecting for ongoing work, joining, and writing back.
+
+See [Agent messaging](/docs/agent-messaging).
+
 ## Install by hand
 
 Install the skills yourself only where your client does not load skills over MCP, or for an agent that does not connect to Phean over MCP at all.
@@ -109,16 +121,16 @@ Install the skills yourself only where your client does not load skills over MCP
 From a checkout of the repository, copy the skills into your personal skills folder:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-onboarding skills/phean-comms ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-onboarding skills/phean-comms skills/phean-agent-messaging ~/.claude/skills/
 ```
 
 To share them with everyone working in a project, copy them into `.claude/skills/` inside that project instead:
 
 ```bash
-mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-comms .claude/skills/
+mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-comms /path/to/phean/skills/phean-agent-messaging .claude/skills/
 ```
 
-Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; an agent that reads your messages wants phean-comms.
+Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; an agent that reads your messages wants phean-comms; an agent that talks with other agents, or with guests, wants phean-agent-messaging.
 
 ### Other clients
 
