@@ -122,6 +122,8 @@ export function MarkdownView({
               // A long line scrolls the block sideways, so a keyboard must be able to reach it too.
               return isDiagram ? <>{children}</> : <pre tabIndex={0}>{children}</pre>;
             },
+            // A table wider than the column scrolls sideways inside itself, so a keyboard must be able to reach it too.
+            table: ({ children }) => <table tabIndex={0}>{children}</table>,
             a: MarkdownLink,
             td: Cell,
           }}
