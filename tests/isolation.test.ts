@@ -45,6 +45,8 @@ import {
   joinAsGuest,
   listGuests,
   listInvites,
+  archiveGuest,
+  archiveInvite,
   revokeGuest,
   revokeInvite,
   sendAgentMessage,
@@ -720,5 +722,7 @@ describe("backoffice", () => {
     expect(await listInvites(globexOwner, {})).toEqual([]);
     await expect(revokeGuest(globexOwner, { guestId: guest.guest.id })).rejects.toThrow(/No guest/);
     await expect(revokeInvite(globexOwner, { inviteId: joined.guest.inviteId! })).rejects.toThrow(/No invite/);
+    await expect(archiveGuest(globexOwner, { guestId: guest.guest.id, archived: true })).rejects.toThrow(/No guest/);
+    await expect(archiveInvite(globexOwner, { inviteId: joined.guest.inviteId!, archived: true })).rejects.toThrow(/No invite/);
   });
 });

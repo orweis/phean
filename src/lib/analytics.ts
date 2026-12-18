@@ -182,6 +182,8 @@ export const EVENTS = {
   guest_invite_revoke: { params: {} },
   guest_invite_join: { params: { new_workspace: BOOL } },
   guest_revoke: { params: {} },
+  guest_archive: { params: { archived: BOOL } },
+  guest_invite_archive: { params: { archived: BOOL } },
   guest_message_review: { params: { result: ["release", "reject"] } },
   messaging_settings_save: { params: { section: ["rules", "guardian", "topic_add", "topic_remove"] } },
   classifier_test: { params: { verdict: ["sent", "held", "blocked"] } },

@@ -1119,6 +1119,8 @@ export const CreateInviteInput = z.object({
 
 export const InviteRefInput = z.object({ inviteId: z.string().trim().min(1).max(LIMITS.ref) });
 export const GuestRefInput = z.object({ guestId: z.string().trim().min(1).max(LIMITS.ref) });
+export const ArchiveInviteInput = InviteRefInput.extend({ archived: flag.default(true) });
+export const ArchiveGuestInput = GuestRefInput.extend({ archived: flag.default(true) });
 export const ReviewMessageInput = z.object({ messageId: amId, release: flag });
 
 export const UpdateGuestInput = z.object({

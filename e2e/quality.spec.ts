@@ -32,6 +32,7 @@ const PAGES = [
   "/w/globex/agents/network",
   "/w/globex/agents/network?days=30",
   "/w/globex/agents/guests",
+  "/w/globex/agents/guests?show=all",
   "/w/globex/members",
   "/w/globex/documents",
   "/w/globex/messages",
