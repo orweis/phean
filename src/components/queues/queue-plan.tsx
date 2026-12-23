@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { removeFromQueueAction, restoreQueueItemAction } from "@/app/w/[slug]/actions";
 import { PLAN_REASON_META, RUN_STATUS_META, type QueueItemState } from "@/lib/domain";
 import { percent, pluralize, timeAgo } from "@/lib/format";
-import { formatCost, formatTokens, passCountsLabel, WORKER_BLOCK_LABEL } from "@/lib/queues";
+import { formatCost, formatTokens, passCountsLabel, QUEUE_STALL_LABEL, WORKER_BLOCK_LABEL } from "@/lib/queues";
 import { routes } from "@/lib/routes";
 import type { QueueTaskView, QueueView } from "@/server/domain/queues";
 
@@ -44,6 +44,8 @@ function warningsOf(view: QueueView): string[] {
   const unheard = workers.filter((worker) => worker.block !== "gone" && !worker.reachable).map((worker) => worker.name);
   const planners = [orchestrator, backup].filter((planner) => planner !== null);
   return [
+    // The other two stops say so in their own words below.
+    ...(queue.stalledAs && queue.stalledAs !== "no_orchestrator" ? [`${QUEUE_STALL_LABEL[queue.stalledAs]}, since ${timeAgo(queue.stalledAt!)}.`] : []),
     ...(planners.length === 0 ? ["No orchestrator is connected, so tasks go out by priority and due date only."] : []),
     ...planners.filter((planner) => !planner.live).map((planner) => `${planner.name} is no longer connected, so it cannot plan this queue.`),
     ...planners.filter((planner) => planner.live && !planner.reachable).map((planner) => `Phean cannot wake ${planner.name}: it has no webhook or open stream, so it plans only when it asks.`),
@@ -59,7 +61,7 @@ function Warnings({ view, slug }: { view: QueueView; slug: string }) {
     <Card tone="wait" data-queue-warnings>
       <CardHeader
         tone="wait"
-        title="Not running on its own yet"
+        title={view.queue.stalledAs ? "Standing still" : "Not running on its own yet"}
         action={
           <Link href={routes.queue(slug, view.queue.id, { view: "settings" })} className="text-xs font-semibold text-ink-2 link">
             Settings

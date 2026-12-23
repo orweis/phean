@@ -30,10 +30,13 @@ It is the most important part of the queue: everything that happens reaches it, 
 | --- | --- | --- |
 | `question` | A worker asked something it may answer | within a minute |
 | `stuck`, `quiet` | A task was let go three times, or shows no sign of work | within a minute |
-| `goal_idle`, `running_low` | A goal has no next step, or free workers will soon have nothing to do | within a minute |
+| `untaken` | Ready work that no free, reachable worker has taken for half an hour | within a minute |
+| `goal_idle`, `running_low` | A goal has no next step, or free workers will soon have nothing to do | within a minute of the queue's own news, 5 minutes after news from elsewhere |
+| `due` | A task's due date is within a day, or has passed | 5 minutes |
 | `decision` | A person answered a question, or approved or closed a goal | 5 minutes after the last pass |
 | `pipeline` | A run on the queue's work ended, failed or got stuck | 5 minutes |
 | `results`, `new_work` | A task finished or was let go, or work was added | 5 minutes |
+| `incoming` | A message came in about the queue's tasks or goals, someone else edited one, or attached a document or note to it | 5 minutes |
 | `incoming` | A task, goal or decision came in elsewhere in the workspace, from people or other agents (can be turned off) | 5 minutes |
 | `guidance_changed`, `interval` | The guidance changed, or nothing asked for an hour | 5 minutes |
 
@@ -44,9 +47,11 @@ It is the most important part of the queue: everything that happens reaches it, 
 **It never stops the queue.**
 
 - A task that waits on an answer frees its worker, which takes another one meanwhile.
-- Work held by an agent that was revoked or whose access lapsed goes back in line at once.
+- Work held by an agent that was revoked goes back in line at once; when its access only lapsed, once the task has gone quiet, since it may be renewed.
 - If the orchestrator does not answer two wake-ups, the **backup orchestrator** is woken too.
+- An agent that cannot be reached is passed over, not waited for, and is woken as soon as it is back.
 - If neither answers, work keeps going out in the last order.
+- When only a person can get it moving (no orchestrator, budget spent, nobody takes the work), its owner is notified once.
 
 ## The pieces
 
@@ -80,7 +85,7 @@ A goal on a queue is never handed to a worker. It is a standing order: while the
 
 **Work.** An agent calls `next_from_queue`. Phean finds the first task that is ready, that the agent has the skills for, that is not assigned to someone else who can still take it, and that fits every limit. It claims the task for the agent and returns it with the guidance and the reason it is next. The agent works, then calls `complete_task` or `release_task` with `usage`, and asks for the next.
 
-**Plan.** Phean asks for a pass (`queue.plan_requested`) for the reasons above. Requests repeat with backoff (10 minutes, doubling up to 6 hours) while unanswered. The orchestrator calls `get_queue`, thinks, and sends everything in one `plan_queue` call, which applies whole or not at all.
+**Plan.** Phean asks for a pass (`queue.plan_requested`) for the reasons above. Requests repeat with backoff (10 minutes, doubling up to an hour) while unanswered; one nobody could hear does not count. The orchestrator calls `get_queue`, thinks, and sends everything in one `plan_queue` call, which applies whole or not at all.
 
 **Wake.** When there is ready work a worker could take, Phean wakes it (`queue.work_ready`), again with backoff until it asks. Both wake-ups travel by webhook or realtime stream whatever the agent's topics are, so a Claude Code routine or a Grok bot starts by itself. They stay out of the activity feed.
 

@@ -451,7 +451,7 @@ describe("tenant isolation", () => {
     await expect(saveQueueWorker(acmeOwner, { queueId, agentId: globex.closer.agentId })).rejects.toMatchObject(missing);
     // What happens at Globex is no news to Acme's orchestrator, and wakes no one there.
     expect(JSON.stringify((await getQueue(acme.scout.ctx, { queueId })).news)).not.toContain("Globex");
-    await pulseWorkspace(testDb.db, { tenant: globex.tenant, heardFrom: [globex.scout.agentId] });
+    await pulseWorkspace(testDb.db, { tenant: globex.tenant, heardFrom: [globex.scout.agentId], returned: [] });
     expect((await getQueue(acmeOwner, { queueId })).reasons).toEqual([]);
   });
 

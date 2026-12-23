@@ -676,7 +676,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "plan_queue",
     title: "Plan queue",
     description:
-      "One planning pass over a queue you orchestrate, all or nothing: create tasks (the next steps of a goal), add existing tasks and goals, update them (sharpen the title, addContext, priority, needs, assignTo, waitsFor, hold), answer agents' questions, requeue work from an agent that is stuck, quiet or gone (assignTo another), retire what is obsolete, remove without dropping, addWorkers (your own sub-agents, from create_subagent), and set the order from the top. Every change is optional except summary, which people read: what you changed and why. Pass get_queue's asOf. What a person pinned or holds stays as it is. A pass that finds nothing to change is a good pass: send only the summary.",
+      "One planning pass over a queue you orchestrate (a mistake refuses it whole; tasks that moved on since get_queue are left out and named in skipped): create tasks (the next steps of a goal), add existing tasks and goals, update them (sharpen the title, addContext, priority, needs, assignTo, waitsFor, hold), answer agents' questions, requeue work from an agent that is stuck, quiet or gone (assignTo another), retire what is obsolete, remove without dropping, addWorkers (your own sub-agents, from create_subagent), and set the order from the top. Every change is optional except summary, which people read: what you changed and why. Pass get_queue's asOf. What a person pinned or holds stays as it is. A pass that finds nothing to change is a good pass: send only the summary.",
     service: planQueue,
   }),
   serviceTool({

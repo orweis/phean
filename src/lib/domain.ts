@@ -298,14 +298,16 @@ export const QUEUE_ITEM_STATE_META: Record<QueueItemState, EnumMeta> = {
 };
 
 /** Why a queue wants a planning pass from its orchestrator, in the order they are told: what holds work up first. */
-export const PLAN_REASONS = ["question", "stuck", "quiet", "goal_idle", "running_low", "decision", "pipeline", "results", "new_work", "incoming", "guidance_changed", "interval"] as const;
+export const PLAN_REASONS = ["question", "stuck", "quiet", "untaken", "goal_idle", "running_low", "due", "decision", "pipeline", "results", "new_work", "incoming", "guidance_changed", "interval"] as const;
 export type PlanReason = (typeof PLAN_REASONS)[number];
 export const PLAN_REASON_META: Record<PlanReason, EnumMeta> = {
   question: { label: "An agent has a question", tone: "neutral" },
   stuck: { label: "A task is stuck", tone: "neutral" },
   quiet: { label: "A task went quiet", tone: "neutral" },
+  untaken: { label: "Nobody takes ready work", tone: "neutral" },
   goal_idle: { label: "A goal has no next step", tone: "neutral" },
   running_low: { label: "Ready work is running low", tone: "neutral" },
+  due: { label: "A due date is near or past", tone: "neutral" },
   decision: { label: "A person decided something", tone: "neutral" },
   pipeline: { label: "A pipeline run moved on", tone: "neutral" },
   results: { label: "Results came in", tone: "neutral" },

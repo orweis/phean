@@ -9,12 +9,24 @@ import { clearDeletedWorkspaceFilesNow, purgeExpiredMessagesNow, rollUpUsageIfDu
  */
 export const maxDuration = 60;
 
+/** Runs one part of the tick; a failure is logged and never stops the others. */
+async function part<T>(name: string, run: () => Promise<T>, failed: string[]): Promise<T | null> {
+  try {
+    return await run();
+  } catch (error) {
+    console.error(`The tick's ${name} failed`, error);
+    failed.push(name);
+    return null;
+  }
+}
+
 export async function GET(request: Request): Promise<Response> {
   if (!cronAuthorized(request)) return cronUnauthorized();
-  const sweep = await sweepPipelinesNow();
-  const queues = await sweepQueuesNow();
-  const rollup = await rollUpUsageIfDue();
-  const deletedWorkspaceFiles = await clearDeletedWorkspaceFilesNow();
-  const expiredMessages = await purgeExpiredMessagesNow();
-  return Response.json({ ...sweep, queues, rollup, deletedWorkspaceFiles, expiredMessages });
+  const failed: string[] = [];
+  const sweep = await part("pipelines", sweepPipelinesNow, failed);
+  const queues = await part("queues", sweepQueuesNow, failed);
+  const rollup = await part("rollup", rollUpUsageIfDue, failed);
+  const deletedWorkspaceFiles = await part("workspace files", clearDeletedWorkspaceFilesNow, failed);
+  const expiredMessages = await part("messages", purgeExpiredMessagesNow, failed);
+  return Response.json({ ...sweep, queues, rollup, deletedWorkspaceFiles, expiredMessages, ...(failed.length && { failed }) }, { status: failed.length ? 500 : 200 });
 }

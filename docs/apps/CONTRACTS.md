@@ -88,6 +88,7 @@ The payload is JSON, at most 3 KB. The notification `tag` is always the `request
   - `by` is optional, and only ever the person who answered: it is sent only with `answered`. With `closed`, the optional `closedBy` names who closed it ("Closed by Scout"); `replaced` names no one ("Replaced by a new question"). A worker that reads only `by` therefore never says an agent answered.
   - A private device gets no `by` or `closedBy`.
 
+- A Smart Queue that stands still until a person acts sends its owner's devices (or the workspace's owners' and admins') `{ "v": 1, "type": "notice", "slug", "workspaceName", "queueId", "queueName", "text" }`, tagged with the `queueId` and opening the queue's page. A private device gets no `queueName` or `text`. A worker that does not know the type shows its fallback.
 - A click opens `routes.request(slug, requestId)`, built from the ids and never from a URL in the payload. An action button posts `/w/<slug>/push/answer` with `option` set to the button's index. On success it shows "Sent “Okafor” to Scout" with an Undo action, which posts `/w/<slug>/push/undo`.
 - The service worker is `/sw.js` with scope `/`. Its pure logic lives in `src/lib/push.ts`.
 

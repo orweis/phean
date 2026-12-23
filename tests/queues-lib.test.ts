@@ -14,6 +14,7 @@ import {
   planReasons,
   queueBlock,
   queueOrder,
+  stallOf,
   wakeBackoffMinutes,
   workerBlock,
   workersToWake,
@@ -78,6 +79,7 @@ const queue = (set: Partial<QueueState> = {}): QueueState => ({
   guidanceChangedAt: null,
   lastPlannedAt: ago(10),
   plannedThrough: ago(10),
+  lastServedAt: ago(1),
   tasks: [],
   workers: [],
   goals: [],
@@ -157,6 +159,9 @@ describe("who takes what", () => {
     // Between agents that fit alike, the one with more to spare gets it.
     const pair = [worker("grok", { tokensToday: 900 }), worker("claude", { tokensToday: 100 }), worker("low", { quotaPercent: 20 })];
     expect(workersToWake(queue({ tasks: [task("1")], workers: pair }), now).map((one) => one.agentId)).toEqual(["claude"]);
+    // One that cannot be woken, or does not answer, keeps no work from the others.
+    const silent = [worker("deaf", { reachable: false }), worker("silent", { wokenAt: ago(15), wakes: 2 }), worker("there", { tokensToday: 900 })];
+    expect(workersToWake(queue({ tasks: [task("1")], workers: silent }), now).map((one) => one.agentId)).toEqual(["there"]);
     expect(workersToWake(queue({ tasks: [task("1")], workers: [worker("woken", { wokenAt: ago(11), wakes: 1 })] }), now)).toHaveLength(1);
   });
 });
@@ -184,6 +189,41 @@ describe("when the orchestrator plans", () => {
     expect(planReasons(queue({ tasks: [{ ...quiet, touchedAt: ago(200) }] }), now)).toEqual([]);
   });
 
+  it("asks about ready work nobody takes, but not while its worker is only busy", () => {
+    const left = { tasks: [task("t", { needs: ["code"], touchedAt: ago(35), plannedAt: ago(35) })], lastServedAt: ago(40) };
+    expect(planReasons(queue({ ...left, workers: [worker("a", { skills: ["code"] })] }), now)).toEqual(["untaken"]);
+    expect(planReasons(queue({ ...left, workers: [worker("a")] }), now)).toEqual(["untaken"]);
+    expect(planReasons(queue({ ...left, workers: [worker("a", { skills: ["code"], active: 1 })] }), now)).toEqual([]);
+    expect(planReasons(queue({ ...left, lastPlannedAt: ago(4), plannedThrough: ago(4), workers: [] }), now)).toEqual([]);
+  });
+
+  it("asks when a due date comes within a day, and when it has passed", () => {
+    const due = (dueDate: string, plannedThrough: Date) => planReasons(queue({ tasks: [task("t", { dueDate })], plannedThrough, reviewMinutes: 1440 }), now);
+    expect(due("2026-12-24", ago(13 * 60))).toEqual(["due"]);
+    expect(due("2026-12-24", ago(10))).toEqual([]);
+    expect(due("2026-12-22", ago(13 * 60))).toEqual(["due"]);
+    expect(due("2026-12-30", ago(13 * 60))).toEqual([]);
+  });
+
+  it("does not hurry for a shortage that only news from elsewhere brought up again", () => {
+    const short = { goals: [{ goalId: "g", openTasks: 0 }], lastPlannedAt: ago(2), plannedThrough: ago(2) };
+    expect(planReasons(queue({ ...short, news: new Set(["incoming"]) }), now)).toEqual([]);
+    expect(planReasons(queue({ ...short, news: new Set(["results"]) }), now)).toEqual(["goal_idle", "results"]);
+  });
+
+  it("says why a queue stands still until a person acts", () => {
+    const tasks = [task("t", { plannedAt: ago(100), touchedAt: ago(100) })];
+    const asked = { requestedAt: null, readAt: null };
+    const at = (set: Partial<QueueState>, request: { requestedAt: Date | null; readAt: Date | null } = asked, planners = 1) => stallOf(queue({ tasks, lastServedAt: ago(100), ...set }), request, planners, now);
+    expect(at({ orchestrated: false })).toBe("no_orchestrator");
+    expect(at({ orchestrated: false, lastServedAt: ago(5) }, asked, 0)).toBeNull();
+    expect(at({ dailyTokens: 5, tokensToday: 5 })).toBe("budget");
+    expect(at({ lastServedAt: ago(5) }, { requestedAt: ago(95), readAt: ago(200) })).toBe("silent_orchestrator");
+    expect(at({ lastServedAt: ago(5) }, { requestedAt: ago(95), readAt: ago(20) })).toBeNull();
+    expect(at({})).toBe("untaken");
+    expect(at({ tasks: [], orchestrated: false })).toBeNull();
+  });
+
   it("asks nothing of a queue that is paused, empty or has no orchestrator", () => {
     const news = new Set(["question"] as const);
     expect(planReasons(queue({ status: "paused", news }), now)).toEqual([]);
@@ -192,10 +232,18 @@ describe("when the orchestrator plans", () => {
   });
 
   it("repeats an unanswered wake-up less and less often", () => {
-    expect([1, 2, 3, 9].map(wakeBackoffMinutes)).toEqual([10, 20, 40, 360]);
-    expect(nudgeDue({ nudges: 0, nudgedAt: null }, now)).toBe(true);
-    expect(nudgeDue({ nudges: 2, nudgedAt: ago(19) }, now)).toBe(false);
-    expect(nudgeDue({ nudges: 2, nudgedAt: ago(20) }, now)).toBe(true);
+    expect([1, 2, 3, 9].map((sent) => wakeBackoffMinutes(sent))).toEqual([10, 20, 40, 360]);
+    const request = { nudges: 2, nudgedAt: ago(19), requestedAt: ago(50), readAt: null, reasons: ["incoming"] } as const;
+    expect(nudgeDue({ ...request, nudges: 0, nudgedAt: null }, [], now)).toBe(true);
+    expect(nudgeDue(request, ["incoming"], now)).toBe(false);
+    expect(nudgeDue({ ...request, nudgedAt: ago(20) }, [], now)).toBe(true);
+    // Never quieter than once an hour.
+    expect(nudgeDue({ ...request, nudges: 9, nudgedAt: ago(60) }, [], now)).toBe(true);
+    // A question on top of old news does not wait its turn, unless the orchestrator is reading already.
+    expect(nudgeDue(request, ["question"], now)).toBe(true);
+    expect(nudgeDue({ ...request, nudgedAt: ago(0.5) }, ["question"], now)).toBe(false);
+    expect(nudgeDue({ ...request, readAt: ago(2) }, ["question"], now)).toBe(false);
+    expect(nudgeDue({ ...request, readAt: ago(12) }, ["question"], now)).toBe(true);
   });
 });
 

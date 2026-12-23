@@ -218,6 +218,13 @@
       "when": 1798055679206,
       "tag": "0030_smart_queues",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798065751780,
+      "tag": "0031_queue_awareness",
+      "breakpoints": true
     }
   ]
 }

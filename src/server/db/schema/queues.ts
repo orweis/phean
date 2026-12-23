@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { DEFAULT_REVIEW_MINUTES, QUEUE_ANSWERS, QUEUE_STATUSES, type PlanReason } from "../../../lib/domain";
-import type { PassCounts } from "../../../lib/queues";
+import { QUEUE_STALLS, type PassCounts } from "../../../lib/queues";
 
 import { organization, user } from "./auth";
 import { actorTypeEnum, agents, goals, tasks } from "./domain";
@@ -30,6 +30,12 @@ const createdBy = {
 
 /** Token counts and costs outgrow an integer; both stay far inside a JavaScript number. */
 const amount = (name: string) => bigint(name, { mode: "number" });
+
+/** What a reading of the queue covered: from when (ISO), and the ids of its latest events. */
+export interface NewsSeen {
+  from: string;
+  ids: number[];
+}
 
 export const queues = pgTable(
   "queues",
@@ -63,6 +69,11 @@ export const queues = pgTable(
     lastPlannedAt: timestampTz("last_planned_at"),
     /** What the last pass had read up to: later events are news to the next one. */
     plannedThrough: timestampTz("planned_through"),
+    /** Events from just before `plannedThrough` the last pass had read; one missing here committed late and is news. Null when not known. */
+    plannedNews: jsonb("planned_news").$type<NewsSeen>(),
+    /** When an orchestrator last read the queue, and the latest events it was shown then. */
+    readAt: timestampTz("read_at"),
+    readNews: jsonb("read_news").$type<NewsSeen>(),
     /** The open request for a pass: since when, why, and how often the orchestrator was woken for it. */
     planRequestedAt: timestampTz("plan_requested_at"),
     planReasons: jsonb("plan_reasons").$type<PlanReason[]>().notNull().default(sql`'[]'::jsonb`),
@@ -70,6 +81,9 @@ export const queues = pgTable(
     planNudgedAt: timestampTz("plan_nudged_at"),
     /** When it last handed work out, so an agent on several queues serves each in turn. */
     lastServedAt: timestampTz("last_served_at"),
+    /** Why it stands still until a person acts, once they were told, and since when. */
+    stalledAs: text("stalled_as", { enum: QUEUE_STALLS }),
+    stalledAt: timestampTz("stalled_at"),
     /** When the sweep last looked, so every queue gets its turn. */
     pulsedAt: timestampTz("pulsed_at"),
     ...createdBy,

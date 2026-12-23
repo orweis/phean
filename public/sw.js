@@ -79,6 +79,7 @@ function isPathSegment(value) {
     return isText(value) && value !== "." && value !== ".." && encodeURIComponent(value) === value;
 }
 const isRequestId = (value) => (0, links_1.isLinkableId)(value) && value.startsWith("q_");
+const isQueueId = (value) => (0, links_1.isLinkableId)(value) && value.startsWith("sq_");
 const isTaskId = (value) => (0, links_1.isLinkableId)(value) && value.startsWith("t_");
 function parsePushPayload(text) {
     let raw;
@@ -88,7 +89,14 @@ function parsePushPayload(text) {
     catch {
         return null;
     }
-    if (!isRecord(raw) || raw.v !== exports.PUSH_PAYLOAD_VERSION || !isPathSegment(raw.slug) || !isRequestId(raw.requestId))
+    if (!isRecord(raw) || raw.v !== exports.PUSH_PAYLOAD_VERSION || !isPathSegment(raw.slug))
+        return null;
+    if (raw.type === "notice") {
+        if (!isQueueId(raw.queueId) || !isText(raw.workspaceName))
+            return null;
+        return { type: "notice", slug: raw.slug, workspaceName: raw.workspaceName, queueId: raw.queueId, queueName: isText(raw.queueName) ? raw.queueName : null, text: isText(raw.text) ? raw.text : null };
+    }
+    if (!isRequestId(raw.requestId))
         return null;
     const { slug, requestId } = raw;
     if (raw.type === "resolved") {
@@ -106,7 +114,11 @@ function parsePushPayload(text) {
     return { ...base, private: false, agentName: raw.agentName, question: raw.question, options, answerable: raw.answerable === true };
 }
 function readNotificationData(raw) {
-    if (!isRecord(raw) || !isPathSegment(raw.slug) || !isRequestId(raw.requestId))
+    if (!isRecord(raw) || !isPathSegment(raw.slug))
+        return null;
+    if (isQueueId(raw.requestId))
+        return { slug: raw.slug, requestId: raw.requestId, taskId: null, request: null };
+    if (!isRequestId(raw.requestId))
         return null;
     const request = isRecord(raw.request) ? parsePushPayload(JSON.stringify({ ...raw.request, v: exports.PUSH_PAYLOAD_VERSION })) : null;
     return {
@@ -144,6 +156,10 @@ function resolvedTitle(push) {
 function notificationFor(push, previous = null) {
     if (!push)
         return spec("phean", "Phean", null, { body: "Something changed in Phean." });
+    if (push.type === "notice") {
+        const data = { slug: push.slug, requestId: push.queueId, taskId: null, request: null };
+        return spec(push.queueId, push.queueName ? `${push.queueName} stands still · ${push.workspaceName}` : `A queue stands still in ${push.workspaceName}`, data, { body: push.text ?? undefined });
+    }
     if (push.type === "resolved") {
         const data = { slug: push.slug, requestId: push.requestId, taskId: previous?.taskId ?? null, request: null };
         return spec(push.requestId, resolvedTitle(push), data, { body: previous?.request?.question, silent: true });
@@ -155,9 +171,9 @@ function notificationFor(push, previous = null) {
 }
 function notificationUrl(data, origin) {
     const fallback = new URL(routes_1.routes.workspaces(), origin).href;
-    if (!data || !isPathSegment(data.slug) || !isRequestId(data.requestId))
+    if (!data || !isPathSegment(data.slug) || !(isRequestId(data.requestId) || isQueueId(data.requestId)))
         return fallback;
-    const url = new URL(routes_1.routes.request(data.slug, data.requestId), origin);
+    const url = new URL(isQueueId(data.requestId) ? routes_1.routes.queue(data.slug, data.requestId) : routes_1.routes.request(data.slug, data.requestId), origin);
     return url.origin === origin && url.pathname.startsWith(`/w/${data.slug}/`) ? url.href : fallback;
 }
 function isSameOrigin(url, origin) {

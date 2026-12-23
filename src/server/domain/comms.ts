@@ -38,7 +38,7 @@ import {
 } from "../db/schema";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx } from "./context";
 import { conflict, forbidden, invalid, notFound } from "./errors";
-import { recordEvent } from "./events";
+import { recordEvent, recordEvents } from "./events";
 import { assertCan, can } from "./policy";
 import {
   ConversationRefInput,
@@ -449,6 +449,17 @@ export const reportMessages = service(ReportMessagesInput, async (ctx, input) =>
       })
       .where(tenantRow(tx, commsAccounts, account.id));
 
+    // A conversation about a task or goal moved: whoever plans that work hears of it.
+    const surfaced = new Set(input.messages.filter((message) => message.verdict === "surface").map((message) => message.ref));
+    const moved = new Set(results.filter((result) => result.created && surfaced.has(result.ref)).map((result) => result.conversationId));
+    if (moved.size) {
+      const about = await tx.db
+        .selectDistinct({ conversationId: commsLinks.conversationId, targetType: commsLinks.targetType, targetId: commsLinks.targetId })
+        .from(commsLinks)
+        .where(and(inTenant(tx, commsLinks), inArray(commsLinks.conversationId, [...moved]), inArray(commsLinks.targetType, ["task", "goal"])));
+      await recordLinkedNews(tx, about);
+    }
+
     if (results.length) {
       const created = results.filter((result) => result.created).length;
       await recordEvent(tx, {
@@ -684,20 +695,58 @@ async function assertTargetExists(ctx: Ctx, type: CommsLinkTarget, id: string): 
 }
 
 /**
+ * Says that a conversation has something new about each task or goal, for the Smart Queues that work
+ * on them. Which conversation, never what it says: the activity log is the whole workspace's, and an
+ * account may be private. No webhook carries it.
+ */
+async function recordLinkedNews(ctx: Ctx, about: readonly { conversationId: string; targetType: CommsLinkTarget; targetId: string }[]): Promise<void> {
+  const ids = (type: CommsLinkTarget) => about.filter((row) => row.targetType === type).map((row) => row.targetId);
+  const [aboutTasks, aboutGoals] = await Promise.all([
+    ctx.db.select({ id: tasks.id, title: tasks.title }).from(tasks).where(and(inTenant(ctx, tasks), inArray(tasks.id, ids("task")))),
+    ctx.db.select({ id: goals.id, title: goals.title }).from(goals).where(and(inTenant(ctx, goals), inArray(goals.id, ids("goal")))),
+  ]);
+  const titles = new Map([...aboutTasks, ...aboutGoals].map((row) => [row.id, row.title]));
+  await recordEvents(
+    ctx,
+    about.filter((row) => titles.has(row.targetId)).map((row) => ({
+      action: "comms.message_linked" as const,
+      entityType: "conversation" as const,
+      entityId: row.conversationId,
+      summary: `brought a message about "${titles.get(row.targetId)}"`,
+      data: row.targetType === "task" ? { taskId: row.targetId } : { goalId: row.targetId },
+    })),
+  );
+}
+
+/** The conversations about any of these tasks and goals that the actor may read, latest first. */
+export async function conversationsAbout(ctx: Ctx, targetIds: readonly string[]): Promise<{ targetId: string; conversationId: string; title: string; lastMessageAt: Date | null }[]> {
+  if (targetIds.length === 0 || !can(ctx.actor, "comms:read")) return [];
+  return ctx.db
+    .selectDistinct({ targetId: commsLinks.targetId, conversationId: conversations.id, title: conversations.title, lastMessageAt: conversations.lastMessageAt })
+    .from(commsLinks)
+    .innerJoin(conversations, and(eq(conversations.tenantId, commsLinks.tenantId), eq(conversations.id, commsLinks.conversationId)))
+    .innerJoin(commsAccounts, and(eq(commsAccounts.tenantId, conversations.tenantId), eq(commsAccounts.id, conversations.accountId)))
+    .where(and(inTenant(ctx, commsLinks), inArray(commsLinks.targetType, ["task", "goal"]), inArray(commsLinks.targetId, [...targetIds]), readable(ctx)))
+    .orderBy(desc(conversations.lastMessageAt));
+}
+
+/**
  * Links a message (or its whole conversation) to a task, goal, memory, document or another
- * conversation, so a person can jump between them. Linking twice is harmless.
+ * conversation, so a person can jump between them. Linking twice is harmless. `silent` when the
+ * target is new and its own event says so.
  */
 export async function linkFromMessage(
   ctx: Ctx,
   from: { messageId?: string; conversationId?: string },
   target: { type: CommsLinkTarget; id: string },
   relation: CommsLinkRelation,
+  { silent = false } = {},
 ): Promise<{ conversationId: string; messageId: string | null }> {
   const conversationId = from.conversationId ?? (await conversationOfMessage(ctx, from.messageId!));
   if (from.conversationId) await readableConversation(ctx, conversationId);
   if (target.type === "conversation" && target.id === conversationId) throw invalid("A conversation cannot be linked to itself.");
   await assertTargetExists(ctx, target.type, target.id);
-  await ctx.db
+  const linked = await ctx.db
     .insert(commsLinks)
     .values({
       id: newId("cl"),
@@ -709,7 +758,9 @@ export async function linkFromMessage(
       relation,
       ...createdByFields(ctx.actor),
     })
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ conversationId: commsLinks.conversationId, targetType: commsLinks.targetType, targetId: commsLinks.targetId });
+  if (!silent && (target.type === "task" || target.type === "goal")) await recordLinkedNews(ctx, linked);
   return { conversationId, messageId: from.messageId ?? null };
 }
 

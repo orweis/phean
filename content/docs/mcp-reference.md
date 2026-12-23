@@ -201,7 +201,7 @@ See [Pipelines](/docs/pipelines).
 | `define_queue` | Propose a queue, with its guidance, orchestrator and workers. A person starts it. |
 | `add_to_queue` | Put existing tasks and goals on a queue. |
 | `next_from_queue` | Claim the next task that fits you, from one queue or all of yours; waits for one with `waitSeconds`. |
-| `plan_queue` | For the queue's orchestrator: one planning pass, all or nothing. |
+| `plan_queue` | For the queue's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. |
 | `report_usage` | Report what work on a task cost, or what is left of your quota. |
 
 `complete_task` and `release_task` take `usage` too. See [Smart Queues](/docs/queues).

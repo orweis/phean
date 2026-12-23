@@ -4,17 +4,18 @@ import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { generateRequestDetails } from "web-push";
 
 import { isOpenTaskStatus, toMemberRole } from "@/lib/domain";
+import { QUEUE_STALL_LABEL } from "@/lib/queues";
 
 import { vapidConfig, type VapidConfig } from "../config";
 import type { Db } from "../db/client";
 import { queryRows } from "../db/raw";
-import { events, member, organization, pushDeliveries, pushDevices, pushMutes, tasks } from "../db/schema";
+import { events, member, organization, pushDeliveries, pushDevices, pushMutes, queues, tasks } from "../db/schema";
 import { inTenant, tenantRow, type Ctx } from "../domain/context";
 import { backoffSeconds, REQUEST_TIMEOUT_MS } from "../webhooks/dispatch";
 import { decryptSecret } from "../webhooks/signing";
 import { resolveHost, type Resolver } from "../webhooks/url-safety";
 import { assertPushEndpointSafe } from "./endpoints";
-import { requestPayload, resolvedPayload, resolvedReason, type PushPayload } from "./payload";
+import { noticePayload, requestPayload, resolvedPayload, resolvedReason, type PushPayload } from "./payload";
 
 /** A push service keeps an undelivered notification this long; a decision a day old is better read in the app. */
 export const PUSH_TTL_SECONDS = 24 * 60 * 60;
@@ -105,7 +106,7 @@ interface Claimed {
   tenant_id: string;
   device_id: string;
   event_id: number;
-  kind: "request" | "resolved";
+  kind: "request" | "resolved" | "notice";
   task_id: string;
   request_id: string;
   attempts: number;
@@ -177,6 +178,11 @@ async function payloadFor(db: Db, row: Claimed, device: { userId: string; answer
   if (row.closed_at) return "closed";
   const [muted] = await db.select({ userId: pushMutes.userId }).from(pushMutes).where(and(eq(pushMutes.tenantId, row.tenant_id), eq(pushMutes.userId, device.userId)));
   if (muted) return "muted";
+  if (row.kind === "notice") {
+    const [queue] = await ctx.db.select({ id: queues.id, name: queues.name, stall: queues.stalledAs }).from(queues).where(tenantRow(ctx, queues, row.request_id));
+    // Moving again before the push went out: nothing to say.
+    return queue?.stall ? noticePayload(tenant, { ...queue, text: QUEUE_STALL_LABEL[queue.stall] }, device) : "closed";
+  }
   const [task] = await ctx.db.select({ status: tasks.status, request: tasks.inputRequest }).from(tasks).where(tenantRow(ctx, tasks, row.task_id));
   if (!task?.request || task.request.id !== row.request_id || !isOpenTaskStatus(task.status)) return "closed";
   return requestPayload(tenant, row.task_id, task.request, device);

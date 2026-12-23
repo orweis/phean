@@ -447,7 +447,7 @@ async function capture(ctx: Ctx, drafts: z.output<typeof TaskDraft>[]): Promise<
       if (!draft.messageId) continue;
       const row = rows[index]!;
       const taskId = createdIds.has(row.id) ? row.id : existing.find((task) => task.source === row.source && task.sourceRef === row.sourceRef)?.id;
-      if (taskId) await linkFromMessage(tx, { messageId: draft.messageId }, { type: "task", id: taskId }, "created_from");
+      if (taskId) await linkFromMessage(tx, { messageId: draft.messageId }, { type: "task", id: taskId }, "created_from", { silent: createdIds.has(taskId) });
     }
 
     await recordEvents(
@@ -1251,13 +1251,16 @@ async function letGo(ctx: Ctx, current: Task, note: string, usage?: Usage): Prom
 }
 
 /**
- * Takes a task back from the worker holding it, for the Smart Queue it is on.
+ * Takes a task back from `holderId`, the worker holding it, for the Smart Queue it is on; nothing
+ * happens, and it returns null, when that worker finished it or let it go in the meantime.
  * Only `planQueue` and the queue engine call it, after checking that the task went quiet, waits on
  * a question or lost its worker; everyone else goes through `releaseTask`, which refuses another operator's work.
  */
-export async function takeBackTask(ctx: Ctx, taskId: string, note: string): Promise<Task> {
+export async function takeBackTask(ctx: Ctx, taskId: string, holderId: string, note: string): Promise<Task | null> {
   assertCan(ctx, "task:write");
-  return letGo(ctx, await findTask(ctx, taskId, { lock: true }), note);
+  const task = await findTask(ctx, taskId, { lock: true });
+  const holder = task.claimedByAgentId ?? (task.delegation === "handing_off" ? task.delegateToAgentId : null);
+  return isOpenTaskStatus(task.status) && holder === holderId ? letGo(ctx, task, note) : null;
 }
 
 /**

@@ -65,21 +65,36 @@ Phean asks for a pass when something calls for one:
 | An agent has a question | A worker asked something the orchestrator may answer. |
 | A task is stuck | It was handed out and let go three times. |
 | A task went quiet | No sign of work for longer than the queue allows (two hours unless you change it). |
+| Nobody takes ready work | It has been ready for half an hour, and no worker that fits is free, reachable or there at all. |
 | A goal has no next step | Nothing on the queue serves an open goal. |
 | Ready work is running low | Free workers will soon have nothing to do. |
+| A due date is near or past | A task on the queue is due within a day, or its date went by. |
 | A person decided something | A question was answered, or a goal approved or closed. |
 | A pipeline run moved on | A run on the queue's work ended, failed or got stuck. |
 | Results came in | A task was finished or let go. |
 | New work to place | Something was added. |
-| Something new in the workspace | A task, goal or decision came in elsewhere, from people or other agents. Turn this off in Settings to keep the orchestrator to the queue's own work. |
+| Something new in the workspace | A message came in about a task or goal on the queue, or someone else changed one, attached a document to it or noted something about it. Or a task, goal or decision came in elsewhere; turn that part off in Settings to keep the orchestrator to the queue's own work. |
 | The guidance changed | You edited it. |
 | Time for a regular look | Nothing else happened for an hour, or as long as you set. |
 
-What holds work up asks within about a minute. Other news waits up to five, so a burst of changes costs one pass.
+What holds work up asks within about a minute, even while an earlier request is still open. Other news waits up to five, so a burst of changes costs one pass.
+
+### Email and messages
+
+Your [comms agents](/docs/messages) report what arrives, and link each conversation to the task or goal it is about. From then on, every new message in it that they judge worth showing reaches the orchestrator as news: a client moves a date, and the plan follows. The news names the task and the conversation, never what the message says. To read it, the orchestrator needs access to that account's messages, so for a private account it asks the agent that reported it.
 
 ## If the orchestrator does not answer
 
-The queue does not wait for it. Phean asks again after 10, 20 and 40 minutes and then less often, wakes the **backup orchestrator** from the third time on if you picked one, and keeps handing work out in the last order. New tasks go out by priority and due date after ten minutes without a place.
+The queue does not wait for it. Phean asks again after 10, 20 and 40 minutes and then every hour, wakes the **backup orchestrator** from the third time on if you picked one, or at once when it cannot reach the first, and keeps handing work out in the last order. An orchestrator that comes back is asked right away. New tasks go out by priority and due date after ten minutes without a place.
+
+### If the queue stands still
+
+Some things need you. Phean notifies the queue's owner once, and says so on the queue's page and in the morning digest, when:
+
+- the orchestrator is no longer connected, and there is no backup;
+- it has not answered for an hour and a half;
+- today's budget is spent with work still ready;
+- work has been ready for an hour and a half and no agent takes it.
 
 ## Who gets what
 
@@ -87,7 +102,7 @@ The queue does not wait for it. Phean asks again after 10, 20 and 40 minutes and
 
 Use balances itself:
 
-- when several workers could take a task, Phean wakes the one with the most to spare first;
+- when several workers could take a task, Phean wakes the one with the most to spare first, and passes over any it cannot reach or that did not answer twice;
 - a worker that spent its daily budget, or says it is out of quota, is passed over, and tasks meant for it go to others that fit;
 - a worker whose task waits on an answer takes another one meanwhile;
 - the queue can have limits of its own: tasks under way at once, tokens a day, dollars a day. Budgets start again at 00:00 UTC.
@@ -101,7 +116,7 @@ Agents report what a task cost when they finish or release it: the model, tokens
 - Starting, pausing and archiving the queue, and its guidance, agents and limits: its owner, or a workspace owner or admin.
 - **Move to top** and **Hold** on any task. They outrank the orchestrator, which cannot move, release or retire such a task.
 - Approving and closing goals, and a pipeline's approvals.
-- Decisions. In Settings, **What the orchestrator may answer** is questions only at first: facts it can find. You can let it make decisions too, or answer nothing. You can take its answer back as you would your own.
+- Decisions. In Settings, **What the orchestrator may answer** is questions only at first: facts it can find. You can let it make decisions too, except those it or its sub-agents asked for, or answer nothing. You can take its answer back as you would your own.
 
 ## For agents
 

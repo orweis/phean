@@ -25,14 +25,25 @@ const QUOTA_TRUST_MS = DAY_MS / 4;
 
 export const QUEUE_LIMITS = { items: 500, workers: 50, changes: 100, skills: 10, waitsFor: 10, maxActive: 50, waitSeconds: 240 } as const;
 
-const URGENT: readonly PlanReason[] = ["question", "stuck", "quiet", "goal_idle", "running_low"];
+/** What holds work up, as something that happened. */
+const URGENT: readonly PlanReason[] = ["question", "stuck", "quiet", "untaken"];
+/** What is wrong with the queue's stock of work; as urgent only when the queue's own work moved. */
+const SHORTAGES: readonly PlanReason[] = ["goal_idle", "running_low"];
+const OWN_NEWS: readonly PlanReason[] = [...URGENT, "decision", "pipeline", "results", "new_work"];
+/** Ready work nobody takes for this long needs the orchestrator, and for this much longer a person. */
+export const UNTAKEN_MINUTES = 30;
+export const STALLED_MINUTES = 90;
+/** An orchestrator that read the queue this recently is at work, or asks by itself. */
+const READING_MINUTES = 10;
+/** The longest an orchestrator with an open request goes without being woken again. */
+const PLANNER_BACKOFF_MINUTES = 60;
 
 /** What a pass did, counted. */
 export type PassCounts = Partial<Record<"created" | "added" | "updated" | "retired" | "removed" | "requeued" | "answered" | "workers", number>>;
 
-/** Minutes until an unanswered wake-up is sent again: 10, 20, 40… up to 6 hours. */
-export function wakeBackoffMinutes(sent: number): number {
-  return Math.min(10 * 2 ** Math.max(0, sent - 1), 360);
+/** Minutes until an unanswered wake-up is sent again: 10, 20, 40… up to `most` (6 hours). */
+export function wakeBackoffMinutes(sent: number, most = 360): number {
+  return Math.min(10 * 2 ** Math.max(0, sent - 1), most);
 }
 
 const minutesSince = (at: Date | null, now: Date) => (at ? (now.getTime() - at.getTime()) / MINUTE_MS : Infinity);
@@ -112,6 +123,8 @@ export interface PoolWorker {
   lastHeardAt: Date | null;
   wokenAt: Date | null;
   wakes: number;
+  /** Whether Phean can wake it. Left out where no one is about to be woken. */
+  reachable?: boolean;
 }
 
 /** Why a worker can take nothing now. `busy` passes by itself; for the others, its work may go to someone else. */
@@ -156,6 +169,8 @@ export interface QueueState {
   guidanceChangedAt: Date | null;
   lastPlannedAt: Date | null;
   plannedThrough: Date | null;
+  /** When it last handed work out. */
+  lastServedAt: Date | null;
   /** Open tasks only, in `queueOrder`. */
   tasks: readonly QueuedTask[];
   workers: readonly PoolWorker[];
@@ -202,16 +217,37 @@ export function isQuiet(task: QueuedTask, quietMinutes: number, now: Date): bool
 }
 
 /**
+ * Since when ready work has sat with nobody to take it, or null. Work whose workers are only busy is
+ * not untaken: they get to it.
+ */
+export function untakenSince(queue: QueueState, now: Date): Date | null {
+  if (queueBlock(queue)) return null;
+  const since = queue.tasks
+    .filter((task) => isOffered(task, queue.orchestrated, now) && !queue.workers.some((worker) => workerBlock(worker, now) === "busy" && canTake(worker, task, queue.workers, now)))
+    .map((task) => Math.max((task.plannedAt ?? task.addedAt).getTime(), task.touchedAt.getTime(), queue.lastServedAt?.getTime() ?? 0));
+  return since.length ? new Date(Math.min(...since)) : null;
+}
+
+const later = (at: Date, minutes: number) => new Date(at.getTime() + minutes * MINUTE_MS);
+
+/** The moments a due date asks for a look: a day before it, and once it has passed. */
+function dueMoments(dueDate: string): Date[] {
+  const day = Date.parse(`${dueDate}T00:00:00Z`);
+  return [new Date(day - DAY_MS), new Date(day + DAY_MS)];
+}
+
+/**
  * Why the orchestrator should plan now, or nothing. What holds work up (a question, a stuck or quiet
  * task, a goal with no next step, workers about to run dry) calls for a pass a minute after the last;
- * other news waits until five minutes after it, so a burst costs one pass. A condition the last pass
- * already saw does not ask again until the next regular look.
+ * other news waits until five minutes after it, so a burst costs one pass, and so does a shortage that
+ * only news from elsewhere brought up again. A condition the last pass already saw does not ask again
+ * until the next regular look.
  */
 export function planReasons(queue: QueueState, now: Date): PlanReason[] {
   if (queue.status !== "active" || !queue.orchestrated) return [];
   const last = queue.lastPlannedAt;
   const through = queue.plannedThrough ?? last;
-  const since = (at: Date | null) => at !== null && (!through || at > through);
+  const since = (at: Date | null) => at !== null && at <= now && (!through || at > through);
   const reasons = new Set<PlanReason>(queue.news);
   const holds = queue.tasks.length > 0 || queue.goals.length > 0;
 
@@ -219,6 +255,9 @@ export function planReasons(queue: QueueState, now: Date): PlanReason[] {
   if (since(queue.guidanceChangedAt)) reasons.add("guidance_changed");
   if (queue.tasks.some((task) => itemState(task) === "stuck" && since(task.takenAt))) reasons.add("stuck");
   if (queue.tasks.some((task) => isQuiet(task, queue.quietMinutes, now) && since(new Date(task.touchedAt.getTime() + queue.quietMinutes * MINUTE_MS)))) reasons.add("quiet");
+  const untaken = untakenSince(queue, now);
+  if (untaken && since(later(untaken, UNTAKEN_MINUTES))) reasons.add("untaken");
+  if (last && queue.tasks.some((task) => task.dueDate !== null && dueMoments(task.dueDate).some(since))) reasons.add("due");
   // These two are states, not events: they ask only when something moved since the last pass, or there was none.
   const moved = !last || reasons.size > 0;
   if (moved && queue.goals.some((goal) => goal.openTasks === 0)) reasons.add("goal_idle");
@@ -227,28 +266,74 @@ export function planReasons(queue: QueueState, now: Date): PlanReason[] {
   if (moved && holds && slots > 0 && offered < slots && queue.goals.length > 0) reasons.add("running_low");
   if (holds && minutesSince(last ?? queue.createdAt, now) >= queue.reviewMinutes) reasons.add("interval");
 
-  const urgent = URGENT.some((reason) => reasons.has(reason));
+  const has = (some: readonly PlanReason[]) => some.some((reason) => reasons.has(reason));
+  const urgent = has(URGENT) || (has(SHORTAGES) && has(OWN_NEWS));
   if (last && minutesSince(last, now) < (urgent ? URGENT_GAP_MINUTES : PLAN_GAP_MINUTES)) return [];
   return PLAN_REASONS.filter((reason) => reasons.has(reason));
 }
 
-/** Whether to wake the orchestrator for a request open since `requestedAt`: at once, then with backoff. */
-export function nudgeDue(request: { nudges: number; nudgedAt: Date | null }, now: Date): boolean {
-  return request.nudges === 0 || minutesSince(request.nudgedAt, now) >= wakeBackoffMinutes(request.nudges);
+/** Whether an orchestrator is at the queue: it read it a moment ago. */
+export const isReading = (readAt: Date | null, now: Date) => minutesSince(readAt, now) < READING_MINUTES;
+
+/** An open request for a pass, as the wake-ups for it go. */
+export interface PlanRequest {
+  nudges: number;
+  nudgedAt: Date | null;
+  requestedAt: Date | null;
+  readAt: Date | null;
+  reasons: readonly PlanReason[];
 }
 
-/** Who goes first among workers that could take the same task: more of its quota left, then less spent today. */
-const mostToSpare = (a: PoolWorker, b: PoolWorker) => (b.quotaPercent ?? 100) - (a.quotaPercent ?? 100) || a.tokensToday - b.tokensToday;
+/**
+ * Whether to wake the orchestrator for an open request: at once, then with backoff. Something that
+ * holds work up and was not among the reasons yet wakes it again without waiting, unless it is
+ * reading the queue already and will be asked about it after its pass.
+ */
+export function nudgeDue(request: PlanRequest, fresh: readonly PlanReason[], now: Date): boolean {
+  if (request.nudges === 0 || minutesSince(request.nudgedAt, now) >= wakeBackoffMinutes(request.nudges, PLANNER_BACKOFF_MINUTES)) return true;
+  if (minutesSince(request.nudgedAt, now) < URGENT_GAP_MINUTES || !fresh.some((reason) => URGENT.includes(reason) && !request.reasons.includes(reason))) return false;
+  return !(request.requestedAt && request.readAt && request.readAt >= request.requestedAt && isReading(request.readAt, now));
+}
+
+/** Why a queue stands still until a person does something. */
+export const QUEUE_STALLS = ["no_orchestrator", "silent_orchestrator", "budget", "untaken"] as const;
+export type QueueStall = (typeof QUEUE_STALLS)[number];
+
+export const QUEUE_STALL_LABEL: Record<QueueStall, string> = {
+  no_orchestrator: "Its orchestrator is no longer connected, so nobody plans it",
+  silent_orchestrator: "Its orchestrator has not answered for over an hour",
+  budget: "Today's budget is spent with work still ready",
+  untaken: "Work is ready and no agent takes it",
+};
+
+/** What stops a running queue that its agents cannot fix, or null. `planners`: how many orchestrators are named, connected or not. */
+export function stallOf(queue: QueueState, request: Pick<PlanRequest, "requestedAt" | "readAt">, planners: number, now: Date): QueueStall | null {
+  if (queue.status !== "active" || (queue.tasks.length === 0 && queue.goals.length === 0)) return null;
+  if (planners > 0 && !queue.orchestrated) return "no_orchestrator";
+  const block = queueBlock(queue);
+  if ((block === "token_budget" || block === "cost_budget") && queue.tasks.some((task) => isOffered(task, queue.orchestrated, now))) return "budget";
+  if (request.requestedAt && minutesSince(request.requestedAt, now) >= STALLED_MINUTES && !(request.readAt && request.readAt >= request.requestedAt)) return "silent_orchestrator";
+  const untaken = untakenSince(queue, now);
+  return untaken && minutesSince(untaken, now) >= STALLED_MINUTES ? "untaken" : null;
+}
+
+/** A worker woken this often without a word may not be there: others are asked first. */
+const UNANSWERED_WAKES = 2;
+
+/** Who goes first among workers that could take the same task: one that answers, then more of its quota left, then less spent today. */
+const mostToSpare = (a: PoolWorker, b: PoolWorker) =>
+  Number(a.wakes >= UNANSWERED_WAKES) - Number(b.wakes >= UNANSWERED_WAKES) || (b.quotaPercent ?? 100) - (a.quotaPercent ?? 100) || a.tokensToday - b.tokensToday;
 
 /**
  * The workers to wake now, those with the most to spare first so use evens out across the pool, each
- * because a task is there for it that no one woken before it would take. An agent just heard from is awake; one woken already is woken again only with backoff.
+ * because a task is there for it that no one woken before it would take. One Phean cannot wake is
+ * promised nothing. An agent just heard from is awake; one woken already is woken again only with backoff.
  */
 export function workersToWake(queue: QueueState, now: Date): PoolWorker[] {
   const promised = new Set<string>();
   const woken: PoolWorker[] = [];
   const room = queue.maxActive === null ? Infinity : queue.maxActive - queue.tasks.filter((task) => itemState(task) === "working").length;
-  for (const worker of [...queue.workers].sort(mostToSpare)) {
+  for (const worker of queue.workers.filter((one) => one.reachable !== false).sort(mostToSpare)) {
     if (promised.size >= room) break;
     const task = nextFor(queue, worker, now, promised);
     if (!task) continue;

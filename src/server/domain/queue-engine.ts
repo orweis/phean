@@ -1,16 +1,20 @@
-import { and, asc, eq, gt, gte, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 
 import type { InputRequest } from "@/lib/agent-sessions";
 import { isOpenTaskStatus, LIVE_RUN_STATUSES, OPEN_TASK_STATUSES, PLAN_REASON_META, type PlanReason, type TaskStatus } from "@/lib/domain";
 import { subtreeIds } from "@/lib/goal-tree";
 import { DAY_MS } from "@/lib/dates";
+import { truncate } from "@/lib/format";
 import {
   BACKUP_AFTER_NUDGES,
   isOffered,
   isQuiet,
+  isReading,
   nudgeDue,
   planReasons,
+  QUEUE_STALL_LABEL,
   queueOrder,
+  stallOf,
   workersToWake,
   type PoolWorker,
   type QueuedTask,
@@ -18,7 +22,7 @@ import {
 } from "@/lib/queues";
 
 import type { Db } from "../db/client";
-import { events, goals, organization, pipelineRuns, queueItems, queues, queueWorkers, realtimeStreams, tasks, webhooks, type QueueItemRow, type QueueRow, type QueueWorkerRow } from "../db/schema";
+import { events, goals, organization, pipelineRuns, queueItems, queues, queueWorkers, realtimeStreams, tasks, webhooks, type NewsSeen, type QueueItemRow, type QueueRow, type QueueWorkerRow } from "../db/schema";
 import type { QueueSignal } from "../queues/trigger";
 import { listAgents, type ListedAgent } from "./agents";
 import { inTenant, inTransaction, tenantRow, type Ctx, type Tenant } from "./context";
@@ -53,6 +57,7 @@ export interface LoadedTask {
     delegation: string | null;
     delegateToAgentId: string | null;
     delegateToUserId: string | null;
+    delegationNote: string;
     inputRequest: InputRequest | null;
     updatedAt: Date;
     completedAt: Date | null;
@@ -66,10 +71,14 @@ export type NewsReason = Extract<PlanReason, "question" | "decision" | "pipeline
 
 /** Something that happened since the last pass and may change the plan. */
 export interface QueueNews {
+  /** The event's own id. */
+  id: number;
   reason: NewsReason;
   at: Date;
   who: string;
   summary: string;
+  /** What the agent wrote when it finished or let go of the task. */
+  note?: string;
   entityType: string;
   entityId: string;
 }
@@ -86,6 +95,8 @@ export interface LoadedQueue {
   workers: QueueWorkerRow[];
   spentToday: ReadonlyMap<string, Spend>;
   news: QueueNews[];
+  /** How far `news` reads, when there is more of it than fits; null when it is all there. */
+  newsThrough: Date | null;
   state: QueueState;
 }
 
@@ -111,7 +122,8 @@ export function plannersOf(queue: Pick<QueueRow, "orchestratorAgentId" | "backup
   return [queue.orchestratorAgentId, queue.backupAgentId].filter((id): id is string => id !== null && canWork(agents.get(id)));
 }
 
-const NEWS_ACTIONS = [
+/** What may change the plan when it is about the queue's own tasks and goals. */
+const OWN_ACTIONS = [
   "task.captured",
   "task.assigned",
   "task.updated",
@@ -120,6 +132,10 @@ const NEWS_ACTIONS = [
   "task.input_requested",
   "task.input_answered",
   "task.input_retracted",
+  "comms.message_linked",
+  "document.attached",
+  "document.updated",
+  "memory.saved",
   "goal.created",
   "goal.proposed",
   "goal.updated",
@@ -132,7 +148,13 @@ const NEWS_ACTIONS = [
   "pipeline.stop_failed",
   "pipeline.stop_stuck",
 ];
-const WORK_ENDS = ["task.completed", "task.released"];
+/** What may, when it is about anything else in the workspace: new tasks and goals, and decisions. */
+const ELSEWHERE_ACTIONS = ["task.captured", "task.assigned", "task.input_answered", "goal.created", "goal.proposed", "goal.approved", "goal.reactivated", "goal.achieved", "goal.abandoned"];
+/** What other agents may change about a queued task that its plan was built on. */
+const PLANNED_ON = ["title", "description", "priority", "dueDate", "goalId", "links"];
+/** An event is stamped when its transaction starts, so one read a moment later may still have been missing. */
+const LATE_MS = 30_000;
+const NOTE_CHARS = 500;
 const textIn = (data: Record<string, unknown>, key: string) => (typeof data[key] === "string" ? (data[key] as string) : null);
 
 interface NewsScope {
@@ -144,46 +166,80 @@ interface NewsScope {
 
 /**
  * What happened since the last pass that bears on the queue, oldest first, from the activity log:
- * its own tasks and goals always, the rest of the workspace while the queue watches it. What the
- * orchestrator did itself is no news to it, except work it or its sub-agents finished.
+ * its own tasks and goals always, the rest of the workspace while the queue watches it, except work
+ * another queue already has. What an orchestrator did itself is no news to it, except work it finished.
+ * `through` is set when there was more than one reading takes: the pass then counts as having read
+ * only that far.
  */
-async function newsFor(ctx: Ctx, { queue, agents, taskIds, goalIds }: NewsScope): Promise<QueueNews[]> {
+async function newsFor(ctx: Ctx, { queue, agents, taskIds, goalIds }: NewsScope): Promise<{ news: QueueNews[]; through: Date | null }> {
   const since = queue.plannedThrough ?? queue.createdAt;
-  const rows = await ctx.db
-    .select()
-    .from(events)
-    .where(and(inTenant(ctx, events), gt(events.createdAt, since), inArray(events.action, NEWS_ACTIONS)))
-    .orderBy(asc(events.createdAt), asc(events.id))
-    .limit(NEWS_LIMIT);
-  const planners = new Set([queue.orchestratorAgentId, queue.backupAgentId].flatMap((id) => (id ? [rootOf(agents, id)] : [])));
+  const seen = new Set(queue.plannedNews?.ids);
+  const from = queue.plannedNews ? new Date(Math.max(since.getTime() - LATE_MS, Date.parse(queue.plannedNews.from))) : since;
+  const aboutTask = sql<string | null>`case when ${events.entityType} = 'task' then ${events.entityId} else ${events.data}->>'taskId' end`;
+  const aboutGoal = sql<string | null>`case when ${events.entityType} = 'goal' then ${events.entityId} else coalesce(${events.data}->>'goalId', ${tasks.goalId}) end`;
+  const own = sql`(coalesce(${aboutTask} = any(${sql.param([...taskIds])}::text[]), false) or coalesce(${aboutGoal} = any(${sql.param([...goalIds])}::text[]), false))`;
+  const onAnotherQueue = sql`exists (select 1 from ${queueItems} where ${queueItems.tenantId} = ${events.tenantId} and ${queueItems.queueId} <> ${queue.id} and ${queueItems.removedAt} is null
+    and (${queueItems.taskId} = ${aboutTask} or (${events.entityType} = 'goal' and ${queueItems.goalId} = ${events.entityId})))`;
+  const read = (actions: string[], which: SQL) =>
+    ctx.db
+      .select({ event: events, taskId: aboutTask, goalId: aboutGoal, holderId: tasks.claimedByAgentId })
+      .from(events)
+      .leftJoin(tasks, and(eq(tasks.tenantId, events.tenantId), eq(tasks.id, aboutTask)))
+      .where(and(inTenant(ctx, events), gt(events.createdAt, from), inArray(events.action, actions), which))
+      .orderBy(asc(events.createdAt), asc(events.id))
+      .limit(NEWS_LIMIT);
+  const [ours, elsewhere] = await Promise.all([read(OWN_ACTIONS, own), queue.watchWorkspace ? read(ELSEWHERE_ACTIONS, sql`not ${own} and not ${onAnotherQueue}`) : []]);
+  const planners = new Set([queue.orchestratorAgentId, queue.backupAgentId]);
+  const fromKnownAgent = (event: (typeof ours)[number]["event"]) => event.actorType !== "agent" || agents.has(event.actorId);
 
-  return rows.flatMap((event): QueueNews[] => {
+  const ownReason = ({ event, taskId, goalId, holderId }: (typeof ours)[number]): NewsReason | null => {
     const { action, data } = event;
-    const goalId = event.entityType === "goal" ? event.entityId : textIn(data, "goalId");
-    const taskId = event.entityType === "task" ? event.entityId : textIn(data, "taskId");
     const queued = taskId !== null && taskIds.has(taskId);
     const chased = goalId !== null && goalIds.has(goalId);
-    const byPlanner = event.actorType === "agent" && planners.has(rootOf(agents, event.actorId));
-    if (byPlanner && !(action === "task.completed" || action === "task.input_requested")) return [];
+    // An orchestrator's own changes, except what it finished or let go of as a worker, and what it asked.
+    if (event.actorType === "agent" && planners.has(event.actorId)) {
+      const worked = action === "task.completed" || (action === "task.released" && data.fromAgentId === event.actorId);
+      if (!worked && !(action === "task.input_requested" && event.actorId !== queue.orchestratorAgentId)) return null;
+    }
+    if (action.startsWith("pipeline.")) return "pipeline";
+    if (action.startsWith("comms.")) return "incoming";
+    // Its worker's own notes come with its result.
+    if (action.startsWith("document.") || action === "memory.saved") return event.actorId === holderId ? null : "incoming";
+    // A pipeline's approval, or a decision left to people, holds the task up but is not the orchestrator's to answer.
+    if (action === "task.input_requested") return !queued ? null : mayAnswer(queue, textIn(data, "kind")) && fromKnownAgent(event) ? "question" : "incoming";
+    if (action.startsWith("task.input_")) return queued ? "decision" : fromKnownAgent(event) && action === "task.input_answered" ? "incoming" : null;
+    if (event.entityType === "goal") return ["goal.updated", "goal.created", "goal.proposed"].includes(action) ? "incoming" : "decision";
+    if (action === "task.completed" || action === "task.released") return "results";
+    if (action === "task.updated") {
+      if (data.status === "done" || data.status === "dropped") return "results";
+      if (!queued) return null;
+      if (event.actorType === "user") return "incoming";
+      const changed = Array.isArray(data.changed) ? data.changed : [];
+      return event.actorId !== holderId && changed.some((field) => PLANNED_ON.includes(field)) ? "incoming" : null;
+    }
+    // Captured or filed under a chased goal. A pipeline's own steps are not news.
+    return !queued && chased && fromKnownAgent(event) ? "incoming" : null;
+  };
+  const line = ({ event }: (typeof ours)[number], reason: NewsReason): QueueNews => {
+    const note = textIn(event.data, "note");
+    return { id: event.id, reason, at: event.createdAt, who: event.actorName, summary: event.summary, ...(note && { note: truncate(note, NOTE_CHARS) }), entityType: event.entityType, entityId: event.entityId };
+  };
+  const fresh = (row: (typeof ours)[number]) => !seen.has(row.event.id);
+  const news = [
+    ...ours.filter(fresh).flatMap((row) => {
+      const reason = ownReason(row);
+      return reason ? [line(row, reason)] : [];
+    }),
+    ...elsewhere.filter((row) => fresh(row) && fromKnownAgent(row.event) && !(row.event.actorType === "agent" && planners.has(row.event.actorId))).map((row) => line(row, "incoming")),
+  ].sort((a, b) => a.at.getTime() - b.at.getTime() || a.id - b.id);
+  // Just short of the last one read, since others may share its moment.
+  const cuts = [ours, elsewhere].filter((rows) => rows.length === NEWS_LIMIT).map((rows) => rows.at(-1)!.event.createdAt.getTime() - 1);
+  return { news, through: cuts.length ? new Date(Math.min(...cuts)) : null };
+}
 
-    const reason = ((): NewsReason | null => {
-      if (action.startsWith("pipeline.")) return queued || chased ? "pipeline" : null;
-      if (action === "task.input_requested") return queued && mayAnswer(queue, textIn(data, "kind")) && event.actorId !== queue.orchestratorAgentId ? "question" : null;
-      if (action.startsWith("task.input_") && queued) return "decision";
-      if (event.entityType === "goal" && chased) return ["goal.updated", "goal.created", "goal.proposed"].includes(action) ? "incoming" : "decision";
-      if (WORK_ENDS.includes(action) && (queued || chased)) return "results";
-      if (action === "task.updated") {
-        const closed = data.status === "done" || data.status === "dropped";
-        if (queued) return closed ? "results" : event.actorType === "user" ? "incoming" : null;
-        return chased && closed ? "results" : null;
-      }
-      // The rest: new tasks and goals, and decisions elsewhere. A pipeline's own steps are not news.
-      const elsewhere = ["task.captured", "task.assigned", "task.input_answered", "goal.created", "goal.proposed", "goal.approved", "goal.reactivated", "goal.achieved", "goal.abandoned"].includes(action);
-      if (!elsewhere || queued || (event.actorType === "agent" && !agents.has(event.actorId))) return null;
-      return chased || queue.watchWorkspace ? "incoming" : null;
-    })();
-    return reason ? [{ reason, at: event.createdAt, who: event.actorName, summary: event.summary, entityType: event.entityType, entityId: event.entityId }] : [];
-  });
+/** What a reading covered, to find what was stamped before it and committed after. */
+export function seenBy(queue: QueueRow, news: readonly QueueNews[], readAt: Date): NewsSeen {
+  return { from: (queue.plannedThrough ?? queue.createdAt).toISOString(), ids: news.filter((entry) => entry.at.getTime() > readAt.getTime() - LATE_MS).map((entry) => entry.id) };
 }
 
 /** Whether the queue's people let its orchestrator answer a request of this kind. */
@@ -204,6 +260,7 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     delegation: tasks.delegation,
     delegateToAgentId: tasks.delegateToAgentId,
     delegateToUserId: tasks.delegateToUserId,
+    delegationNote: tasks.delegationNote,
     inputRequest: tasks.inputRequest,
     updatedAt: tasks.updatedAt,
     completedAt: tasks.completedAt,
@@ -281,10 +338,10 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
   });
 
   const planners = plannersOf(queue, agents);
-  const news =
+  const { news, through } =
     queue.status === "active" && planners.length
       ? await newsFor(ctx, { queue, agents, taskIds: new Set(loaded.map(({ task }) => task.id)), goalIds: new Set(chased.flatMap((goal) => goal.subtree)) })
-      : [];
+      : { news: [], through: null };
   const spent = [...spentToday.values()];
   // Work waiting on an answer leaves its worker free to do something else meanwhile.
   const working = open.filter(({ queued }) => queued.workerId !== null && !queued.waitsOnPerson);
@@ -303,6 +360,7 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     guidanceChangedAt: queue.guidanceChangedAt,
     lastPlannedAt: queue.lastPlannedAt,
     plannedThrough: queue.plannedThrough,
+    lastServedAt: queue.lastServedAt,
     tasks: open.map(({ queued }) => queued),
     workers: workers.map((worker): PoolWorker => ({
       ...worker,
@@ -313,7 +371,7 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     goals: chased.filter(({ goal }) => goal.status === "active").map(({ goal, openTasks }) => ({ goalId: goal.id, openTasks })),
     news: new Set(news.map((entry) => entry.reason)),
   };
-  return { queue, agents, open, closed, goals: chased, workers, spentToday, news, state };
+  return { queue, agents, open, closed, goals: chased, workers, spentToday, news, newsThrough: through, state };
 }
 
 /** Of `agentIds`, those Phean can wake: a working webhook of their own or their parent's, or an open stream. */
@@ -340,7 +398,7 @@ async function releaseLost(phean: Ctx, { queue, agents, open }: LoadedQueue, now
   });
   for (const { task } of lost) {
     const holder = agents.get(task.claimedByAgentId ?? task.delegateToAgentId!)!;
-    await takeBackTask(phean, task.id, `${holder.name} is no longer connected, so the queue "${queue.name}" put this back.`);
+    await takeBackTask(phean, task.id, holder.id, `${holder.name} is no longer connected, so the queue "${queue.name}" put this back.`);
   }
   return lost.length > 0;
 }
@@ -353,8 +411,9 @@ export interface Pulse {
 
 /**
  * One look at a queue: opens a request for a planning pass when there is reason to, wakes the
- * orchestrator for it (again with backoff, and its backup when it does not answer), puts back what a
- * disconnected agent left, and wakes the workers there is work for.
+ * orchestrator for it (again with backoff, and its backup when it does not answer or cannot be
+ * reached), puts back what a disconnected agent left, wakes the workers there is work for, and tells
+ * its people once when it stands still for want of them.
  */
 export async function pulseQueue(ctx: Ctx, queueId: string, now = new Date(), known?: Agents): Promise<Pulse> {
   return inTransaction(ctx, async (tx) => {
@@ -363,7 +422,10 @@ export async function pulseQueue(ctx: Ctx, queueId: string, now = new Date(), kn
     const phean = await pipelineContext(tx, queue.name);
     let loaded = await loadQueue(tx, queue, now, known);
     if (await releaseLost(phean, loaded, now)) loaded = await loadQueue(tx, queue, now, known);
-    const { state, agents } = loaded;
+    const { agents } = loaded;
+    const planners = plannersOf(queue, agents);
+    const reach = await reachable(tx, agents, [...planners, ...loaded.workers.map((worker) => worker.agentId)]);
+    const state: QueueState = { ...loaded.state, workers: loaded.state.workers.map((worker) => ({ ...worker, reachable: reach.has(worker.agentId) })) };
     const patch: Partial<typeof queues.$inferInsert> = { pulsedAt: now };
     const wake = (action: "queue.plan_requested" | "queue.work_ready", toAgentId: string, summary: string, data: Record<string, unknown> = {}) =>
       recordEvent(phean, { action, entityType: "queue", entityId: queue.id, summary, data: { queueId: queue.id, toAgentId, ...data } });
@@ -375,14 +437,19 @@ export async function pulseQueue(ctx: Ctx, queueId: string, now = new Date(), kn
     if (reasons.length && (queue.planRequestedAt || fresh.length)) {
       patch.planRequestedAt = queue.planRequestedAt ?? now;
       patch.planReasons = reasons;
-      if (nudgeDue({ nudges: queue.planNudges, nudgedAt: queue.planNudgedAt }, now)) {
-        const planners = plannersOf(queue, agents);
-        const unanswered = queue.planNudges >= BACKUP_AFTER_NUDGES;
-        for (const agentId of unanswered ? planners : planners.slice(0, 1)) {
+      if (nudgeDue({ nudges: queue.planNudges, nudgedAt: queue.planNudgedAt, requestedAt: queue.planRequestedAt, readAt: queue.readAt, reasons: queue.planReasons }, fresh, now)) {
+        // An orchestrator that waits on the queue by itself needs no wake-up, and no backup in its place.
+        const hearing = planners.filter((id) => reach.has(id));
+        const itself = isReading(queue.readAt, now) && !hearing.includes(planners[0] ?? "");
+        const toWake = queue.planNudges >= BACKUP_AFTER_NUDGES ? hearing : itself ? [] : hearing.slice(0, 1);
+        for (const agentId of toWake) {
           await wake("queue.plan_requested", agentId, `needs planning: ${reasons.map((reason) => PLAN_REASON_META[reason].label.toLowerCase()).join(", ")}`, { reasons, nudge: queue.planNudges + 1 });
         }
-        patch.planNudges = queue.planNudges + 1;
-        patch.planNudgedAt = now;
+        // A wake-up nobody could hear does not count, so an agent that returns is woken at once.
+        if (toWake.length) {
+          patch.planNudges = queue.planNudges + 1;
+          patch.planNudgedAt = now;
+        }
         asked.push(...reasons);
       }
     }
@@ -396,17 +463,33 @@ export async function pulseQueue(ctx: Ctx, queueId: string, now = new Date(), kn
         .set({ wokenAt: now, wakes: worker.wakes + 1 })
         .where(and(inTenant(tx, queueWorkers), eq(queueWorkers.queueId, queue.id), eq(queueWorkers.agentId, worker.agentId)));
     }
+    const named = [queue.orchestratorAgentId, queue.backupAgentId].filter((id) => id !== null).length;
+    const stall = stallOf(state, { requestedAt: patch.planRequestedAt ?? queue.planRequestedAt, readAt: queue.readAt }, named, now);
+    if (stall !== queue.stalledAs) {
+      Object.assign(patch, { stalledAs: stall, stalledAt: stall && now });
+      if (stall) await recordEvent(phean, { action: "queue.stalled", entityType: "queue", entityId: queue.id, summary: `reports that the queue "${queue.name}" stands still: ${QUEUE_STALL_LABEL[stall]}`, data: { queueId: queue.id, stall } });
+    }
     await tx.db.update(queues).set(patch).where(tenantRow(tx, queues, queue.id));
     return { asked, woken: woken.map((worker) => worker.agentId) };
   });
 }
 
 /** Looks at every running queue of a workspace after something changed there. */
-export async function pulseWorkspace(db: Db, { tenant, heardFrom }: QueueSignal, now = new Date()): Promise<void> {
+export async function pulseWorkspace(db: Db, { tenant, heardFrom, returned }: QueueSignal, now = new Date()): Promise<void> {
   const ctx = systemContext(db, tenant);
   const running = await db.select({ id: queues.id }).from(queues).where(and(inTenant(ctx, queues), eq(queues.status, "active"))).orderBy(asc(queues.id));
   if (running.length === 0) return;
   const agents = await agentsById(ctx);
+  const familyOf = (ids: readonly string[]) => [...agents.values()].filter((agent) => ids.includes(agent.id) || ids.includes(rootOf(agents, agent.id))).map((agent) => agent.id);
+  if (returned.length) {
+    // Whatever went unanswered while it was away says nothing about it now.
+    const back = familyOf(returned);
+    await db.update(queueWorkers).set({ wokenAt: null, wakes: 0 }).where(and(inTenant(ctx, queueWorkers), inArray(queueWorkers.agentId, back)));
+    await db
+      .update(queues)
+      .set({ planNudges: 0, planNudgedAt: null })
+      .where(and(inTenant(ctx, queues), isNotNull(queues.planRequestedAt), or(inArray(queues.orchestratorAgentId, back), inArray(queues.backupAgentId, back))));
+  }
   if (heardFrom.length) {
     const awake = [...new Set(heardFrom.flatMap((id) => [id, rootOf(agents, id)]))];
     await db.update(queueWorkers).set({ lastHeardAt: now }).where(and(inTenant(ctx, queueWorkers), inArray(queueWorkers.agentId, awake)));
@@ -415,6 +498,8 @@ export async function pulseWorkspace(db: Db, { tenant, heardFrom }: QueueSignal,
 }
 
 const SWEEP_LIMIT = 200;
+/** Leaves the tick time for its other work; what is left is first in line a minute later. */
+const SWEEP_MS = 40_000;
 
 /**
  * The cron run (`/api/pipelines/tick`): looks at the running queues, longest unseen first, for what
@@ -429,9 +514,14 @@ export async function sweepQueues(db: Db, now = new Date()): Promise<{ looked: n
     .orderBy(sql`${queues.pulsedAt} asc nulls first`)
     .limit(SWEEP_LIMIT);
   const report = { looked: 0, asked: 0, woken: 0 };
+  const deadline = Date.now() + SWEEP_MS;
+  const known = new Map<string, Agents>();
   for (const { id, tenant } of due as { id: string; tenant: Tenant }[]) {
+    if (Date.now() > deadline) break;
     try {
-      const pulse = await pulseQueue(systemContext(db, tenant), id, now);
+      const ctx = systemContext(db, tenant);
+      if (!known.has(tenant.id)) known.set(tenant.id, await agentsById(ctx));
+      const pulse = await pulseQueue(ctx, id, now, known.get(tenant.id));
       report.looked++;
       if (pulse.asked.length) report.asked++;
       report.woken += pulse.woken.length;
