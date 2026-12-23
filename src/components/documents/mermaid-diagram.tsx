@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type CSSProperties } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * Whether the page is in its dark appearance. Mermaid draws with concrete colours, so it needs the
@@ -13,11 +13,23 @@ function isDark(): boolean {
   return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-/** The width a diagram was laid out at, from its viewBox: a phone draws it so and scrolls, since squeezed to fit its words are too small to read. */
-function naturalWidth(svg: string): string {
-  const width = Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]);
-  return width ? `${Math.round(width)}px` : "100%";
+/**
+ * Fits a drawing's frame to what it holds. Mermaid measures the drawing before its shapes are in
+ * place, so its own frame can cut a chart off. The width goes to `--natural` too: a phone draws the
+ * chart that wide and scrolls, since squeezed to fit its words are too small to read.
+ */
+function fitFrame(holder: HTMLElement): void {
+  const svg = holder.querySelector("svg");
+  const box = svg?.getBBox();
+  if (!svg || !box?.width) return;
+  const width = Math.ceil(box.width + 2 * FRAME);
+  svg.setAttribute("viewBox", `${box.x - FRAME} ${box.y - FRAME} ${width} ${Math.ceil(box.height + 2 * FRAME)}`);
+  svg.style.maxWidth = `${width}px`;
+  holder.style.setProperty("--natural", `${width}px`);
 }
+
+/** The space around a drawing, in its own units: room for strokes and arrowheads. */
+const FRAME = 8;
 
 /**
  * A Mermaid diagram from its source, drawn in the browser. Mermaid loads only when a diagram is on
@@ -28,6 +40,12 @@ export function MermaidDiagram({ source }: { source: string }) {
   const id = `mermaid-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [svg, setSvg] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+
+  const holder = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (svg && holder.current) fitFrame(holder.current);
+  }, [svg]);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,7 +80,7 @@ export function MermaidDiagram({ source }: { source: string }) {
     <figure data-diagram={svg ? "drawn" : "loading"} className="overflow-x-auto rounded-md border border-rule bg-panel p-3">
       {svg ? (
         // Mermaid's strict security level sanitizes the SVG it returns.
-        <div role="img" aria-label="Diagram" className="[&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full max-sm:[&_svg]:w-(--natural)! max-sm:[&_svg]:max-w-none!" style={{ "--natural": naturalWidth(svg) } as CSSProperties} dangerouslySetInnerHTML={{ __html: svg }} />
+        <div ref={holder} role="img" aria-label="Diagram" className="[&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full max-sm:[&_svg]:w-(--natural)! max-sm:[&_svg]:max-w-none!" dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
         <p className="py-6 text-center text-xs text-muted">Drawing the diagram…</p>
       )}
