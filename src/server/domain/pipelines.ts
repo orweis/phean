@@ -230,7 +230,7 @@ function startedBy(ctx: Ctx, options: z.output<typeof RunOptionsInput>): RunStar
 }
 
 /** The person whose call a pipeline is: the person defining it, or the person who connected the agent defining it. */
-async function ownerFor(ctx: Ctx): Promise<string | null> {
+export async function ownerFor(ctx: Ctx): Promise<string | null> {
   if (ctx.actor.type === "user") return ctx.actor.id;
   const [agent] = await ctx.db.select({ createdByUserId: agents.createdByUserId, parentAgentId: agents.parentAgentId }).from(agents).where(tenantRow(ctx, agents, ctx.actor.id));
   if (agent?.createdByUserId || !agent?.parentAgentId) return agent?.createdByUserId ?? null;

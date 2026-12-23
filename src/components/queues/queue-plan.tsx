@@ -1,0 +1,348 @@
+import { ListOrdered, Target } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { removeFromQueueAction, restoreQueueItemAction } from "@/app/w/[slug]/actions";
+import { PLAN_REASON_META, RUN_STATUS_META, type QueueItemState } from "@/lib/domain";
+import { percent, pluralize, timeAgo } from "@/lib/format";
+import { formatCost, formatTokens, passCountsLabel, WORKER_BLOCK_LABEL } from "@/lib/queues";
+import { routes } from "@/lib/routes";
+import type { QueueTaskView, QueueView } from "@/server/domain/queues";
+
+import type { GoalOption } from "../goal-options";
+import { AgentName } from "../pipelines/stuck";
+import { ActionButton } from "../ui/action-button";
+import { MetaBadge } from "../ui/badge";
+import { Card, CardBody, CardHeader } from "../ui/card";
+import { EmptyState, ProgressBar, Stat, StatStrip } from "../ui/stat";
+import { AddQueueGoal, AddQueueTask } from "./queue-add";
+import { QueueTaskRow } from "./queue-task-row";
+
+/** Tasks in line shown at once; the rest is one press away. */
+const SHOWN = 25;
+
+const UNDER_WAY: readonly QueueItemState[] = ["working"];
+const NEEDS_CARE: readonly QueueItemState[] = ["waiting", "stuck"];
+
+/** The rest of a long list, behind one press. */
+function More({ count, children }: { count: number; children: ReactNode }) {
+  return (
+    <details className="group/more border-t border-rule">
+      <summary className="cursor-pointer list-none px-5 py-3 text-xs font-semibold text-ink-2 link hover:text-ink [&::-webkit-details-marker]:hidden">
+        <span className="group-open/more:hidden">Show {count} more</span>
+        <span className="hidden group-open/more:inline">Show fewer</span>
+      </summary>
+      {children}
+    </details>
+  );
+}
+
+/** What keeps the queue from running by itself, each with where to fix it. */
+function warningsOf(view: QueueView): string[] {
+  const { queue, orchestrator, backup, workers } = view;
+  if (queue.status !== "active") return [];
+  const unheard = workers.filter((worker) => worker.block !== "gone" && !worker.reachable).map((worker) => worker.name);
+  const planners = [orchestrator, backup].filter((planner) => planner !== null);
+  return [
+    ...(planners.length === 0 ? ["No orchestrator is connected, so tasks go out by priority and due date only."] : []),
+    ...planners.filter((planner) => !planner.live).map((planner) => `${planner.name} is no longer connected, so it cannot plan this queue.`),
+    ...planners.filter((planner) => planner.live && !planner.reachable).map((planner) => `Phean cannot wake ${planner.name}: it has no webhook or open stream, so it plans only when it asks.`),
+    ...(workers.length === 0 ? ["No workers yet, so tasks go only to agents that ask for one, and none is woken."] : []),
+    ...(unheard.length ? [`Phean cannot wake ${unheard.join(", ")}: ${unheard.length === 1 ? "it takes" : "they take"} work only when asking for it.`] : []),
+  ];
+}
+
+function Warnings({ view, slug }: { view: QueueView; slug: string }) {
+  const warnings = warningsOf(view);
+  if (warnings.length === 0) return null;
+  return (
+    <Card tone="wait" data-queue-warnings>
+      <CardHeader
+        tone="wait"
+        title="Not running on its own yet"
+        action={
+          <Link href={routes.queue(slug, view.queue.id, { view: "settings" })} className="text-xs font-semibold text-ink-2 link">
+            Settings
+          </Link>
+        }
+      />
+      <CardBody>
+        <ul className="space-y-1.5 text-sm text-ink-2">
+          {warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+interface QueuePlanProps {
+  view: QueueView;
+  slug: string;
+  canWrite: boolean;
+  /** Open goals not on this queue. */
+  goals: readonly GoalOption[];
+}
+
+/** The queue as it runs: what is under way, what needs someone, what goes out next and why, and what the orchestrator did about it. */
+export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
+  const { queue, counts, tasks } = view;
+  const working = tasks.filter((task) => UNDER_WAY.includes(task.state));
+  const care = tasks.filter((task) => NEEDS_CARE.includes(task.state));
+  const next = tasks.filter((task) => ![...UNDER_WAY, ...NEEDS_CARE].includes(task.state));
+  const editable = canWrite && queue.status !== "archived";
+  const workers = view.workers.filter((worker) => worker.block !== "gone").map(({ agentId, name }) => ({ id: agentId, name }));
+  const orchestrated = Boolean(view.orchestrator?.live || view.backup?.live);
+  const row = (task: QueueTaskView, place?: number) => (
+    <QueueTaskRow key={task.itemId} task={task} slug={slug} queueId={queue.id} workers={workers} canWrite={editable} orchestrated={orchestrated} place={place} />
+  );
+
+  return (
+    <div className="space-y-6">
+      <Warnings view={view} slug={slug} />
+      <StatStrip className="grid-cols-2 sm:grid-cols-4">
+        <Stat label="Under way" value={counts.working} hint={`${pluralize(workers.length, "worker")} connected`} />
+        <Stat label="In line" value={next.length} hint={counts.blocked + counts.held > 0 ? `${counts.blocked + counts.held} blocked or held` : "ready to go out"} />
+        <Stat label="Need someone" value={care.length} hint="waiting or stuck" tone={care.length ? "warning" : undefined} />
+        <Stat label="Done this week" value={counts.done} hint={`${formatTokens(view.today.tokens)} tokens${view.today.costMicros > 0 ? `, ${formatCost(view.today.costMicros)}` : ""} today`} />
+      </StatStrip>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          {care.length > 0 && (
+            <Card tone="wait">
+              <CardHeader tone="wait" title="Needs someone" description="Questions for you or the orchestrator, and tasks that were handed out and let go too often. Workers take other tasks meanwhile." />
+              <ul className="divide-y divide-rule">{care.map((task) => row(task))}</ul>
+            </Card>
+          )}
+          {working.length > 0 && (
+            <Card>
+              <CardHeader title="Under way" />
+              <ul className="divide-y divide-rule">{working.map((task) => row(task))}</ul>
+            </Card>
+          )}
+          <Card>
+            <CardHeader
+              title="Up next"
+              description="In the order the tasks go out. What you move to the top or hold stays that way; the orchestrator plans around it."
+              action={editable && <AddQueueTask slug={slug} queueId={queue.id} />}
+            />
+            {next.length === 0 ? (
+              <EmptyState icon={<ListOrdered />} title="Nothing in line">
+                Add a task, or a goal for the orchestrator to break into tasks. You can also add one from its own page.
+              </EmptyState>
+            ) : (
+              <>
+                <ol className="divide-y divide-rule">{next.slice(0, SHOWN).map((task, index) => row(task, index + 1))}</ol>
+                {next.length > SHOWN && (
+                  <More count={next.length - SHOWN}>
+                    <ol className="divide-y divide-rule border-t border-rule">{next.slice(SHOWN).map((task, index) => row(task, SHOWN + index + 1))}</ol>
+                  </More>
+                )}
+              </>
+            )}
+          </Card>
+          {view.finished.length > 0 && (
+            <Card>
+              <CardHeader title="Done this week" />
+              <ul className="divide-y divide-rule">
+                {view.finished.slice(0, 8).map((task) => (
+                  <li key={task.taskId} className="flex items-baseline justify-between gap-3 px-5 py-2.5">
+                    <Link href={routes.task(slug, task.taskId)} scroll={false} className="min-w-0 text-sm wrap-anywhere text-ink link">
+                      {task.title}
+                    </Link>
+                    <span className="shrink-0 text-xs text-muted">{timeAgo(task.at)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {view.removed.length > 0 && <Removed view={view} slug={slug} canWrite={editable} />}
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          <Orchestrator view={view} slug={slug} />
+          <Goals view={view} slug={slug} canWrite={editable} goals={goals} />
+          <Workers view={view} slug={slug} />
+          {view.runs.length > 0 && (
+            <Card>
+              <CardHeader title="Pipeline runs" description="Live runs on this queue's work. The orchestrator plans for what they will bring." />
+              <ul className="divide-y divide-rule">
+                {view.runs.map((run) => (
+                  <li key={run.runId} className="space-y-1 px-5 py-3">
+                    <p className="flex flex-wrap items-center gap-2">
+                      <Link href={routes.pipelineRun(slug, run.runId)} className="text-sm font-semibold wrap-anywhere text-ink link">
+                        {run.title}
+                      </Link>
+                      <MetaBadge meta={RUN_STATUS_META} value={run.status} />
+                    </p>
+                    <p className="text-xs text-muted">
+                      {run.headline}
+                      {run.ahead.length > 0 && ` · still to come: ${run.ahead.join(", ")}`}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** What the orchestrator is asked for now, what it has not read yet, and what its last passes did. */
+function Orchestrator({ view, slug }: { view: QueueView; slug: string }) {
+  const { queue, orchestrator, passes, reasons, news } = view;
+  return (
+    <Card>
+      <CardHeader title="Orchestrator" description="It plans when something calls for it: a question, a result, a decision, new work, or the clock." />
+      <CardBody className="space-y-3">
+        <p className="text-sm text-ink-2">
+          {orchestrator ? <AgentName slug={slug} agent={orchestrator} fallback="" className="font-semibold text-ink" /> : "None picked yet"}
+          {view.backup && (
+            <>
+              , with <AgentName slug={slug} agent={view.backup} fallback="" /> as backup
+            </>
+          )}
+        </p>
+        {queue.status === "active" && (
+          <div data-plan-requested={reasons.length ? "" : undefined} className="text-xs text-muted">
+            {reasons.length > 0 && queue.planRequestedAt ? (
+              <p>
+                Asked for a plan {timeAgo(queue.planRequestedAt)}: {reasons.map((reason) => PLAN_REASON_META[reason].label.toLowerCase()).join(", ")}.
+              </p>
+            ) : (
+              <p>The plan is up to date.</p>
+            )}
+            {news.length > 0 && <p>{pluralize(news.length, "event")} since its last pass to take into account.</p>}
+          </div>
+        )}
+        {passes.length > 0 ? (
+          <ol aria-label="Latest planning passes" className="space-y-3 border-t border-rule pt-3">
+            {passes.slice(0, 5).map((pass) => (
+              <li key={pass.id} data-pass={pass.id} className="space-y-0.5">
+                <p className="text-sm wrap-anywhere text-ink-2">{pass.summary}</p>
+                <p className="text-xs text-muted">
+                  {pass.agentName}, {timeAgo(pass.createdAt)} · {passCountsLabel(pass.counts)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="border-t border-rule pt-3 text-sm text-muted">No planning pass yet.</p>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+function Goals({ view, slug, canWrite, goals }: { view: QueueView; slug: string; canWrite: boolean; goals: readonly GoalOption[] }) {
+  return (
+    <Card>
+      <CardHeader title="Goals" description="The orchestrator keeps breaking each into tasks until you close it." action={canWrite && <AddQueueGoal slug={slug} queueId={view.queue.id} goals={goals} />} />
+      {view.goals.length === 0 ? (
+        <EmptyState icon={<Target />} title="No goals to chase">
+          Add one and the orchestrator works out the next steps.
+        </EmptyState>
+      ) : (
+        <ul className="divide-y divide-rule">
+          {view.goals.map((goal) => (
+            <li key={goal.goalId} data-queue-goal={goal.goalId} className="space-y-2 px-5 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <Link href={routes.goal(slug, goal.goalId)} className="min-w-0 text-sm font-semibold wrap-anywhere text-ink link">
+                  {goal.title}
+                </Link>
+                {canWrite && (
+                  <ActionButton
+                    action={removeFromQueueAction}
+                    workspace={slug}
+                    fields={{ queueId: view.queue.id, goalId: goal.goalId }}
+                    confirm={`Stop chasing “${goal.title}”? Its tasks stay on the queue.`}
+                    notice={`Stopped chasing “${goal.title}”`}
+                    analytics={{ event: "queue_item_change", params: { change: "remove" } }}
+                    size="sm"
+                    variant="ghost"
+                    className="-my-1.5 -mr-2 px-2"
+                    aria-label={`Stop chasing “${goal.title}”`}
+                  >
+                    Stop
+                  </ActionButton>
+                )}
+              </div>
+              <ProgressBar value={goal.progress} label={`${goal.title}: ${percent(goal.progress)} done`} />
+              <p className="text-xs text-muted">
+                {percent(goal.progress)} done · {goal.idle ? <span className="font-semibold text-wait-ink">no next step yet</span> : `${pluralize(goal.openTasks, "open task")} on the queue`}
+                {goal.notQueued.length > 0 && ` · ${goal.notQueued.length} not queued`}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function Workers({ view, slug }: { view: QueueView; slug: string }) {
+  if (view.workers.length === 0) return null;
+  return (
+    <Card>
+      <CardHeader title="Workers" />
+      <ul className="divide-y divide-rule">
+        {view.workers.map((worker) => (
+          <li key={worker.agentId} data-queue-worker={worker.agentId} className="space-y-0.5 px-5 py-3">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <AgentName slug={slug} agent={{ id: worker.agentId, name: worker.name }} fallback="" className="text-sm font-semibold text-ink" />
+              <span className="text-xs text-ink-2">{worker.block ? WORKER_BLOCK_LABEL[worker.block] : worker.active > 0 ? `${worker.active} of ${worker.maxActive} under way` : "Free"}</span>
+            </p>
+            <p className="text-xs text-muted">
+              {worker.skills.length > 0 && `${worker.skills.join(", ")} · `}
+              {formatTokens(worker.tokensToday)}
+              {worker.dailyTokens !== null && ` of ${formatTokens(worker.dailyTokens)}`} tokens today
+              {worker.quotaPercent !== null && ` · ${worker.quotaPercent}% of its quota left`}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/** What left the queue unfinished, with why, so a person can put it back. */
+function Removed({ view, slug, canWrite }: { view: QueueView; slug: string; canWrite: boolean }) {
+  return (
+    <Card>
+      <CardHeader title="Taken off" description="What the orchestrator retired as obsolete, and what was taken off the queue. Restoring a retired task reopens it." />
+      <ul className="divide-y divide-rule">
+        {view.removed.slice(0, 10).map((entry) => (
+          <li key={entry.itemId} data-removed={entry.itemId} className="flex items-start justify-between gap-3 px-5 py-3">
+            <div className="min-w-0 space-y-0.5">
+              <Link href={entry.taskId ? routes.task(slug, entry.taskId) : routes.goal(slug, entry.goalId!)} scroll={false} className="text-sm wrap-anywhere text-ink-2 link">
+                {entry.title}
+              </Link>
+              {entry.reason && <p className="text-sm text-ink-2">{entry.reason}</p>}
+              <p className="text-xs text-muted">
+                {entry.as === "retired" ? "Retired" : "Taken off"} by {entry.byName ?? "Phean"}, {timeAgo(entry.at)}
+              </p>
+            </div>
+            {canWrite && (
+              <ActionButton
+                action={restoreQueueItemAction}
+                workspace={slug}
+                fields={{ queueId: view.queue.id, itemId: entry.itemId }}
+                notice={`“${entry.title}” is back on the queue`}
+                analytics={{ event: "queue_item_change", params: { change: "restore" } }}
+                size="sm"
+                variant="ghost"
+                aria-label={`Restore “${entry.title}”`}
+              >
+                Restore
+              </ActionButton>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}

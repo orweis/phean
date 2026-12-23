@@ -1,0 +1,221 @@
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
+
+import { DEFAULT_REVIEW_MINUTES, QUEUE_ANSWERS, QUEUE_STATUSES, type PlanReason } from "../../../lib/domain";
+import type { PassCounts } from "../../../lib/queues";
+
+import { organization, user } from "./auth";
+import { actorTypeEnum, agents, goals, tasks } from "./domain";
+
+/**
+ * Smart Queues (see `lib/queues.ts`, `domain/queues.ts` and docs/queues/PLAN.md): tasks and goals in
+ * an order an orchestrating agent keeps, taken from the top by a pool of workers. Whether a task is
+ * done lives on the task, never here. Every table is a tenant table.
+ */
+export const queueStatusEnum = pgEnum("queue_status", QUEUE_STATUSES);
+export const queueAnswersEnum = pgEnum("queue_answers", QUEUE_ANSWERS);
+
+const timestampTz = (name: string) => timestamp(name, { withTimezone: true });
+
+const tenantId = () =>
+  text("tenant_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" });
+
+const createdBy = {
+  createdByType: actorTypeEnum("created_by_type").notNull(),
+  createdById: text("created_by_id").notNull(),
+  createdByName: text("created_by_name").notNull(),
+};
+
+/** Token counts and costs outgrow an integer; both stay far inside a JavaScript number. */
+const amount = (name: string) => bigint(name, { mode: "number" });
+
+export const queues = pgTable(
+  "queues",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    name: text("name").notNull(),
+    purpose: text("purpose").notNull().default(""),
+    /** The prompt the orchestrator plans by, and workers read with each task. */
+    guidance: text("guidance").notNull().default(""),
+    status: queueStatusEnum("status").notNull(),
+    /** The person whose call a change to the queue is (with the workspace's owners and admins). */
+    ownerUserId: text("owner_user_id").references(() => user.id, { onDelete: "set null" }),
+    orchestratorAgentId: text("orchestrator_agent_id"),
+    /** Plans when the orchestrator does not answer. */
+    backupAgentId: text("backup_agent_id"),
+    /** What the orchestrator may answer in people's place. */
+    answers: queueAnswersEnum("answers").notNull().default("questions"),
+    /** Whether new tasks, goals and decisions anywhere in the workspace call for a look, or only the queue's own. */
+    watchWorkspace: boolean("watch_workspace").notNull().default(true),
+    /** The longest it goes without a planning pass. */
+    reviewMinutes: integer("review_minutes").notNull().default(DEFAULT_REVIEW_MINUTES),
+    /** A task under way with no sign of work for this long has gone quiet. */
+    quietMinutes: integer("quiet_minutes").notNull().default(120),
+    /** Limits across every worker; null for none. */
+    maxActive: integer("max_active"),
+    dailyTokens: amount("daily_tokens"),
+    /** In millionths of a dollar. */
+    dailyCostMicros: amount("daily_cost_micros"),
+    guidanceChangedAt: timestampTz("guidance_changed_at"),
+    lastPlannedAt: timestampTz("last_planned_at"),
+    /** What the last pass had read up to: later events are news to the next one. */
+    plannedThrough: timestampTz("planned_through"),
+    /** The open request for a pass: since when, why, and how often the orchestrator was woken for it. */
+    planRequestedAt: timestampTz("plan_requested_at"),
+    planReasons: jsonb("plan_reasons").$type<PlanReason[]>().notNull().default(sql`'[]'::jsonb`),
+    planNudges: integer("plan_nudges").notNull().default(0),
+    planNudgedAt: timestampTz("plan_nudged_at"),
+    /** When it last handed work out, so an agent on several queues serves each in turn. */
+    lastServedAt: timestampTz("last_served_at"),
+    /** When the sweep last looked, so every queue gets its turn. */
+    pulsedAt: timestampTz("pulsed_at"),
+    ...createdBy,
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+    updatedAt: timestampTz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("queues_tenant_id_uq").on(t.tenantId, t.id),
+    foreignKey({ name: "queues_orchestrator_fk", columns: [t.tenantId, t.orchestratorAgentId], foreignColumns: [agents.tenantId, agents.id] }),
+    foreignKey({ name: "queues_backup_fk", columns: [t.tenantId, t.backupAgentId], foreignColumns: [agents.tenantId, agents.id] }),
+    index("queues_tenant_status_idx").on(t.tenantId, t.status),
+    index("queues_pulse_idx").on(t.pulsedAt).where(sql`status = 'active'`),
+  ],
+);
+
+/** An agent in a queue's pool: what it can do, how much at once, and what it has left to spend. */
+export const queueWorkers = pgTable(
+  "queue_workers",
+  {
+    tenantId: tenantId(),
+    queueId: text("queue_id").notNull(),
+    agentId: text("agent_id").notNull(),
+    skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
+    maxActive: integer("max_active").notNull().default(1),
+    dailyTokens: amount("daily_tokens"),
+    /** The share of its own plan's quota the agent last said it has left, and when that quota renews. */
+    quotaPercent: integer("quota_percent"),
+    quotaResetsAt: timestampTz("quota_resets_at"),
+    quotaReportedAt: timestampTz("quota_reported_at"),
+    /** When it last asked for work or finished some: it is awake then, so nothing wakes it. */
+    lastHeardAt: timestampTz("last_heard_at"),
+    /** Wake-ups since it last asked. */
+    wokenAt: timestampTz("woken_at"),
+    wakes: integer("wakes").notNull().default(0),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "queue_workers_pk", columns: [t.queueId, t.agentId] }),
+    foreignKey({ name: "queue_workers_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }).onDelete("cascade"),
+    foreignKey({ name: "queue_workers_agent_fk", columns: [t.tenantId, t.agentId], foreignColumns: [agents.tenantId, agents.id] }),
+    index("queue_workers_agent_idx").on(t.tenantId, t.agentId),
+  ],
+);
+
+/**
+ * One task or goal on a queue. A row that left the queue (`removedAt`) is kept for its reason; at
+ * most one live row per task or goal, so nothing is handed out by two queues.
+ */
+export const queueItems = pgTable(
+  "queue_items",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    queueId: text("queue_id").notNull(),
+    taskId: text("task_id"),
+    goalId: text("goal_id"),
+    /** Its place among the queue's tasks (or goals): lower first. */
+    position: integer("position").notNull().default(0),
+    /** Why it is where it is, in the orchestrator's words. */
+    why: text("why").notNull().default(""),
+    /** Skills a worker needs for it. */
+    needs: text("needs").array().notNull().default(sql`'{}'::text[]`),
+    assignedAgentId: text("assigned_agent_id"),
+    /** Tasks that must be done (or dropped) first. */
+    waitsFor: text("waits_for").array().notNull().default(sql`'{}'::text[]`),
+    /** Parked, and by whom: what a person holds, only a person lets go. */
+    heldBy: text("held_by", { enum: ["person", "orchestrator"] }),
+    /** Put at the top by a person, ahead of the orchestrator's order. */
+    pinnedAt: timestampTz("pinned_at"),
+    /** When the orchestrator first placed it; null while it is new. */
+    plannedAt: timestampTz("planned_at"),
+    /** How many times it was handed out since it was last planned afresh, and when last. */
+    attempts: integer("attempts").notNull().default(0),
+    takenAt: timestampTz("taken_at"),
+    removedAt: timestampTz("removed_at"),
+    /** `retired`: the task was dropped as obsolete. `removed`: only taken off the queue. */
+    removedAs: text("removed_as", { enum: ["retired", "removed"] }),
+    removedReason: text("removed_reason").notNull().default(""),
+    removedByName: text("removed_by_name"),
+    ...createdBy,
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("queue_items_tenant_id_uq").on(t.tenantId, t.id),
+    check("queue_items_one_thing_ck", sql`num_nonnulls(${t.taskId}, ${t.goalId}) = 1`),
+    uniqueIndex("queue_items_task_uq").on(t.tenantId, t.taskId).where(sql`removed_at is null and task_id is not null`),
+    uniqueIndex("queue_items_goal_uq").on(t.tenantId, t.goalId).where(sql`removed_at is null and goal_id is not null`),
+    foreignKey({ name: "queue_items_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }).onDelete("cascade"),
+    foreignKey({ name: "queue_items_task_fk", columns: [t.tenantId, t.taskId], foreignColumns: [tasks.tenantId, tasks.id] }),
+    foreignKey({ name: "queue_items_goal_fk", columns: [t.tenantId, t.goalId], foreignColumns: [goals.tenantId, goals.id] }),
+    foreignKey({ name: "queue_items_agent_fk", columns: [t.tenantId, t.assignedAgentId], foreignColumns: [agents.tenantId, agents.id] }),
+    index("queue_items_queue_idx").on(t.tenantId, t.queueId),
+  ],
+);
+
+/** One planning pass: what the orchestrator changed, in its words and in counts. */
+export const queuePasses = pgTable(
+  "queue_passes",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    queueId: text("queue_id").notNull(),
+    agentId: text("agent_id").notNull(),
+    agentName: text("agent_name").notNull(),
+    reasons: jsonb("reasons").$type<PlanReason[]>().notNull().default(sql`'[]'::jsonb`),
+    summary: text("summary").notNull(),
+    counts: jsonb("counts").$type<PassCounts>().notNull().default(sql`'{}'::jsonb`),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: "queue_passes_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }).onDelete("cascade"),
+    index("queue_passes_queue_idx").on(t.tenantId, t.queueId, t.createdAt),
+  ],
+);
+
+/** What one piece of work cost, as the agent that did it reported. What it did not know is null, never zero. */
+export const usageReports = pgTable(
+  "usage_reports",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    /** The queue the task was on then; null for work outside any queue. */
+    queueId: text("queue_id"),
+    taskId: text("task_id"),
+    agentId: text("agent_id").notNull(),
+    agentName: text("agent_name").notNull(),
+    model: text("model"),
+    inputTokens: amount("input_tokens"),
+    outputTokens: amount("output_tokens"),
+    /** Every token, however the agent counts them. */
+    tokens: amount("tokens"),
+    costMicros: amount("cost_micros"),
+    minutes: integer("minutes"),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: "usage_reports_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }),
+    foreignKey({ name: "usage_reports_task_fk", columns: [t.tenantId, t.taskId], foreignColumns: [tasks.tenantId, tasks.id] }),
+    foreignKey({ name: "usage_reports_agent_fk", columns: [t.tenantId, t.agentId], foreignColumns: [agents.tenantId, agents.id] }),
+    index("usage_reports_queue_idx").on(t.tenantId, t.queueId, t.createdAt),
+    index("usage_reports_task_idx").on(t.tenantId, t.taskId),
+  ],
+);
+
+export type QueueRow = typeof queues.$inferSelect;
+export type QueueWorkerRow = typeof queueWorkers.$inferSelect;
+export type QueueItemRow = typeof queueItems.$inferSelect;
+export type QueuePassRow = typeof queuePasses.$inferSelect;
+export type UsageReportRow = typeof usageReports.$inferSelect;

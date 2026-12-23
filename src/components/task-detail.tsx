@@ -10,6 +10,7 @@ import { listAgents } from "@/server/domain/agents";
 import { listGoals } from "@/server/domain/goals";
 import { can } from "@/server/domain/policy";
 import { taskLine } from "@/server/domain/pipelines";
+import { queuePlace } from "@/server/domain/queues";
 import { getTask } from "@/server/domain/tasks";
 import { listMembers } from "@/server/domain/tenants";
 import { orNotFound } from "@/server/web";
@@ -23,6 +24,7 @@ import { ConversationChips } from "./messages/conversation-chips";
 import { OpenQuestions } from "./open-questions";
 import { HandOffPopover } from "./hand-off-form";
 import { TaskLineStrip } from "./pipelines/task-line";
+import { QueuePlace } from "./queues/queue-place";
 import { HandoverNote, StageBadge, TaskActionRow, TaskMeta } from "./task-card";
 import { ActionButton } from "./ui/action-button";
 import { CopyLinkButton } from "./ui/copy-link-button";
@@ -47,12 +49,13 @@ function Section({ title, children, count }: { title: string; count?: number; ch
  */
 export async function TaskDetail({ slug, taskId, headingLevel = 1 }: { slug: string; taskId: string; headingLevel?: 1 | 2 }) {
   const { ctx } = await requireWorkspace(slug);
-  const [{ task, parent, subtasks, activity, conversations }, goals, agents, members, line] = await Promise.all([
+  const [{ task, parent, subtasks, activity, conversations }, goals, agents, members, line, queue] = await Promise.all([
     orNotFound(getTask(ctx, { taskId })),
     listGoals(ctx, {}),
     listAgents(ctx, {}),
     listMembers(ctx, {}),
     taskLine(ctx, { taskId }),
+    queuePlace(ctx, { taskId }),
   ]);
   const canWrite = can(ctx.actor, "task:write");
   // Who the task can be handed to: live agents, and the people here other than you.
@@ -112,8 +115,9 @@ export async function TaskDetail({ slug, taskId, headingLevel = 1 }: { slug: str
         {line && <TaskLineStrip line={line} slug={slug} />}
         <TaskActionRow task={task} slug={slug} canWrite={canWrite} goals={goals} className="pt-1" />
         {canWrite && isOpenTaskStatus(task.status) && (
-          <div className="flex">
+          <div className="flex flex-wrap items-center gap-x-3">
             <HandOffPopover task={task} slug={slug} targets={targets} />
+            <QueuePlace slug={slug} place={queue} item={{ taskId: task.id }} canAdd={can(ctx.actor, "queue:write") && !line} />
           </div>
         )}
       </header>

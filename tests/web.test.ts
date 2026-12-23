@@ -8,7 +8,7 @@ import { mcpClientSetups } from "@/lib/mcp-config";
 import { queryParam, routes, safeNextPath } from "@/lib/routes";
 import { attempt, expectedErrorMessage } from "@/server/actions";
 import { invalid } from "@/server/domain/errors";
-import { CreateGoalInput, RememberInput, StartRunInput, TaskDraft, UpdateGoalInput, UpdatePipelineInput, UpdateTaskInput } from "@/server/domain/schemas";
+import { CreateGoalInput, QueueWorkerInput, RememberInput, StartRunInput, TaskDraft, UpdateGoalInput, UpdatePipelineInput, UpdateTaskInput } from "@/server/domain/schemas";
 import { parseInput } from "@/server/domain/service";
 import { formToInput } from "@/server/forms";
 
@@ -141,6 +141,11 @@ describe("formToInput", () => {
   it("splits array fields on commas and repeated keys", () => {
     const input = formToInput(form([["content", "Use net 30"], ["tags", "billing, acme"], ["tags", "terms"]]), RememberInput);
     expect(input.tags).toEqual(["billing", "acme", "terms"]);
+  });
+
+  it("splits an array field whose schema goes on to transform it", () => {
+    const input = formToInput(form([["queueId", "sq_1"], ["agentId", "ag_1"], ["skills", "Code, research, code"], ["dailyTokens", ""]]), QueueWorkerInput);
+    expect(parseInput(QueueWorkerInput, input)).toMatchObject({ skills: ["code", "research"], maxActive: 1, dailyTokens: null });
   });
 
   it("treats an empty optional select as not provided", () => {

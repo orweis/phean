@@ -20,12 +20,13 @@ const LINKS = {
     q: (slug, id) => routes_1.routes.request(slug, id),
     p: (slug, id) => routes_1.routes.pipeline(slug, id),
     r: (slug, id) => routes_1.routes.pipelineRun(slug, id),
+    sq: (slug, id) => routes_1.routes.queue(slug, id),
     cv: (slug, id) => routes_1.routes.conversation(slug, id),
     ms: (slug, id) => routes_1.routes.conversation(slug, id),
 };
-const LINKABLE_ID = /^(t|g|d|m|q|p|r|cv|ms)_[A-Za-z0-9]+$/;
+const LINKABLE_ID = /^(t|g|d|m|q|p|r|sq|cv|ms)_[A-Za-z0-9]+$/;
 const prefixOf = (id) => id.slice(0, id.indexOf("_"));
-exports.LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run", cv: "conversation", ms: "message" };
+exports.LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run", sq: "queue", cv: "conversation", ms: "message" };
 function isLinkableId(id) {
     return typeof id === "string" && LINKABLE_ID.test(id);
 }
@@ -276,6 +277,8 @@ exports.routes = {
     pipelines: (slug, query) => withQuery(`/w/${slug}/pipelines`, query),
     pipeline: (slug, pipelineId, query) => withQuery(`/w/${slug}/pipelines/${pipelineId}`, query),
     pipelineRun: (slug, runId, query) => withQuery(`/w/${slug}/pipelines/runs/${runId}`, query),
+    queues: (slug, query) => withQuery(`/w/${slug}/queues`, query),
+    queue: (slug, queueId, query) => withQuery(`/w/${slug}/queues/${queueId}`, query),
     pipelineTrigger: (pipelineId) => `/api/pipelines/${pipelineId}/trigger`,
     link: (slug, id) => `/w/${slug}/link/${id}`,
     messages: (slug, query) => withQuery(`/w/${slug}/messages`, query),

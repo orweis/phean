@@ -9,6 +9,7 @@ import { member, organization, user } from "@/server/db/schema";
 import { agentContext, authenticateAgentToken, createAgent } from "@/server/domain/agents";
 import type { Ctx, Tenant, UserRole } from "@/server/domain/context";
 import { setPushScheduler } from "@/server/push/trigger";
+import { setQueueScheduler } from "@/server/queues/trigger";
 import { setDispatchScheduler } from "@/server/webhooks/trigger";
 
 export interface TestDb {
@@ -18,9 +19,10 @@ export interface TestDb {
 
 /** A fresh in-memory Postgres with the real migrations applied. */
 export async function createTestDb(): Promise<TestDb> {
-  // Tests dispatch webhooks and pushes themselves, with fakes; nothing may call out on its own.
+  // Tests dispatch webhooks and pushes themselves, with fakes; nothing may call out on its own, and queues look only when told to.
   setDispatchScheduler(() => undefined);
   setPushScheduler(() => undefined);
+  setQueueScheduler(() => undefined);
   const client = new PGlite();
   await migratePgliteClient(client);
   return { db: createPgliteDb(client), close: () => client.close() };

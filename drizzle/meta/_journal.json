@@ -211,6 +211,13 @@
       "when": 1797595794170,
       "tag": "0029_guest_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798055679206,
+      "tag": "0030_smart_queues",
+      "breakpoints": true
     }
   ]
 }

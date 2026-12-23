@@ -2,12 +2,15 @@ import type { z } from "zod";
 
 const WRAPPERS = new Set(["optional", "default", "nullable", "prefault", "readonly", "catch"]);
 
+/** The kind of value a field takes in, whatever it is wrapped in or turned into afterwards. */
 function fieldType(field: z.ZodType): string {
   let current: z.core.$ZodType = field;
-  while (WRAPPERS.has(current._zod.def.type)) {
-    current = (current._zod.def as unknown as { innerType: z.core.$ZodType }).innerType;
+  for (;;) {
+    const def = current._zod.def;
+    if (WRAPPERS.has(def.type)) current = (def as unknown as { innerType: z.core.$ZodType }).innerType;
+    else if (def.type === "pipe") current = (def as unknown as { in: z.core.$ZodType }).in;
+    else return def.type;
   }
-  return current._zod.def.type;
 }
 
 /** An object field posted as JSON text (a pipeline's definition, a run's inputs); left as text when it is not JSON, so the schema says what is wrong. */
