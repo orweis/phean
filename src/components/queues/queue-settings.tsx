@@ -158,7 +158,7 @@ function WorkersCard({ view, slug, agents, canManage }: { view: QueueView; slug:
                     analytics={{ event: "queue_worker_change", params: { change: "remove" } }}
                     size="sm"
                     variant="ghost"
-                    aria-label={`Take ${worker.name} off the queue`}
+                    aria-label={`Take off ${worker.name}`}
                   >
                     Take off
                   </ActionButton>
