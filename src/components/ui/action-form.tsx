@@ -24,7 +24,7 @@ interface ActionFormProps {
   quiet?: boolean;
   /**
    * What the workspace's status region says on success, naming the object ("Dropped 'Read the
-   * thread'"). Without a status region (outside a workspace) the form reports inline as usual.
+   * thread'"); `{title}` stands for the title the form sent. Without a status region (outside a workspace) the form reports inline as usual.
    */
   notice?: string;
   /** The reverse transition, offered as Undo beside the notice. */
@@ -68,7 +68,7 @@ export function ActionForm({ action, workspace, confirm, children, className, qu
     failed.current = result.status === "error";
     if (result.status === "success") {
       sendTracked(typeof analytics === "function" ? analytics(result) : withServerParams(analytics, result));
-      if (announced) status!.announce({ message: notice ?? result.message ?? "Saved.", undo, workspace });
+      if (announced) status!.announce({ message: notice?.replace("{title}", () => String(formData.get("title") ?? "")) ?? result.message ?? "Saved.", undo, workspace });
       if (closeOnSuccess) popover?.close();
     }
     return result;
@@ -97,7 +97,7 @@ export function ActionForm({ action, workspace, confirm, children, className, qu
           // In a sheet the message can land below what is in view.
           ref={bringIntoView}
           role={state.status === "error" ? "alert" : "status"}
-          className={cx("mt-2 text-xs font-semibold", state.status === "error" ? "text-late-ink" : "text-arrive-ink")}
+          className={cx("mt-2 scroll-my-20 text-xs font-semibold", state.status === "error" ? "text-late-ink" : "text-arrive-ink")}
         >
           {state.message}
         </p>

@@ -21,7 +21,7 @@ export function EditTaskPopover({ task, slug, goals, compact = false }: { task: 
   const id = (field: string) => `edit-${task.id}-${field}`;
   return (
     <Popover label={compact ? <span className="@max-[14.5rem]:sr-only">Edit</span> : "Edit"} icon={<Pencil aria-hidden />} look="link" align="left" title="Edit task" triggerLabel={`Edit ${task.title}`}>
-      <ActionForm action={updateTaskAction} workspace={slug} className="space-y-3" notice={`Saved “${task.title}”`} closeOnSuccess>
+      <ActionForm action={updateTaskAction} workspace={slug} className="space-y-3" notice="Saved “{title}”" closeOnSuccess>
         <input type="hidden" name="taskId" value={task.id} />
         <Field label="Title" htmlFor={id("title")}>
           <Input id={id("title")} name="title" required maxLength={LIMITS.title} defaultValue={task.title} />

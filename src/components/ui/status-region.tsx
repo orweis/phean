@@ -72,6 +72,11 @@ export function StatusRegion({ children }: { children: ReactNode }) {
   const [held, setHeld] = useState(false);
   const [pending, startTransition] = useTransition();
   const next = useRef(0);
+  // Where focus was before it came to a notice, to go back to when the notice leaves.
+  const from = useRef<HTMLElement | null>(null);
+  const giveBackFocus = () => {
+    if (from.current?.isConnected) from.current.focus({ preventScroll: true });
+  };
   const showing = useRef(false);
   useEffect(() => {
     showing.current = notice !== null;
@@ -110,10 +115,14 @@ export function StatusRegion({ children }: { children: ReactNode }) {
       role="status"
       aria-live="polite"
       data-status-region
-      className="pointer-events-none fixed inset-x-3 bottom-[var(--status-dock,0.75rem)] z-50 flex justify-center sm:bottom-[var(--status-dock,1.25rem)]"
+      className="pointer-events-none fixed inset-x-3 sm:in-[[data-peek=side]:not([data-full])]:left-auto sm:in-[[data-peek=side]:not([data-full])]:w-[min(44rem,calc(100vw-1.5rem))] bottom-[var(--status-dock,0.75rem)] z-50 flex justify-center sm:bottom-[var(--status-dock,1.25rem)]"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
+      onFocus={(event) => {
+        setHeld(true);
+        const { relatedTarget, currentTarget } = event;
+        if (!currentTarget.contains(relatedTarget)) from.current = relatedTarget as HTMLElement | null;
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeld(false);
       }}
@@ -128,14 +137,20 @@ export function StatusRegion({ children }: { children: ReactNode }) {
             notice.tone === "error" ? "text-late-ink" : "text-ink",
           )}
         >
-          <p className={cx("min-w-0 flex-1 py-1", notice.compact && "truncate")}>{notice.message}</p>
+          <p className={cx("min-w-0 flex-1 py-1 wrap-anywhere", notice.compact && "truncate")}>{notice.message}</p>
           {notice.undo && (
-            <button type="button" className={buttonClasses("tinted", "sm")} disabled={pending} aria-busy={pending || undefined} onClick={() => undo(notice)}>
+            <button type="button" className={buttonClasses("tinted", "sm")} disabled={pending} aria-busy={pending || undefined} onClick={() => {
+                giveBackFocus();
+                undo(notice);
+              }}>
               <Undo2 aria-hidden />
               Undo
             </button>
           )}
-          <button type="button" aria-label="Dismiss" className={buttonClasses("ghost", "sm", "px-2")} onClick={() => setNotice(null)}>
+          <button type="button" aria-label="Dismiss" className={buttonClasses("ghost", "sm", "px-2")} onClick={() => {
+              giveBackFocus();
+              setNotice(null);
+            }}>
             <X aria-hidden />
           </button>
         </div>

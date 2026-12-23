@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useSyncExternalStore } from "react";
 
 import { updateDocumentAction } from "@/app/w/[slug]/actions";
+import { IDLE } from "@/lib/action-state";
 import { type DocumentFormat } from "@/lib/documents";
 import { LIMITS } from "@/lib/domain";
 import { routes } from "@/lib/routes";
@@ -17,6 +19,9 @@ import { DocumentLink } from "./document-link";
 import { MarkdownView } from "./markdown-view";
 import { MermaidDiagram } from "./mermaid-diagram";
 import { useDraft } from "./use-draft";
+
+const never = () => () => {};
+const bringIntoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" });
 
 interface DocumentEditorProps {
   slug: string;
@@ -36,13 +41,21 @@ interface DocumentEditorProps {
 export function DocumentEditor({ slug, document, content, inPeek }: DocumentEditorProps) {
   const { draft, change, restored, overtaken, keepMine, discard, forget } = useDraft(document.id, { version: document.version, title: document.title, summary: document.summary, text: content });
   const { text } = draft;
+  const router = useRouter();
+  const textField = useRef<HTMLTextAreaElement>(null);
+  // Words typed before the page has its scripts would be lost when they arrive, so the fields wait.
+  const ready = useSyncExternalStore(never, () => true, () => false);
   const [tab, setTab] = useState<"write" | "preview">("write");
   const previews = document.format === "markdown" || document.format === "mermaid";
   const preview = document.format === "mermaid" ? <MermaidDiagram source={text} /> : <MarkdownView source={text} />;
 
   const save: FormAction = async (state, form) => {
     try {
-      return await runAction(updateDocumentAction, state, form);
+      const result = await runAction(updateDocumentAction, state, form);
+      if (result.code !== "conflict") return result;
+      // Someone saved first: reading the document again brings the choice up, which says it all.
+      router.refresh();
+      return IDLE;
     } catch (moved) {
       // Saved: Next leaves for the document's page by throwing.
       forget();
@@ -56,14 +69,14 @@ export function DocumentEditor({ slug, document, content, inPeek }: DocumentEdit
       <input type="hidden" name="expectedVersion" value={draft.version} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Title" htmlFor="document-title">
-          <Input id="document-title" name="title" required maxLength={LIMITS.documentTitle} value={draft.title} onChange={(event) => change({ title: event.target.value })} />
+          <Input id="document-title" name="title" required readOnly={!ready} maxLength={LIMITS.documentTitle} value={draft.title} onChange={(event) => change({ title: event.target.value })} />
         </Field>
         <Field label="Summary" htmlFor="document-summary" hint="What is in it and why, in a sentence.">
-          <Input id="document-summary" name="summary" maxLength={LIMITS.documentSummary} value={draft.summary} onChange={(event) => change({ summary: event.target.value })} />
+          <Input id="document-summary" name="summary" readOnly={!ready} maxLength={LIMITS.documentSummary} value={draft.summary} onChange={(event) => change({ summary: event.target.value })} />
         </Field>
       </div>
       {overtaken && (
-        <div role="alert" className="space-y-2 rounded-md border border-wait/40 bg-wait-tint px-3 py-2.5 text-sm text-wait-ink">
+        <div ref={bringIntoView} role="alert" className="scroll-my-20 space-y-2 rounded-md border border-wait/40 bg-wait-tint px-3 py-2.5 text-sm text-wait-ink">
           <p>
             <span className="font-semibold">Version {document.version} was saved while you were editing.</span> Your changes are still here, and saving them would replace it.{" "}
             <a href={routes.document(slug, document.id)} target="_blank" className="font-semibold underline underline-offset-2">
@@ -71,7 +84,11 @@ export function DocumentEditor({ slug, document, content, inPeek }: DocumentEdit
             </a>
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="secondary" onClick={keepMine}>
+            <Button type="button" size="sm" variant="secondary" onClick={() => {
+                keepMine();
+                textField.current?.focus();
+              }}
+            >
               Go on with mine
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={discard}>
@@ -105,6 +122,8 @@ export function DocumentEditor({ slug, document, content, inPeek }: DocumentEdit
           <Textarea
             id="document-content"
             name="content"
+            ref={textField}
+            readOnly={!ready}
             value={text}
             onChange={(event) => change({ text: event.target.value })}
             maxLength={LIMITS.documentText}
@@ -119,7 +138,7 @@ export function DocumentEditor({ slug, document, content, inPeek }: DocumentEdit
         )}
       </div>
       {/* On a phone Save stays in reach under a long text. */}
-      <div className="flex flex-wrap items-center gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:border-t max-lg:border-rule max-lg:bg-paper max-lg:px-1 max-lg:py-2.5 in-[dialog]:max-lg:-bottom-8 in-[dialog]:max-lg:-mb-8 in-[dialog]:max-lg:pb-8">
+      <div className="flex flex-wrap items-center gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:border-t max-lg:border-rule max-lg:bg-paper max-lg:px-1 max-lg:py-2.5 in-[dialog]:max-lg:-bottom-8 in-[dialog]:max-lg:last:-mb-8 in-[dialog]:max-lg:pb-8">
         <SubmitButton variant="primary" disabled={overtaken}>
           Save
         </SubmitButton>

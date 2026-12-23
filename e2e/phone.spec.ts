@@ -120,3 +120,60 @@ test("a document's edit survives Back, and never overwrites a newer version unse
   await expect(text).toHaveValue("My words");
   await expect(page.getByText("Your unsaved changes are back.")).toHaveCount(0);
 });
+
+test("a document's peek is one step in the history, however often it is edited", async ({ page, context }) => {
+  const { slug } = await newWorkspace(page, "Steps");
+  await page.goto(`/w/${slug}/documents`);
+  const add = popover(page, "New document");
+  await add.locator("summary").tap();
+  await add.getByLabel("Title").fill("Plan");
+  await add.getByRole("button", { name: /^(Add|Create|Start|Write)/ }).tap();
+  await expect(page).toHaveURL(/\/documents\/d_\w+/);
+  const path = new URL(page.url()).pathname;
+
+  await page.goto(`/w/${slug}/documents`);
+  await page.getByRole("link", { name: "Plan" }).first().tap();
+  const peek = page.getByRole("dialog", { name: "Document" });
+  await peek.getByRole("link", { name: "Edit" }).tap();
+  await peek.getByRole("link", { name: "Cancel" }).tap();
+  await peek.getByRole("link", { name: "Edit" }).tap();
+  const text = peek.getByRole("textbox", { name: "Text" });
+  await text.fill("My words");
+
+  // Someone saves first: the choice comes up in place of Save's plain refusal.
+  const other = await context.newPage();
+  await other.goto(`${path}?mode=edit`);
+  await other.getByRole("textbox", { name: "Text" }).fill("Their words");
+  await other.getByRole("button", { name: "Save", exact: true }).tap();
+  await expect(other).toHaveURL(new RegExp(`${path}$`));
+  await other.close();
+  await peek.getByRole("button", { name: "Save", exact: true }).tap();
+  const choice = peek.getByRole("alert").filter({ hasText: "Version 2 was saved while you were editing." });
+  await expect(choice).toBeInViewport({ timeout: 8_000 });
+  await expect(peek.getByRole("alert")).toHaveCount(1);
+  await expect(text).toHaveValue("My words");
+  await choice.getByRole("button", { name: "Go on with mine" }).tap();
+  await expect(text).toBeFocused();
+  await peek.getByRole("button", { name: "Save", exact: true }).tap();
+  await expect(peek.getByText(/^Version 3/)).toBeVisible();
+
+  await peek.getByRole("button", { name: "Close" }).tap();
+  await expect(page).toHaveURL(`/w/${slug}/documents`);
+  await expect(peek).toHaveCount(0);
+});
+
+test("live updates go on once a person is done typing", async ({ page, context }) => {
+  test.setTimeout(60_000);
+  const { slug } = await newWorkspace(page, "Live");
+  await page.goto(`/w/${slug}/board`);
+  const add = popover(page, "Add manually");
+  await add.locator("summary").tap();
+  await add.getByRole("textbox", { name: "Task" }).fill("Never sent");
+  await add.getByRole("button", { name: "Close" }).tap();
+
+  const other = await context.newPage();
+  await addTask(other, slug, "Water the plants");
+  await other.close();
+  await page.bringToFront();
+  await expect(page.getByRole("link", { name: "Water the plants" })).toBeVisible({ timeout: 2 * REFRESH_MS });
+});

@@ -14,12 +14,41 @@ const REACH_MS = 5_000;
 /** A change counts as the refresh's news only this soon after the refresh asked for it. */
 const REFRESH_SETTLES_MS = 5_000;
 
-/** Whether anything on the page holds words a person has typed and not sent, or is being typed in now. */
+type TextField = HTMLInputElement | HTMLTextAreaElement;
+
+/** Fields a person has typed in and not sent. A field React controls does not show this itself: its default follows its value. */
+const typedIn = new WeakSet<Element>();
+
+/** Whether this is a field for words that a reload would lose (a search box's are not). */
+function isTextField(element: EventTarget | null): element is TextField {
+  if (element instanceof HTMLTextAreaElement) return true;
+  return element instanceof HTMLInputElement && !["hidden", "checkbox", "radio", "button", "submit", "search"].includes(element.type) && element.role !== "combobox";
+}
+
+/** Whether a person is typing, or has left words they have not sent in a field on screen. */
 function typing(): boolean {
-  const field = (element: Element | null): element is HTMLInputElement | HTMLTextAreaElement =>
-    element instanceof HTMLTextAreaElement || (element instanceof HTMLInputElement && !["hidden", "checkbox", "radio", "button", "submit"].includes(element.type));
-  if (field(document.activeElement)) return true;
-  return [...document.querySelectorAll("textarea, input")].some((element) => field(element) && element.value !== element.defaultValue);
+  if (isTextField(document.activeElement)) return true;
+  return [...document.querySelectorAll("textarea, input")].some(
+    (field) => isTextField(field) && field.checkVisibility() && (field.value !== field.defaultValue || (typedIn.has(field) && field.value !== "")),
+  );
+}
+
+/** Keeps `typedIn` up to date for the page. */
+function watchTyping(): () => void {
+  const typed = (event: Event) => {
+    if (isTextField(event.target)) typedIn.add(event.target);
+  };
+  const sent = (event: Event) => {
+    if (event.target instanceof HTMLFormElement) for (const field of event.target.elements) typedIn.delete(field);
+  };
+  document.addEventListener("input", typed);
+  document.addEventListener("submit", sent);
+  document.addEventListener("reset", sent);
+  return () => {
+    document.removeEventListener("input", typed);
+    document.removeEventListener("submit", sent);
+    document.removeEventListener("reset", sent);
+  };
 }
 
 /** Whether Phean answers now. */
@@ -46,6 +75,8 @@ export function AutoRefresh({ seconds = 15, waiting }: { seconds?: number; waiti
   const seen = useRef(waiting);
   const lastSaid = useRef(0);
   const refreshedAt = useRef(0);
+
+  useEffect(watchTyping, []);
 
   useEffect(() => {
     let stopped = false;

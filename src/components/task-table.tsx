@@ -72,7 +72,7 @@ export function TaskTable({ tasks, slug, sort, query, workflow }: { tasks: reado
               data-task={task.id}
               className="align-top transition-colors duration-(--dur-micro) hover:bg-fill has-[[data-selected]]:bg-accent-tint/50 has-[[data-selected]]:shadow-[inset_3px_0_0_var(--color-accent)]"
             >
-              <td className={cx("max-w-96 min-w-56 py-2.5 pr-3 pl-5 max-sm:min-w-40", PINNED_CELL)}>
+              <td className={cx("max-w-96 min-w-56 py-2.5 pr-3 pl-5 wrap-anywhere max-sm:min-w-40", PINNED_CELL)}>
                 <TaskPeekLink slug={slug} taskId={task.id} className="font-semibold text-ink link">
                   {task.title}
                 </TaskPeekLink>

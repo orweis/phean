@@ -49,7 +49,8 @@ export function Peek({ label, layout, pageHref, children }: PeekProps) {
     const path = new URL(pageHref, window.location.origin).pathname;
     return () => {
       const opener = [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((link) => link.pathname === path && !link.closest("dialog"));
-      opener?.focus({ preventScroll: true });
+      // Its action may have taken the task off the page; the page itself is the next best place.
+      (opener ?? document.getElementById("content"))?.focus({ preventScroll: true });
     };
   }, [pageHref]);
 
