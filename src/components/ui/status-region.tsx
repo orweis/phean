@@ -75,7 +75,8 @@ export function StatusRegion({ children }: { children: ReactNode }) {
   // Where focus was before it came to a notice, to go back to when the notice leaves.
   const from = useRef<HTMLElement | null>(null);
   const giveBackFocus = () => {
-    if (from.current?.isConnected) from.current.focus({ preventScroll: true });
+    const back = from.current?.isConnected ? from.current : (dialog?.querySelector<HTMLElement>('[aria-label="Close"]') ?? document.getElementById("content"));
+    back?.focus({ preventScroll: true });
   };
   const showing = useRef(false);
   useEffect(() => {

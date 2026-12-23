@@ -25,11 +25,14 @@ function isTextField(element: EventTarget | null): element is TextField {
   return element instanceof HTMLInputElement && !["hidden", "checkbox", "radio", "button", "submit", "search"].includes(element.type) && element.role !== "combobox";
 }
 
+/** Whether an element is drawn at all, a field in a closed panel being the one that is not. Older iPhones lack `checkVisibility`. */
+const isOnScreen = (element: Element) => element.checkVisibility?.() ?? element.getClientRects().length > 0;
+
 /** Whether a person is typing, or has left words they have not sent in a field on screen. */
 function typing(): boolean {
   if (isTextField(document.activeElement)) return true;
   return [...document.querySelectorAll("textarea, input")].some(
-    (field) => isTextField(field) && field.checkVisibility() && (field.value !== field.defaultValue || (typedIn.has(field) && field.value !== "")),
+    (field) => isTextField(field) && isOnScreen(field) && (field.value !== field.defaultValue || (typedIn.has(field) && field.value !== "")),
   );
 }
 
