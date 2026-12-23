@@ -17,6 +17,7 @@ const WORKSPACE_SEGMENTS = new Set([
   "tasks",
   "memory",
   "pipelines",
+  "queues",
   "runs",
   "documents",
   "messages",

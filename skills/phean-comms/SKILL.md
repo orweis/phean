@@ -136,6 +136,7 @@ Leave `layout` out to use the channel's default. Keep each conversation's `summa
 | Nothing to do | Report it with `intents` `fyi`, and stop there |
 
 - **One task per ask, not per message.** Read the conversation first with `get_conversation`: a follow-up on an ask that already has a task updates that task (`update_task`) instead of capturing another.
+- **Link every conversation to the work it is about**, even when there is nothing to capture. A Smart Queue's orchestrator hears of each new surfaced message in a linked conversation and can replan at once; in one that is not linked, it hears nothing. When a message changes existing work (a new date, a cancelled ask), `update_task` it too.
 - **Search first.** The same ask often arrives twice. `search` before capturing, and `link_message` the second conversation to the first task.
 - **A decision from a message** (the phean-decisions skill has the rest):
   - `title` names the sender and the ask, so the person knows the conversation at a glance: "Dana (Globex): extend the trial two weeks?", "Landlord: renew the lease at +4%?".

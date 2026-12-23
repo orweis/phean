@@ -42,6 +42,7 @@ import { remember } from "@/server/domain/memory";
 import { muteWorkspace } from "@/server/domain/notifications";
 import { sweepPipelines } from "@/server/domain/pipeline-engine";
 import { definePipeline, startRun } from "@/server/domain/pipelines";
+import { addToQueue, defineQueue, planQueue, reportUsage } from "@/server/domain/queues";
 import { answerInput, captureTasks, requestInput, updateTask } from "@/server/domain/tasks";
 import { listMemberships } from "@/server/domain/tenants";
 import { registerWebhook } from "@/server/domain/webhooks";
@@ -105,7 +106,7 @@ interface Filled {
 /**
  * A workspace with something in every tenant table: an OAuth agent with tokens and a key agent,
  * goals, tasks, decisions open and answered, a document (bytes in the database store), a memory,
- * a webhook with deliveries, a pipeline mid-run, a device's push deliveries and a member's mute,
+ * a webhook with deliveries, a pipeline mid-run, a queue, a device's push deliveries and a member's mute,
  * watches, settings, a digest, an invitation, a realtime stream and usage counts. With `deadlines`,
  * its run waits on a person with a time limit and its pipeline has a schedule, so a sweep would act.
  */
@@ -167,6 +168,12 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
     ...(deadlines && { triggers: { schedule: { cron: "15 * * * *", timeZone: "UTC" } } as never }),
   });
   await startRun(owner, { pipelineId: pipeline.id });
+
+  // A queue with a goal, work an agent took and paid for, and a planning pass.
+  const queue = await defineQueue(owner, { name: `${name} queue`, orchestrator: scout.agentId, workers: [{ agent: scout.agentId }] });
+  await addToQueue(owner, { queueId: queue.id, taskIds: [vendor.id], goalIds: [goal.id] });
+  await reportUsage(scout.ctx, { taskId: vendor.id, usage: { tokens: 10 } });
+  await planQueue(scout.ctx, { queueId: queue.id, summary: "Looks right." });
 
   await db.insert(invitation).values({ id: randomUUID(), organizationId: tenant.id, email: `new-${tenant.slug}@example.com`, role: "member", status: "pending", expiresAt: new Date(Date.now() + 86_400_000), inviterId: owner.actor.id });
   await db.insert(realtimeStreams).values({ id: randomUUID(), tenantId: tenant.id, rootAgentId: scout.agentId });

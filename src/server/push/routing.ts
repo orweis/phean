@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
-import { member, pushDeliveries, pushDevices, pushMutes, tasks } from "../db/schema";
+import { member, pushDeliveries, pushDevices, pushMutes, queues, tasks } from "../db/schema";
 import { inTenant, type Ctx } from "../domain/context";
 import type { RoutedEvent } from "../webhooks/routing";
 
@@ -20,15 +20,21 @@ const requestIdOf = (event: RoutedEvent) => (typeof event.data.requestId === "st
  *   that replaces the notification, to every device that was sent it, the acting person's other
  *   devices included. One not sent yet is simply dropped.
  *
+ * - A Smart Queue that stands still queues a `notice` push to the devices of its owner, or of the
+ *   workspace's owners and admins when it has none here.
+ *
  * The one device a person acted from (a notification's button) is settled by the service that
  * took the answer (`answerFromNotification`), in the same transaction.
  *
  * Returns how many pushes were queued, so the caller wakes the sender only when there are some.
  */
 export async function enqueuePushes(ctx: Ctx, rows: readonly RoutedEvent[]): Promise<number> {
+  const stalled = rows.filter((row) => row.action === "queue.stalled");
+  let queued = 0;
+  for (const event of stalled) queued += await noticeStall(ctx, event);
   const taskEvents = rows.filter((row) => row.entityType === "task");
-  if (taskEvents.length === 0) return 0;
-  let queued = await resolveClosedRequests(ctx, taskEvents);
+  if (taskEvents.length === 0) return queued;
+  queued += await resolveClosedRequests(ctx, taskEvents);
 
   const asks = taskEvents.filter((row) => ASKING_ACTIONS.has(row.action) && requestIdOf(row));
   if (asks.length === 0) return queued;
@@ -52,6 +58,27 @@ export async function enqueuePushes(ctx: Ctx, rows: readonly RoutedEvent[]): Pro
   await ctx.db.insert(pushDeliveries).values(values).onConflictDoNothing();
   queued += values.length;
   return queued;
+}
+
+async function noticeStall(ctx: Ctx, event: RoutedEvent): Promise<number> {
+  const [queue] = await ctx.db
+    .select({ ownerId: member.userId })
+    .from(queues)
+    .leftJoin(member, and(eq(member.organizationId, queues.tenantId), eq(member.userId, queues.ownerUserId)))
+    .where(and(inTenant(ctx, queues), eq(queues.id, event.entityId)));
+  if (!queue) return 0;
+  const devices = await ctx.db
+    .select({ deviceId: pushDevices.id })
+    .from(pushDevices)
+    .innerJoin(member, and(eq(member.userId, pushDevices.userId), eq(member.organizationId, ctx.tenant.id)))
+    .leftJoin(pushMutes, and(eq(pushMutes.tenantId, ctx.tenant.id), eq(pushMutes.userId, pushDevices.userId)))
+    .where(and(isNull(pushMutes.userId), queue.ownerId ? eq(member.userId, queue.ownerId) : or(eq(member.role, "owner"), eq(member.role, "admin"))));
+  if (devices.length === 0) return 0;
+  await ctx.db
+    .insert(pushDeliveries)
+    .values(devices.map(({ deviceId }) => ({ tenantId: ctx.tenant.id, deviceId, eventId: event.id, kind: "notice" as const, taskId: "", requestId: event.entityId })))
+    .onConflictDoNothing();
+  return devices.length;
 }
 
 /** The request pushes of these tasks whose request is no longer the task's open one, closed once each. */

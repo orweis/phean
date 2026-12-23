@@ -269,6 +269,70 @@ export const RUN_TRIGGER_META: Record<RunTrigger, EnumMeta> = {
   webhook: { label: "By webhook", tone: "neutral" },
 };
 
+/**
+ * Smart Queues (see `lib/queues.ts`, docs/queues/PLAN.md). An agent's queue starts `proposed` until a
+ * person starts it; `paused` hands nothing out while work under way finishes.
+ */
+export const QUEUE_STATUSES = ["proposed", "active", "paused", "archived"] as const;
+export type QueueStatus = (typeof QUEUE_STATUSES)[number];
+export const QUEUE_STATUS_META: Record<QueueStatus, EnumMeta> = {
+  proposed: { label: "Proposed", tone: "warning" },
+  active: { label: "Running", tone: "info" },
+  paused: { label: "Paused", tone: "neutral" },
+  archived: { label: "Archived", tone: "neutral" },
+};
+
+/** Where a task on a queue stands, derived from the task and its place (`itemState`), never stored. */
+export const QUEUE_ITEM_STATES = ["working", "waiting", "ready", "new", "blocked", "held", "stuck", "done", "dropped"] as const;
+export type QueueItemState = (typeof QUEUE_ITEM_STATES)[number];
+export const QUEUE_ITEM_STATE_META: Record<QueueItemState, EnumMeta> = {
+  working: { label: "Under way", tone: "info" },
+  waiting: { label: "Waiting on you", tone: "warning" },
+  ready: { label: "Ready", tone: "neutral" },
+  new: { label: "New", tone: "fresh" },
+  blocked: { label: "Blocked", tone: "neutral" },
+  held: { label: "Held", tone: "neutral" },
+  stuck: { label: "Stuck", tone: "danger" },
+  done: { label: "Done", tone: "success" },
+  dropped: { label: "Dropped", tone: "neutral" },
+};
+
+/** Why a queue wants a planning pass from its orchestrator, in the order they are told: what holds work up first. */
+export const PLAN_REASONS = ["question", "stuck", "quiet", "untaken", "goal_idle", "running_low", "due", "decision", "pipeline", "results", "new_work", "incoming", "guidance_changed", "interval"] as const;
+export type PlanReason = (typeof PLAN_REASONS)[number];
+export const PLAN_REASON_META: Record<PlanReason, EnumMeta> = {
+  question: { label: "An agent has a question", tone: "neutral" },
+  stuck: { label: "A task is stuck", tone: "neutral" },
+  quiet: { label: "A task went quiet", tone: "neutral" },
+  untaken: { label: "Nobody takes ready work", tone: "neutral" },
+  goal_idle: { label: "A goal has no next step", tone: "neutral" },
+  running_low: { label: "Ready work is running low", tone: "neutral" },
+  due: { label: "A due date is near or past", tone: "neutral" },
+  decision: { label: "A person decided something", tone: "neutral" },
+  pipeline: { label: "A pipeline run moved on", tone: "neutral" },
+  results: { label: "Results came in", tone: "neutral" },
+  new_work: { label: "New work to place", tone: "neutral" },
+  incoming: { label: "Something new in the workspace", tone: "neutral" },
+  guidance_changed: { label: "The guidance changed", tone: "neutral" },
+  interval: { label: "Time for a regular look", tone: "neutral" },
+};
+
+/**
+ * What a queue's orchestrator may answer for the people: nothing, agents' questions (facts it can
+ * find), or their decisions too. A pipeline's approvals are always a person's.
+ */
+export const QUEUE_ANSWERS = ["none", "questions", "decisions"] as const;
+export type QueueAnswers = (typeof QUEUE_ANSWERS)[number];
+export const QUEUE_ANSWERS_META: Record<QueueAnswers, EnumMeta> = {
+  none: { label: "Nothing: every question comes to people", tone: "neutral" },
+  questions: { label: "Questions only: decisions come to people", tone: "neutral" },
+  decisions: { label: "Questions and decisions", tone: "neutral" },
+};
+
+/** The longest a queue goes without a planning pass, in minutes, as people pick it. */
+export const QUEUE_REVIEW_MINUTES = [15, 30, 60, 180, 720, 1440] as const;
+export const DEFAULT_REVIEW_MINUTES = 60;
+
 export const GOAL_MAX_DEPTH = 4;
 export const AGENT_TOKEN_PREFIX = "phn_";
 
@@ -300,6 +364,15 @@ export const LIMITS = {
   /** A pipeline run's name: the thing it makes ("Issue 42: AI agents roundup"). */
   runName: 120,
   stageLabel: 40,
+  queuePurpose: 200,
+  /** A queue's guidance: the prompt its orchestrator plans by. */
+  queueGuidance: 8000,
+  /** One line on why a task is where it is on a queue. */
+  queueWhy: 300,
+  /** What a planning pass changed and why. */
+  queueSummary: 1000,
+  skill: 30,
+  model: 80,
   documentTitle: 200,
   documentSummary: 500,
   /** Characters of a text document. */

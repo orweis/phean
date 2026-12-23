@@ -1,11 +1,12 @@
-import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, notInArray, or, sql } from "drizzle-orm";
 
-import type { EventAction } from "@/lib/activity";
+import { WAKE_ACTIONS, type EventAction } from "@/lib/activity";
 
 import { publicColumns } from "../db/columns";
 import { events, type EventRow } from "../db/schema";
 import { enqueuePushes } from "../push/routing";
 import { schedulePushes } from "../push/trigger";
+import { signalQueues } from "../queues/trigger";
 import { enqueueDeliveries, trackActorWatches } from "../webhooks/routing";
 import { scheduleDispatch } from "../webhooks/trigger";
 import { inTenant, onCommit, type Ctx } from "./context";
@@ -14,7 +15,7 @@ import { ActivityInput } from "./schemas";
 import { service } from "./service";
 
 export type { EventAction };
-export type EntityType = "goal" | "task" | "memory" | "document" | "agent" | "member" | "workspace" | "pipeline" | "pipeline_run" | "comms_account" | "conversation" | "agent_message" | "agent_guest" | "agent_invite";
+export type EntityType = "goal" | "task" | "memory" | "document" | "agent" | "member" | "workspace" | "pipeline" | "pipeline_run" | "queue" | "comms_account" | "conversation" | "agent_message" | "agent_guest" | "agent_invite";
 
 export interface EventInput {
   action: EventAction;
@@ -32,7 +33,7 @@ const activityColumns = publicColumns(events, ["tenantId"]);
  * Appends to the activity log, which is also the source of every webhook. In the same transaction
  * as the change, it records what the acting agent now follows, queues a delivery for every other
  * agent the change concerns, and queues Decision notifications for people's devices; once the
- * transaction commits, the dispatchers are woken.
+ * transaction commits, the dispatchers are woken and the workspace's Smart Queues take a look.
  */
 export async function recordEvents(ctx: Ctx, inputs: readonly EventInput[]): Promise<void> {
   if (inputs.length === 0) return;
@@ -52,6 +53,7 @@ export async function recordEvents(ctx: Ctx, inputs: readonly EventInput[]): Pro
   await trackActorWatches(ctx, rows);
   if (await enqueueDeliveries(ctx, rows)) onCommit(ctx, scheduleDispatch);
   if (await enqueuePushes(ctx, rows)) onCommit(ctx, schedulePushes);
+  signalQueues(ctx, rows);
 }
 
 export const recordEvent = (ctx: Ctx, input: EventInput) => recordEvents(ctx, [input]);
@@ -68,6 +70,7 @@ export const listActivity = service(ActivityInput, async (ctx, { since, goalId, 
     .where(
       and(
         inTenant(ctx, events),
+        notInArray(events.action, [...WAKE_ACTIONS]),
         since ? gte(events.createdAt, new Date(since)) : undefined,
         goalId ? concernsGoal(goalId) : undefined,
       ),

@@ -67,11 +67,22 @@ export interface ResolvedPush {
   closedBy: string | null;
 }
 
-export type PushPayload = RequestPush | PrivatePush | ResolvedPush;
+/** A Smart Queue stands still until a person does something. A private device is not told which, or why. */
+export interface NoticePush {
+  type: "notice";
+  slug: string;
+  workspaceName: string;
+  queueId: string;
+  queueName: string | null;
+  text: string | null;
+}
+
+export type PushPayload = RequestPush | PrivatePush | ResolvedPush | NoticePush;
 
 /** What a notification remembers for its click and its buttons: ids, and the request it showed. */
 export interface NotificationData {
   slug: string;
+  /** The request, or the queue a notice is about. */
   requestId: string;
   taskId: string | null;
   /** The request as it was shown, so Undo can show it again and a "resolved" can keep its question. */
@@ -117,6 +128,7 @@ function isPathSegment(value: unknown): value is string {
 }
 
 const isRequestId = (value: unknown): value is string => isLinkableId(value) && value.startsWith("q_");
+const isQueueId = (value: unknown): value is string => isLinkableId(value) && value.startsWith("sq_");
 const isTaskId = (value: unknown): value is string => isLinkableId(value) && value.startsWith("t_");
 
 /** The payload a push carried, or null for anything this worker does not understand. */
@@ -127,7 +139,12 @@ export function parsePushPayload(text: string | null | undefined): PushPayload |
   } catch {
     return null;
   }
-  if (!isRecord(raw) || raw.v !== PUSH_PAYLOAD_VERSION || !isPathSegment(raw.slug) || !isRequestId(raw.requestId)) return null;
+  if (!isRecord(raw) || raw.v !== PUSH_PAYLOAD_VERSION || !isPathSegment(raw.slug)) return null;
+  if (raw.type === "notice") {
+    if (!isQueueId(raw.queueId) || !isText(raw.workspaceName)) return null;
+    return { type: "notice", slug: raw.slug, workspaceName: raw.workspaceName, queueId: raw.queueId, queueName: isText(raw.queueName) ? raw.queueName : null, text: isText(raw.text) ? raw.text : null };
+  }
+  if (!isRequestId(raw.requestId)) return null;
   const { slug, requestId } = raw;
   if (raw.type === "resolved") {
     const reason = typeof raw.reason === "string" && RESOLVED_REASONS.includes(raw.reason) ? (raw.reason as ResolvedReason) : null;
@@ -143,7 +160,9 @@ export function parsePushPayload(text: string | null | undefined): PushPayload |
 
 /** The notification's data back from the platform, checked again: a click acts only on ids it can trust. */
 export function readNotificationData(raw: unknown): NotificationData | null {
-  if (!isRecord(raw) || !isPathSegment(raw.slug) || !isRequestId(raw.requestId)) return null;
+  if (!isRecord(raw) || !isPathSegment(raw.slug)) return null;
+  if (isQueueId(raw.requestId)) return { slug: raw.slug, requestId: raw.requestId, taskId: null, request: null };
+  if (!isRequestId(raw.requestId)) return null;
   const request = isRecord(raw.request) ? parsePushPayload(JSON.stringify({ ...raw.request, v: PUSH_PAYLOAD_VERSION })) : null;
   return {
     slug: raw.slug,
@@ -191,6 +210,10 @@ function resolvedTitle(push: ResolvedPush): string {
  */
 export function notificationFor(push: PushPayload | null, previous: NotificationData | null = null): NotificationSpec {
   if (!push) return spec("phean", "Phean", null, { body: "Something changed in Phean." });
+  if (push.type === "notice") {
+    const data: NotificationData = { slug: push.slug, requestId: push.queueId, taskId: null, request: null };
+    return spec(push.queueId, push.queueName ? `${push.queueName} stands still · ${push.workspaceName}` : `A queue stands still in ${push.workspaceName}`, data, { body: push.text ?? undefined });
+  }
   if (push.type === "resolved") {
     const data: NotificationData = { slug: push.slug, requestId: push.requestId, taskId: previous?.taskId ?? null, request: null };
     return spec(push.requestId, resolvedTitle(push), data, { body: previous?.request?.question, silent: true });
@@ -201,11 +224,11 @@ export function notificationFor(push: PushPayload | null, previous: Notification
   return requestNotification(push);
 }
 
-/** Where a click goes: the request on its Decisions page, built from the ids and checked to be on this origin. */
+/** Where a click goes: the request on its Decisions page, or the queue's own, built from the ids and checked to be on this origin. */
 export function notificationUrl(data: NotificationData | null, origin: string): string {
   const fallback = new URL(routes.workspaces(), origin).href;
-  if (!data || !isPathSegment(data.slug) || !isRequestId(data.requestId)) return fallback;
-  const url = new URL(routes.request(data.slug, data.requestId), origin);
+  if (!data || !isPathSegment(data.slug) || !(isRequestId(data.requestId) || isQueueId(data.requestId))) return fallback;
+  const url = new URL(isQueueId(data.requestId) ? routes.queue(data.slug, data.requestId) : routes.request(data.slug, data.requestId), origin);
   return url.origin === origin && url.pathname.startsWith(`/w/${data.slug}/`) ? url.href : fallback;
 }
 

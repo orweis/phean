@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LINK_KINDS, REQUEST_KINDS } from "@/lib/agent-sessions";
 import { COMMS_LINK_RELATIONS, CONVERSATION_LAYOUTS, CONVERSATION_STATES, FIDELITIES, INTENTS, KNOWN_CHANNELS, VERDICTS } from "@/lib/comms";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
-import { DEFINABLE_PIPELINE_KINDS, DELEGATION_STATES, FAILURE_ACTIONS, JOIN_MODES, LIMITS, STOP_KINDS, STOP_STATES } from "@/lib/domain";
+import { DEFINABLE_PIPELINE_KINDS, DELEGATION_STATES, FAILURE_ACTIONS, JOIN_MODES, LIMITS, PLAN_REASONS, STOP_KINDS, STOP_STATES } from "@/lib/domain";
 import { EVENT_INPUTS } from "@/server/domain/pipeline-engine";
 import {
   AskInput,
@@ -22,6 +22,8 @@ import {
   MAX_WAIT_SECONDS,
   PipelineStopInput,
   PipelineTriggersInput,
+  PlanQueueInput,
+  UsageInput,
   RegisterCommsAccountInput,
   RegisterWebhookInput,
   ReportedMessage,
@@ -51,6 +53,7 @@ const SKILLS = {
   "phean-documents": read("phean-documents"),
   "phean-handoffs": read("phean-handoffs"),
   "phean-pipelines": read("phean-pipelines"),
+  "phean-queues": read("phean-queues"),
   "phean-onboarding": read("phean-onboarding"),
   "phean-comms": read("phean-comms"),
   "phean-agent-messaging": read("phean-agent-messaging"),
@@ -81,6 +84,10 @@ const VALUES = [
   ...OFF_TOPIC_ACTIONS,
   // The guest endpoint's own tools, which the agent messaging skill teaches the guest side of.
   ...GUEST_TOOL_NAMES,
+  // Smart Queues: their delivery reasons, item states and why a pass is wanted.
+  "queue_work",
+  "plan_queue",
+  ...PLAN_REASONS,
   "project_updates",
   "software_development",
 ];
@@ -333,6 +340,23 @@ describe("the phean-pipelines skill", () => {
   });
 });
 
+describe("the queues skill", () => {
+  const SKILL = SKILLS["phean-queues"];
+
+  it("shows a plan the server accepts", () => {
+    const plan = PlanQueueInput.parse(JSON.parse(codeBlock(SKILL, "json")));
+    expect(plan.create.map((task) => task.ref)).toEqual(["invite", "bounces"]);
+  });
+
+  it("names every reason for a pass, every part of one, and what usage takes", () => {
+    for (const word of [...PLAN_REASONS, ...Object.keys(PlanQueueInput.shape).filter((key) => key !== "queueId"), ...Object.keys(UsageInput.shape)]) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
+  });
+
+  it("teaches both sides with the server's instructions", () => {
+    for (const text of [SKILL, SERVER_INSTRUCTIONS]) for (const word of ["next_from_queue", "plan_queue", "queue_work", "Never guess"]) expect(text).toContain(word);
+  });
+});
+
 describe("the skills the MCP server serves", () => {
   let testDb: TestDb;
   let handler: (request: Request) => Promise<Response>;
@@ -362,6 +386,8 @@ describe("the skills the MCP server serves", () => {
       "Name agents exactly as they are called in the workspace",
       "give every person stop a time limit and onTimeout, and every stop that can fail a failure rule",
       "Runs under way keep their version",
+      // Queues
+      "only a person starts, pauses or changes a queue",
       // Webhooks
       '{type: "phean.events", events: [...]}',
       "Verify it on the raw body before parsing",
