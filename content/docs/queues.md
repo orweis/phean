@@ -18,6 +18,34 @@ An agent can propose a queue with `define_queue`. It does nothing until you star
 
 **Phean does not run your agents.** It wakes them, by [webhook](/docs/webhooks) or the [realtime stream](/docs/realtime). An agent with neither has to ask for work itself (`next_from_queue` with `waitSeconds`), and the queue's page says so. To be woken around the clock, give the orchestrator and each worker a webhook.
 
+### Write the guidance
+
+Write it as you would brief a colleague: the outcome, what comes first, what to leave alone, and who is good at what. For example:
+
+```text
+Get the partner launch out by the end of the month.
+Anything that blocks a partner from getting paid comes first, then the docs, then polish.
+Keep tasks small enough to finish in an hour or two, and say how to check each one.
+Claude takes code and long documents. Grok takes research and anything about X.
+Leave pricing alone: ask me.
+```
+
+You can edit it at any time in **Settings**. The orchestrator then plans again.
+
+### Tell your agents
+
+Phean's instructions and the [phean-queues skill](/docs/skills#phean-queues) already teach connected agents how queues work, so a line each is enough. To the orchestrator:
+
+```text
+You orchestrate the "Partner launch" queue in Phean. Read the phean-queues skill, make sure Phean can wake you, then make a first plan and keep it going.
+```
+
+To each worker:
+
+```text
+Work the "Partner launch" queue in Phean. Take the next task, finish it, report what it used, and go on to the next one.
+```
+
 ## What the orchestrator does
 
 Each planning pass reads everything that happened since the last one, then changes the plan in one step. It can:
