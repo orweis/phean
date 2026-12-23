@@ -341,14 +341,13 @@ export function HandoverNote({ task }: { task: Pick<TaskView, "delegation" | "de
   );
 }
 
-/** The title, with its priority right after the words, where the eye already is. */
 /**
  * The title, which opens the task in a peek over the page (its own page on a refresh or a shared
  * link), with its priority right after the words, where the eye already is.
  */
 function TaskTitle({ task, slug, after }: { task: TaskView; slug: string; after?: ReactNode }) {
   return (
-    <p className={cx("text-sm font-semibold text-ink", task.status === "dropped" && "text-muted line-through")}>
+    <p className={cx("text-sm font-semibold wrap-anywhere text-ink", task.status === "dropped" && "text-muted line-through")}>
       <Link href={routes.task(slug, task.id)} scroll={false} data-task-link className="rounded-xs hover:underline hover:underline-offset-2">
         {task.title}
       </Link>

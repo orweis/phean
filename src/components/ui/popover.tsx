@@ -232,9 +232,10 @@ export function Popover({
           "glass-float absolute z-40 rounded-xl outline-none motion-safe:animate-glass-in",
           menu ? "w-max max-w-[calc(100vw-1.5rem)] min-w-56 p-1.5" : "w-80 p-4",
           "sm:mt-2 sm:origin-top sm:group-data-[side=top]/pop:bottom-full sm:group-data-[side=top]/pop:mt-0 sm:group-data-[side=top]/pop:mb-2 sm:group-data-[side=top]/pop:origin-bottom",
+          // The sheet covers the status region while it is open, so a notice never hides its Save or Send.
           inline
             ? "max-sm:static max-sm:mt-2 max-sm:w-full max-sm:scroll-mb-3"
-            : "max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[calc(0.75rem+var(--keyboard,0px))] max-sm:max-h-[calc(100dvh-1.5rem-var(--keyboard,0px))] max-sm:w-auto max-sm:origin-bottom max-sm:overflow-y-auto max-sm:overscroll-contain",
+            : "max-sm:fixed max-sm:z-[60] max-sm:inset-x-3 max-sm:bottom-[calc(0.75rem+var(--keyboard,0px))] max-sm:max-h-[calc(100dvh-1.5rem-var(--keyboard,0px))] max-sm:w-auto max-sm:origin-bottom max-sm:overflow-y-auto max-sm:overscroll-contain",
           // A phone on its side: too wide for a sheet, too short for a tall panel, so the panel scrolls in the room it has.
           "sm:[@media(max-height:30rem)]:max-h-(--room) sm:[@media(max-height:30rem)]:overflow-y-auto sm:[@media(max-height:30rem)]:overscroll-contain",
           "sm:group-data-[align=right]/pop:right-0 sm:group-data-[align=left]/pop:left-0",

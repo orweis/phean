@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 import { buttonClasses } from "./button";
+import { useStatus } from "./status-region";
 
 interface PeekProps {
   /** Names the dialog for screen readers; the content's own heading is what people read. */
@@ -32,6 +33,13 @@ export function Peek({ label, layout, pageHref, children }: PeekProps) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [full, setFull] = useState(false);
+  const status = useStatus();
+
+  // What an action in here says, and its Undo, show in here.
+  useEffect(() => {
+    status?.showIn(dialog.current);
+    return () => status?.showIn(null);
+  }, [status]);
 
   useEffect(() => {
     const element = dialog.current;

@@ -2,6 +2,7 @@
 
 import { Undo2, X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { IDLE, type ActionState } from "@/lib/action-state";
 import { cx } from "@/lib/cx";
@@ -43,6 +44,8 @@ interface StatusApi {
   announce: (notice: Notice) => void;
   /** Whether a notice is on screen, so background news never talks over what an action said. */
   isShowing: () => boolean;
+  /** Moves the region into an open modal dialog, which covers and mutes the rest of the page; null brings it back. */
+  showIn: (dialog: HTMLElement | null) => void;
 }
 
 const StatusContext = createContext<StatusApi | null>(null);
@@ -60,10 +63,12 @@ export const NOTICE_MS = 6000;
  * naming the object ("Dropped 'Read the thread'"), and offer Undo where the reverse exists. A
  * notice stays about six seconds, longer while it is hovered or focused; Undo is reachable with Tab.
  * A page with its own bar along the bottom sets `--status-dock` (the distance from the bottom of the
- * screen to the top of its bar) so notices sit above the bar rather than over it.
+ * screen to the top of its bar) so notices sit above the bar rather than over it. While a peek is
+ * open the region lives inside it, since a modal dialog leaves nothing outside it in reach.
  */
 export function StatusRegion({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<Shown | null>(null);
+  const [dialog, setDialog] = useState<HTMLElement | null>(null);
   const [held, setHeld] = useState(false);
   const [pending, startTransition] = useTransition();
   const next = useRef(0);
@@ -76,7 +81,7 @@ export function StatusRegion({ children }: { children: ReactNode }) {
     showing.current = true;
     setNotice({ ...value, id: ++next.current });
   }, []);
-  const api = useMemo(() => ({ announce, isShowing: () => showing.current }), [announce]);
+  const api = useMemo(() => ({ announce, isShowing: () => showing.current, showIn: setDialog }), [announce]);
 
   useEffect(() => {
     if (!notice || held || pending) return;
@@ -100,44 +105,47 @@ export function StatusRegion({ children }: { children: ReactNode }) {
     });
   };
 
+  const region = (
+    <div
+      role="status"
+      aria-live="polite"
+      data-status-region
+      className="pointer-events-none fixed inset-x-3 bottom-[var(--status-dock,0.75rem)] z-50 flex justify-center sm:bottom-[var(--status-dock,1.25rem)]"
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeld(false);
+      }}
+    >
+      {notice && (
+        <div
+          key={notice.id}
+          data-notice
+          className={cx(
+            "glass-float flex max-w-lg min-w-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-4 text-sm motion-safe:animate-rise-in",
+            notice.compact ? "pointer-events-none [&_button]:pointer-events-auto" : "pointer-events-auto",
+            notice.tone === "error" ? "text-late-ink" : "text-ink",
+          )}
+        >
+          <p className={cx("min-w-0 flex-1 py-1", notice.compact && "truncate")}>{notice.message}</p>
+          {notice.undo && (
+            <button type="button" className={buttonClasses("tinted", "sm")} disabled={pending} aria-busy={pending || undefined} onClick={() => undo(notice)}>
+              <Undo2 aria-hidden />
+              Undo
+            </button>
+          )}
+          <button type="button" aria-label="Dismiss" className={buttonClasses("ghost", "sm", "px-2")} onClick={() => setNotice(null)}>
+            <X aria-hidden />
+          </button>
+        </div>
+      )}
+    </div>
+  );
   return (
     <StatusContext.Provider value={api}>
       {children}
-      <div
-        role="status"
-        aria-live="polite"
-        data-status-region
-        className="pointer-events-none fixed inset-x-3 bottom-[var(--status-dock,0.75rem)] z-50 flex justify-center sm:bottom-[var(--status-dock,1.25rem)]"
-        onPointerEnter={() => setHeld(true)}
-        onPointerLeave={() => setHeld(false)}
-        onFocus={() => setHeld(true)}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHeld(false);
-        }}
-      >
-        {notice && (
-          <div
-            key={notice.id}
-            data-notice
-            className={cx(
-              "glass-float flex max-w-lg min-w-0 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-4 text-sm motion-safe:animate-rise-in",
-              notice.compact ? "pointer-events-none [&_button]:pointer-events-auto" : "pointer-events-auto",
-              notice.tone === "error" ? "text-late-ink" : "text-ink",
-            )}
-          >
-            <p className={cx("min-w-0 flex-1 py-1", notice.compact && "truncate")}>{notice.message}</p>
-            {notice.undo && (
-              <button type="button" className={buttonClasses("tinted", "sm")} disabled={pending} aria-busy={pending || undefined} onClick={() => undo(notice)}>
-                <Undo2 aria-hidden />
-                Undo
-              </button>
-            )}
-            <button type="button" aria-label="Dismiss" className={buttonClasses("ghost", "sm", "px-2")} onClick={() => setNotice(null)}>
-              <X aria-hidden />
-            </button>
-          </div>
-        )}
-      </div>
+      {dialog ? createPortal(region, dialog) : region}
     </StatusContext.Provider>
   );
 }

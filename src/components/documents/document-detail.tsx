@@ -19,12 +19,13 @@ import { ButtonLink } from "../ui/button";
 import { CopyLinkButton } from "../ui/copy-link-button";
 import { DocumentBody } from "./document-body";
 import { DocumentEditor } from "./document-editor";
+import { DocumentLink } from "./document-link";
 
 /**
  * One document: its title, what it is, who changed it last and where it is attached, then its
  * content as its format reads best, or the editor. The same view fills the peek and the page.
  */
-export async function DocumentDetail({ slug, documentId, editing, headingLevel = 1 }: { slug: string; documentId: string; editing: boolean; headingLevel?: 1 | 2 }) {
+export async function DocumentDetail({ slug, documentId, editing, inPeek = false }: { slug: string; documentId: string; editing: boolean; inPeek?: boolean }) {
   const { ctx } = await requireWorkspace(slug);
   const { document, content } = await orNotFound(getDocument(ctx, { documentId }));
   const [task, goal] = await Promise.all([
@@ -34,7 +35,7 @@ export async function DocumentDetail({ slug, documentId, editing, headingLevel =
   const canWrite = can(ctx.actor, "document:write");
   const editable = canWrite && isTextFormat(document.format);
   const meta = DOCUMENT_FORMAT_META[document.format];
-  const Heading = headingLevel === 1 ? "h1" : "h2";
+  const Heading = inPeek ? "h2" : "h1";
 
   return (
     <article data-document-detail={document.id}>
@@ -73,10 +74,10 @@ export async function DocumentDetail({ slug, documentId, editing, headingLevel =
           <div className="flex flex-wrap items-center gap-2">
             <CopyLinkButton path={routes.document(slug, document.id)} subject="link to this document" />
             {editable && (
-              <ButtonLink href={routes.document(slug, document.id, "edit")} scroll={false} prefetch={false} size="sm" variant="secondary">
+              <DocumentLink inPeek={inPeek} href={routes.document(slug, document.id, "edit")} variant="secondary" size="sm">
                 <Pencil aria-hidden />
                 Edit
-              </ButtonLink>
+              </DocumentLink>
             )}
             <ButtonLink href={routes.documentFile(slug, document.id, true)} size="sm" variant="ghost" prefetch={false}>
               <Download aria-hidden />
@@ -99,7 +100,7 @@ export async function DocumentDetail({ slug, documentId, editing, headingLevel =
         )}
       </div>
       {editing && editable ? (
-        <DocumentEditor slug={slug} document={document} content={content ?? ""} />
+        <DocumentEditor slug={slug} document={document} content={content ?? ""} inPeek={inPeek} />
       ) : (
         <div className="surface rounded-lg border border-rule px-5 py-5">
           <DocumentBody slug={slug} document={document} content={content} />

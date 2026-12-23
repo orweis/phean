@@ -48,8 +48,7 @@ export function Composer({ item, onSend, label, variant = "ghost", size, trigger
       align="left"
       title={`Answer ${item.request.agentName}`}
       triggerClassName={triggerClassName}
-      // On a phone the sheet covers the status region while it is open, so a notice never hides Send answer.
-      className={fill ? "max-sm:z-[60] sm:w-full" : "max-sm:z-[60] sm:w-[26rem]"}
+      className={fill ? "sm:w-full" : "sm:w-[26rem]"}
     >
       <ComposerForm item={item} onSend={onSend} />
     </Popover>

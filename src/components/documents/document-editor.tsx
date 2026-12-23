@@ -6,12 +6,14 @@ import { updateDocumentAction } from "@/app/w/[slug]/actions";
 import { type DocumentFormat } from "@/lib/documents";
 import { LIMITS } from "@/lib/domain";
 import { routes } from "@/lib/routes";
+import { runAction } from "@/lib/run-action";
 
-import { ActionForm } from "../ui/action-form";
-import { ButtonLink } from "../ui/button";
+import { ActionForm, type FormAction } from "../ui/action-form";
+import { Button } from "../ui/button";
 import { Field, Input, Textarea } from "../ui/field";
 import { segment, SEGMENTED } from "../ui/segmented";
 import { SubmitButton } from "../ui/submit-button";
+import { DocumentLink } from "./document-link";
 import { MarkdownView } from "./markdown-view";
 import { MermaidDiagram } from "./mermaid-diagram";
 import { useDraft } from "./use-draft";
@@ -20,25 +22,38 @@ interface DocumentEditorProps {
   slug: string;
   document: { id: string; title: string; summary: string; format: DocumentFormat; version: number };
   content: string;
+  /** Whether the editor is open in a peek. */
+  inPeek: boolean;
 }
 
 /**
  * Edits a text document: its title, summary and text, with a live preview for Markdown and
  * diagrams (side by side on wide screens, a Write and Preview switch on phones). Saving sends the
- * version it started from, so an agent's newer edit is never overwritten. Leaving without saving keeps
- * the text for this tab (`useDraft`).
+ * version it started from, so an agent's newer edit is never overwritten unseen: when one arrives
+ * meanwhile, the person picks whose text goes on. Leaving without saving keeps the text for this tab
+ * (`useDraft`).
  */
-export function DocumentEditor({ slug, document, content }: DocumentEditorProps) {
-  const { draft, change, restored, discard } = useDraft(document.id, document.version, { title: document.title, summary: document.summary, text: content });
+export function DocumentEditor({ slug, document, content, inPeek }: DocumentEditorProps) {
+  const { draft, change, restored, overtaken, keepMine, discard, forget } = useDraft(document.id, { version: document.version, title: document.title, summary: document.summary, text: content });
   const { text } = draft;
   const [tab, setTab] = useState<"write" | "preview">("write");
   const previews = document.format === "markdown" || document.format === "mermaid";
   const preview = document.format === "mermaid" ? <MermaidDiagram source={text} /> : <MarkdownView source={text} />;
 
+  const save: FormAction = async (state, form) => {
+    try {
+      return await runAction(updateDocumentAction, state, form);
+    } catch (moved) {
+      // Saved: Next leaves for the document's page by throwing.
+      forget();
+      throw moved;
+    }
+  };
+
   return (
-    <ActionForm action={updateDocumentAction} workspace={slug} className="space-y-4">
+    <ActionForm action={save} workspace={slug} className="space-y-4">
       <input type="hidden" name="documentId" value={document.id} />
-      <input type="hidden" name="expectedVersion" value={document.version} />
+      <input type="hidden" name="expectedVersion" value={draft.version} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Title" htmlFor="document-title">
           <Input id="document-title" name="title" required maxLength={LIMITS.documentTitle} value={draft.title} onChange={(event) => change({ title: event.target.value })} />
@@ -47,7 +62,25 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
           <Input id="document-summary" name="summary" maxLength={LIMITS.documentSummary} value={draft.summary} onChange={(event) => change({ summary: event.target.value })} />
         </Field>
       </div>
-      {restored && (
+      {overtaken && (
+        <div role="alert" className="space-y-2 rounded-md border border-wait/40 bg-wait-tint px-3 py-2.5 text-sm text-wait-ink">
+          <p>
+            <span className="font-semibold">Version {document.version} was saved while you were editing.</span> Your changes are still here, and saving them would replace it.{" "}
+            <a href={routes.document(slug, document.id)} target="_blank" className="font-semibold underline underline-offset-2">
+              Read version {document.version}
+            </a>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="secondary" onClick={keepMine}>
+              Go on with mine
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={discard}>
+              Use version {document.version}
+            </Button>
+          </div>
+        </div>
+      )}
+      {restored && !overtaken && (
         <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
           Your unsaved changes are back.
           <button type="button" className="font-semibold text-accent-ink link" onClick={discard}>
@@ -87,10 +120,12 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
       </div>
       {/* On a phone Save stays in reach under a long text. */}
       <div className="flex flex-wrap items-center gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:border-t max-lg:border-rule max-lg:bg-paper max-lg:px-1 max-lg:py-2.5 in-[dialog]:max-lg:-bottom-8 in-[dialog]:max-lg:-mb-8 in-[dialog]:max-lg:pb-8">
-        <SubmitButton variant="primary">Save</SubmitButton>
-        <ButtonLink href={routes.document(slug, document.id)} variant="ghost" onClick={discard}>
+        <SubmitButton variant="primary" disabled={overtaken}>
+          Save
+        </SubmitButton>
+        <DocumentLink inPeek={inPeek} href={routes.document(slug, document.id)} variant="ghost" onClick={forget}>
           Cancel
-        </ButtonLink>
+        </DocumentLink>
         <span className="text-xs text-muted">Saving makes version {document.version + 1}.</span>
       </div>
     </ActionForm>
