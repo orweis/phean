@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
 
 /**
  * Whether the page is in its dark appearance. Mermaid draws with concrete colours, so it needs the
@@ -11,6 +11,12 @@ function isDark(): boolean {
   if (chosen === "dark") return true;
   if (chosen === "light") return false;
   return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+/** The width a diagram was laid out at, from its viewBox: a phone draws it so and scrolls, since squeezed to fit its words are too small to read. */
+function naturalWidth(svg: string): string {
+  const width = Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]);
+  return width ? `${Math.round(width)}px` : "100%";
 }
 
 /**
@@ -27,8 +33,9 @@ export function MermaidDiagram({ source }: { source: string }) {
     let cancelled = false;
     void (async () => {
       try {
+        // Labels are SVG text: measured as HTML, a phone browser lays a small chart out four times too large.
         const { default: mermaid } = await import("mermaid");
-        mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: isDark() ? "dark" : "neutral", fontFamily: getComputedStyle(document.body).fontFamily });
+        mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: isDark() ? "dark" : "neutral", fontFamily: getComputedStyle(document.body).fontFamily, htmlLabels: false, flowchart: { htmlLabels: false } });
         const { svg: drawn } = await mermaid.render(id, source);
         if (!cancelled) {
           setSvg(drawn);
@@ -55,7 +62,7 @@ export function MermaidDiagram({ source }: { source: string }) {
     <figure data-diagram={svg ? "drawn" : "loading"} className="overflow-x-auto rounded-md border border-rule bg-panel p-3">
       {svg ? (
         // Mermaid's strict security level sanitizes the SVG it returns.
-        <div role="img" aria-label="Diagram" className="[&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div role="img" aria-label="Diagram" className="[&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full max-sm:[&_svg]:w-(--natural)! max-sm:[&_svg]:max-w-none!" style={{ "--natural": naturalWidth(svg) } as CSSProperties} dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
         <p className="py-6 text-center text-xs text-muted">Drawing the diagram…</p>
       )}

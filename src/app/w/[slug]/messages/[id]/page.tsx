@@ -40,7 +40,7 @@ export default async function ConversationPage({ params, searchParams }: PagePro
   const title = conversation.title || conversation.lastSender || "Untitled conversation";
   return (
     <MessagesShell slug={slug} params={query} selectedId={conversation.id}>
-      <Link href={routes.messages(slug, feedQuery(feedQueryOf(query)))} className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-accent-ink link lg:hidden">
+      <Link href={routes.messages(slug, feedQuery(feedQueryOf(query)))} className="-mt-3 inline-flex items-center gap-1 py-3 pr-4 text-xs font-semibold text-accent-ink link lg:hidden">
         <ChevronLeft className="size-3.5" aria-hidden />
         Messages
       </Link>

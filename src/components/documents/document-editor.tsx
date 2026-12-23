@@ -29,7 +29,8 @@ interface DocumentEditorProps {
  * the text for this tab (`useDraft`).
  */
 export function DocumentEditor({ slug, document, content }: DocumentEditorProps) {
-  const { text, change, restored, discard } = useDraft(document.id, document.version, content);
+  const { draft, change, restored, discard } = useDraft(document.id, document.version, { title: document.title, summary: document.summary, text: content });
+  const { text } = draft;
   const [tab, setTab] = useState<"write" | "preview">("write");
   const previews = document.format === "markdown" || document.format === "mermaid";
   const preview = document.format === "mermaid" ? <MermaidDiagram source={text} /> : <MarkdownView source={text} />;
@@ -40,17 +41,17 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
       <input type="hidden" name="expectedVersion" value={document.version} />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Title" htmlFor="document-title">
-          <Input id="document-title" name="title" required maxLength={LIMITS.documentTitle} defaultValue={document.title} />
+          <Input id="document-title" name="title" required maxLength={LIMITS.documentTitle} value={draft.title} onChange={(event) => change({ title: event.target.value })} />
         </Field>
         <Field label="Summary" htmlFor="document-summary" hint="What is in it and why, in a sentence.">
-          <Input id="document-summary" name="summary" maxLength={LIMITS.documentSummary} defaultValue={document.summary} />
+          <Input id="document-summary" name="summary" maxLength={LIMITS.documentSummary} value={draft.summary} onChange={(event) => change({ summary: event.target.value })} />
         </Field>
       </div>
       {restored && (
         <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
-          Your unsaved text is back.
+          Your unsaved changes are back.
           <button type="button" className="font-semibold text-accent-ink link" onClick={discard}>
-            Use the saved text
+            Use the saved version
           </button>
         </p>
       )}
@@ -72,7 +73,7 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
             id="document-content"
             name="content"
             value={text}
-            onChange={(event) => change(event.target.value)}
+            onChange={(event) => change({ text: event.target.value })}
             maxLength={LIMITS.documentText}
             spellCheck={document.format === "markdown" || document.format === "text"}
             className="min-h-[28rem] font-mono max-lg:min-h-[50dvh] text-xs leading-relaxed"
@@ -85,7 +86,7 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
         )}
       </div>
       {/* On a phone Save stays in reach under a long text. */}
-      <div className="flex flex-wrap items-center gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:border-t max-lg:border-rule max-lg:bg-paper max-lg:px-1 max-lg:py-2.5">
+      <div className="flex flex-wrap items-center gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:border-t max-lg:border-rule max-lg:bg-paper max-lg:px-1 max-lg:py-2.5 in-[dialog]:max-lg:-bottom-8 in-[dialog]:max-lg:-mb-8 in-[dialog]:max-lg:pb-8">
         <SubmitButton variant="primary">Save</SubmitButton>
         <ButtonLink href={routes.document(slug, document.id)} variant="ghost" onClick={discard}>
           Cancel

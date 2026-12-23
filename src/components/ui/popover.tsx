@@ -180,7 +180,9 @@ export function Popover({
       sendTracked(opened.current);
       const trigger = details.querySelector("summary")!.getBoundingClientRect();
       const below = window.innerHeight - trigger.bottom;
-      details.dataset.side = below < ROOM_BELOW && trigger.top > below ? "top" : "bottom";
+      const side = below < ROOM_BELOW && trigger.top > below ? "top" : "bottom";
+      details.dataset.side = side;
+      panel.current?.style.setProperty("--room", `${Math.round((side === "top" ? trigger.top : below) - 2 * EDGE)}px`);
       placeAcross();
       const box = panel.current;
       if (!box) return;
@@ -233,6 +235,8 @@ export function Popover({
           inline
             ? "max-sm:static max-sm:mt-2 max-sm:w-full max-sm:scroll-mb-3"
             : "max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[calc(0.75rem+var(--keyboard,0px))] max-sm:max-h-[calc(100dvh-1.5rem-var(--keyboard,0px))] max-sm:w-auto max-sm:origin-bottom max-sm:overflow-y-auto max-sm:overscroll-contain",
+          // A phone on its side: too wide for a sheet, too short for a tall panel, so the panel scrolls in the room it has.
+          "sm:[@media(max-height:30rem)]:max-h-(--room) sm:[@media(max-height:30rem)]:overflow-y-auto sm:[@media(max-height:30rem)]:overscroll-contain",
           "sm:group-data-[align=right]/pop:right-0 sm:group-data-[align=left]/pop:left-0",
           className,
         )}
@@ -253,10 +257,11 @@ export function Popover({
 
 /**
  * What lies between a sheet and the page on a phone: it dims the page, holds it still (see
- * `data-scrim` in globals.css) and takes the tap that dismisses the sheet.
+ * `data-scrim` in globals.css) and takes the tap that dismisses the sheet. Focus stays in the sheet
+ * through that tap, so closing hands it back to the trigger.
  */
 export function SheetScrim({ onClose }: { onClose: () => void }) {
-  return <div aria-hidden data-scrim className="fixed inset-0 z-40 touch-none bg-ink/25 motion-safe:animate-fade-in sm:hidden" onClick={onClose} />;
+  return <div aria-hidden data-scrim className="fixed inset-0 z-40 touch-none bg-ink/25 motion-safe:animate-fade-in sm:hidden" onMouseDown={(event) => event.preventDefault()} onClick={onClose} />;
 }
 
 /** A ghost Cancel for a form panel: closes it without saving. */

@@ -10,6 +10,7 @@ import { routes } from "@/lib/routes";
 
 import { forgetDrafts } from "./documents/use-draft";
 import { browserPushSubscription } from "./push-subscription";
+import { forgetComposed } from "./quick-decisions/composer";
 import { forgetQuickAnswers } from "./quick-decisions/use-answered";
 import { Button, type ButtonVariant } from "./ui/button";
 
@@ -39,6 +40,7 @@ export function SignOutButton({ redirectTo = routes.home(), label = "Sign out", 
           await authClient.signOut();
           // What this person answered in Quick Decisions, or was writing, stays with them, not with the tab.
           forgetQuickAnswers();
+          forgetComposed();
           forgetDrafts();
           router.push(redirectTo);
           router.refresh();

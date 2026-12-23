@@ -667,12 +667,26 @@
   @media (width < 40rem) {
     [data-sheet] :has(> [data-popover-cancel]) {
       position: sticky;
-      bottom: -1px;
+      /* Down over the sheet's own padding, so no field shows through beneath it. */
+      bottom: -1rem;
       z-index: 1;
-      margin-inline: -1rem;
-      padding: 0.625rem 1rem;
+      margin: 0 -1rem -1rem;
+      padding: 0.625rem 1rem 0.875rem;
       border-top: 1px solid var(--color-rule);
       background-color: var(--color-panel);
+    }
+
+    /* With a message under it. */
+    [data-sheet] :has(> [data-popover-cancel]):not(:last-child) {
+      margin-bottom: 0;
+    }
+  }
+
+  /* The way back up from a page: one small line of text, with a finger's height around it. */
+  @media (pointer: coarse) {
+    nav[aria-label="Breadcrumb"] a {
+      padding-block: 0.875rem;
+      margin-block: -0.875rem;
     }
   }
 }

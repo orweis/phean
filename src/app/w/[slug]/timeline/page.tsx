@@ -67,9 +67,11 @@ export default async function TimelinePage({ params, searchParams }: PageProps<"
         actions={
           <>
             <WindowSwitch slug={slug} goalId={goalId} days={days} />
-            <Suspense>
-              <GoalFilter goals={goals} />
-            </Suspense>
+            <div className="flex max-sm:w-full">
+              <Suspense>
+                <GoalFilter goals={goals} />
+              </Suspense>
+            </div>
           </>
         }
       />

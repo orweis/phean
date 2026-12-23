@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { IDLE, type ActionState } from "@/lib/action-state";
 import { cx } from "@/lib/cx";
+import { runAction } from "@/lib/run-action";
 import { sendTracked, type Tracked } from "@/lib/tracked";
 
 import { buttonClasses } from "./button";
@@ -89,7 +90,7 @@ export function StatusRegion({ children }: { children: ReactNode }) {
     if (shown.workspace) form.set("workspace", shown.workspace);
     for (const [name, value] of Object.entries(spec.fields)) form.set(name, value);
     startTransition(async () => {
-      const result = await spec.action(IDLE, form);
+      const result = await runAction(spec.action, IDLE, form);
       if (result.status !== "error") sendTracked(spec.analytics);
       announce(
         result.status === "error"

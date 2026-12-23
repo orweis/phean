@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useRef, type ReactNode } from "react";
 
 import { IDLE, type ActionState } from "@/lib/action-state";
 import { cx } from "@/lib/cx";
+import { runAction } from "@/lib/run-action";
 import { sendTracked, type Tracked, type TrackedEvents } from "@/lib/tracked";
 
 import { usePopover } from "./popover";
@@ -44,6 +45,8 @@ interface ActionFormProps {
   analytics?: TrackedEvents | ((result: ActionState) => TrackedEvents | null | undefined);
 }
 
+const bringIntoView = (message: HTMLElement | null) => message?.scrollIntoView({ block: "nearest" });
+
 /** Static events with the params the server action handed back in `data.analytics` added to each. */
 function withServerParams(analytics: TrackedEvents | undefined, result: ActionState): TrackedEvents | undefined {
   const extra = result.data?.analytics;
@@ -55,12 +58,14 @@ function withServerParams(analytics: TrackedEvents | undefined, result: ActionSt
 export function ActionForm({ action, workspace, confirm, children, className, quiet = false, notice, undo, closeOnSuccess = false, exits = false, analytics }: ActionFormProps) {
   const status = useStatus();
   const popover = usePopover();
+  const failed = useRef(false);
   const announced = Boolean(status && (notice || undo || closeOnSuccess));
 
   // The row this form sits in may be gone by the time the result renders, so the notice is sent
   // from the action itself, not from an effect of this (possibly unmounted) form.
   const run = async (previous: ActionState, formData: FormData): Promise<ActionState> => {
-    const result = await action(previous, formData);
+    const result = await runAction(action, previous, formData);
+    failed.current = result.status === "error";
     if (result.status === "success") {
       sendTracked(typeof analytics === "function" ? analytics(result) : withServerParams(analytics, result));
       if (announced) status!.announce({ message: notice ?? result.message ?? "Saved.", undo, workspace });
@@ -77,6 +82,10 @@ export function ActionForm({ action, workspace, confirm, children, className, qu
       className={className}
       data-pending={pending || undefined}
       data-exit={exits || undefined}
+      // React empties a form once its action has run, a refused one too; what was typed stays until it goes through.
+      onReset={(event) => {
+        if (failed.current) event.preventDefault();
+      }}
       onSubmit={(event) => {
         if (confirm && !window.confirm(confirm)) event.preventDefault();
       }}
@@ -85,6 +94,8 @@ export function ActionForm({ action, workspace, confirm, children, className, qu
       {typeof children === "function" ? children(state) : children}
       {showMessage && (
         <p
+          // In a sheet the message can land below what is in view.
+          ref={bringIntoView}
           role={state.status === "error" ? "alert" : "status"}
           className={cx("mt-2 text-xs font-semibold", state.status === "error" ? "text-late-ink" : "text-arrive-ink")}
         >

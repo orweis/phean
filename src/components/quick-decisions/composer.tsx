@@ -10,6 +10,13 @@ import { Button, buttonClasses, type ButtonSize, type ButtonVariant } from "../u
 import { Field, Textarea } from "../ui/field";
 import { Popover, PopoverCancel, usePopover } from "../ui/popover";
 
+/**
+ * What is being written, by request, until its answer has gone through: the card leaves the screen as
+ * it is sent, and comes back with the words still in its field if the sending fails.
+ */
+const composed = new Map<string, string>();
+export const forgetComposed = (requestId?: string) => (requestId ? void composed.delete(requestId) : composed.clear());
+
 interface ComposerProps {
   item: QuickItem;
   /** Sends the written answer, pinned to the request (`requestId`) like the Decisions page's form. */
@@ -59,7 +66,11 @@ export function InlineComposer({ item, onSend }: { item: QuickItem; onSend: (ans
 
 function ComposerForm({ item, onSend, inline = false }: { item: QuickItem; onSend: (answer: string) => void; inline?: boolean }) {
   const popover = usePopover();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => composed.get(item.request.id) ?? "");
+  const write = (value: string) => {
+    composed.set(item.request.id, value);
+    setText(value);
+  };
   const field = useRef<HTMLTextAreaElement>(null);
   const id = `quick-answer-${item.request.id}`;
   const decision = item.request.kind === "decision";
@@ -73,7 +84,6 @@ function ComposerForm({ item, onSend, inline = false }: { item: QuickItem; onSen
         event.preventDefault();
         const answer = text.trim();
         if (!answer) return;
-        setText("");
         popover?.close();
         onSend(answer);
       }}
@@ -86,7 +96,7 @@ function ComposerForm({ item, onSend, inline = false }: { item: QuickItem; onSen
               type="button"
               className={buttonClasses("secondary", "sm", "max-w-full")}
               onClick={() => {
-                setText(starter);
+                write(starter);
                 const box = field.current;
                 if (!box) return;
                 box.focus();
@@ -100,7 +110,7 @@ function ComposerForm({ item, onSend, inline = false }: { item: QuickItem; onSen
         ))}
       </ul>
       <Field label={decision ? "Your decision" : "Your answer"} htmlFor={id} hint={`${item.request.agentName} gets this right away.`}>
-        <Textarea ref={field} id={id} name="answer" value={text} maxLength={LIMITS.note} onChange={(event) => setText(event.target.value)} />
+        <Textarea ref={field} id={id} name="answer" value={text} maxLength={LIMITS.note} onChange={(event) => write(event.target.value)} />
       </Field>
       <div className="flex items-center gap-2">
         <Button type="submit" size={inline ? "touch" : "sm"} variant="primary" disabled={!text.trim()}>

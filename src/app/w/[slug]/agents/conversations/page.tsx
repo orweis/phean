@@ -79,8 +79,12 @@ export default async function AgentConversationsPage({ params, searchParams }: P
 
   return (
     <>
-      {header}
-      <AgentsTabs slug={slug} current="conversations" held={canReview ? list.held : 0} />
+      {/* On phones an open conversation is the page, so the list's header and tabs step aside. */}
+      {pair && <h1 className="sr-only lg:hidden">Agents</h1>}
+      <div className={cx(pair && "max-lg:hidden")}>
+        {header}
+        <AgentsTabs slug={slug} current="conversations" held={canReview ? list.held : 0} />
+      </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
         <Card className={cx("self-start", pair && "max-lg:hidden")}>
           <div className="space-y-3 border-b border-rule px-4 py-3">
@@ -114,7 +118,7 @@ export default async function AgentConversationsPage({ params, searchParams }: P
         <div className="min-w-0">
           {conversation && pair ? (
             <>
-              <Link href={routes.agentConversations(slug, kept)} className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-accent-ink link lg:hidden">
+              <Link href={routes.agentConversations(slug, kept)} className="-mt-3 inline-flex items-center gap-1 py-3 pr-4 text-xs font-semibold text-accent-ink link lg:hidden">
                 <ChevronLeft className="size-3.5" aria-hidden />
                 Conversations
               </Link>

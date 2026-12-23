@@ -44,7 +44,9 @@ export async function MessagesShell({ slug, params, selectedId, children }: { sl
 
   return (
     <>
-      <div>
+      {/* On phones an open conversation is the page, so the inbox's own header steps aside. */}
+      {selectedId && <h1 className="sr-only lg:hidden">Messages</h1>}
+      <div className={cx(selectedId && "max-lg:hidden")}>
         <PageHeader
           title="Messages"
           description="Your email, texts, WhatsApp and Slack, as comms agents report them: what needs you first, each conversation laid out like its own app, linked to the tasks and decisions it became. Agents read and send with their own access; Phean never sends."

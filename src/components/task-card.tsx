@@ -237,7 +237,14 @@ export function InlineDue({ dueDate, late }: { dueDate: string; late: boolean })
 }
 
 /** Goal, due date, source and claimant: the facts every task listing shows. */
-export function TaskMeta({ task, slug, showGoal, showDue = true }: { task: TaskView; slug: string; showGoal: boolean; showDue?: boolean }) {
+export function TaskMeta({ task, slug, showGoal, showDue = true, operatorSeen }: {
+  task: TaskView;
+  slug: string;
+  showGoal: boolean;
+  showDue?: boolean;
+  /** On a task's own view: when the agent working on it last checked in, which says whether late work is still moving. */
+  operatorSeen?: { agentId: string; at: Date | null };
+}) {
   const late = isLate(task);
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -265,7 +272,17 @@ export function TaskMeta({ task, slug, showGoal, showDue = true }: { task: TaskV
       {task.operatorName && (
         <span className="inline-flex items-center gap-1">
           {task.operatorType === "user" ? <User className="size-3" aria-hidden /> : <Bot className="size-3" aria-hidden />}
-          Operator: {task.operatorName}
+          {operatorSeen ? (
+            <span>
+              Operator:{" "}
+              <Link href={routes.agents(slug, { focus: operatorSeen.agentId })} className="font-semibold text-ink-2 link">
+                {task.operatorName}
+              </Link>
+              , {operatorSeen.at ? `seen ${timeAgo(operatorSeen.at)}` : "never seen"}
+            </span>
+          ) : (
+            <>Operator: {task.operatorName}</>
+          )}
         </span>
       )}
       <DelegationBadge task={task} />

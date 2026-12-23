@@ -55,6 +55,7 @@ export async function TaskDetail({ slug, taskId, headingLevel = 1 }: { slug: str
     taskLine(ctx, { taskId }),
   ]);
   const canWrite = can(ctx.actor, "task:write");
+  const operator = agents.find((agent) => agent.id === task.claimedByAgentId);
   // Who the task can be handed to: live agents, and the people here other than you.
   const targets = {
     agents: agents.filter((agent) => agent.live).map(({ id, name }) => ({ id, name })),
@@ -87,7 +88,7 @@ export async function TaskDetail({ slug, taskId, headingLevel = 1 }: { slug: str
               Archived {timeAgo(task.archivedAt)}
             </Badge>
           )}
-          <TaskMeta task={task} slug={slug} showGoal />
+          <TaskMeta task={task} slug={slug} showGoal operatorSeen={operator && { agentId: operator.id, at: operator.lastSeenAt }} />
         </div>
         {task.archivedAt && canWrite && (
           // Archived work is off the board; this is the way back.
