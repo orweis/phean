@@ -130,26 +130,27 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
         }
       />
 
-      <TodayStrip stats={summary} slug={slug} />
-
-      {/* On phones both columns dissolve into one stack, ordered by what needs a person first. */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      {/* On phones everything dissolves into one stack, ordered by what needs a person first: the figures come after what waits. */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="min-w-0 max-lg:order-2 lg:col-span-3">
+          <TodayStrip stats={summary} slug={slug} />
+        </div>
         <div className="min-w-0 max-lg:contents lg:col-span-2 lg:space-y-6">
           {merged ? (
-            <Card id="questions" tone="wait" className="scroll-mt-32 max-lg:order-1">
+            <Card id="questions" tone="wait" className="scroll-mt-2 max-lg:order-1">
               <CardHeader
                 tone="wait"
                 title="Waiting on you"
                 description={`${pluralize(summary.awaitingInput, "agent question")} and ${pluralize(proposed.length, "goal")} to approve.`}
                 action={
-                  <Link href={routes.decisions(slug)} className="text-xs font-semibold text-wait-ink link">
+                  <Link href={routes.decisions(slug)} className="relative text-xs font-semibold text-wait-ink link after:absolute after:-inset-3">
                     All decisions
                   </Link>
                 }
               />
               <CardBody className="py-1">
                 {questions}
-                <div id="approvals" className="scroll-mt-32 border-t border-rule pt-3">
+                <div id="approvals" className="scroll-mt-2 border-t border-rule pt-3">
                   <h3 className="text-xs font-semibold text-wait-ink">Goals to approve</h3>
                   {approvals}
                 </div>
@@ -158,13 +159,13 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
           ) : (
             <>
               {summary.awaitingInputTasks.length > 0 && (
-                <Card id="questions" tone="wait" className="scroll-mt-32 max-lg:order-1">
+                <Card id="questions" tone="wait" className="scroll-mt-2 max-lg:order-1">
                   <CardHeader
                     tone="wait"
                     title={`${pluralize(summary.awaitingInput, "agent question")} waiting on you`}
                     description="Agents paused for your answer or decision. Pick an option, answer here, or resume the conversation where it stopped."
                     action={
-                      <Link href={routes.decisions(slug)} className="text-xs font-semibold text-wait-ink link">
+                      <Link href={routes.decisions(slug)} className="relative text-xs font-semibold text-wait-ink link after:absolute after:-inset-3">
                         All decisions
                       </Link>
                     }
@@ -173,7 +174,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
                 </Card>
               )}
               {proposed.length > 0 && (
-                <Card id="approvals" tone="wait" className="scroll-mt-32 max-lg:order-1">
+                <Card id="approvals" tone="wait" className="scroll-mt-2 max-lg:order-1">
                   <CardHeader
                     tone="wait"
                     title={`${pluralize(proposed.length, "goal")} to approve`}
@@ -257,7 +258,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
 
         <div className="min-w-0 max-lg:contents lg:space-y-6">
           {summary.overdueTasks.length > 0 && (
-            <Card id="late" tone="late" className="scroll-mt-32 max-lg:order-2">
+            <Card id="late" tone="late" className="scroll-mt-2 max-lg:order-2">
               <CardHeader tone="late" title="Late" description="Past their due date and still open." />
               <CardBody className="py-1">
                 <ul>
@@ -275,7 +276,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
             </Card>
           )}
           {handoffs.length > 0 && (
-            <Card id="handoffs" className="scroll-mt-32 max-lg:order-2">
+            <Card id="handoffs" className="scroll-mt-2 max-lg:order-2">
               <CardHeader
                 title="Handoffs"
                 description="Work passing between agents and people, yours first."

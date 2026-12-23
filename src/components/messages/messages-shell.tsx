@@ -1,4 +1,5 @@
 import { Bot, Settings2 } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
@@ -66,10 +67,15 @@ export async function MessagesShell({ slug, params, selectedId, children }: { sl
         />
         {waiting.length > 0 && !selectedId && (
           <Card className="mb-5">
-            <div className="border-b border-rule px-5 py-3">
+            <div className="border-b border-rule px-5 py-3 max-lg:hidden">
               <h2 className="text-sm font-semibold text-ink">{pluralize(waiting.length, "account")} waiting for you</h2>
             </div>
-            <ul className="divide-y divide-rule">
+            {/* On a phone the form would push the inbox off the first screen, so it waits on its own page. */}
+            <Link href={routes.messagesSettings(slug)} className="flex min-h-11 items-center justify-between gap-3 px-5 py-2.5 text-sm font-semibold text-ink lg:hidden">
+              <span>{pluralize(waiting.length, "account")} waiting for you</span>
+              <span className="text-xs text-accent-ink">Review</span>
+            </Link>
+            <ul className="divide-y divide-rule max-lg:hidden">
               {waiting.map((account) => (
                 <AccountRequest key={account.id} slug={slug} account={account} />
               ))}

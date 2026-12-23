@@ -58,6 +58,27 @@ const FOCUSABLE = "a[href], button:not(:disabled), input:not([type=hidden]):not(
 
 /** Height a panel needs below its trigger before it opens upward instead. */
 const ROOM_BELOW = 320;
+/** Below this width a panel is a sheet (Tailwind's `sm`). */
+const PHONE = "(max-width: 39.99rem)";
+
+/**
+ * The browser's own "go back or close" signal (Android's Back), where it is offered: without it, Back
+ * with a sheet open would leave the page and lose what was typed.
+ */
+interface CloseWatcherLike {
+  onclose: (() => void) | null;
+  destroy: () => void;
+}
+type CloseWatcherClass = new () => CloseWatcherLike;
+
+/** How much of the screen's bottom the on-screen keyboard covers, where it does not resize the page (iOS). */
+function keyboardInset(): number {
+  const view = window.visualViewport;
+  // Pinched in, the visual viewport is small for another reason.
+  if (!view || view.scale > 1.01) return 0;
+  return Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop));
+}
+
 /** Space a panel keeps from the edge of the screen. */
 const EDGE = 8;
 
@@ -76,8 +97,10 @@ function sideToAlign(asked: "left" | "right", trigger: DOMRect, width: number, s
  * A small disclosure panel built on <details>, so it opens and closes from its trigger without
  * client JavaScript. With it, the panel takes focus when it opens (its first field, or itself),
  * opens upward when there is no room below, and Escape or a click outside closes it and returns
- * focus to the trigger. On phones the panel becomes a sheet at the bottom of the screen, so the
- * content above it stays visible, and it carries its own close button.
+ * focus to the trigger. On phones the panel becomes a sheet at the bottom of the screen, above the
+ * on-screen keyboard, so the content above it stays visible under a light scrim. A tap on the scrim
+ * only closes the sheet, never presses what is under it; Android's Back closes it too, and it
+ * carries its own close button.
  */
 export function Popover({
   label,
@@ -128,8 +151,32 @@ export function Popover({
       const trigger = details.querySelector("summary")!.getBoundingClientRect();
       details.dataset.align = sideToAlign(align, trigger, panel.current?.offsetWidth ?? 0, document.documentElement.clientWidth);
     };
+    let watcher: CloseWatcherLike | null = null;
+    const followKeyboard = () => panel.current?.style.setProperty("--keyboard", `${keyboardInset()}px`);
+    const leaveSheet = () => {
+      watcher?.destroy();
+      watcher = null;
+      window.visualViewport?.removeEventListener("resize", followKeyboard);
+      window.visualViewport?.removeEventListener("scroll", followKeyboard);
+    };
+    const enterSheet = () => {
+      leaveSheet();
+      if (inline || !matchMedia(PHONE).matches) return;
+      const Watcher = (window as { CloseWatcher?: CloseWatcherClass }).CloseWatcher;
+      if (Watcher) {
+        watcher = new Watcher();
+        watcher.onclose = close;
+      }
+      followKeyboard();
+      window.visualViewport?.addEventListener("resize", followKeyboard);
+      window.visualViewport?.addEventListener("scroll", followKeyboard);
+    };
     const onToggle = () => {
-      if (!details.open) return;
+      if (!details.open) {
+        leaveSheet();
+        return;
+      }
+      enterSheet();
       sendTracked(opened.current);
       const trigger = details.querySelector("summary")!.getBoundingClientRect();
       const below = window.innerHeight - trigger.bottom;
@@ -151,6 +198,7 @@ export function Popover({
     details.addEventListener("toggle", onToggle);
     window.addEventListener("resize", placeAcross);
     return () => {
+      leaveSheet();
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
       details.removeEventListener("toggle", onToggle);
@@ -171,8 +219,10 @@ export function Popover({
         {icon}
         {label}
       </summary>
+      {!inline && <SheetScrim onClose={close} />}
       <div
         ref={panel}
+        data-sheet={!inline || undefined}
         tabIndex={-1}
         role={title ? "group" : undefined}
         aria-label={title}
@@ -182,7 +232,7 @@ export function Popover({
           "sm:mt-2 sm:origin-top sm:group-data-[side=top]/pop:bottom-full sm:group-data-[side=top]/pop:mt-0 sm:group-data-[side=top]/pop:mb-2 sm:group-data-[side=top]/pop:origin-bottom",
           inline
             ? "max-sm:static max-sm:mt-2 max-sm:w-full max-sm:scroll-mb-3"
-            : "max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 max-sm:max-h-[calc(100dvh-1.5rem)] max-sm:w-auto max-sm:origin-bottom max-sm:overflow-y-auto",
+            : "max-sm:fixed max-sm:inset-x-3 max-sm:bottom-[calc(0.75rem+var(--keyboard,0px))] max-sm:max-h-[calc(100dvh-1.5rem-var(--keyboard,0px))] max-sm:w-auto max-sm:origin-bottom max-sm:overflow-y-auto max-sm:overscroll-contain",
           "sm:group-data-[align=right]/pop:right-0 sm:group-data-[align=left]/pop:left-0",
           className,
         )}
@@ -190,7 +240,7 @@ export function Popover({
         {(title || !inline) && (
           <div className={cx("mb-3 flex items-center justify-between gap-2", !title && "-mt-2 -mr-2 sm:hidden", menu && "mt-0 mr-0 mb-1 pl-2.5")}>
             {title && <p className="text-sm font-semibold text-ink">{title}</p>}
-            <button type="button" aria-label="Close" className={buttonClasses("ghost", "sm", cx("-my-1 -mr-2 px-2", !inline && title && "sm:hidden", inline && "hidden"))} onClick={close}>
+            <button type="button" aria-label="Close" className={buttonClasses("ghost", "sm", cx("-my-1 -mr-2 ml-auto px-2", !inline && title && "sm:hidden", inline && "hidden"))} onClick={close}>
               <X aria-hidden />
             </button>
           </div>
@@ -201,12 +251,20 @@ export function Popover({
   );
 }
 
+/**
+ * What lies between a sheet and the page on a phone: it dims the page, holds it still (see
+ * `data-scrim` in globals.css) and takes the tap that dismisses the sheet.
+ */
+export function SheetScrim({ onClose }: { onClose: () => void }) {
+  return <div aria-hidden data-scrim className="fixed inset-0 z-40 touch-none bg-ink/25 motion-safe:animate-fade-in sm:hidden" onClick={onClose} />;
+}
+
 /** A ghost Cancel for a form panel: closes it without saving. */
 export function PopoverCancel({ children = "Cancel" }: { children?: ReactNode }) {
   const popover = usePopover();
   if (!popover) return null;
   return (
-    <button type="button" className={buttonClasses("ghost", "sm")} onClick={popover.close}>
+    <button type="button" data-popover-cancel className={buttonClasses("ghost", "sm")} onClick={popover.close}>
       {children}
     </button>
   );

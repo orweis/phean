@@ -73,7 +73,7 @@ export async function DocumentDetail({ slug, documentId, editing, headingLevel =
           <div className="flex flex-wrap items-center gap-2">
             <CopyLinkButton path={routes.document(slug, document.id)} subject="link to this document" />
             {editable && (
-              <ButtonLink href={routes.document(slug, document.id, "edit")} scroll={false} size="sm" variant="secondary">
+              <ButtonLink href={routes.document(slug, document.id, "edit")} scroll={false} prefetch={false} size="sm" variant="secondary">
                 <Pencil aria-hidden />
                 Edit
               </ButtonLink>

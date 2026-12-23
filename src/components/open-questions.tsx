@@ -26,6 +26,7 @@ import { Badge, MetaBadge } from "./ui/badge";
 import { CopyLinkButton } from "./ui/copy-link-button";
 import { CountedTextarea } from "./ui/counted-textarea";
 import { Field } from "./ui/field";
+import { FoldOnPhone } from "./ui/fold-on-phone";
 import { Popover, PopoverCancel } from "./ui/popover";
 import type { UndoSpec } from "./ui/status-region";
 import { SubmitButton } from "./ui/submit-button";
@@ -223,6 +224,17 @@ function Resume({ session, prominent }: { session: AgentSession | undefined; pro
   return prominent && session.url ? <ResumeLink session={session} variant="primary" /> : <ResumePopover sessions={[session]} />;
 }
 
+/** The full context under a request. With the agent's summary above it, a phone folds it, so the next request is not a brief away. */
+function RequestBrief({ request, className }: { request: InputRequest; className: string }) {
+  if (!request.context.trim()) return null;
+  if (!request.summary) return <RequestContextBody request={request} className={className} />;
+  return (
+    <FoldOnPhone label="Full context" className={className}>
+      <RequestContextBody request={request} />
+    </FoldOnPhone>
+  );
+}
+
 const pipelineContext = (pipelines: Record<string, PipelineRequestContext> | undefined, request: InputRequest) =>
   request.pipeline ? pipelines?.[`${request.pipeline.runId}:${request.pipeline.stopId}`] : undefined;
 
@@ -270,7 +282,7 @@ export function OpenQuestions({
             tabIndex={-1}
             aria-label={task.title}
             className={cx(
-              "relative -mx-3 scroll-mt-32 rounded-md border-b border-rule px-3 py-3.5 outline-none last:border-b-0 motion-safe:transition-[color,background-color,opacity] motion-safe:duration-(--dur-micro)",
+              "relative -mx-3 scroll-mt-2 rounded-md border-b border-rule px-3 py-3.5 outline-none last:border-b-0 motion-safe:transition-[color,background-color,opacity] motion-safe:duration-(--dur-micro)",
               // Selected (it holds focus, or J and K moved to it): an accent bar, a tint and a ring, never a hue alone.
               "before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:origin-center before:scale-y-0 before:rounded-full before:bg-accent before:transition-transform before:duration-(--dur-short) before:ease-(--ease-out)",
               "data-selected:bg-accent-tint/20 pointer-coarse:data-selected:bg-transparent data-selected:before:scale-y-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
@@ -354,14 +366,14 @@ export function OpenQuestions({
                   <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
                 </div>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestContextBody request={request} className="mt-2.5" />
+                <RequestBrief request={request} className="mt-2.5" />
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
               </>
             ) : (
               <>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestContextBody request={request} className="mt-2" />
+                <RequestBrief request={request} className="mt-2" />
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">

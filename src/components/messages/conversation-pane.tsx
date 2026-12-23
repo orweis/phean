@@ -33,6 +33,42 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Where a conversation stands: whose move it is, and how pressing. */
+export function ConversationStanding({ detail: { conversation } }: { detail: ConversationDetail }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <MetaBadge meta={CONVERSATION_STATE_META} value={conversation.state} />
+      {conversation.urgent && <Badge tone="danger">Urgent</Badge>}
+      {conversation.lowPriority && <Badge>Low priority</Badge>}
+    </div>
+  );
+}
+
+/** The moves a person makes on a conversation: beside it on a wide screen, above its messages on a narrow one. */
+export function ConversationMoves({ slug, detail: { conversation } }: { slug: string; detail: ConversationDetail }) {
+  const title = conversation.title || conversation.lastSender || "Untitled conversation";
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {MOVES.filter((move) => move.state !== conversation.state).map(({ state, label, icon: Icon }) => (
+        <ActionButton
+          key={state}
+          action={updateConversationAction}
+          workspace={slug}
+          fields={{ conversationId: conversation.id, state }}
+          notice={`“${title}” is now ${CONVERSATION_STATE_META[state].label.toLowerCase()}`}
+          undo={{ action: updateConversationAction, fields: { conversationId: conversation.id, state: conversation.state } }}
+          analytics={{ event: "conversation_state", params: { state } }}
+          size="sm"
+          variant={state === "done" ? "tinted" : "secondary"}
+        >
+          <Icon aria-hidden />
+          {label}
+        </ActionButton>
+      ))}
+    </div>
+  );
+}
+
 /**
  * Beside a conversation: what the agent made of it, where it stands with the person's moves, what in
  * Phean it is linked to (tasks it became, decisions, memories) to jump to and back, and the account
@@ -40,36 +76,18 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  */
 export function ConversationPane({ slug, detail, canDecide }: { slug: string; detail: ConversationDetail; canDecide: boolean }) {
   const { conversation, account, links } = detail;
-  const title = conversation.title || conversation.lastSender || "Untitled conversation";
   const sourceUrl = conversation.sourceUrl || detail.messages.findLast((message) => message.sourceUrl)?.sourceUrl;
   return (
     <aside aria-label="About this conversation" className="space-y-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <MetaBadge meta={CONVERSATION_STATE_META} value={conversation.state} />
-        {conversation.urgent && <Badge tone="danger">Urgent</Badge>}
-        {conversation.lowPriority && <Badge>Low priority</Badge>}
+      <div className="max-xl:hidden">
+        <ConversationStanding detail={detail} />
       </div>
 
       {conversation.summary && <p className="text-ink-2">{conversation.summary}</p>}
 
       {canDecide && (
-        <div className="flex flex-wrap gap-1.5">
-          {MOVES.filter((move) => move.state !== conversation.state).map(({ state, label, icon: Icon }) => (
-            <ActionButton
-              key={state}
-              action={updateConversationAction}
-              workspace={slug}
-              fields={{ conversationId: conversation.id, state }}
-              notice={`“${title}” is now ${CONVERSATION_STATE_META[state].label.toLowerCase()}`}
-              undo={{ action: updateConversationAction, fields: { conversationId: conversation.id, state: conversation.state } }}
-              analytics={{ event: "conversation_state", params: { state } }}
-              size="sm"
-              variant={state === "done" ? "tinted" : "secondary"}
-            >
-              <Icon aria-hidden />
-              {label}
-            </ActionButton>
-          ))}
+        <div className="max-xl:hidden">
+          <ConversationMoves slug={slug} detail={detail} />
         </div>
       )}
 

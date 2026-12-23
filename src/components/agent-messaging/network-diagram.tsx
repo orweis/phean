@@ -4,6 +4,8 @@ import { layoutNetwork, RECENCY_META, type LayoutEdge, type LayoutNode, type Pla
 import { cx } from "@/lib/cx";
 import { pluralize } from "@/lib/format";
 
+import { ScrollX } from "../ui/scroll-x";
+
 interface NetworkDiagramProps {
   nodes: LayoutNode[];
   edges: LayoutEdge[];
@@ -78,7 +80,7 @@ export function NetworkDiagram({ nodes, edges, selected, hrefOf, now }: NetworkD
   const layout = layoutNetwork(nodes, edges, now);
   const kinds = new Map(layout.nodes.map((node) => [node.ref, node.kind]));
   return (
-    <div className="overflow-x-auto">
+    <ScrollX centred>
       <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="mx-auto block h-auto w-full max-w-3xl min-w-[34rem]" aria-hidden="true" data-network>
         {layout.edges.map((edge) => (
           <Edge key={edge.pair} edge={edge} guest={kinds.get(edge.a) === "guest" || kinds.get(edge.b) === "guest"} selected={edge.pair === selected} href={hrefOf(edge.pair)} />
@@ -87,7 +89,7 @@ export function NetworkDiagram({ nodes, edges, selected, hrefOf, now }: NetworkD
           <Node key={node.ref} node={node} />
         ))}
       </svg>
-    </div>
+    </ScrollX>
   );
 }
 

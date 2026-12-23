@@ -8,6 +8,7 @@ import { routes } from "@/lib/routes";
 import type { FeedConversation } from "@/server/domain/comms";
 
 import { Badge, MetaBadge } from "../ui/badge";
+import { ChipRail } from "../ui/chip-rail";
 import { SEGMENTED, segment } from "../ui/segmented";
 import { EmptyState } from "../ui/stat";
 import { ChannelMark } from "./channel-mark";
@@ -29,7 +30,7 @@ const PILLS = FEED_FILTERS.filter((key) => key !== "fyi");
 /** The filters across the top of the feed, held in `?show=`. */
 export function FeedFilters({ slug, query }: { slug: string; query: FeedQuery }) {
   return (
-    <nav aria-label="Show" className="chip-rail -mx-1 overflow-x-auto px-1">
+    <ChipRail label="Show" selected={query.show} className="-mx-1 px-1">
       <div className={cx(SEGMENTED, "w-max")}>
         {PILLS.map((key) => (
           <Link
@@ -42,7 +43,7 @@ export function FeedFilters({ slug, query }: { slug: string; query: FeedQuery })
           </Link>
         ))}
       </div>
-    </nav>
+    </ChipRail>
   );
 }
 

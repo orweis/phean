@@ -40,7 +40,7 @@ export function BoardRowsToggle({ rows }: { rows: BoardRows }) {
             <label key={value} className={cx(RADIO_SEGMENT, "inline-flex items-center gap-1.5 whitespace-nowrap")} title={label}>
               <input type="radio" name={name} value={value} defaultChecked={value === rows} onChange={() => choose(value)} className="sr-only" />
               <Icon className="size-3.5" aria-hidden />
-              <span className="max-sm:sr-only">{label}</span>
+              {label}
             </label>
           );
         })}

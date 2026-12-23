@@ -28,7 +28,7 @@ export function MermaidDiagram({ source }: { source: string }) {
     void (async () => {
       try {
         const { default: mermaid } = await import("mermaid");
-        mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: isDark() ? "dark" : "neutral", fontFamily: "inherit" });
+        mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: isDark() ? "dark" : "neutral", fontFamily: getComputedStyle(document.body).fontFamily });
         const { svg: drawn } = await mermaid.render(id, source);
         if (!cancelled) {
           setSvg(drawn);

@@ -52,12 +52,13 @@ export function CardHeader({ title, description, action, tone = "plain", divided
   return (
     <header
       className={cx(
-        "flex items-start justify-between gap-4 rounded-t-[calc(var(--radius-lg)-1px)] px-5",
+        "flex flex-wrap items-start justify-between gap-x-4 gap-y-2 rounded-t-[calc(var(--radius-lg)-1px)] px-5",
         divided ? "border-b py-3.5" : "pt-4 pb-1",
         HEADER_TONES[tone],
       )}
     >
-      <div className="min-w-0">
+      {/* The title keeps room for a word or two; an action too wide to sit beside it takes a line of its own. */}
+      <div className="min-w-0 flex-1 basis-36">
         <div className="flex items-center gap-1">
           {tone !== "plain" && <span aria-hidden data-tone-dot className={cx("mr-1 size-2 shrink-0 rounded-full", TONE_DOTS[tone])} />}
           <h2 className="text-md font-semibold tracking-title text-ink">{title}</h2>
@@ -68,7 +69,7 @@ export function CardHeader({ title, description, action, tone = "plain", divided
           )}
         </div>
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">{action}</div>}
     </header>
   );
 }

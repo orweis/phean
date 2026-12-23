@@ -4,7 +4,7 @@ import Link from "next/link";
 import { cache } from "react";
 
 import { ChannelMark } from "@/components/messages/channel-mark";
-import { ConversationPane } from "@/components/messages/conversation-pane";
+import { ConversationMoves, ConversationPane, ConversationStanding } from "@/components/messages/conversation-pane";
 import { ConversationMessages } from "@/components/messages/conversation-view";
 import { feedQuery } from "@/components/messages/feed";
 import { feedQueryOf, MessagesShell } from "@/components/messages/messages-shell";
@@ -51,6 +51,11 @@ export default async function ConversationPage({ params, searchParams }: PagePro
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-ink wrap-anywhere">{title}</h2>
               {conversation.participants.length > 0 && <p className="text-xs text-muted wrap-anywhere">With {conversation.participants.join(", ")}</p>}
+              {/* Below the wide layout the pane follows the messages, so the moves lead here instead of a thread away. */}
+              <div className="mt-2.5 space-y-2.5 xl:hidden">
+                <ConversationStanding detail={detail} />
+                {canDecide && <ConversationMoves slug={slug} detail={detail} />}
+              </div>
             </div>
           </header>
           <div className="px-4 py-4 sm:px-5">

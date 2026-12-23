@@ -14,6 +14,7 @@ import { segment, SEGMENTED } from "../ui/segmented";
 import { SubmitButton } from "../ui/submit-button";
 import { MarkdownView } from "./markdown-view";
 import { MermaidDiagram } from "./mermaid-diagram";
+import { useDraft } from "./use-draft";
 
 interface DocumentEditorProps {
   slug: string;
@@ -24,10 +25,11 @@ interface DocumentEditorProps {
 /**
  * Edits a text document: its title, summary and text, with a live preview for Markdown and
  * diagrams (side by side on wide screens, a Write and Preview switch on phones). Saving sends the
- * version it started from, so an agent's newer edit is never overwritten.
+ * version it started from, so an agent's newer edit is never overwritten. Leaving without saving keeps
+ * the text for this tab (`useDraft`).
  */
 export function DocumentEditor({ slug, document, content }: DocumentEditorProps) {
-  const [text, setText] = useState(content);
+  const { text, change, restored, discard } = useDraft(document.id, document.version, content);
   const [tab, setTab] = useState<"write" | "preview">("write");
   const previews = document.format === "markdown" || document.format === "mermaid";
   const preview = document.format === "mermaid" ? <MermaidDiagram source={text} /> : <MarkdownView source={text} />;
@@ -44,6 +46,14 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
           <Input id="document-summary" name="summary" maxLength={LIMITS.documentSummary} defaultValue={document.summary} />
         </Field>
       </div>
+      {restored && (
+        <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
+          Your unsaved text is back.
+          <button type="button" className="font-semibold text-accent-ink link" onClick={discard}>
+            Use the saved text
+          </button>
+        </p>
+      )}
       {previews && (
         <div role="tablist" aria-label="Editor view" className={`${SEGMENTED} w-fit lg:hidden`}>
           {(["write", "preview"] as const).map((option) => (
@@ -62,10 +72,10 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
             id="document-content"
             name="content"
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => change(event.target.value)}
             maxLength={LIMITS.documentText}
             spellCheck={document.format === "markdown" || document.format === "text"}
-            className="min-h-[28rem] font-mono text-xs leading-relaxed"
+            className="min-h-[28rem] font-mono max-lg:min-h-[50dvh] text-xs leading-relaxed"
           />
         </div>
         {previews && (
@@ -74,9 +84,10 @@ export function DocumentEditor({ slug, document, content }: DocumentEditorProps)
           </section>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      {/* On a phone Save stays in reach under a long text. */}
+      <div className="flex flex-wrap items-center gap-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-1 max-lg:border-t max-lg:border-rule max-lg:bg-paper max-lg:px-1 max-lg:py-2.5">
         <SubmitButton variant="primary">Save</SubmitButton>
-        <ButtonLink href={routes.document(slug, document.id)} variant="ghost">
+        <ButtonLink href={routes.document(slug, document.id)} variant="ghost" onClick={discard}>
           Cancel
         </ButtonLink>
         <span className="text-xs text-muted">Saving makes version {document.version + 1}.</span>

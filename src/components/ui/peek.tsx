@@ -90,7 +90,7 @@ export function Peek({ label, layout, pageHref, children }: PeekProps) {
           <X aria-hidden />
         </button>
       </div>
-      <div className={cx("min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-8 sm:px-8", full && layout === "center" && "mx-auto w-full max-w-5xl")}>{children}</div>
+      <div className={cx("min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-8 sm:px-8", full && layout === "center" && "mx-auto w-full max-w-5xl")}>{children}</div>
     </dialog>
   );
 }

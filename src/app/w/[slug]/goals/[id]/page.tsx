@@ -158,6 +158,7 @@ export default async function GoalPage({ params }: PageProps<"/w/[slug]/goals/[i
             <CardBody>
               <Timetable
                 window={window}
+                slug={slug}
                 groups={trackGroups}
                 empty={
                   <EmptyState icon={<CalendarRange />} title="No tasks on the line">
