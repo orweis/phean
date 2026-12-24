@@ -160,7 +160,7 @@ test("an agent waits on a decision and wakes when the person makes it", async ({
     await edit.getByLabel("Priority").selectOption("high");
     await edit.getByLabel("Due date").fill("2031-09-30");
     await edit.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.locator("[data-status-region]")).toContainText("Saved “Engage the Q3 auditor”");
+    await expect(page.locator("[data-status-region]")).toContainText("Saved “Engage Okafor LLP for the Q3 audit”");
     await expect(edit).not.toHaveAttribute("open");
     const edited = lane(page, "todo").locator(`[data-task="${task.id}"]`);
     await expect(edited).toContainText("Engage Okafor LLP for the Q3 audit");

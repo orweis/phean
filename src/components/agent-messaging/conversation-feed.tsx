@@ -8,6 +8,7 @@ import type { ConversationParty, ConversationSummary } from "@/server/domain/age
 
 import { TrackedLink } from "../tracked-link";
 import { Badge } from "../ui/badge";
+import { ChipRail } from "../ui/chip-rail";
 import { SEGMENTED, segment } from "../ui/segmented";
 import { EmptyState } from "../ui/stat";
 
@@ -25,7 +26,7 @@ export function conversationQuery({ show, party, q }: ConversationQuery) {
 /** The pills across the top of the list, held in `?show=`; Held carries how many wait for review. */
 export function ConversationFilters({ slug, query, held }: { slug: string; query: ConversationQuery; held: number }) {
   return (
-    <nav aria-label="Show" className="chip-rail -mx-1 overflow-x-auto px-1">
+    <ChipRail label="Show" selected={query.show} className="-mx-1 px-1">
       <div className={cx(SEGMENTED, "w-max")}>
         {CONVERSATION_FILTERS.map((key) => (
           <TrackedLink
@@ -44,7 +45,7 @@ export function ConversationFilters({ slug, query, held }: { slug: string; query
           </TrackedLink>
         ))}
       </div>
-    </nav>
+    </ChipRail>
   );
 }
 

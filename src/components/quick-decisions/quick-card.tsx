@@ -171,7 +171,7 @@ export function QuickCard({ item, ctl }: { item: QuickItem; ctl: QuickController
           </Link>
         )}
         <Attachments item={item} ctl={ctl} />
-        {request.links.length > 0 && <TaskLinks links={request.links} size="touch" className="mt-3 lg:hidden" />}
+        {request.links.length > 0 && <TaskLinks links={request.links} size="touch" rail className="-mx-5 mt-3 px-5 pb-1 lg:hidden" />}
         {item.pipeline?.timeLimit && (
           <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-wait-ink">
             <Timer className="size-3.5 shrink-0" aria-hidden />

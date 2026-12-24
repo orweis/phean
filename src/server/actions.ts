@@ -2,7 +2,7 @@ import "server-only";
 
 import { isAPIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import type { z } from "zod";
 
 import type { ActionState } from "@/lib/action-state";
@@ -40,6 +40,8 @@ interface TenantActionOptions<O> {
   /** Values handed back to the form, e.g. a token that is shown exactly once. */
   data?: (output: O) => Record<string, unknown>;
   redirectTo?: (output: O, ctx: Ctx) => string;
+  /** Whether that page takes the form's place in the history, so Back does not return to a form already saved. */
+  replace?: boolean;
 }
 
 /**
@@ -58,7 +60,7 @@ export function tenantAction<S extends z.ZodObject, O>(service: ServiceFn<S, O>,
     const output = result.value;
 
     revalidatePath(routes.workspace(slug), "layout");
-    if (options.redirectTo) redirect(options.redirectTo(output, ctx));
+    if (options.redirectTo) redirect(options.redirectTo(output, ctx), options.replace ? RedirectType.replace : RedirectType.push);
     const message = typeof options.success === "function" ? options.success(output) : options.success;
     return { status: "success", message, data: options.data?.(output), at: Date.now() };
   };

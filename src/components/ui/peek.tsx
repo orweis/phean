@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 import { buttonClasses } from "./button";
+import { useStatus } from "./status-region";
 
 interface PeekProps {
   /** Names the dialog for screen readers; the content's own heading is what people read. */
@@ -32,6 +33,13 @@ export function Peek({ label, layout, pageHref, children }: PeekProps) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [full, setFull] = useState(false);
+  const status = useStatus();
+
+  // What an action in here says, and its Undo, show in here.
+  useEffect(() => {
+    status?.showIn(dialog.current);
+    return () => status?.showIn(null);
+  }, [status]);
 
   useEffect(() => {
     const element = dialog.current;
@@ -41,7 +49,8 @@ export function Peek({ label, layout, pageHref, children }: PeekProps) {
     const path = new URL(pageHref, window.location.origin).pathname;
     return () => {
       const opener = [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((link) => link.pathname === path && !link.closest("dialog"));
-      opener?.focus({ preventScroll: true });
+      // Its action may have taken the task off the page; the page itself is the next best place.
+      (opener ?? document.getElementById("content"))?.focus({ preventScroll: true });
     };
   }, [pageHref]);
 
@@ -90,7 +99,7 @@ export function Peek({ label, layout, pageHref, children }: PeekProps) {
           <X aria-hidden />
         </button>
       </div>
-      <div className={cx("min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-8 sm:px-8", full && layout === "center" && "mx-auto w-full max-w-5xl")}>{children}</div>
+      <div className={cx("min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-8 sm:px-8", full && layout === "center" && "mx-auto w-full max-w-5xl")}>{children}</div>
     </dialog>
   );
 }

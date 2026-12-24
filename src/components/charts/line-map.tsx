@@ -9,6 +9,7 @@ import { routes } from "@/lib/routes";
 import type { PipelineDefinition, PipelineStop } from "@/lib/pipelines";
 
 import { KIND_ICON, StopDot } from "../pipelines/stop-mark";
+import { ScrollX } from "../ui/scroll-x";
 import { STOP_STYLE } from "./stations";
 
 /** A column's width and a row's height, in pixels; the dot sits near the top of its cell. */
@@ -104,7 +105,7 @@ export function LineMap({ definition, label, servedBy = {}, states, reachedEnd, 
   const height = map.rows * H;
 
   return (
-    <div role="region" aria-label={label} tabIndex={0} className="relative overflow-x-auto rounded-md outline-none focus-visible:outline-2 focus-visible:outline-focus">
+    <ScrollX start={selected ? `[data-stop="${selected}"]` : ""} role="region" aria-label={label} tabIndex={0} className="rounded-md outline-none focus-visible:outline-2 focus-visible:outline-focus">
       <ol className="sr-only">
         {map.nodes
           .filter((node) => node.kind === "stop")
@@ -247,6 +248,6 @@ export function LineMap({ definition, label, servedBy = {}, states, reachedEnd, 
           );
         })}
       </div>
-    </div>
+    </ScrollX>
   );
 }

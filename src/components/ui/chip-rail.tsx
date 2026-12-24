@@ -74,18 +74,3 @@ export function ChipRail({
     </nav>
   );
 }
-
-/**
- * A segmented control of links that is not a scrolling rail (a page's own views): the raised segment
- * glides to the one chosen.
- */
-export function GlideGroup({ selected, className, children }: { selected: unknown; className?: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const light = useGlide(ref, SELECTED, selected);
-  return (
-    <div ref={ref} className={cx("relative", className)}>
-      <GlideLight box={light} lift className="bg-raised" />
-      {children}
-    </div>
-  );
-}

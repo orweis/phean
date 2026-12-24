@@ -70,7 +70,7 @@ export function ConversationLog({ parties, messages, topicLabels, review }: Conv
         const reading = message.classification;
         const held = message.state === "held";
         return (
-          <li key={message.id} data-message={message.id} data-state={message.state} className="has-[[data-exit][data-pending]]:opacity-60">
+          <li key={message.id} id={`message-${message.id}`} data-message={message.id} data-state={message.state} className="has-[[data-exit][data-pending]]:opacity-60">
             {newDay && <p className="my-3 text-center text-xs font-semibold text-muted">{formatDay(message.createdAt)}</p>}
             <div className={cx("flex", onLeft ? "justify-start" : "justify-end")}>
               <div

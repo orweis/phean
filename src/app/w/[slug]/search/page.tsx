@@ -33,7 +33,7 @@ const KIND_VIEWS: Record<SearchKind, KindView> = {
     label: "Tasks",
     icon: ListTodo,
     meta: TASK_STATUS_META,
-    href: (slug, hit) => (hit.goalId ? routes.goal(slug, hit.goalId) : routes.board(slug)),
+    href: (slug, hit) => routes.task(slug, hit.id),
   },
   memory: {
     label: "Memories",
@@ -109,10 +109,10 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/w
                     const late = kind === "task" && isOneOf(TASK_STATUSES, hit.status) && isLate({ status: hit.status, dueDate: hit.dueDate });
                     return (
                       <li key={hit.id} data-hit={hit.kind}>
-                        <Link href={href(slug, hit)} className="flex gap-3 px-5 py-3 transition-colors duration-(--dur-micro) hover:bg-fill">
+                        <Link href={href(slug, hit)} scroll={kind !== "task"} className="flex gap-3 px-5 py-3 transition-colors duration-(--dur-micro) hover:bg-fill">
                           <Icon className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-ink">
+                            <p className="text-sm font-semibold wrap-anywhere text-ink">
                               <Marked text={hit.title} terms={terms} />
                             </p>
                             {hit.snippet && hit.snippet !== hit.title && (

@@ -145,6 +145,7 @@ export const createDocumentAction = tenantAction(attachDocument, {
 });
 export const updateDocumentAction = tenantAction(updateDocument, {
   redirectTo: (document, ctx) => routes.document(ctx.tenant.slug, document.id),
+  replace: true,
 });
 export const deleteDocumentAction = tenantAction(deleteDocument, { redirectTo: (_result, ctx) => routes.documents(ctx.tenant.slug) });
 

@@ -425,7 +425,7 @@ test.describe("signed in", () => {
     for (const [path, trigger] of PANELS) {
       test(`${path} opens ${trigger} inside the screen`, async ({ page }) => {
         const panel = await openPanel(page, path, trigger);
-        await expect(panel.locator(":scope > div")).toBeInViewport();
+        await expect(panel.locator(":scope > div:not([data-scrim])")).toBeInViewport();
         await expectNothingCutOff(page);
       });
     }

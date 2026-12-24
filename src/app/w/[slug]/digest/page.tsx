@@ -27,8 +27,9 @@ function Section({ title, tone, section, more }: { title: string; tone: PanelTon
       <CardBody className="py-1">
         <ul>
           {section.items.map((item) => (
-            <li key={`${item.href}:${item.title}`} className="border-b border-rule py-3 last:border-b-0">
-              <Link href={item.href} scroll={false} className="text-sm font-semibold text-ink hover:underline">
+            <li key={`${item.href}:${item.title}`} className="relative border-b border-rule py-3 last:border-b-0">
+              {/* The whole row opens it. */}
+              <Link href={item.href} scroll={false} className="text-sm font-semibold text-ink after:absolute after:inset-0 hover:underline">
                 {item.title}
               </Link>
               <p className="mt-0.5 text-xs text-muted">{item.detail}</p>

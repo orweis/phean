@@ -15,6 +15,7 @@ import { SignOutButton } from "./sign-out-button";
 import { ThemePicker } from "./theme-picker";
 import { Avatar } from "./ui/avatar";
 import { buttonClasses } from "./ui/button";
+import { MenuScrim } from "./ui/menu-scrim";
 import { Popover } from "./ui/popover";
 
 function WorkspaceSwitcher({ current, workspaces }: { current: Tenant; workspaces: readonly Tenant[] }) {
@@ -24,7 +25,8 @@ function WorkspaceSwitcher({ current, workspaces }: { current: Tenant; workspace
         <span className="truncate">{current.name}</span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-muted" aria-hidden />
       </summary>
-      <div className="glass-float absolute left-0 z-30 mt-2 w-64 origin-top-left rounded-xl p-1.5 text-ink motion-safe:animate-glass-in max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:mt-0 max-sm:w-auto">
+      <MenuScrim />
+      <div className="glass-float absolute left-0 z-30 mt-2 w-64 origin-top-left rounded-xl p-1.5 text-ink motion-safe:animate-glass-in max-sm:fixed max-sm:inset-x-3 max-sm:top-14 max-sm:z-40 max-sm:mt-0 max-sm:w-auto max-sm:[&_a]:min-h-11">
         <p className="px-2.5 pt-1.5 pb-1 text-xs text-muted">Switch workspace</p>
         {workspaces.map((workspace) => (
           <Link

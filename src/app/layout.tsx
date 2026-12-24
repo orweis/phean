@@ -41,6 +41,8 @@ export async function generateViewport(): Promise<Viewport> {
   const [appearance, theme] = await Promise.all([getAppearance(), getTheme()]);
   return {
     colorScheme: colorSchemeFor(appearance),
+    // The keyboard shrinks the page, so a sheet and its Send stay above it (Chrome on Android; the sheets follow it themselves on iOS).
+    interactiveWidget: "resizes-content",
     themeColor: COLOR_SCHEMES.map((scheme) => ({ media: `(prefers-color-scheme: ${scheme})`, color: themeColorFor(theme, appearance, scheme) })),
   };
 }

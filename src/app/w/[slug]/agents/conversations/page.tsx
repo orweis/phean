@@ -1,4 +1,4 @@
-import { ChevronLeft, MessagesSquare, Network } from "lucide-react";
+import { ArrowDown, ChevronLeft, MessagesSquare, Network } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/page-header";
 import { QueryFilter } from "@/components/query-filter";
 import { SearchForm } from "@/components/search-form";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { buttonClasses, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/stat";
 import { CONVERSATION_FILTERS, isPartyRef, partiesOfPair } from "@/lib/agent-messaging";
@@ -21,6 +21,9 @@ import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
 import { getMessagingSettings, getPairConversation, listAgentConversations } from "@/server/domain/agent-messaging";
 import { can } from "@/server/domain/policy";
+
+/** Past this many messages the last one is off a phone's first screen, so the header offers a way down. */
+const JUMP_FROM = 2;
 
 export const metadata: Metadata = { title: "Agent conversations" };
 
@@ -71,11 +74,17 @@ export default async function AgentConversationsPage({ params, searchParams }: P
   ]);
   const topicLabels = new Map(settings.topicCatalog.map((topic) => [topic.key, topic.label]));
   const kept = conversationQuery(query);
+  const messages = conversation?.messages ?? [];
+  const jumpTo = messages.length > JUMP_FROM ? ((canReview && messages.find((message) => message.state === "held")) || messages.at(-1)) : null;
 
   return (
     <>
-      {header}
-      <AgentsTabs slug={slug} current="conversations" held={canReview ? list.held : 0} />
+      {/* On phones an open conversation is the page, so the list's header and tabs step aside. */}
+      {pair && <h1 className="sr-only lg:hidden">Agents</h1>}
+      <div className={cx(pair && "max-lg:hidden")}>
+        {header}
+        <AgentsTabs slug={slug} current="conversations" held={canReview ? list.held : 0} />
+      </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
         <Card className={cx("self-start", pair && "max-lg:hidden")}>
           <div className="space-y-3 border-b border-rule px-4 py-3">
@@ -109,7 +118,7 @@ export default async function AgentConversationsPage({ params, searchParams }: P
         <div className="min-w-0">
           {conversation && pair ? (
             <>
-              <Link href={routes.agentConversations(slug, kept)} className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-accent-ink link lg:hidden">
+              <Link href={routes.agentConversations(slug, kept)} className="-mt-3 inline-flex items-center gap-1 py-3 pr-4 text-xs font-semibold text-accent-ink link lg:hidden">
                 <ChevronLeft className="size-3.5" aria-hidden />
                 Conversations
               </Link>
@@ -128,10 +137,19 @@ export default async function AgentConversationsPage({ params, searchParams }: P
                       <span>· {pluralize(conversation.messages.length, "message")}</span>
                     </p>
                   </div>
-                  <ButtonLink href={routes.agentNetwork(slug, { pair })} variant="ghost" size="sm">
-                    <Network aria-hidden />
-                    In the network
-                  </ButtonLink>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {/* The log reads oldest first, so on a phone what matters most is a long scroll away. */}
+                    {jumpTo && (
+                      <a href={`#message-${jumpTo.id}`} className={buttonClasses("secondary", "sm", "lg:hidden")}>
+                        <ArrowDown aria-hidden />
+                        {jumpTo.state === "held" ? "Go to the held message" : "Go to the latest"}
+                      </a>
+                    )}
+                    <ButtonLink href={routes.agentNetwork(slug, { pair })} variant="ghost" size="sm">
+                      <Network aria-hidden />
+                      In the network
+                    </ButtonLink>
+                  </div>
                 </header>
                 <div className="px-4 py-4 sm:px-5">
                   {conversation.messages.length === 0 ? (

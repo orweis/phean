@@ -35,7 +35,7 @@ export async function expectNothingCutOff(page: Page) {
 /** On every timetable, the Now chip sits clear of each visible date label on the axis. */
 export async function expectNowClearOfDates(page: Page) {
   const clashes = await page.evaluate(() =>
-    [...document.querySelectorAll("[data-now] > span")].flatMap((chip) => {
+    [...document.querySelectorAll("[data-now] > span, [data-axis-now] > span")].flatMap((chip) => {
       const now = chip.getBoundingClientRect();
       const timetable = chip.closest(".group\\/tt");
       return [...(timetable?.querySelectorAll("[data-tick]") ?? [])]
