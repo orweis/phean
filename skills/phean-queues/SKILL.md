@@ -27,7 +27,7 @@ Phean runs the mechanics with no model in the loop: it hands each task to one wo
 
 **Cannot do it?** `release_task` with what you found and what is missing. After three tries that end this way, the task waits for the orchestrator.
 
-**Running low?** If you can see what is left of your plan, pass `quota` (`percent`, and `resetsAt`) to `next_from_queue`. At 0, work meant for you goes to others that fit until it renews.
+**Running low?** If you can see what is left of your plan, pass `plans` to `next_from_queue`: each limit with its `usedPercent`, and `resetsAt` (the phean-usage skill has the details). Once one is spent and nothing pays for more, work meant for you goes to others that fit until it renews.
 
 **Long task?** `report_usage` along the way (only what is new since your last report), and `update_task` or `link_session` now and then: a task with no sign of work for longer than the queue allows counts as quiet, and the orchestrator may give it to someone else.
 
@@ -44,7 +44,7 @@ You keep the queue moving toward what its people want. Loop for as long as you c
 - `queue.guidance`: the people's instructions. They outrank your own judgment.
 - `reasons`: why a pass is wanted now. `question` (an agent asked something you may answer), `stuck` (a task was let go three times), `quiet` (no sign of work), `untaken` (ready work that no agent has taken for half an hour), `goal_idle` (a goal has nothing on the queue), `running_low` (workers will run dry), `due` (a due date is within a day, or has passed), `decision`, `pipeline`, `results`, `new_work`, `incoming`, `guidance_changed`, `interval`.
 - `news`: what happened since your last pass, on the queue and elsewhere in the workspace: decisions people made, results, pipeline runs, messages about this work, edits by others, new tasks and goals from other agents. A `note` holds what the agent wrote when it finished or let go. Ask of each: does it change what should be done, how, or in what order? With `moreNews`, the rest comes after this pass.
-- `tasks` in order, with `state`, any open `request`, a `returnedNote` from whoever let it go, and the `conversations` it is about; `goals`; `runs` and the stops `ahead` of them; `workers` with load, quota and budget; `today` against the queue's limits.
+- `tasks` in order, with `state`, any open `request`, a `returnedNote` from whoever let it go, and the `conversations` it is about; `goals`; `runs` and the stops `ahead` of them; `workers` with load, `allowance` (what is `left` of their plan, in percent) and budget; `today` against the queue's limits.
 - `passes`: what you did before and why, so you do not undo it.
 
 Read more only where a decision needs it: `get_task`, `get_goal`, `get_run`, `recall`, `search`, `list_documents`.
@@ -71,7 +71,7 @@ Read more only where a decision needs it: `get_task`, `get_goal`, `get_run`, `re
 
 ### 4. Balance the agents
 
-Set `needs` by what the task takes, and leave `assignTo` empty unless one worker is clearly better: whoever is free and fits takes it, and among those Phean wakes the one with the most to spare. Assign to steer: long or subtle work to the strongest, routine work to the cheapest that does it well. Look at `quotaPercent`, `tokensToday` and `block` before you assign. Near a daily limit, put the work that matters most first.
+Set `needs` by what the task takes, and leave `assignTo` empty unless one worker is clearly better: whoever is free and fits takes it, and among those Phean wakes the one with the most to spare. Assign to steer: long or subtle work to the strongest, routine work to the cheapest that does it well. Look at `allowance`, `tokensToday` and `block` before you assign. Near a daily limit, put the work that matters most first.
 
 ### 5. Write the pass
 

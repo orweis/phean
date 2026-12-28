@@ -35,7 +35,7 @@ import { recordEvent, recordEvents, taskActivity, type Activity } from "./events
 import { assertGoalsExist, findGoal } from "./goals";
 import { onRequestAnswered, onTaskFinished, onTasksCaptured } from "./pipeline-engine";
 import { assertCan } from "./policy";
-import { recordUsage, type Usage } from "./queue-usage";
+import { recordUsage, type Usage } from "./usage-reports";
 import { loadWorkflow } from "./workflow";
 import {
   AnswerInput,

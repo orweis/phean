@@ -3,6 +3,7 @@ import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTa
 
 import { DEFAULT_REVIEW_MINUTES, QUEUE_ANSWERS, QUEUE_STATUSES, type PlanReason } from "../../../lib/domain";
 import { QUEUE_STALLS, type PassCounts } from "../../../lib/queues";
+import { USAGE_CADENCES, type BeyondPlan, type PlanLimit } from "../../../lib/usage";
 
 import { organization, user } from "./auth";
 import { actorTypeEnum, agents, goals, tasks } from "./domain";
@@ -109,7 +110,7 @@ export const queueWorkers = pgTable(
     skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
     maxActive: integer("max_active").notNull().default(1),
     dailyTokens: amount("daily_tokens"),
-    /** The share of its own plan's quota the agent last said it has left, and when that quota renews. */
+    /** Unused since agents report their plans' limits (`usage_plans`); a later migration drops these three. */
     quotaPercent: integer("quota_percent"),
     quotaResetsAt: timestampTz("quota_resets_at"),
     quotaReportedAt: timestampTz("quota_reported_at"),
@@ -225,6 +226,46 @@ export const usageReports = pgTable(
     foreignKey({ name: "usage_reports_agent_fk", columns: [t.tenantId, t.agentId], foreignColumns: [agents.tenantId, agents.id] }),
     index("usage_reports_queue_idx").on(t.tenantId, t.queueId, t.createdAt),
     index("usage_reports_task_idx").on(t.tenantId, t.taskId),
+    index("usage_reports_recent_idx").on(t.tenantId, t.createdAt),
+  ],
+);
+
+/**
+ * What an agent last said of one of its plans (Claude Max, a Codex plan, an API budget): how much of
+ * each limit is used, when each renews, and what it may spend past them. Each report replaces the last.
+ */
+export const usagePlans = pgTable(
+  "usage_plans",
+  {
+    tenantId: tenantId(),
+    agentId: text("agent_id").notNull(),
+    /** Empty for an agent that named none. */
+    name: text("name").notNull().default(""),
+    limits: jsonb("limits").$type<PlanLimit[]>().notNull(),
+    beyond: jsonb("beyond").$type<BeyondPlan>(),
+    reportedAt: timestampTz("reported_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "usage_plans_pk", columns: [t.tenantId, t.agentId, t.name] }),
+    foreignKey({ name: "usage_plans_agent_fk", columns: [t.tenantId, t.agentId], foreignColumns: [agents.tenantId, agents.id] }),
+  ],
+);
+
+/** An agent's usage reporting: when it last reported or was reminded, and what a person asked of it alone. */
+export const usageReporters = pgTable(
+  "usage_reporters",
+  {
+    tenantId: tenantId(),
+    agentId: text("agent_id").notNull(),
+    /** Null follows the workspace (`workspace_settings.usage_reporting`). */
+    every: text("every", { enum: USAGE_CADENCES }),
+    note: text("note").notNull().default(""),
+    lastReportedAt: timestampTz("last_reported_at"),
+    remindedAt: timestampTz("reminded_at"),
+  },
+  (t) => [
+    primaryKey({ name: "usage_reporters_pk", columns: [t.tenantId, t.agentId] }),
+    foreignKey({ name: "usage_reporters_agent_fk", columns: [t.tenantId, t.agentId], foreignColumns: [agents.tenantId, agents.id] }),
   ],
 );
 

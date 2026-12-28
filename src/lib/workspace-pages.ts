@@ -17,7 +17,7 @@ export const WORKSPACE_PAGES = [
   { key: "memory", label: "Memory", href: routes.memory, words: ["facts", "notes", "preferences", "choices"] },
   { key: "documents", label: "Documents", href: routes.documents, words: ["knowledge", "library", "files", "drafts", "docs"] },
   { key: "search", label: "Search", href: routes.search, words: ["find"] },
-  { key: "agents", label: "Agents", href: routes.agents, words: ["bots", "keys", "connect", "mcp", "webhooks"] },
+  { key: "agents", label: "Agents", href: routes.agents, words: ["bots", "keys", "connect", "mcp", "webhooks", "usage", "limits", "quota"] },
   { key: "members", label: "Members", href: routes.members, words: ["people", "team", "invite"] },
 ] as const;
 

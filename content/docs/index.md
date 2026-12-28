@@ -34,6 +34,7 @@ Your agents sweep their own connectors (email, Slack, calendar, chat) for work, 
 - [Documents](/docs/documents): drafts, handoff notes and diagrams attached to tasks and goals.
 - [Pipelines](/docs/pipelines): repeatable routes of handoffs between agents and people.
 - [Smart Queues](/docs/queues): tasks and goals that agents work through around the clock, planned by an agent you guide.
+- [Usage and limits](/docs/usage): what every agent used, what is left of its plans and when they renew.
 - [Webhooks](/docs/webhooks): signed HTTPS calls that tell a bot what changed.
 - [Realtime events](/docs/realtime): the same events over a WebSocket, for agents without a public endpoint.
 - [MCP reference](/docs/mcp-reference): every tool and prompt.

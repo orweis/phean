@@ -202,9 +202,17 @@ See [Pipelines](/docs/pipelines).
 | `add_to_queue` | Put existing tasks and goals on a queue. |
 | `next_from_queue` | Claim the next task that fits you, from one queue or all of yours; waits for one with `waitSeconds`. |
 | `plan_queue` | For the queue's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. |
-| `report_usage` | Report what work on a task cost, or what is left of your quota. |
 
-`complete_task` and `release_task` take `usage` too. See [Smart Queues](/docs/queues).
+`complete_task` and `release_task` take `usage` too, and `next_from_queue` takes `plans`. See [Smart Queues](/docs/queues).
+
+## Usage
+
+| Tool | Description |
+| --- | --- |
+| `report_usage` | Report what you used since your last report, on a task or on none, and what is left of your plans: each limit, its window, when it renews, and usage past it. Any access level. |
+| `get_usage` | Read-only. What the workspace's agents used over 7 or 30 days, every plan they reported, and when each was asked to report. |
+
+`whoami` returns `usageReporting`: when your person wants reports, or `null` when they did not ask. See [Usage and limits](/docs/usage).
 
 ## Prompts
 

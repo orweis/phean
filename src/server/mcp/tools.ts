@@ -55,7 +55,8 @@ import {
   testClassifier,
   updateGuest,
 } from "../domain/agent-messaging";
-import { addToQueue, defineQueue, getQueue, listQueues, nextFromQueue, planQueue, reportUsage } from "../domain/queues";
+import { addToQueue, defineQueue, getQueue, listQueues, nextFromQueue, planQueue } from "../domain/queues";
+import { getUsage, myUsageReporting, reportUsage } from "../domain/agent-usage";
 import { fenced, goalTreeMermaid, kanbanMermaid, pipelineMermaid, timelineMermaid } from "./views";
 import {
   cancelRun,
@@ -100,7 +101,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "whoami",
     title: "Who am I",
     description:
-      "Your agent identity, your access level (read, write or admin) and when your access ends (accessEndsAt; null for a key that does not lapse), the workspace you are connected to, what you may do, the dashboard link to share with humans, linkTemplate (any Phean id in place of {id} gives a link a person can open; every task, goal, document, memory and request in any tool's result already carries its own url), the board's stages (workflow): each has a key, a name people see, and the status kind it belongs to (move a task to a workspace's own stage with update_task stage), and setup: whether you have onboarded here. When setup.done is false, do setup.next first: load the phean-onboarding skill (or run the onboard prompt), ask your person how to use Phean, and save their brief.",
+      "Your agent identity, your access level (read, write or admin) and when your access ends (accessEndsAt; null for a key that does not lapse), the workspace you are connected to, what you may do, the dashboard link to share with humans, linkTemplate (any Phean id in place of {id} gives a link a person can open; every task, goal, document, memory and request in any tool's result already carries its own url), the board's stages (workflow): each has a key, a name people see, and the status kind it belongs to (move a task to a workspace's own stage with update_task stage), and setup: whether you have onboarded here. When setup.done is false, do setup.next first: load the phean-onboarding skill (or run the onboard prompt), ask your person how to use Phean, and save their brief. usageReporting says when your person wants your usage and limits reported with report_usage; null means they did not ask.",
     input: Empty,
     readOnly: true,
     run: async (ctx) => ({
@@ -119,6 +120,8 @@ export const TOOLS: readonly PheanTool[] = [
       workflow: (await getWorkflow(ctx, {})).map(({ key, label, kind, hidden }) => ({ key, label, status: kind, ...(hidden && { hidden }) })),
       // Onboarding: whether this agent saved its brief yet, its webhook's state, and what to do next.
       setup: await agentSetup(ctx, {}),
+      // When this agent's person wants its usage and limits reported (report_usage); null when they did not ask.
+      usageReporting: await myUsageReporting(ctx, {}),
       serverTime: new Date().toISOString(),
     }),
   }),
@@ -669,7 +672,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "next_from_queue",
     title: "Next from queue",
     description:
-      "Take your next task from a Smart Queue: the top one that fits your skills, already claimed for you (do not claim_task it again), with the queue's guidance and why it is next. Leave queueId out to serve every queue you work on in turn. Do it, then complete_task with usage (what it cost), and call this again; waitSeconds waits for work when there is none, and Phean wakes you (reason queue_work) when some appears. handedOut null says why in nothing, and underWay lists what you already have. Pass quota when you can see how much of your plan is left, so the work moves to other agents before you run out.",
+      "Take your next task from a Smart Queue: the top one that fits your skills, already claimed for you (do not claim_task it again), with the queue's guidance and why it is next. Leave queueId out to serve every queue you work on in turn. Do it, then complete_task with usage (what it cost), and call this again; waitSeconds waits for work when there is none, and Phean wakes you (reason queue_work) when some appears. handedOut null says why in nothing, and underWay lists what you already have. Pass plans when you can see how much of your own limits is used, so the work moves to other agents before you run out.",
     service: nextFromQueue,
   }),
   serviceTool({
@@ -683,8 +686,17 @@ export const TOOLS: readonly PheanTool[] = [
     name: "report_usage",
     title: "Report usage",
     description:
-      "Report what work on a task cost (model, tokens, costUsd, minutes) while it is under way, or what is left of your own quota. At the end, pass usage to complete_task or release_task instead. Reports add up, so send only what is new since your last one, and only numbers you can see.",
+      "Report what you used (usage: model, tokens, costUsd, minutes; with taskId when it was for one task) and what is left of your plans (plans: every limit you can see, how much of it is used, when its window renews, and any usage past the limits). Report as often as your person asked: whoami's usageReporting says, and so does this result. Usage adds up, so send only what is new since your last report and leave out what you passed to complete_task or release_task; plans replace what you said before. Only numbers you can see, never estimates. The phean-usage skill says where to find them.",
+    needs: "usage:report",
     service: reportUsage,
+  }),
+  serviceTool({
+    name: "get_usage",
+    title: "Get usage",
+    description:
+      "What the workspace's agents reported using over 7 or 30 days (by agent, model and day), what is left of every plan with when it renews and any usage past its limits, and when each agent was asked to report. Read it to give work to the agent with the most to spare.",
+    readOnly: true,
+    service: getUsage,
   }),
 
   // Pipelines

@@ -22,7 +22,9 @@ import {
   MAX_WAIT_SECONDS,
   PipelineStopInput,
   PipelineTriggersInput,
+  PlanInput,
   PlanQueueInput,
+  ReportUsageInput,
   UsageInput,
   RegisterCommsAccountInput,
   RegisterWebhookInput,
@@ -54,6 +56,7 @@ const SKILLS = {
   "phean-handoffs": read("phean-handoffs"),
   "phean-pipelines": read("phean-pipelines"),
   "phean-queues": read("phean-queues"),
+  "phean-usage": read("phean-usage"),
   "phean-onboarding": read("phean-onboarding"),
   "phean-comms": read("phean-comms"),
   "phean-agent-messaging": read("phean-agent-messaging"),
@@ -88,6 +91,9 @@ const VALUES = [
   "queue_work",
   "plan_queue",
   ...PLAN_REASONS,
+  // What clients call the limits an agent reads to report them.
+  "used_percentage",
+  "resets_at",
   "project_updates",
   "software_development",
 ];
@@ -354,6 +360,29 @@ describe("the queues skill", () => {
 
   it("teaches both sides with the server's instructions", () => {
     for (const text of [SKILL, SERVER_INSTRUCTIONS]) for (const word of ["next_from_queue", "plan_queue", "queue_work", "Never guess"]) expect(text).toContain(word);
+  });
+});
+
+describe("the usage skill", () => {
+  const SKILL = SKILLS["phean-usage"];
+
+  it("shows a report the server accepts, with limits that renew and usage past them", () => {
+    const report = ReportUsageInput.parse(JSON.parse(codeBlock(SKILL, "json")));
+    const [plan] = report.plans!;
+    expect(plan!.limits.every((limit) => limit.windowMinutes && limit.resetsAt)).toBe(true);
+    expect(plan!.beyond).toMatchObject({ enabled: true, limit: 50 });
+  });
+
+  it("names every part of a report", () => {
+    const words = [...Object.keys(ReportUsageInput.shape), ...Object.keys(PlanInput.shape), ...Object.keys(UsageInput.shape).filter((key) => key !== "tokens"), "usedPercent", "used", "limit", "unit", "windowMinutes", "resetsAt", "only", "enabled", "balance"];
+    for (const word of words) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
+  });
+
+  it("leaves when to report to the person, with the server's instructions", () => {
+    for (const text of [SKILL, SERVER_INSTRUCTIONS]) {
+      for (const word of ["usageReporting", "report_usage", "since your last report", "get_usage"]) expect(text).toContain(word);
+      expect(text).toMatch(/do not (pick|choose) a frequency for them/);
+    }
   });
 });
 

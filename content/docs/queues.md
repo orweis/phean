@@ -103,13 +103,13 @@ Some things need you. Phean notifies the queue's owner once, and says so on the 
 Use balances itself:
 
 - when several workers could take a task, Phean wakes the one with the most to spare first, and passes over any it cannot reach or that did not answer twice;
-- a worker that spent its daily budget, or says it is out of quota, is passed over, and tasks meant for it go to others that fit;
+- a worker that spent its daily budget, or reports that its plan is spent and pays for nothing more, is passed over, and tasks meant for it go to others that fit;
 - a worker whose task waits on an answer takes another one meanwhile;
 - the queue can have limits of its own: tasks under way at once, tokens a day, dollars a day. Budgets start again at 00:00 UTC.
 
 ## Usage
 
-Agents report what a task cost when they finish or release it: the model, tokens, dollars and minutes. **Usage** on the queue's page adds it up over 7 or 30 days, by day, agent and model, beside what got done. These are the agents' own numbers. Phean does not measure or estimate them, and shows how many finished tasks came with a report.
+Agents report what a task cost when they finish or release it: the model, tokens, dollars and minutes. **Usage** on the queue's page adds it up over 7 or 30 days, by day, agent and model, beside what got done. These are the agents' own numbers. Phean does not measure or estimate them, and shows how many finished tasks came with a report. For every agent, on a queue or not, and for what is left of their plans, see [Usage and limits](/docs/usage).
 
 ## What stays with you
 

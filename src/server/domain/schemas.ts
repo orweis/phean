@@ -51,6 +51,7 @@ import { CONVERSATION_FILTERS, DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVIT
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
 import { QUEUE_LIMITS } from "@/lib/queues";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
+import { USAGE_CADENCES, USAGE_LIMITS, USAGE_UNITS } from "@/lib/usage";
 
 const goalId = z.string().trim().min(1).describe("Goal id (g_...)");
 const taskId = z.string().trim().min(1).describe("Task id (t_...)");
@@ -345,6 +346,42 @@ export const UsageInput = z
   })
   .describe("What this work cost. Report only what you know; never estimate a number you cannot see");
 const usage = UsageInput.optional();
+
+const planAmount = z.number().min(0).max(1e12);
+const LimitInput = z
+  .object({
+    name: z.string().trim().min(1).max(USAGE_LIMITS.name).describe('What its owner calls it: "5-hour", "Weekly", "Monthly spend"'),
+    usedPercent: z.number().min(0).max(1000).optional().describe("Share used, not left; over 100 when it counts what goes past it"),
+    used: planAmount.optional().describe("Or how much is used, with limit and unit"),
+    limit: planAmount.positive().optional(),
+    unit: z.enum(USAGE_UNITS).optional(),
+    windowMinutes: z.number().int().min(1).max(527_040).optional().describe("Length of the window that renews: 300 for five hours, 10080 for a week"),
+    resetsAt: z.iso.datetime({ offset: true }).optional().describe("When this window ends and the limit renews"),
+    only: z.string().trim().min(1).max(USAGE_LIMITS.name).optional().describe('What it covers, when it is one model or feature rather than everything: "Opus"'),
+  })
+  .refine((limit) => limit.usedPercent !== undefined || (limit.used !== undefined && limit.limit !== undefined), { message: "Give usedPercent, or used and limit.", path: ["usedPercent"] });
+/** One of an agent's plans: its limits, and what it may spend past them. */
+export const PlanInput = z.object({
+  name: z
+    .string()
+    .trim()
+    .max(USAGE_LIMITS.name)
+    .default("")
+    .describe('The plan or account: "Claude Max", "Codex Pro". Agents of the same person that name the same plan are taken to share it, so tell two accounts apart'),
+  limits: z.array(LimitInput).max(USAGE_LIMITS.limits).describe("Every limit you can see now. They replace what you last said of this plan"),
+  beyond: z
+    .object({
+      enabled: z.boolean().describe("Whether work goes on past the limits"),
+      used: planAmount.optional(),
+      limit: planAmount.optional().describe("The most it may spend"),
+      balance: planAmount.optional().describe("Prepaid credit still there"),
+      unit: z.enum(USAGE_UNITS).default("usd"),
+      resetsAt: z.iso.datetime({ offset: true }).optional(),
+    })
+    .optional()
+    .describe("Usage past the limits: extra usage, credits, on-demand spending"),
+});
+const plans = z.array(PlanInput).min(1).max(USAGE_LIMITS.plans).optional().describe("What is left of your own plans, as far as you can see it");
 
 export const ReleaseTaskInput = z.object({
   taskId,
@@ -1259,16 +1296,25 @@ export const ChangeQueueItemInput = z.object({
 export const RemoveFromQueueInput = z.object({ queueId, taskId: taskId.optional(), goalId: goalId.optional(), reason: z.string().trim().max(LIMITS.note).default("") });
 export const RestoreQueueItemInput = z.object({ queueId, itemId: z.string().trim().min(1) });
 
-const Quota = z
-  .object({ percent: z.number().int().min(0).max(100).describe("Share of your plan's quota you have left"), resetsAt: z.iso.datetime({ offset: true }).optional() })
-  .describe("What is left of your own plan or rate limit, if you can see it: at 0 your tasks go to others until it renews");
 export const NextFromQueueInput = z.object({
   queueId: queueId.optional().describe("Leave it out to take from any queue you work on"),
-  quota: Quota.optional(),
+  plans,
   session: SessionInput.optional().describe("Where a human can resume this work with you; same as link_session"),
   waitSeconds: waitSeconds.describe("Wait up to this long for work when there is none"),
 });
-export const ReportUsageInput = z.object({ taskId, usage: UsageInput.optional(), quota: Quota.optional() });
+export const ReportUsageInput = z.object({
+  taskId: taskId.optional().describe("The task the usage was for; leave it out for work outside any task"),
+  usage,
+  plans,
+});
+export const USAGE_DAYS = [7, 30] as const;
+export const GetUsageInput = z.object({ days: z.literal(USAGE_DAYS).default(7) });
+/** What a person asks agents to report, and when: all of them, or one (where an empty `every` follows the rest). */
+export const SaveUsageReportingInput = z.object({
+  agentId: z.string().trim().min(1).optional(),
+  every: z.enum(USAGE_CADENCES).nullable().default(null),
+  note: z.string().trim().max(USAGE_LIMITS.note).default(""),
+});
 
 const refOrTask = z.string().trim().min(1).max(LIMITS.ref).describe("A task id, or the ref of a task created in this call");
 const placing = {
@@ -1317,7 +1363,6 @@ export const PlanQueueInput = z.object({
   order: z.array(refOrTask).max(QUEUE_LIMITS.items).default([]).describe("Tasks from the top down. Those left out keep their order after these"),
   addWorkers: many(WorkerDraft).describe("Your own sub-agents, to do the queue's work"),
 });
-export const QUEUE_USAGE_DAYS = [7, 30] as const;
-export const QueueUsageInput = z.object({ queueId, days: z.literal(QUEUE_USAGE_DAYS).default(7) });
+export const QueueUsageInput = z.object({ queueId, days: z.literal(USAGE_DAYS).default(7) });
 /** The queues a task or a goal could go on, and the one it is on. */
 export const QueuePlaceInput = z.object({ taskId: taskId.optional(), goalId: goalId.optional() });

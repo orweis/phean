@@ -13,6 +13,7 @@ import { routes } from "@/lib/routes";
 import { DELETED_NOTICE_COOKIE, DELETED_NOTICE_MAX_AGE } from "@/lib/workspace-deletion";
 import { attempt, tenantAction } from "@/server/actions";
 import { queueAnalyticsSignal } from "@/server/auth/analytics";
+import { saveUsageReporting } from "@/server/domain/agent-usage";
 import { getSession, requireWorkspace } from "@/server/auth/session";
 import { appUrl } from "@/server/config";
 import { workspaceDeletionProof } from "@/server/entry";
@@ -146,6 +147,9 @@ export const cancelRunAction = tenantAction(cancelRun, { success: ({ run }) => `
 export const rerunFromAction = tenantAction(rerunFrom, { success: ({ run }) => `Run ${run.number} runs again.` });
 export const updateRunAction = tenantAction(updateRun, { success: ({ run }) => (run.name ? `Renamed the run “${run.name}”.` : `Cleared run ${run.number}'s name.`) });
 export const resendHandoffAction = tenantAction(resendHandoff, { success: ({ agentName }) => `Resent the handoff to ${agentName}.` });
+
+// Usage
+export const saveUsageReportingAction = tenantAction(saveUsageReporting, { success: ({ agent }) => (agent ? `Saved. ${agent} is told the next time it connects.` : "Saved. Agents are told the next time they connect.") });
 
 // Queues
 export const defineQueueAction = tenantAction(defineQueue, { redirectTo: (queue, ctx) => routes.queue(ctx.tenant.slug, queue.id, { view: "settings" }) });

@@ -42,7 +42,8 @@ import { remember } from "@/server/domain/memory";
 import { muteWorkspace } from "@/server/domain/notifications";
 import { sweepPipelines } from "@/server/domain/pipeline-engine";
 import { definePipeline, startRun } from "@/server/domain/pipelines";
-import { addToQueue, defineQueue, planQueue, reportUsage } from "@/server/domain/queues";
+import { reportUsage } from "@/server/domain/agent-usage";
+import { addToQueue, defineQueue, planQueue } from "@/server/domain/queues";
 import { answerInput, captureTasks, requestInput, updateTask } from "@/server/domain/tasks";
 import { listMemberships } from "@/server/domain/tenants";
 import { registerWebhook } from "@/server/domain/webhooks";
@@ -172,7 +173,7 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   // A queue with a goal, work an agent took and paid for, and a planning pass.
   const queue = await defineQueue(owner, { name: `${name} queue`, orchestrator: scout.agentId, workers: [{ agent: scout.agentId }] });
   await addToQueue(owner, { queueId: queue.id, taskIds: [vendor.id], goalIds: [goal.id] });
-  await reportUsage(scout.ctx, { taskId: vendor.id, usage: { tokens: 10 } });
+  await reportUsage(scout.ctx, { taskId: vendor.id, usage: { tokens: 10 }, plans: [{ name: "Claude Max", limits: [{ name: "Weekly", usedPercent: 40 }] }] });
   await planQueue(scout.ctx, { queueId: queue.id, summary: "Looks right." });
 
   await db.insert(invitation).values({ id: randomUUID(), organizationId: tenant.id, email: `new-${tenant.slug}@example.com`, role: "member", status: "pending", expiresAt: new Date(Date.now() + 86_400_000), inviterId: owner.actor.id });

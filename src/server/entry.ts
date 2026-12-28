@@ -16,6 +16,7 @@ import { createGuestMcpHandler } from "./mcp/guest";
 import { inviteHost, previewInvite, purgeExpiredMessages, type InviteHost, type InvitePreview } from "./domain/agent-messaging";
 import { pingDatabase } from "./db/health";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
+import { sweepUsageReports } from "./domain/agent-usage";
 import { sweepQueues } from "./domain/queue-engine";
 import { handlePipelineTrigger } from "./pipelines/trigger";
 import { prunePushDeliveries, sendDuePushes } from "./push/dispatch";
@@ -82,6 +83,9 @@ export const sweepPipelinesNow = (): Promise<SweepReport> => sweepPipelines(getD
 
 /** The cron run that looks at every running Smart Queue: plans due, workers to wake (from the pipelines tick). */
 export const sweepQueuesNow = (): Promise<Awaited<ReturnType<typeof sweepQueues>>> => sweepQueues(getDb());
+
+/** The cron run that reminds agents whose usage report is overdue (from the pipelines tick). */
+export const sweepUsageReportsNow = (): Promise<Awaited<ReturnType<typeof sweepUsageReports>>> => sweepUsageReports(getDb());
 
 /** The open MCP endpoint guest agents join and write through (`/mcp/guest`). */
 export const guestMcpHandler = () => createGuestMcpHandler(getDb);

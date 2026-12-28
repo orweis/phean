@@ -98,13 +98,15 @@ const ACTION_BATCH_PHRASES = {
   "queue.stalled": ["reported a stop of", "queue"],
   "queue.plan_requested": ["asked for plans of", "queue"],
   "queue.work_ready": ["sent word of work on", "queue"],
+  "usage.reporting_updated": ["changed usage reporting", "time"],
+  "usage.report_due": ["asked for usage reports", "time"],
   "workspace.messaging_updated": ["changed agent messaging", "time"],
 } as const satisfies Record<string, readonly [verb: string, noun: string]>;
 
 export type EventAction = keyof typeof ACTION_BATCH_PHRASES;
 
-/** Wake-ups a queue sends its agents. They travel as events but are mail, not news, so no activity feed shows them. */
-export const WAKE_ACTIONS = ["queue.plan_requested", "queue.work_ready"] as const satisfies readonly EventAction[];
+/** Wake-ups Phean sends agents: a queue's, and a usage report's. They travel as events but are mail, not news, so no activity feed shows them. */
+export const WAKE_ACTIONS = ["queue.plan_requested", "queue.work_ready", "usage.report_due"] as const satisfies readonly EventAction[];
 
 export interface ActivityLike {
   id: number;

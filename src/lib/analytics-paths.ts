@@ -28,6 +28,7 @@ const WORKSPACE_SEGMENTS = new Set([
   "network",
   "conversations",
   "guests",
+  "usage",
   "webhook",
   "members",
   "settings",
