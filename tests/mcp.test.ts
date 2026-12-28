@@ -119,7 +119,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(80);
+      expect(tools).toHaveLength(81);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -571,6 +571,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       rerun_from: { runId: "r_x", stopId: "a" },
       update_run: { runId: "r_x", name: "Issue 42" },
       define_queue: { name: "Q" },
+      update_queue: { queueId: "sq_x", reason: "Asked for", name: "Q" },
       add_to_queue: { queueId: "sq_x", taskIds: ["t_x"] },
       next_from_queue: {},
       plan_queue: { queueId: "sq_x", summary: "Nothing to change" },

@@ -1,5 +1,5 @@
 import { DAY_MS } from "./dates";
-import { PLAN_REASONS, PRIORITIES, type PlanReason, type Priority, type QueueItemState, type TaskStatus } from "./domain";
+import { PLAN_REASONS, PRIORITIES, QUEUE_ANSWERS, type PlanReason, type Priority, type QueueAnswers, type QueueItemState, type TaskStatus } from "./domain";
 
 import type { Allowance } from "./usage";
 
@@ -385,4 +385,46 @@ export function passCountsLabel(counts: PassCounts): string {
     ["workers", "workers added"],
   ];
   return words.flatMap(([key, word]) => (counts[key] ? [`${counts[key]} ${word}`] : [])).join(", ") || "No changes";
+}
+
+// Changing how a queue runs
+
+/** The parts of a queue that can be changed, by their columns, in words. */
+export const QUEUE_PART_LABEL = {
+  name: "name",
+  purpose: "purpose",
+  guidance: "guidance",
+  orchestratorAgentId: "orchestrator",
+  backupAgentId: "backup",
+  answers: "what the orchestrator may answer",
+  watchWorkspace: "what it reacts to",
+  reviewMinutes: "how often it looks",
+  quietMinutes: "when a task counts as quiet",
+  maxActive: "tasks at once",
+  dailyTokens: "tokens a day",
+  dailyCostMicros: "dollars a day",
+  workers: "workers",
+} as const;
+export type QueuePart = keyof typeof QUEUE_PART_LABEL;
+
+const partList = new Intl.ListFormat("en-US", { type: "conjunction" });
+/** "guidance, workers, and tokens a day" */
+export const describeParts = (parts: readonly QueuePart[]) => partList.format(parts.map((part) => QUEUE_PART_LABEL[part]));
+
+/** What holds a queue in: its limits, and what its orchestrator may answer. */
+export interface QueueBounds {
+  maxActive: number | null;
+  dailyTokens: number | null;
+  dailyCostMicros: number | null;
+  answers: QueueAnswers;
+}
+
+/** Whether a limit goes up or away. Null is no limit; undefined is no change. */
+export const raisesLimit = (from: number | null, to: number | null | undefined) => to !== undefined && from !== null && (to === null || to > from);
+
+/** The parts a change makes looser: a limit raised or lifted, or more left to the orchestrator to answer. Only a person does that. */
+export function loosenedParts(queue: QueueBounds, change: Partial<QueueBounds>): QueuePart[] {
+  const raised = (["maxActive", "dailyTokens", "dailyCostMicros"] as const).filter((limit) => raisesLimit(queue[limit], change[limit]));
+  const wider = change.answers !== undefined && QUEUE_ANSWERS.indexOf(change.answers) > QUEUE_ANSWERS.indexOf(queue.answers);
+  return wider ? [...raised, "answers"] : raised;
 }

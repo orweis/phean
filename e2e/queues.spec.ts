@@ -114,3 +114,23 @@ test("an agent proposes a queue, and it runs only once a person starts it", asyn
   await expect(page.getByRole("heading", { name: /proposed by agents/ })).toBeHidden();
   await expect(page.locator("[data-queue]").filter({ hasText: "Bug triage" })).toBeVisible();
 });
+
+test("an agent edits a queue, and its person sees why and brings the earlier guidance back", async ({ page }) => {
+  const { slug } = await newWorkspace(page, "Aviato");
+  await openTab(page, slug, "Agents");
+  const token = await issueToken(page, "Planner");
+  await asAgent(token, async (agent) => {
+    const { queue } = await agent.call<{ queue: { id: string } }>("define_queue", { name: "Bug triage", guidance: "Crashes first.", orchestrator: "Planner" });
+    const { asOf } = await agent.call<{ asOf: string }>("get_queue", { queueId: queue.id });
+    await agent.call("update_queue", { queueId: queue.id, asOf, guidance: "Payments first, then crashes.", reason: "Refunds are failing since Monday." });
+    await page.goto(`/w/${slug}/queues/${queue.id}?view=settings`);
+  });
+  const edit = page.locator("[data-queue-edit]").first();
+  await expect(edit).toContainText("Planner changed the guidance");
+  await expect(edit).toContainText("Refunds are failing since Monday.");
+  await expect(page.getByLabel("Guidance", { exact: true })).toHaveValue("Payments first, then crashes.");
+  await edit.getByText("Guidance before this change").click();
+  await edit.getByRole("button", { name: "Bring this back" }).click();
+  await expect(page.locator("[data-queue-edit]")).toHaveCount(2);
+  await expect(page.getByLabel("Guidance", { exact: true })).toHaveValue("Crashes first.");
+});

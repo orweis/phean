@@ -46,7 +46,8 @@ export type PolicyRole = "owner" | "admin" | "member" | "platform_admin" | "agen
  * admins), and an agent's change to one is a proposal a person approves. `queue:write` puts work on
  * Smart Queues, takes it from them and proposes new ones; starting, pausing and changing a queue
  * (its guidance, orchestrator, workers and limits) is its owner's or a holder of `queue:manage`,
- * always a person.
+ * always a person. An agent edits the rest for the person who connected it, when that person may, and
+ * never loosens a limit (`editQueue`).
  */
 const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "pipeline:write", "queue:write"];
 

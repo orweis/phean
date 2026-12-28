@@ -55,7 +55,7 @@ import {
   testClassifier,
   updateGuest,
 } from "../domain/agent-messaging";
-import { addToQueue, defineQueue, getQueue, listQueues, nextFromQueue, planQueue } from "../domain/queues";
+import { addToQueue, defineQueue, editQueue, getQueue, listQueues, nextFromQueue, planQueue } from "../domain/queues";
 import { getUsage, myUsageReporting, reportUsage } from "../domain/agent-usage";
 import { fenced, goalTreeMermaid, kanbanMermaid, pipelineMermaid, timelineMermaid } from "./views";
 import {
@@ -660,6 +660,13 @@ export const TOOLS: readonly PheanTool[] = [
       "Propose a Smart Queue: its name, purpose, guidance (the prompt its orchestrator plans by), orchestrator (you, or another agent by name) and workers with their skills. It does nothing until a person starts it in Phean; share its url with them. list_queues first, so you add to one that exists rather than propose a second.",
     service: defineQueue,
     key: "queue",
+  }),
+  serviceTool({
+    name: "update_queue",
+    title: "Update queue",
+    description:
+      "Edit a Smart Queue your person may change: its name, purpose, guidance, orchestrator, backup, workers, cadence and limits. Only what you pass changes, all of it or none, and it applies at once; people see it with your reason and can bring earlier guidance back. guidance replaces the whole text, so get_queue first, edit what you read, and pass its asOf. You can set or lower limits and narrow answers; raising them, taking off a worker that has a budget, and starting, pausing or archiving a queue are left to people. For the tasks on it, use plan_queue or add_to_queue.",
+    service: editQueue,
   }),
   serviceTool({
     name: "add_to_queue",

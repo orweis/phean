@@ -1267,6 +1267,37 @@ export const UpdateQueueInput = z.object({
   dailyTokens: dailyTokens.nullable().optional(),
   dailyCostUsd: z.coerce.number().min(0.01).max(1e6).nullable().optional(),
 });
+/** An agent's edit: only what it names changes, all of it or none. */
+export const EditQueueInput = z.object({
+  queueId,
+  reason: z.string().trim().min(1).max(LIMITS.queueWhy).describe("Why, in a line or two people read beside the change"),
+  asOf: z.iso.datetime({ offset: true }).optional().describe("get_queue's asOf, from when you read the guidance you are replacing. Needed with guidance"),
+  name: name.optional(),
+  purpose: z.string().trim().max(LIMITS.queuePurpose).optional().describe("What the queue is for, in one line"),
+  guidance: guidance.optional().describe("The whole new guidance: it replaces what is there, so start from the text you read"),
+  orchestrator: agentRef.nullable().optional().describe("The agent that plans it, by name or id; null for none"),
+  backup: agentRef.nullable().optional().describe("The agent that plans when the orchestrator does not answer; null for none"),
+  answers: z.enum(QUEUE_ANSWERS).optional().describe("What the orchestrator may answer. You may only narrow it"),
+  watchWorkspace: z.boolean().optional().describe("Whether new tasks, goals and decisions anywhere in the workspace call for a look, or only the queue's own work"),
+  reviewMinutes: z.literal(QUEUE_REVIEW_MINUTES).optional().describe("The longest it goes without a planning pass"),
+  quietMinutes: z.number().int().min(10).max(10_080).optional().describe("A task with no sign of work for this long has gone quiet"),
+  maxActive: maxActive.optional().describe("Tasks under way at once, across every worker. You may set or lower it, not raise it"),
+  dailyTokens: dailyTokens.optional().describe("Tokens a day, across every worker. You may set or lower it, not raise it"),
+  dailyCostUsd: z.number().min(0.01).max(1e6).optional().describe("Dollars a day, across every worker. You may set or lower it, not raise it"),
+  workers: z
+    .array(
+      z.object({
+        agent: agentRef,
+        skills: skills.optional().describe("What it can do; replaces its list"),
+        maxActive: maxActive.optional().describe("Tasks it takes at once"),
+        dailyTokens: dailyTokens.optional().describe("Its own tokens a day. You may set or lower it, not raise it"),
+      }),
+    )
+    .max(QUEUE_LIMITS.workers)
+    .default([])
+    .describe("Workers to add, or to change: what you leave out stays as it is"),
+  removeWorkers: z.array(agentRef).max(QUEUE_LIMITS.workers).default([]).describe("Workers to take out of the pool. They finish what they are on"),
+});
 export const QueueRefInput = z.object({ queueId });
 export const SetQueueStatusInput = z.object({ queueId, status: z.enum(QUEUE_STATUSES).exclude(["proposed"]) });
 export const ListQueuesInput = z.object({ archived: z.boolean().default(false).describe("Archived queues instead of current ones") });
