@@ -31,6 +31,7 @@ import {
   updateCommsAccount,
   updateConversation,
 } from "@/server/domain/comms";
+import { getUsage, myUsageReporting, reportUsage, saveUsageReporting } from "@/server/domain/agent-usage";
 import type { Ctx } from "@/server/domain/context";
 import { pairKey } from "@/lib/agent-messaging";
 import {
@@ -90,7 +91,6 @@ import {
   queueUsage,
   removeFromQueue,
   removeQueueWorker,
-  reportUsage,
   requestPlan,
   restoreQueueItem,
   saveQueueWorker,
@@ -558,6 +558,17 @@ describe("tenant isolation", () => {
     expect(renewed).toBe(false);
     expect(there.id).not.toBe(agent.id);
     expect((await resolveOAuthAgent(testDb.db, agent.id))?.tenant).toEqual(acme.tenant);
+  });
+
+  it("keeps usage, plans and what agents were asked inside their workspace", async () => {
+    await saveUsageReporting(acmeOwner, { every: "hourly", note: "Acme's words" });
+    await reportUsage(acme.scout.ctx, { usage: { model: "acme-model", tokens: 5 }, plans: [{ name: "Acme plan", limits: [{ name: "Weekly", usedPercent: 50 }] }] });
+    const seen = await getUsage(globexOwner, {});
+    expect(JSON.stringify(seen)).not.toMatch(/acme/i);
+    expect(seen.everyone.every).toBe("off");
+    expect(await myUsageReporting(globexAgent, {})).toBeNull();
+    await expect(saveUsageReporting(globexOwner, { agentId: acme.scout.agentId, every: "off" })).rejects.toMatchObject({ code: "not_found" });
+    await expect(reportUsage(globexAgent, { taskId: acmeTask.id, usage: { tokens: 5 } })).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("reconnects, lists and hands over claims only among one workspace's own agents", async () => {

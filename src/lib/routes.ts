@@ -110,6 +110,8 @@ export const routes = {
   agentNetwork: (slug: string, query?: { pair?: string; days?: string }) => withQuery(`/w/${slug}/agents/network`, query),
   /** Every conversation between agents (own and guest), filtered (`show`, `party`, `q`), with one pair's open (`pair`). */
   agentConversations: (slug: string, query?: { pair?: string; show?: string; party?: string; q?: string }) => withQuery(`/w/${slug}/agents/conversations`, query),
+  /** What agents use and what is left of their plans, over 7 days or 30, and when they report it. */
+  agentUsage: (slug: string, query?: { days?: string }) => withQuery(`/w/${slug}/agents/usage`, query),
   /** Guests and their invites, held messages, and the agent messaging settings; `show=all` adds revoked, called-off and archived ones. */
   agentGuests: (slug: string, query?: { focus?: string; show?: "all" }) => withQuery(`/w/${slug}/agents/guests`, query),
   /** An invite for an agent outside the workspace: the page its person hands it, by its one-time token. */

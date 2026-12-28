@@ -5,6 +5,7 @@ import { isOpenTaskStatus, LIVE_RUN_STATUSES, OPEN_TASK_STATUSES, PLAN_REASON_ME
 import { subtreeIds } from "@/lib/goal-tree";
 import { DAY_MS } from "@/lib/dates";
 import { truncate } from "@/lib/format";
+import { allowanceOf } from "@/lib/usage";
 import {
   BACKUP_AFTER_NUDGES,
   isOffered,
@@ -30,7 +31,7 @@ import { notFound } from "./errors";
 import { recordEvent } from "./events";
 import { pipelineContext, systemContext } from "./pipeline-engine";
 import { takeBackTask } from "./tasks";
-import { dayStart, spendByAgent, type Spend } from "./queue-usage";
+import { dayStart, loadPlans, spendByAgent, type Spend } from "./usage-reports";
 
 /**
  * What keeps a Smart Queue moving without a person: it reads what happened, asks the orchestrator
@@ -266,7 +267,7 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     completedAt: tasks.completedAt,
   };
   const agents = known ?? (await agentsById(ctx));
-  const [taskRows, goalRows, hierarchy, workers, spentToday] = await Promise.all([
+  const [taskRows, goalRows, hierarchy, workers, spentToday, plans] = await Promise.all([
     ctx.db
       .select({ item: queueItems, task: taskFacts })
       .from(queueItems)
@@ -281,6 +282,7 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     ctx.db.select({ id: goals.id, parentId: goals.parentId }).from(goals).where(inTenant(ctx, goals)),
     ctx.db.select().from(queueWorkers).where(and(inTenant(ctx, queueWorkers), eq(queueWorkers.queueId, queue.id))).orderBy(asc(queueWorkers.createdAt), asc(queueWorkers.agentId)),
     spendByAgent(ctx, queue.id, dayStart(now)),
+    loadPlans(ctx, agents),
   ]);
 
   const openIds = taskRows.filter(({ task }) => isOpenTaskStatus(task.status)).map(({ task }) => task.id);
@@ -366,6 +368,8 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
       ...worker,
       live: canWork(agents.get(worker.agentId)),
       active: working.filter(({ queued }) => queued.workerId === worker.agentId).length,
+      // A sub-agent on its parent's plans says nothing of its own.
+      allowance: allowanceOf(plans.filter((plan) => plan.agentIds.includes(worker.agentId)), now) ?? allowanceOf(plans.filter((plan) => plan.agentIds.includes(rootOf(agents, worker.agentId))), now),
       tokensToday: [...spentToday].reduce((sum, [agentId, spend]) => sum + (slotOf(agentId) === worker.agentId ? spend.tokens : 0), 0),
     })),
     goals: chased.filter(({ goal }) => goal.status === "active").map(({ goal, openTasks }) => ({ goalId: goal.id, openTasks })),

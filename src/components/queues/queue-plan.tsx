@@ -302,7 +302,7 @@ function Workers({ view, slug }: { view: QueueView; slug: string }) {
               {worker.skills.length > 0 && `${worker.skills.join(", ")} · `}
               {formatTokens(worker.tokensToday)}
               {worker.dailyTokens !== null && ` of ${formatTokens(worker.dailyTokens)}`} tokens today
-              {worker.quotaPercent !== null && ` · ${worker.quotaPercent}% of its quota left`}
+              {worker.allowance && ` · ${worker.allowance.beyond ? "on usage past its plan" : `${worker.allowance.left}% of its plan left`}`}
             </p>
           </li>
         ))}

@@ -30,9 +30,9 @@ import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb }
 import { freshProof } from "./support/deletion";
 
 const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write"];
-const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "queue:write", "comms:report", "comms:read", "message:send", "guest:invite"];
-/** What only agents do: report messages as a comms agent, and message other agents. */
-const AGENT_WORK: readonly Action[] = ["comms:report", "message:send"];
+const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "queue:write", "usage:report", "comms:report", "comms:read", "message:send", "guest:invite"];
+/** What only agents do: say what they used, report messages as a comms agent, and message other agents. */
+const AGENT_WORK: readonly Action[] = ["usage:report", "comms:report", "message:send"];
 
 const EXPECTED: Record<Role, readonly Action[]> = {
   // Everything but an agent's own work: reporting messages and messaging agents.
@@ -57,7 +57,7 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "guest:invite",
     "guest:review",
   ],
-  agent_read: ["workspace:read"],
+  agent_read: ["workspace:read", "usage:report"],
   agent_write: AGENT_WRITE,
   agent_admin: [
     "workspace:read",
@@ -70,6 +70,7 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "webhook:manage",
     "pipeline:write",
     "queue:write",
+    "usage:report",
     "comms:report",
     "comms:read",
     "message:send",
@@ -428,7 +429,7 @@ describe("backoffice access", () => {
 
   it("offers agents no backoffice tool", () => {
     // Backoffice services take a PlatformCtx, which only a session builds; no tool reaches one.
-    // `report_usage` is an agent telling its own workspace what its work cost, not the backoffice's usage.
-    expect(TOOLS.filter((tool) => /backoffice|platform|usage|audit/.test(tool.name) && tool.name !== "report_usage")).toEqual([]);
+    // `report_usage` and `get_usage` are about what agents spent in their own workspace, not the backoffice's usage.
+    expect(TOOLS.filter((tool) => /backoffice|platform|usage|audit/.test(tool.name) && !["report_usage", "get_usage"].includes(tool.name))).toEqual([]);
   });
 });

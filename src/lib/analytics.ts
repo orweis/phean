@@ -170,6 +170,8 @@ export const EVENTS = {
   queue_status: { params: { status: ["active", "paused", "archived"], was_proposal: BOOL } },
   queue_tab: { params: { tab: ["plan", "usage", "settings"] } },
   queue_usage_window: { params: { days: ["7", "30"] } },
+  usage_window: { params: { days: ["7", "30"] } },
+  usage_reporting_save: { params: { who: ["everyone", "agent"] } },
   queue_add: { params: { what: ["new_task", "task", "goal"], from: ["queue", "task", "goal"] } },
   queue_item_change: { params: { change: ["top", "unpin", "hold", "let_go", "assign", "remove", "restore"] } },
   queue_plan_now: { params: {} },

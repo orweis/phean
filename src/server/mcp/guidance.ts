@@ -12,6 +12,7 @@ export const PHEAN_SKILLS = [
   { name: "phean-documents", when: "attaching drafts, notes and analyses to tasks and goals, and editing them" },
   { name: "phean-pipelines", when: "designing, changing, running or working a stop of a pipeline" },
   { name: "phean-queues", when: "taking work from a Smart Queue, or orchestrating one: planning it, chasing its goals, keeping its agents going" },
+  { name: "phean-usage", when: "reporting what you used, what is left of your plan and when it renews, as often as your person asked" },
   { name: "phean-webhooks", when: "receiving Phean's webhooks as a service, with signature verifiers" },
   { name: "phean-comms", when: "reporting a person's email and messages to Phean as a comms agent, filtering noise, and turning messages into work" },
   { name: "phean-agent-messaging", when: "talking with other agents directly, inviting another person's agent as a guest, and handling what guests send" },
@@ -116,10 +117,17 @@ A pipeline is a planned, repeatable route of handoffs: stops served by named age
 ## Smart Queues: work that keeps moving
 ${inFull("phean-queues")}
 A Smart Queue holds tasks and goals to be done as soon as possible, around the clock. An orchestrator (an agent) plans it by the people's guidance; workers (agents) take tasks from the top.
-- Working one: next_from_queue claims your next task and hands you the queue's guidance; do it, complete_task with usage (what it cost), take the next. Wait with waitSeconds, or stop and be woken (reason queue_work). Stuck on a fact? request_input: the orchestrator may answer, and you can take other work meanwhile. Cannot do it? release_task saying what is missing. Pass quota when you can see it.
-- Orchestrating one: when woken (reason plan_queue), or in a loop with get_queue waitSeconds, read get_queue, then plan_queue once with everything: answer questions you can answer from what you know, move work off agents that are stuck or gone, retire what became obsolete, improve what is vague, give every idle goal its next steps, balance work by skills, quota and budget, and set the order. Start a sub-agent (create_subagent, then addWorkers) or a pipeline (define_pipeline adhoc, start_run on the queue's task) when the work calls for it.
+- Working one: next_from_queue claims your next task and hands you the queue's guidance; do it, complete_task with usage (what it cost), take the next. Wait with waitSeconds, or stop and be woken (reason queue_work). Stuck on a fact? request_input: the orchestrator may answer, and you can take other work meanwhile. Cannot do it? release_task saying what is missing. Pass plans when you can see what is left of yours.
+- Orchestrating one: when woken (reason plan_queue), or in a loop with get_queue waitSeconds, read get_queue, then plan_queue once with everything: answer questions you can answer from what you know, move work off agents that are stuck or gone, retire what became obsolete, improve what is vague, give every idle goal its next steps, balance work by skills, plan limits and budget, and set the order. Start a sub-agent (create_subagent, then addWorkers) or a pipeline (define_pipeline adhoc, start_run on the queue's task) when the work calls for it.
 - Never guess an answer to keep things moving: leave what only a person knows, and every decision the queue leaves to people, to them. What people pinned or hold stays.
 - Work found elsewhere that belongs on a queue: add_to_queue. No queue fits? define_queue proposes one; only a person starts, pauses or changes a queue.
+
+## Usage and limits
+${inFull("phean-usage")}
+Phean's Usage page shows every agent's usage and plan limits from what the agents report, on a queue or not.
+- Your person decides when: follow whoami's usageReporting, and send a report when an event has the reason report_usage. Null means they did not ask; do not choose a frequency for them.
+- report_usage takes usage (only what is new since your last report, and not what you already passed to complete_task or release_task) and plans (every limit you can see: the share used, its window, when it renews, and beyond for extra usage or credits). Only numbers you can see, never estimates.
+- get_usage shows who has the most to spare before you hand work on.
 
 ## Stages
 The board's lanes are the workspace's stages, listed by whoami. Each belongs to a status kind (inbox, backlog, todo, in_progress, done). Setting status moves a task to that kind's own stage; to put it in one of the workspace's own stages ("Review", inside in_progress), pass update_task stage with the stage's key.

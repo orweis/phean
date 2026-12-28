@@ -31,6 +31,8 @@ import {
   type WorkerBlock,
 } from "@/lib/queues";
 
+import type { Allowance } from "@/lib/usage";
+
 import { patchOf, publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agents as agentRows, goals, pipelineRuns, pipelineRunStops, pipelines, queueItems, queuePasses, queues, queueWorkers, tasks, user, type QueueItemRow, type QueuePassRow, type QueueRow } from "../db/schema";
@@ -43,7 +45,7 @@ import { agentsById, findQueue, loadQueue, mayAnswer, reachable, rootOf, seenBy,
 import { runView } from "./pipeline-engine";
 import { ownerFor } from "./pipelines";
 import { assertCan, can } from "./policy";
-import { queueUsageOver, recordUsage, type QueueUsage, type UsageReport } from "./queue-usage";
+import { savePlans, spendOver, type SpendOver } from "./usage-reports";
 import {
   AddQueueTaskInput,
   AddToQueueInput,
@@ -59,7 +61,6 @@ import {
   QueueWorkerInput,
   QueueWorkerRefInput,
   RemoveFromQueueInput,
-  ReportUsageInput,
   RestoreQueueItemInput,
   SetQueueStatusInput,
   UpdateQueueInput,
@@ -396,7 +397,7 @@ export const restoreQueueItem = service(RestoreQueueItemInput, async (ctx, { que
 
 // Taking work
 
-const NO_WORKER: Omit<PoolWorker, "agentId"> = { live: true, skills: [], maxActive: 1, active: 0, dailyTokens: null, tokensToday: 0, quotaPercent: null, quotaResetsAt: null, quotaReportedAt: null, lastHeardAt: null, wokenAt: null, wakes: 0 };
+const NO_WORKER: Omit<PoolWorker, "agentId"> = { live: true, skills: [], maxActive: 1, active: 0, dailyTokens: null, tokensToday: 0, allowance: null, lastHeardAt: null, wokenAt: null, wakes: 0 };
 
 /** The worker an agent counts as on a queue: listed itself, or in its parent's place. A queue with no one listed takes any agent, one task at a time. */
 function workerFor(loaded: LoadedQueue, agentId: string): PoolWorker | null {
@@ -423,32 +424,25 @@ export interface NextFromQueue {
   underWay: { taskId: string; title: string; queueId: string; state: QueueItemState }[];
 }
 
-type Quota = NonNullable<ReturnType<(typeof NextFromQueueInput)["parse"]>["quota"]>;
-
-async function heardFrom(ctx: Ctx, agents: Agents, quota?: Quota, queueId?: string): Promise<void> {
+async function heardFrom(ctx: Ctx, agents: Agents): Promise<void> {
   const family = [...new Set([ctx.actor.id, rootOf(agents, ctx.actor.id)])];
   await ctx.db
     .update(queueWorkers)
-    .set({
-      lastHeardAt: new Date(),
-      wokenAt: null,
-      wakes: 0,
-      ...(quota && { quotaPercent: quota.percent, quotaResetsAt: quota.resetsAt ? new Date(quota.resetsAt) : null, quotaReportedAt: new Date() }),
-    })
-    .where(and(inTenant(ctx, queueWorkers), inArray(queueWorkers.agentId, family), queueId ? eq(queueWorkers.queueId, queueId) : undefined));
+    .set({ lastHeardAt: new Date(), wokenAt: null, wakes: 0 })
+    .where(and(inTenant(ctx, queueWorkers), inArray(queueWorkers.agentId, family)));
 }
 
 /**
  * Claims the next task for the acting agent: from one queue, or from whichever of its queues was
  * served longest ago. Waits up to `waitSeconds` when there is none yet.
  */
-export const nextFromQueue = service(NextFromQueueInput, async (ctx, { queueId, quota, session, waitSeconds }): Promise<NextFromQueue> => {
+export const nextFromQueue = service(NextFromQueueInput, async (ctx, { queueId, plans: said, session, waitSeconds }): Promise<NextFromQueue> => {
   assertCan(ctx, "task:write");
   if (ctx.actor.type !== "agent") throw invalid("Only agents take work from a queue. People take a task from its page.");
   const me = ctx.actor.id;
   const deadline = Date.now() + waitSeconds * 1000;
-  // Quotas are the agent's own, so every queue it works on hears of it.
-  await heardFrom(ctx, await agentsById(ctx), quota);
+  if (said) await savePlans(ctx, said);
+  await heardFrom(ctx, await agentsById(ctx));
 
   for (;;) {
     const candidates = queueId
@@ -507,20 +501,6 @@ async function handOut(
   const reason = stopped ? QUEUE_BLOCK_LABEL[stopped] : blocked ? `${WORKER_BLOCK_LABEL[blocked]}: finish or release what you have first, or wait for your budget to renew` : "Nothing is ready for you now";
   return { handedOut: null, reason, underWay };
 }
-
-/** Files what work on a task cost, or what is left of the agent's own quota, outside completing or releasing it. */
-export const reportUsage = service(ReportUsageInput, async (ctx, { taskId, usage, quota }): Promise<{ report: UsageReport | null }> => {
-  assertCan(ctx, "task:write");
-  if (ctx.actor.type !== "agent") throw invalid("Only agents report usage.");
-  if (!usage && !quota) throw invalid("Report usage, quota or both.");
-  await findTask(ctx, taskId);
-  return inTransaction(ctx, async (tx) => {
-    if (quota) await heardFrom(tx, await agentsById(tx), quota);
-    // A report along the way is a sign of work, so the task has not gone quiet.
-    if (usage) await tx.db.update(tasks).set({ updatedAt: new Date() }).where(and(tenantRow(tx, tasks, taskId), eq(tasks.claimedByAgentId, tx.actor.id)));
-    return { report: usage ? await recordUsage(tx, taskId, usage) : null };
-  });
-});
 
 // Planning
 
@@ -817,9 +797,8 @@ export interface QueueWorkerView {
   dailyTokens: number | null;
   tokensToday: number;
   costMicrosToday: number;
-  quotaPercent: number | null;
-  quotaResetsAt: Date | null;
-  quotaReportedAt: Date | null;
+  /** What is left of its own plans, as it last reported. */
+  allowance: Allowance | null;
   lastHeardAt: Date | null;
   block: WorkerBlock | null;
   /** Whether Phean can wake it: it has a webhook or an open stream. */
@@ -1034,9 +1013,7 @@ async function describeQueue(ctx: Ctx, row: QueueRow): Promise<QueueView> {
         dailyTokens: worker.dailyTokens,
         tokensToday: worker.tokensToday,
         costMicrosToday: loaded.spentToday.get(worker.agentId)?.costMicros ?? 0,
-        quotaPercent: worker.quotaPercent,
-        quotaResetsAt: worker.quotaResetsAt,
-        quotaReportedAt: worker.quotaReportedAt,
+        allowance: worker.allowance,
         lastHeardAt: worker.lastHeardAt,
         block: workerBlock(worker, now),
         reachable: reach.has(worker.agentId),
@@ -1122,10 +1099,10 @@ export const listQueues = service(ListQueuesInput, async (ctx, { archived }): Pr
 });
 
 /** What a queue spent and finished over a week or a month. */
-export const queueUsage = service(QueueUsageInput, async (ctx, { queueId, days }): Promise<QueueUsage> => {
+export const queueUsage = service(QueueUsageInput, async (ctx, { queueId, days }): Promise<SpendOver> => {
   assertCan(ctx, "workspace:read");
   await findQueue(ctx, queueId);
-  return queueUsageOver(ctx, queueId, days);
+  return spendOver(ctx, { queueId, days });
 });
 
 /** The queue a task or goal is on, and those it could go on. */

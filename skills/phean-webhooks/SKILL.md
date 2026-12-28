@@ -134,6 +134,7 @@ With Flask use `request.get_data()`, and with FastAPI `await request.body()`, fo
   - `handed_to_you`: someone is handing a task off to you by name (`task.handed_off`), or handing back one you handed off (`data.handBack` is true); read its `note`, then `claim_task` to pick it up. A pipeline's handoff you have not picked up is sent again as `task.handoff_retried` (see "Resent handoffs" below);
   - `handed_off_by_you`: a change to a task you handed off (picked up, updated, a question asked, handed back, completed, released, handed on), so you hear how it ends;
   - `watching:task` / `watching:goal` / `watching:memory`: something you follow changed;
+  - `report_usage`: your usage report is overdue (`usage.report_due`); send it with `report_usage` (the phean-usage skill);
   - `in_watched_goal`: a change filed under a goal you follow;
   - `about_watched_task`: a memory about a task you follow;
   - `workspace`: you registered with `scope: "all"`.

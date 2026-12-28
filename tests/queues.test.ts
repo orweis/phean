@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { events, pushDeliveries, pushDevices, queueItems, queues, queueWorkers, realtimeStreams, tasks } from "@/server/db/schema";
+import { reportUsage } from "@/server/domain/agent-usage";
 import { agentContext, authenticateAgentToken, createSubagent, revokeAgent } from "@/server/domain/agents";
 import { decideCommsAccount, linkMessage, registerCommsAccount, reportMessages } from "@/server/domain/comms";
 import type { Ctx } from "@/server/domain/context";
@@ -23,7 +24,6 @@ import {
   queuePlace,
   queueUsage,
   removeFromQueue,
-  reportUsage,
   requestPlan,
   restoreQueueItem,
   saveQueueWorker,
@@ -160,10 +160,10 @@ describe("taking work", () => {
     expect((await nextFromQueue(grok, { queueId })).handedOut?.task.title).toBe("Fix billing");
   });
 
-  it("moves work from a worker out of quota to one that fits", async () => {
+  it("moves work from a worker whose plan is spent to one that fits", async () => {
     await queued("Fix sign-up", { needs: ["code"], assignTo: "Closer" });
     expect((await nextFromQueue(grok, { queueId })).handedOut).toBeNull();
-    expect((await nextFromQueue(closer, { queueId, quota: { percent: 0 } })).nothing[0]!.reason).toMatch(/Out of quota/);
+    expect((await nextFromQueue(closer, { queueId, plans: [{ limits: [{ name: "Weekly", usedPercent: 100 }] }] })).nothing[0]!.reason).toMatch(/Out of plan limits/);
     expect((await nextFromQueue(grok, { queueId })).handedOut?.task.title).toBe("Fix sign-up");
   });
 
@@ -183,7 +183,7 @@ describe("taking work", () => {
   it("refuses a report that says nothing, and one from a person", async () => {
     const taskId = await queued("Fix sign-up");
     await expect(reportUsage(grok, { taskId, usage: { model: "grok-5" } })).rejects.toThrow(/at least one/);
-    await expect(reportUsage(human, { taskId, usage: { tokens: 5 } })).rejects.toThrow(/Only agents/);
+    await expect(reportUsage(human, { taskId, usage: { tokens: 5 } })).rejects.toMatchObject({ code: "forbidden" });
   });
 
   it("gives up on a task let go three times, until it is planned afresh", async () => {

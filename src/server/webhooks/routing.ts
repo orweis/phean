@@ -50,11 +50,13 @@ const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
 
 /**
  * A Smart Queue waking one of its agents: its orchestrator when the plan needs it (`plan_queue`), a
- * worker when there is work for it (`queue_work`). Delivered to `toAgentId` whatever it subscribes to.
+ * worker when there is work for it (`queue_work`). And an agent whose usage report is overdue
+ * (`report_usage`). Delivered to `toAgentId` whatever it subscribes to.
  */
-const QUEUE_WAKES = new Map([
+const WAKES = new Map([
   ["queue.plan_requested", "plan_queue"],
   ["queue.work_ready", "queue_work"],
+  ["usage.report_due", "report_usage"],
 ]);
 
 /** Which topics an event belongs to; an agent gets it if its webhook subscribes to any of them. */
@@ -75,12 +77,12 @@ export function topicsOf(action: string): WebhookTopic[] {
 }
 
 /**
- * Whether anyone can hear an event: it belongs to a topic, or it is a message or a queue's wake-up, which reaches its
+ * Whether anyone can hear an event: it belongs to a topic, or it is a message or a wake-up, which reaches its
  * recipient whatever it subscribes to and so has no topic of its own. The outbox and the realtime
  * stream both filter by this, never by `topicsOf` alone, or messages would never leave.
  */
 export function isRoutable(action: string): boolean {
-  return topicsOf(action).length > 0 || MESSAGE_ACTIONS.has(action) || QUEUE_WAKES.has(action);
+  return topicsOf(action).length > 0 || MESSAGE_ACTIONS.has(action) || WAKES.has(action);
 }
 
 const isWatched = (type: string): type is WatchedType => (WATCHED_ENTITY_TYPES as readonly string[]).includes(type);
@@ -181,7 +183,7 @@ export function routeEvent(event: RoutedEvent, listener: Listener, watching: Wat
     if (event.data.toAgentId === listener.agentId) reasons.add("messaged_you");
     else if (typeof event.data.toAgentId === "string") forSubagent(event.data.toAgentId, "messaged_you");
   }
-  const wake = QUEUE_WAKES.get(event.action);
+  const wake = WAKES.get(event.action);
   if (wake) {
     if (event.data.toAgentId === listener.agentId) reasons.add(wake);
     else if (typeof event.data.toAgentId === "string") forSubagent(event.data.toAgentId, wake);

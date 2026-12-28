@@ -14,7 +14,7 @@ Phean runs no model, so the split between Phean and the orchestrator is the hear
 | Wakes idle workers when there is work for them | Better titles, context and links on tasks |
 | Wakes the orchestrator when the plan needs it | New tasks that move a goal on |
 | Stops handing out work when a budget is spent | Which worker suits a task, and shifting work between Claude, Grok and others |
-| Lets another capable worker take a task whose worker is out of quota | What is obsolete, a duplicate, or not worth doing |
+| Lets another capable worker take a task whose worker's plan is spent | What is obsolete, a duplicate, or not worth doing |
 | Parks a task that failed three times, flags one that went quiet | What to do about parked and quiet tasks |
 | Adds up the usage agents report | How to spend what is left |
 
@@ -58,7 +58,7 @@ It is the most important part of the queue: everything that happens reaches it, 
 - **Queue** (`sq_…`): name, purpose, guidance (the prompt the orchestrator plans by and workers read with each task), orchestrator, status, limits.
   - Status: `proposed` (an agent suggested it, a person starts it), `active`, `paused` (nothing is handed out, work under way finishes), `archived`.
   - Limits: tasks at once, tokens a day, dollars a day, how often to plan at least, how long a task may go quiet.
-- **Worker**: an agent in the queue's pool, with what it can do (`skills`: "code", "research"), how many tasks it takes at once, a daily token budget, and the quota it last reported ("35% left, resets 18:00"). A sub-agent works in its parent's place unless it is listed itself. A queue with no workers listed is open to any Write agent that asks, but Phean wakes only listed ones.
+- **Worker**: an agent in the queue's pool, with what it can do (`skills`: "code", "research"), how many tasks it takes at once, a daily token budget, and what is left of its plan as it last reported it ("35% left, renews 18:00"). A sub-agent works in its parent's place unless it is listed itself. A queue with no workers listed is open to any Write agent that asks, but Phean wakes only listed ones.
 - **Item**: one task or one goal on the queue. A task or a goal is on one queue at a time. A task's item holds its place, the skills it needs, who it is assigned to, the tasks it waits for, whether it is held, how many times it was tried, and the orchestrator's one-line reason for all that. Whether it is done lives on the task itself, so the board, the queue and the timeline can never disagree.
 - **Planning pass**: one round of the orchestrator's changes, with its summary. Passes are the queue's history.
 - **Usage report**: tokens in and out, cost, model and minutes for one piece of work, from the agent that did it.
@@ -89,7 +89,7 @@ A goal on a queue is never handed to a worker. It is a standing order: while the
 
 **Wake.** When there is ready work a worker could take, Phean wakes it (`queue.work_ready`), again with backoff until it asks. Both wake-ups travel by webhook or realtime stream whatever the agent's topics are, so a Claude Code routine or a Grok bot starts by itself. They stay out of the activity feed.
 
-**Balance.** The orchestrator sees each worker's tasks under way, tokens and dollars today, budget and the quota it last reported, and moves work by assigning tasks. When several workers could take a task, Phean wakes the one with the most to spare. Between passes Phean lets any worker with the right skills take a task whose assigned worker is out of budget, out of quota, or no longer connected.
+**Balance.** The orchestrator sees each worker's tasks under way, tokens and dollars today, budget and what is left of its plan, and moves work by assigning tasks. When several workers could take a task, Phean wakes the one with the most to spare. Between passes Phean lets any worker with the right skills take a task whose assigned worker is out of budget, out of plan limits, or no longer connected.
 
 ## Agent interface (MCP)
 
@@ -99,7 +99,7 @@ A goal on a queue is never handed to a worker. It is a standing order: while the
 | `get_queue` | any | Everything to plan by: guidance, why a pass is wanted, items in order with state, goals and whether each has a next step, results since the last pass, workers' load and usage, limits |
 | `define_queue` | Write | Proposes a queue; a person starts it |
 | `add_to_queue` | Write | Puts existing tasks and goals on a queue, or new tasks |
-| `next_from_queue` | workers | Claims the next task for you. Takes the quota you have left, and can wait for work |
+| `next_from_queue` | workers | Claims the next task for you. Takes what is left of your plans, and can wait for work |
 | `plan_queue` | orchestrator | One pass: `create`, `add`, `update`, `answer`, `requeue`, `retire`, `remove`, `addWorkers`, `order`, and a summary |
 | `report_usage` | Write | Usage for a task, when it was not sent with `complete_task` or `release_task` |
 

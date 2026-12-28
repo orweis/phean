@@ -119,7 +119,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(79);
+      expect(tools).toHaveLength(80);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -501,10 +501,10 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       }
     };
 
-    it("read agents list only read-only tools", async () => {
+    it("read agents list only read-only tools, and the one to report their usage", async () => {
       const tools = await listed("read");
       expect(tools.length).toBeGreaterThan(10);
-      expect(tools.filter((tool) => !tool.annotations?.readOnlyHint).map((tool) => tool.name)).toEqual([]);
+      expect(tools.filter((tool) => !tool.annotations?.readOnlyHint).map((tool) => tool.name)).toEqual(["report_usage"]);
       expect(tools.map((tool) => tool.name)).toEqual(expect.arrayContaining(["whoami", "list_tasks", "search"]));
       expect(tools.map((tool) => tool.name)).not.toContain("list_agents");
     });
@@ -574,7 +574,6 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       add_to_queue: { queueId: "sq_x", taskIds: ["t_x"] },
       next_from_queue: {},
       plan_queue: { queueId: "sq_x", summary: "Nothing to change" },
-      report_usage: { taskId: "t_x", usage: { tokens: 1 } },
       send_agent_message: { to: "Closer", body: "Hi" },
       check_agent_messages: {},
       invite_guest_agent: { label: "Max's assistant", agents: ["Scout"] },
@@ -583,7 +582,8 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       update_guest_agent: { guestId: "gu_x", note: "n" },
       update_messaging_settings: { retentionDays: 30 },
     };
-    const changing = TOOLS.filter((tool) => !tool.annotations.readOnlyHint);
+    // Reporting usage is every agent's to do (tests/agent-usage.test.ts).
+    const changing = TOOLS.filter((tool) => !tool.annotations.readOnlyHint && tool.name !== "report_usage");
 
     it("has a sample input for every tool that changes something", () => {
       expect(changing.map((tool) => tool.name).sort()).toEqual(Object.keys(INPUT).sort());

@@ -1,6 +1,8 @@
 import { DAY_MS } from "./dates";
 import { PLAN_REASONS, PRIORITIES, type PlanReason, type Priority, type QueueItemState, type TaskStatus } from "./domain";
 
+import type { Allowance } from "./usage";
+
 /**
  * The rules of a Smart Queue, as pure functions: where an item stands, who may take what, when the
  * orchestrator should plan and which workers to wake. Phean applies them without a model, so a
@@ -20,8 +22,6 @@ export const PLAN_GAP_MINUTES = 5;
 export const BACKUP_AFTER_NUDGES = 2;
 /** An agent heard from this recently is awake, and asks for itself. */
 const AWAKE_MINUTES = 2;
-/** A quota reported without a renewal time is trusted this long. */
-const QUOTA_TRUST_MS = DAY_MS / 4;
 
 export const QUEUE_LIMITS = { items: 500, workers: 50, changes: 100, skills: 10, waitsFor: 10, maxActive: 50, waitSeconds: 240 } as const;
 
@@ -117,9 +117,8 @@ export interface PoolWorker {
   active: number;
   dailyTokens: number | null;
   tokensToday: number;
-  quotaPercent: number | null;
-  quotaResetsAt: Date | null;
-  quotaReportedAt: Date | null;
+  /** What is left of its own plans, as it last reported; null when it never did. */
+  allowance: Allowance | null;
   lastHeardAt: Date | null;
   wokenAt: Date | null;
   wakes: number;
@@ -133,10 +132,7 @@ export type WorkerBlock = "gone" | "budget" | "quota" | "busy";
 export function workerBlock(worker: PoolWorker, now: Date): WorkerBlock | null {
   if (!worker.live) return "gone";
   if (worker.dailyTokens !== null && worker.tokensToday >= worker.dailyTokens) return "budget";
-  if (worker.quotaPercent === 0) {
-    const until = worker.quotaResetsAt ?? (worker.quotaReportedAt && new Date(worker.quotaReportedAt.getTime() + QUOTA_TRUST_MS));
-    if (until && until > now) return "quota";
-  }
+  if (worker.allowance?.left === 0 && !worker.allowance.beyond) return "quota";
   return worker.active >= worker.maxActive ? "busy" : null;
 }
 
@@ -201,7 +197,7 @@ export const QUEUE_BLOCK_LABEL: Record<QueueBlock, string> = {
 export const WORKER_BLOCK_LABEL: Record<WorkerBlock, string> = {
   gone: "Not connected",
   budget: "Budget spent for today",
-  quota: "Out of quota",
+  quota: "Out of plan limits",
   busy: "At its limit",
 };
 
@@ -320,9 +316,9 @@ export function stallOf(queue: QueueState, request: Pick<PlanRequest, "requested
 /** A worker woken this often without a word may not be there: others are asked first. */
 const UNANSWERED_WAKES = 2;
 
-/** Who goes first among workers that could take the same task: one that answers, then more of its quota left, then less spent today. */
+/** Who goes first among workers that could take the same task: one that answers, then more of its plan left, then less spent today. */
 const mostToSpare = (a: PoolWorker, b: PoolWorker) =>
-  Number(a.wakes >= UNANSWERED_WAKES) - Number(b.wakes >= UNANSWERED_WAKES) || (b.quotaPercent ?? 100) - (a.quotaPercent ?? 100) || a.tokensToday - b.tokensToday;
+  Number(a.wakes >= UNANSWERED_WAKES) - Number(b.wakes >= UNANSWERED_WAKES) || (b.allowance?.left ?? 100) - (a.allowance?.left ?? 100) || a.tokensToday - b.tokensToday;
 
 /**
  * The workers to wake now, those with the most to spare first so use evens out across the pool, each

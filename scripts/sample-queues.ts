@@ -112,7 +112,7 @@ export async function seedSampleQueues(db: Db, owner: Ctx): Promise<number> {
     },
   ]);
   await db.insert(queueWorkers).values([
-    { tenantId, queueId, agentId: agentId("Finance clerk"), skills: ["accounting"], maxActive: 2, dailyTokens: 1_000_000, quotaPercent: 62, quotaReportedAt: ago(3 * HOUR), lastHeardAt: ago(3 * HOUR), createdAt: ago(21 * DAY) },
+    { tenantId, queueId, agentId: agentId("Finance clerk"), skills: ["accounting"], maxActive: 2, dailyTokens: 1_000_000, lastHeardAt: ago(3 * HOUR), createdAt: ago(21 * DAY) },
     { tenantId, queueId, agentId: agentId("Inbox sweeper"), skills: ["writing", "research"], maxActive: 2, lastHeardAt: ago(HOUR), createdAt: ago(21 * DAY) },
   ]);
   const item = { tenantId, queueId, ...byPlanner, createdAt: ago(5 * DAY), plannedAt: ago(5 * HOUR) };

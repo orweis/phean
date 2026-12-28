@@ -56,14 +56,15 @@ const worker = (agentId: string, set: Partial<PoolWorker> = {}): PoolWorker => (
   active: 0,
   dailyTokens: null,
   tokensToday: 0,
-  quotaPercent: null,
-  quotaResetsAt: null,
-  quotaReportedAt: null,
+  allowance: null,
   lastHeardAt: null,
   wokenAt: null,
   wakes: 0,
   ...set,
 });
+
+/** A plan with nothing left for another hour. */
+const spent = { left: 0, resetsAt: ago(-60), beyond: false };
 
 const queue = (set: Partial<QueueState> = {}): QueueState => ({
   status: "active",
@@ -130,15 +131,15 @@ describe("who takes what", () => {
     expect(canTake(grok, coding, [grok, claude], now)).toBe(false);
     // Busy passes by itself, so its work waits for it.
     expect(canTake(grok, coding, [grok, { ...claude, active: 1 }], now)).toBe(false);
-    expect(canTake(grok, coding, [grok, { ...claude, quotaPercent: 0, quotaReportedAt: ago(5) }], now)).toBe(true);
+    expect(canTake(grok, coding, [grok, { ...claude, allowance: spent }], now)).toBe(true);
     expect(canTake(grok, coding, [grok, { ...claude, dailyTokens: 10, tokensToday: 10 }], now)).toBe(true);
     expect(canTake(grok, { ...coding, needs: ["writing"] }, [grok, { ...claude, live: false }], now)).toBe(false);
   });
 
-  it("trusts a spent quota until it renews, or six hours when no one said when", () => {
-    expect(workerBlock(worker("a", { quotaPercent: 0, quotaReportedAt: ago(5), quotaResetsAt: ago(1) }), now)).toBeNull();
-    expect(workerBlock(worker("a", { quotaPercent: 0, quotaReportedAt: ago(5 * 60) }), now)).toBe("quota");
-    expect(workerBlock(worker("a", { quotaPercent: 0, quotaReportedAt: ago(7 * 60) }), now)).toBeNull();
+  it("stops a worker whose plan is spent, unless the plan pays for more", () => {
+    expect(workerBlock(worker("a", { allowance: spent }), now)).toBe("quota");
+    expect(workerBlock(worker("a", { allowance: { ...spent, beyond: true } }), now)).toBeNull();
+    expect(workerBlock(worker("a", { allowance: { ...spent, left: 1 } }), now)).toBeNull();
   });
 
   it("hands nothing out over a budget or past the queue's own limit", () => {
@@ -157,7 +158,7 @@ describe("who takes what", () => {
     expect(workersToWake(queue({ tasks: three, workers }), now).map((one) => one.agentId)).toEqual(["asleep"]);
     expect(workersToWake(queue({ tasks: three, workers, maxActive: 2 }), now)).toEqual([]);
     // Between agents that fit alike, the one with more to spare gets it.
-    const pair = [worker("grok", { tokensToday: 900 }), worker("claude", { tokensToday: 100 }), worker("low", { quotaPercent: 20 })];
+    const pair = [worker("grok", { tokensToday: 900 }), worker("claude", { tokensToday: 100 }), worker("low", { allowance: { ...spent, left: 20 } })];
     expect(workersToWake(queue({ tasks: [task("1")], workers: pair }), now).map((one) => one.agentId)).toEqual(["claude"]);
     // One that cannot be woken, or does not answer, keeps no work from the others.
     const silent = [worker("deaf", { reachable: false }), worker("silent", { wokenAt: ago(15), wakes: 2 }), worker("there", { tokensToday: 900 })];
