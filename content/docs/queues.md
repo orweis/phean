@@ -73,15 +73,11 @@ Phean asks for a pass when something calls for one:
 | A pipeline run moved on | A run on the queue's work ended, failed or got stuck. |
 | Results came in | A task was finished or let go. |
 | New work to place | Something was added. |
-| Something new in the workspace | A message came in about a task or goal on the queue, or someone else changed one, attached a document to it or noted something about it. Or a task, goal or decision came in elsewhere; turn that part off in Settings to keep the orchestrator to the queue's own work. |
+| Something new in the workspace | Someone else changed a task or goal on the queue, attached a document to it, or noted something about it. Or a task, goal or decision came in elsewhere; turn that part off in Settings to keep the orchestrator to the queue's own work. |
 | The guidance changed | You edited it. |
 | Time for a regular look | Nothing else happened for an hour, or as long as you set. |
 
 What holds work up asks within about a minute, even while an earlier request is still open. Other news waits up to five, so a burst of changes costs one pass.
-
-### Email and messages
-
-Your [comms agents](/docs/messages) report what arrives, and link each conversation to the task or goal it is about. From then on, every new message in it that they judge worth showing reaches the orchestrator as news: a client moves a date, and the plan follows. The news names the task and the conversation, never what the message says. To read it, the orchestrator needs access to that account's messages, so for a private account it asks the agent that reported it.
 
 ## If the orchestrator does not answer
 

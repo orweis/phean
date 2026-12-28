@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { COMMS_ENABLED } from "@/lib/features";
 import { events, pushDeliveries, pushDevices, queueItems, queues, queueWorkers, realtimeStreams, tasks } from "@/server/db/schema";
 import { reportUsage } from "@/server/domain/agent-usage";
 import { agentContext, authenticateAgentToken, createSubagent, revokeAgent } from "@/server/domain/agents";
@@ -446,7 +447,7 @@ describe("hearing of what matters", () => {
 
     await caughtUp();
     await mail("a", "a-2");
-    expect((await getQueue(scout, { queueId })).tasks[0]!.conversations).toMatchObject([{ conversationId: messages[0]!.conversationId, title: "Contract" }]);
+    expect((await getQueue(scout, { queueId })).tasks[0]!.conversations).toMatchObject(COMMS_ENABLED ? [{ conversationId: messages[0]!.conversationId, title: "Contract" }] : []);
     expect(await news()).toHaveLength(1);
     expect(JSON.stringify(await news())).not.toContain("cancel");
     await caughtUp();

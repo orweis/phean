@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { COMMS_ENABLED } from "../src/lib/features";
 import { expectAccessible } from "./support/checks";
 import { DEMO_SESSION } from "./support/env";
 
@@ -52,8 +53,14 @@ test("a person reads agents' conversations, guests' included, from the Agents ta
     await expect(list).toContainText(/Finance clerk and Inbox sweeper|Inbox sweeper and Finance clerk/);
   });
 
-  await test.step("the Messages page points to agents' conversations too", async () => {
+  await test.step("Messages points to agents' conversations too, while it is on", async () => {
     await page.goto("/w/globex/messages");
+    if (!COMMS_ENABLED) {
+      await expect(page.getByRole("heading", { name: "Nothing here" })).toBeVisible();
+      await page.goto("/w/globex");
+      await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Messages/ })).toHaveCount(0);
+      return;
+    }
     await page.getByRole("link", { name: "Agents' conversations" }).click();
     await expect(page).toHaveURL(/\/w\/globex\/agents\/conversations$/);
   });

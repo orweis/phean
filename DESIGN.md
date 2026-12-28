@@ -485,6 +485,8 @@ A document reads like a page of the ledger: its title as the page's headline (Ma
 
 ### Messages
 
+Off while it is reworked (`COMMS_ENABLED` in `lib/features.ts`).
+
 The Messages page is a feed beside a conversation beside its context, collapsing to one column on phones (the feed is the page; a conversation replaces it, with a Messages link back). Feed rows lead with the channel's icon (`ChannelMark`), set a conversation that needs the person in semibold with the `wait` badge, and mark the open one with `data-selected`, `aria-current` and a brand rule on its left edge. A conversation takes its kind's layout: **chat** is `fill` bubbles with the person's own in `accent-tint` on the right; **mail** is a `surface` card per message with To and Cc in muted text, and a subject only when it changes; **thread** is each root post on a faint `fill` with replies indented behind a hairline. Message text is plain text with its line breaks kept, never HTML or Markdown, so nothing loads from a sender's server; a summary carries a muted "Summary by" line with a sparkle icon. An account an agent asks to report is a row with two selects and Allow (primary); Decline is ghost and confirms.
 
 ### Peeks

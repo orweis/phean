@@ -49,6 +49,7 @@ import {
 import { DOCUMENT_FORMATS } from "@/lib/documents";
 import { CONVERSATION_FILTERS, DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVITE_TOKEN_PREFIX, MESSAGING_LIMITS, OFF_TOPIC_ACTIONS, TOPIC_KEY_PATTERN } from "@/lib/agent-messaging";
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
+import { COMMS_ENABLED } from "@/lib/features";
 import { QUEUE_LIMITS } from "@/lib/queues";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
 import { USAGE_CADENCES, USAGE_LIMITS, USAGE_UNITS } from "@/lib/usage";
@@ -148,7 +149,7 @@ export const TaskDraft = z.object({
     .min(1)
     .max(LIMITS.ref)
     .optional()
-    .describe("The reported message (ms_...) this task came from: Phean links the two both ways"),
+    .describe(COMMS_ENABLED ? "The reported message (ms_...) this task came from: Phean links the two both ways" : "Leave out: Messages is turned off"),
 });
 
 export const CaptureTasksInput = z.object({ tasks: z.array(TaskDraft).min(1).max(100) });
@@ -449,7 +450,7 @@ export const RememberInput = z.object({
   tags: tags.default([]),
   goalId: goalId.optional(),
   taskId: taskId.optional(),
-  messageId: z.string().trim().min(1).max(LIMITS.ref).optional().describe("The reported message (ms_...) you learned it from"),
+  messageId: z.string().trim().min(1).max(LIMITS.ref).optional().describe(COMMS_ENABLED ? "The reported message (ms_...) you learned it from" : "Leave out: Messages is turned off"),
 });
 
 export const UpdateMemoryInput = z.object({

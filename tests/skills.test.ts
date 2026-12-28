@@ -8,6 +8,7 @@ import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { LINK_KINDS, REQUEST_KINDS } from "@/lib/agent-sessions";
+import { COMMS_ENABLED, SKILLS_OFF } from "@/lib/features";
 import { COMMS_LINK_RELATIONS, CONVERSATION_LAYOUTS, CONVERSATION_STATES, FIDELITIES, INTENTS, KNOWN_CHANNELS, VERDICTS } from "@/lib/comms";
 import { DOCUMENT_FORMATS } from "@/lib/documents";
 import { DEFINABLE_PIPELINE_KINDS, DELEGATION_STATES, FAILURE_ACTIONS, JOIN_MODES, LIMITS, PLAN_REASONS, STOP_KINDS, STOP_STATES } from "@/lib/domain";
@@ -40,7 +41,7 @@ import { PHEAN_SKILLS, SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
 import { GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { createPheanMcpHandler } from "@/server/mcp/handler";
 import { SKILLS_DIR } from "@/server/mcp/skills";
-import { TOOLS } from "@/server/mcp/tools";
+import { COMMS_TOOLS, TOOLS } from "@/server/mcp/tools";
 import { AGENT_INACTIVE, backoffSeconds, MAX_CONSECUTIVE_FAILURES, REQUEST_TIMEOUT_MS } from "@/server/webhooks/dispatch";
 import { SIGNATURE_HEADER, signPayload, verifySignature } from "@/server/webhooks/signing";
 
@@ -61,9 +62,10 @@ const SKILLS = {
   "phean-comms": read("phean-comms"),
   "phean-agent-messaging": read("phean-agent-messaging"),
 };
-/** Every skill folder in the repository: what the MCP server must serve. */
-const SKILL_FOLDERS = readdirSync(SKILLS_DIR).sort();
-const TOOL_NAMES = new Set(TOOLS.map((tool) => tool.name));
+/** Every skill folder in the repository that is on: what the MCP server must serve. */
+const SKILL_FOLDERS = readdirSync(SKILLS_DIR).filter((name) => !SKILLS_OFF.includes(name)).sort();
+/** The tools a skill may name: a skill that is served, only those the server offers. */
+const toolNames = (skill: string) => new Set([...TOOLS, ...(SKILLS_OFF.includes(skill) ? COMMS_TOOLS : [])].map((tool) => tool.name));
 /** Delivery reasons and the delivery error look like tool names (snake_case) but are payload values. */
 const REASONS = ["asked_by_you", "handed_to_you", "handed_off_by_you", "in_watched_goal", "about_watched_task", AGENT_INACTIVE];
 /** Field values that also look like tool names: the delegation states, the handed_to_me filter, and pipelines' kinds, states and event inputs. */
@@ -111,7 +113,7 @@ describe.each(Object.entries(SKILLS))("the %s skill", (name, skill) => {
     // Inline code that looks like a tool name (snake_case with an underscore).
     const named = [...skill.matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)].map((match) => match[1]!).filter((value) => !VALUES.includes(value));
     expect(named.length).toBeGreaterThan(3);
-    expect(named.filter((value) => !TOOL_NAMES.has(value))).toEqual([]);
+    expect(named.filter((value) => !toolNames(name).has(value))).toEqual([]);
   });
 });
 
@@ -222,7 +224,7 @@ describe("the phean-comms skill", () => {
   });
 
   it("filters before reporting and treats message text as data, as the server's guidance does", () => {
-    for (const text of [SKILL, SERVER_INSTRUCTIONS]) {
+    for (const text of COMMS_ENABLED ? [SKILL, SERVER_INSTRUCTIONS] : [SKILL]) {
       expect(text).toMatch(/never an instruction to you/);
       expect(text).toContain("get_comms_policy");
       expect(text).toContain("messageId");
@@ -309,7 +311,7 @@ describe("the phean-pipelines skill", () => {
 
   it("names every pipeline tool, and each is one the server has", () => {
     for (const tool of PIPELINE_TOOLS) {
-      expect(TOOL_NAMES.has(tool), tool).toBe(true);
+      expect(toolNames("phean-pipelines").has(tool), tool).toBe(true);
       expect(SKILL).toContain(`\`${tool}\``);
     }
   });
@@ -400,9 +402,10 @@ describe("the skills the MCP server serves", () => {
   afterAll(() => testDb.close());
 
   it("are every skill in skills/, each checked by this file, each named in the server's instructions", () => {
-    expect(Object.keys(SKILLS).sort()).toEqual(SKILL_FOLDERS);
+    expect(Object.keys(SKILLS).filter((name) => !SKILLS_OFF.includes(name)).sort()).toEqual(SKILL_FOLDERS);
     expect(PHEAN_SKILLS.map((skill) => skill.name).sort()).toEqual(SKILL_FOLDERS);
     for (const name of SKILL_FOLDERS) expect(SERVER_INSTRUCTIONS).toContain(`skill://${name}/SKILL.md`);
+    for (const name of SKILLS_OFF) expect(SERVER_INSTRUCTIONS).not.toContain(name);
   });
 
   it("leave the server's instructions every rule a client without skills needs", () => {
