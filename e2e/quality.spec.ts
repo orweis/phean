@@ -46,6 +46,9 @@ const PAGES = [
   "/w/globex/pipelines?kind=adhoc",
   "/w/globex/pipelines?runs=stuck",
   "/w/globex/pipelines/p_missing",
+  "/w/globex/queues",
+  "/w/globex/queues?show=archived",
+  "/w/globex/queues/sq_missing",
   "/w/globex/agents/ag_missing/webhook",
   "/w/globex/pipelines/runs/r_missing",
   "/docs",
@@ -95,6 +98,7 @@ const PANELS = [
   ["/w/globex/documents", "New document"],
   ["/w/globex/pipelines", "New pipeline"],
   ["/w/globex/pipelines", "Start run of"],
+  ["/w/globex/queues", "New queue"],
   ["/w/globex/agents", "Key for a bot"],
   ["/account", "Change password"],
   ["/w/globex/settings", "Delete workspace"],
@@ -109,6 +113,14 @@ async function openPanel(page: Page, path: string, trigger: string) {
     .first();
   await panel.locator("summary").click();
   return panel;
+}
+
+/** The seeded running queue's pages, one per tab. */
+async function queuePages(page: Page): Promise<string[]> {
+  await page.goto("/w/globex/queues");
+  const queue = await page.getByRole("link", { name: "Partner launch" }).getAttribute("href");
+  expect(queue).toMatch(/^\/w\/globex\/queues\/sq_/);
+  return [queue!, `${queue}?view=usage`, `${queue}?view=usage&days=30`, `${queue}?view=settings`];
 }
 
 /**
@@ -182,6 +194,13 @@ test.describe("signed in", () => {
 
   test("a pipeline's tabs and a run's views have no detectable accessibility violations", async ({ page }) => {
     for (const path of await pipelinePages(page)) {
+      await page.goto(path);
+      await expectAccessible(page);
+    }
+  });
+
+  test("a queue's tabs have no detectable accessibility violations", async ({ page }) => {
+    for (const path of await queuePages(page)) {
       await page.goto(path);
       await expectAccessible(page);
     }
@@ -410,6 +429,13 @@ test.describe("signed in", () => {
 
     test("a pipeline's tabs and a run's views keep everything inside the screen", async ({ page }) => {
       for (const path of await pipelinePages(page)) {
+        await page.goto(path);
+        await expectNothingCutOff(page);
+      }
+    });
+
+    test("a queue's tabs keep everything inside the screen", async ({ page }) => {
+      for (const path of await queuePages(page)) {
         await page.goto(path);
         await expectNothingCutOff(page);
       }

@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
 import { DEFAULT_COMMS_PROMPT } from "@/lib/comms";
-import { GOAL_STATUS_META } from "@/lib/domain";
+import { GOAL_STATUS_META, QUEUE_STATUS_META } from "@/lib/domain";
 import { LAST_WORKSPACE_COOKIE } from "@/lib/last-workspace";
 import { engineLabel } from "@/lib/message-classifier";
 import { routes } from "@/lib/routes";
@@ -52,6 +52,19 @@ import {
   updatePipeline,
   updateRun,
 } from "@/server/domain/pipelines";
+import {
+  addQueueTask,
+  addToQueue,
+  changeQueueItem,
+  defineQueue,
+  removeFromQueue,
+  removeQueueWorker,
+  requestPlan,
+  restoreQueueItem,
+  saveQueueWorker,
+  setQueueStatus,
+  updateQueue,
+} from "@/server/domain/queues";
 import { configureWebhook, deleteWebhook, testWebhook } from "@/server/domain/webhooks";
 import { saveWorkflow } from "@/server/domain/workflow";
 import {
@@ -133,6 +146,19 @@ export const cancelRunAction = tenantAction(cancelRun, { success: ({ run }) => `
 export const rerunFromAction = tenantAction(rerunFrom, { success: ({ run }) => `Run ${run.number} runs again.` });
 export const updateRunAction = tenantAction(updateRun, { success: ({ run }) => (run.name ? `Renamed the run “${run.name}”.` : `Cleared run ${run.number}'s name.`) });
 export const resendHandoffAction = tenantAction(resendHandoff, { success: ({ agentName }) => `Resent the handoff to ${agentName}.` });
+
+// Queues
+export const defineQueueAction = tenantAction(defineQueue, { redirectTo: (queue, ctx) => routes.queue(ctx.tenant.slug, queue.id, { view: "settings" }) });
+export const updateQueueAction = tenantAction(updateQueue, { success: "Saved. The orchestrator plans by it from its next pass." });
+export const setQueueStatusAction = tenantAction(setQueueStatus, { success: (queue) => `“${queue.name}” is now ${QUEUE_STATUS_META[queue.status].label.toLowerCase()}.` });
+export const saveQueueWorkerAction = tenantAction(saveQueueWorker, { success: "Saved." });
+export const removeQueueWorkerAction = tenantAction(removeQueueWorker, { success: "Taken off the queue." });
+export const addQueueTaskAction = tenantAction(addQueueTask, { success: "On the queue." });
+export const addToQueueAction = tenantAction(addToQueue, { success: ({ added }) => (added ? "On the queue." : "Already on the queue.") });
+export const changeQueueItemAction = tenantAction(changeQueueItem, { success: "Saved." });
+export const removeFromQueueAction = tenantAction(removeFromQueue, { success: "Taken off the queue." });
+export const restoreQueueItemAction = tenantAction(restoreQueueItem, { success: "Back on the queue." });
+export const requestPlanAction = tenantAction(requestPlan, { success: "Asked the orchestrator for a fresh plan." });
 
 // Memory
 export const rememberAction = tenantAction(remember, { success: "Saved to memory." });

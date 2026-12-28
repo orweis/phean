@@ -112,9 +112,11 @@ export const eventUrl = (base: string, slug: string, entityType: string, entityI
       ? routes.decisions(slug)
       : entityType === "goal"
         ? routes.goal(slug, entityId)
-        : entityType === "memory"
-          ? routes.memory(slug)
-          : routes.board(slug);
+        : entityType === "queue"
+          ? routes.queue(slug, entityId)
+          : entityType === "memory"
+            ? routes.memory(slug)
+            : routes.board(slug);
   return new URL(path, base).toString();
 };
 

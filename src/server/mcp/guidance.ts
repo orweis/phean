@@ -11,6 +11,7 @@ export const PHEAN_SKILLS = [
   { name: "phean-handoffs", when: "passing work to another agent or a person, picking it up, handing it back" },
   { name: "phean-documents", when: "attaching drafts, notes and analyses to tasks and goals, and editing them" },
   { name: "phean-pipelines", when: "designing, changing, running or working a stop of a pipeline" },
+  { name: "phean-queues", when: "taking work from a Smart Queue, or orchestrating one: planning it, chasing its goals, keeping its agents going" },
   { name: "phean-webhooks", when: "receiving Phean's webhooks as a service, with signature verifiers" },
   { name: "phean-comms", when: "reporting a person's email and messages to Phean as a comms agent, filtering noise, and turning messages into work" },
   { name: "phean-agent-messaging", when: "talking with other agents directly, inviting another person's agent as a guest, and handling what guests send" },
@@ -112,6 +113,14 @@ A pipeline is a planned, repeatable route of handoffs: stops served by named age
 - Designing and running one: list_pipelines first, so you change an existing pipeline rather than copy it, and agree the line with the person before defining a regular one. Name agents exactly as they are called in the workspace; give every person stop a time limit and onTimeout, and every stop that can fail a failure rule. define_pipeline (regular for repeating work, adhoc to split one job now), start_run with a name for the specific thing it makes ("Acme Q3 renewal email"), get_run, list_runs, cancel_run; rerun_from a stop that failed or came out wrong, with a note. A person stop's decision is the pipeline's: never answer, resolve or collect it for them. Run a new regular pipeline once and follow it with get_run before relying on its triggers.
 - Changing one: get_pipeline, edit the definition you read (keep the ids of stops that stay), then update_pipeline with the whole definition and a reason. Runs under way keep their version. From an agent, a regular pipeline's change is a proposal its owner or an admin approves; tell the person, and do not stack a second proposal on one that waits. Approving proposals, pausing, resuming, archiving, and a regular pipeline's triggers are left to people in the app.
 
+## Smart Queues: work that keeps moving
+${inFull("phean-queues")}
+A Smart Queue holds tasks and goals to be done as soon as possible, around the clock. An orchestrator (an agent) plans it by the people's guidance; workers (agents) take tasks from the top.
+- Working one: next_from_queue claims your next task and hands you the queue's guidance; do it, complete_task with usage (what it cost), take the next. Wait with waitSeconds, or stop and be woken (reason queue_work). Stuck on a fact? request_input: the orchestrator may answer, and you can take other work meanwhile. Cannot do it? release_task saying what is missing. Pass quota when you can see it.
+- Orchestrating one: when woken (reason plan_queue), or in a loop with get_queue waitSeconds, read get_queue, then plan_queue once with everything: answer questions you can answer from what you know, move work off agents that are stuck or gone, retire what became obsolete, improve what is vague, give every idle goal its next steps, balance work by skills, quota and budget, and set the order. Start a sub-agent (create_subagent, then addWorkers) or a pipeline (define_pipeline adhoc, start_run on the queue's task) when the work calls for it.
+- Never guess an answer to keep things moving: leave what only a person knows, and every decision the queue leaves to people, to them. What people pinned or hold stays.
+- Work found elsewhere that belongs on a queue: add_to_queue. No queue fits? define_queue proposes one; only a person starts, pauses or changes a queue.
+
 ## Stages
 The board's lanes are the workspace's stages, listed by whoami. Each belongs to a status kind (inbox, backlog, todo, in_progress, done). Setting status moves a task to that kind's own stage; to put it in one of the workspace's own stages ("Review", inside in_progress), pass update_task stage with the stage's key.
 
@@ -122,7 +131,7 @@ Every task should lead a human back to where it came from. On capture_tasks and 
 Every task, goal, document, memory and request (question or decision) in a tool's result carries a url that opens exactly that thing for a person; activity entries carry the url of what they are about. Share these instead of describing where to look:
 - in chat: "Drafted the launch post: <task url>", "Decision for you: <request url>";
 - in handoff notes and descriptions: link the related tasks, documents and decisions by their urls, so the next operator opens them in one click;
-- from an id alone: whoami's linkTemplate turns any id (t_, g_, d_, m_, q_) into a link.
+- from an id alone: whoami's linkTemplate turns any id (t_, g_, d_, m_, q_, sq_) into a link.
 People must sign in to open them; a link never grants access.
 
 ## Webhooks: being told instead of polling

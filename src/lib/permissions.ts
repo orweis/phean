@@ -20,6 +20,8 @@ export const ACTIONS = [
   "notify:subscribe",
   "pipeline:write",
   "pipeline:manage",
+  "queue:write",
+  "queue:manage",
   "comms:report",
   "comms:read",
   "comms:decide",
@@ -39,9 +41,12 @@ export type PolicyRole = "owner" | "admin" | "member" | "platform_admin" | "agen
 /**
  * `pipeline:write` defines pipelines and starts, cancels and reruns their runs, and changes ad hoc
  * ones; a regular pipeline is changed by its owner or a holder of `pipeline:manage` (owners and
- * admins), and an agent's change to one is a proposal a person approves.
+ * admins), and an agent's change to one is a proposal a person approves. `queue:write` puts work on
+ * Smart Queues, takes it from them and proposes new ones; starting, pausing and changing a queue
+ * (its guidance, orchestrator, workers and limits) is its owner's or a holder of `queue:manage`,
+ * always a person.
  */
-const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "pipeline:write"];
+const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "pipeline:write", "queue:write"];
 
 /**
  * What only agents do: reporting messages is a comms agent's work, and messaging other agents is an

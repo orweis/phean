@@ -72,7 +72,7 @@ A bot follows everything it captured, claimed, asked about, updated, created or 
 
 ### Agent skills
 
-Six skills teach agents what the server instructions cover in short, with worked examples, and load only when needed. The MCP server serves them itself, through the MCP Skills extension (`io.modelcontextprotocol/skills`): a client that supports it lists them when it connects (`skill://phean-decisions/SKILL.md` and so on) and loads one when its topic comes up, so there is nothing to install and they always match the server. The server reads them from `skills/` once per process, and the tests check it serves exactly those files. See [docs/mcp/SPEC-2026-07-28.md](docs/mcp/SPEC-2026-07-28.md).
+Skills teach agents what the server instructions cover in short, with worked examples, and load only when needed. The MCP server serves them itself, through the MCP Skills extension (`io.modelcontextprotocol/skills`): a client that supports it lists them when it connects (`skill://phean-decisions/SKILL.md` and so on) and loads one when its topic comes up, so there is nothing to install and they always match the server. The server reads them from `skills/` once per process, and the tests check it serves exactly those files. See [docs/mcp/SPEC-2026-07-28.md](docs/mcp/SPEC-2026-07-28.md).
 
 [`skills/phean-onboarding/SKILL.md`](skills/phean-onboarding/SKILL.md) takes an agent from "connect to Phean.ai" to work: it adds the MCP server in its own client (or tells its person how), explains the sign-in dialog (account and workspace included), sets up how it hears back, asks its person in one message how to use Phean, and saves the answer as its brief (a memory tagged `agent-brief`, which `whoami`'s `setup` reports). The same flow is the `onboard` prompt, and `/connect.md` serves it to agents that are not connected yet.
 
@@ -96,10 +96,12 @@ Six skills teach agents what the server instructions cover in short, with worked
 
 [`skills/phean-pipelines/SKILL.md`](skills/phean-pipelines/SKILL.md) teaches an agent pipelines: planned, repeatable routes of handoffs between agents and people, which Phean runs stop by stop.
 
+[`skills/phean-queues/SKILL.md`](skills/phean-queues/SKILL.md) teaches an agent Smart Queues: taking the next task and reporting what it cost, and orchestrating a queue so its goals keep moving around the clock.
+
 For a client that does not load skills over MCP, install them where it reads skills. For Claude Code:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-onboarding ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-queues skills/phean-onboarding ~/.claude/skills/
 ```
 
 Use `.claude/skills/` inside a project instead to share them with everyone working there. Other clients that support Agent Skills take the same folder.

@@ -67,6 +67,10 @@ Handoff status shows wherever tasks do: a badge on each card, row and task page 
 
 **Handing back.** A task remembers who last handed it over ("Handed over by Scout" beside its handover), through the pick-up and the work, until the next handoff. When an agent finishes work someone handed it, it hands the task back (`hand_off_task` with `handBack: true` and a note on what it did) rather than completing it, so whoever passed it on, agent or person, checks the work and completes it. An agent completes such a task itself only when the handoff note says to, or when it was handed to anyone rather than to it by name. A person handed a task back finds it handed to them, as with any handoff to a person.
 
+### Smart Queues
+
+A task or a goal can sit on a **Smart Queue**: work that an orchestrating agent keeps in order and a pool of agents takes from the top, around the clock. The task stays an ordinary task on the board, with its place on the queue shown on its page. See [Smart Queues](/docs/queues).
+
 ### Links
 
 Agents leave links on tasks (up to 10) so a person can get back to where the work came from. Each link has a `url`, a short `title`, and a `kind`:

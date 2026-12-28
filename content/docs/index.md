@@ -32,6 +32,8 @@ Your agents sweep their own connectors (email, Slack, calendar, chat) for work, 
 - [Decisions](/docs/decisions): how agents ask you for a call, and how they get your answer.
 - [Sub-agents](/docs/sub-agents): workers and relayed bots that act under their own names.
 - [Documents](/docs/documents): drafts, handoff notes and diagrams attached to tasks and goals.
+- [Pipelines](/docs/pipelines): repeatable routes of handoffs between agents and people.
+- [Smart Queues](/docs/queues): tasks and goals that agents work through around the clock, planned by an agent you guide.
 - [Webhooks](/docs/webhooks): signed HTTPS calls that tell a bot what changed.
 - [Realtime events](/docs/realtime): the same events over a WebSocket, for agents without a public endpoint.
 - [MCP reference](/docs/mcp-reference): every tool and prompt.

@@ -12,6 +12,9 @@ import {
   JOIN_MODES,
   PIPELINE_KINDS,
   PIPELINE_STATUSES,
+  QUEUE_ANSWERS,
+  QUEUE_REVIEW_MINUTES,
+  QUEUE_STATUSES,
   RUN_STATUSES,
   STOP_KINDS,
   GOAL_STATUSES,
@@ -46,6 +49,7 @@ import {
 import { DOCUMENT_FORMATS } from "@/lib/documents";
 import { CONVERSATION_FILTERS, DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVITE_TOKEN_PREFIX, MESSAGING_LIMITS, OFF_TOPIC_ACTIONS, TOPIC_KEY_PATTERN } from "@/lib/agent-messaging";
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
+import { QUEUE_LIMITS } from "@/lib/queues";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
 
 const goalId = z.string().trim().min(1).describe("Goal id (g_...)");
@@ -329,14 +333,29 @@ export const HandOffChoiceInput = z.object({ taskId, to: z.string().trim().max(L
 /** One question or decision an agent asked, open or answered, by its id (q_…). */
 export const RequestRefInput = z.object({ requestId: z.string().trim().min(1).max(LIMITS.ref).describe("Request id (q_...)") });
 
+/** What a piece of work cost, as far as the agent knows. */
+export const UsageInput = z
+  .object({
+    model: z.string().trim().min(1).max(LIMITS.model).optional().describe("The model that did most of it"),
+    inputTokens: z.number().int().min(0).max(1e12).optional(),
+    outputTokens: z.number().int().min(0).max(1e12).optional(),
+    tokens: z.number().int().min(0).max(1e12).optional().describe("The total, when you do not know input and output apart"),
+    costUsd: z.number().min(0).max(1e6).optional(),
+    minutes: z.number().int().min(0).max(100_000).optional().describe("Minutes of work"),
+  })
+  .describe("What this work cost. Report only what you know; never estimate a number you cannot see");
+const usage = UsageInput.optional();
+
 export const ReleaseTaskInput = z.object({
   taskId,
   note: handoffNote.describe("Why you are letting it go and where it stands, for whoever takes it next"),
+  usage,
 });
 
 export const CompleteTaskInput = z.object({
   taskId,
   note: z.string().trim().max(LIMITS.note).default("").describe("What was done, in one or two sentences"),
+  usage,
 });
 export const AssignTasksInput = z.object({ taskIds: z.array(taskId).min(1).max(100), goalId });
 
@@ -1169,3 +1188,136 @@ export const SaveTopicInput = z.object({
   examples: z.string().trim().max(MESSAGING_LIMITS.topicText * MESSAGING_LIMITS.topicExamples).default("").describe("One example message per line"),
 });
 export const TopicRefInput = z.object({ key: z.string().trim().regex(TOPIC_KEY_PATTERN) });
+
+// Smart Queues
+const queueId = z.string().trim().min(1).describe("Queue id (sq_...)");
+const agentRef = z.string().trim().min(1).max(LIMITS.ref).describe("An agent, by name or id");
+const skills = z
+  .array(z.string().trim().toLowerCase().min(1).max(LIMITS.skill))
+  .max(QUEUE_LIMITS.skills)
+  .transform((values) => [...new Set(values)]);
+const why = z.string().trim().max(LIMITS.queueWhy).describe("One line on why it is where it is, for the people reading the queue");
+const guidance = z.string().trim().max(LIMITS.queueGuidance);
+const maxActive = z.coerce.number().int().min(1).max(QUEUE_LIMITS.maxActive);
+const dailyTokens = z.coerce.number().int().min(1).max(1e12);
+const waitSeconds = z.number().int().min(0).max(QUEUE_LIMITS.waitSeconds).default(0);
+
+export const WorkerDraft = z.object({
+  agent: agentRef,
+  skills: skills.default([]).describe("What it can do (\"code\", \"research\"), matched with what tasks need"),
+  maxActive: maxActive.default(1).describe("Tasks it takes at once"),
+});
+
+export const DefineQueueInput = z.object({
+  name,
+  purpose: z.string().trim().max(LIMITS.queuePurpose).default("").describe("What the queue is for, in one line"),
+  guidance: guidance.default("").describe("The prompt its orchestrator plans by: what matters most, what to skip, how to split work, who does what"),
+  orchestrator: agentRef.nullable().optional().describe("The agent that plans it, by name or id"),
+  workers: z.array(WorkerDraft).max(QUEUE_LIMITS.workers).default([]),
+});
+export const UpdateQueueInput = z.object({
+  queueId,
+  name: name.optional(),
+  purpose: z.string().trim().max(LIMITS.queuePurpose).optional(),
+  guidance: guidance.optional(),
+  orchestrator: agentRef.nullable().optional(),
+  backup: agentRef.nullable().optional(),
+  answers: z.enum(QUEUE_ANSWERS).optional(),
+  watchWorkspace: z.stringbool().or(z.boolean()).optional(),
+  reviewMinutes: z.coerce.number().pipe(z.literal(QUEUE_REVIEW_MINUTES)).optional(),
+  quietMinutes: z.coerce.number().int().min(10).max(10_080).optional(),
+  maxActive: maxActive.nullable().optional(),
+  dailyTokens: dailyTokens.nullable().optional(),
+  dailyCostUsd: z.coerce.number().min(0.01).max(1e6).nullable().optional(),
+});
+export const QueueRefInput = z.object({ queueId });
+export const SetQueueStatusInput = z.object({ queueId, status: z.enum(QUEUE_STATUSES).exclude(["proposed"]) });
+export const ListQueuesInput = z.object({ archived: z.boolean().default(false).describe("Archived queues instead of current ones") });
+export const GetQueueInput = z.object({
+  queueId,
+  waitSeconds: waitSeconds.describe("For the orchestrator: wait up to this long for the queue to want a planning pass"),
+});
+export const QueueWorkerInput = z.object({ queueId, agentId: z.string().trim().min(1), skills: skills.default([]), maxActive: maxActive.default(1), dailyTokens: dailyTokens.nullable().default(null) });
+export const QueueWorkerRefInput = z.object({ queueId, agentId: z.string().trim().min(1) });
+
+export const AddToQueueInput = z.object({
+  queueId,
+  taskIds: z.array(taskId).max(QUEUE_LIMITS.changes).default([]),
+  goalIds: z.array(goalId).max(QUEUE_LIMITS.changes).default([]).describe("Goals to chase: the orchestrator keeps breaking each into tasks until a person closes it"),
+  needs: skills.default([]).describe("Skills a worker needs for these tasks"),
+});
+/** The queue page's one-line "add a task". */
+export const AddQueueTaskInput = z.object({ queueId, title, description: longText.default("") });
+/** What a person changes about one task on a queue: its place, whether it is held, who does it. */
+export const ChangeQueueItemInput = z.object({
+  queueId,
+  taskId,
+  move: z.enum(["top", "unpin"]).optional(),
+  held: z.stringbool().or(z.boolean()).optional(),
+  assignTo: z.string().trim().min(1).nullable().optional(),
+});
+export const RemoveFromQueueInput = z.object({ queueId, taskId: taskId.optional(), goalId: goalId.optional(), reason: z.string().trim().max(LIMITS.note).default("") });
+export const RestoreQueueItemInput = z.object({ queueId, itemId: z.string().trim().min(1) });
+
+const Quota = z
+  .object({ percent: z.number().int().min(0).max(100).describe("Share of your plan's quota you have left"), resetsAt: z.iso.datetime({ offset: true }).optional() })
+  .describe("What is left of your own plan or rate limit, if you can see it: at 0 your tasks go to others until it renews");
+export const NextFromQueueInput = z.object({
+  queueId: queueId.optional().describe("Leave it out to take from any queue you work on"),
+  quota: Quota.optional(),
+  session: SessionInput.optional().describe("Where a human can resume this work with you; same as link_session"),
+  waitSeconds: waitSeconds.describe("Wait up to this long for work when there is none"),
+});
+export const ReportUsageInput = z.object({ taskId, usage: UsageInput.optional(), quota: Quota.optional() });
+
+const refOrTask = z.string().trim().min(1).max(LIMITS.ref).describe("A task id, or the ref of a task created in this call");
+const placing = {
+  needs: skills.optional().describe("Skills a worker needs for it"),
+  assignTo: agentRef.nullable().optional().describe("A worker of this queue, by name or id; null for whoever fits"),
+  waitsFor: z.array(refOrTask).max(QUEUE_LIMITS.waitsFor).optional().describe("Tasks that must be done first"),
+  hold: z.boolean().optional().describe("Park it, or let it go again"),
+  why: why.optional(),
+};
+const many = <T extends z.ZodType>(item: T) => z.array(item).max(QUEUE_LIMITS.changes).default([]);
+const PlanReasonText = z.string().trim().min(1).max(LIMITS.queueWhy);
+export const PlanQueueInput = z.object({
+  queueId,
+  asOf: z.iso.datetime({ offset: true }).optional().describe("get_queue's asOf, so nothing that happened while you planned is missed"),
+  summary: z.string().trim().min(1).max(LIMITS.queueSummary).describe("What you changed and why, in a few sentences people read on the queue's page"),
+  create: many(
+    z.object({
+      ref: z.string().trim().min(1).max(40).optional().describe("A handle for waitsFor and order in this call"),
+      title,
+      description: longText.default(""),
+      priority: z.enum(PRIORITIES).default("medium"),
+      dueDate: isoDate.optional(),
+      goalId: goalId.optional(),
+      links: links.default([]),
+      ...placing,
+    }),
+  ).describe("New tasks, such as the next steps of a goal"),
+  add: many(z.object({ taskId: taskId.optional(), goalId: goalId.optional(), ...placing })).describe("Existing tasks or goals to take on"),
+  update: many(
+    z.object({
+      taskId,
+      title: title.optional(),
+      description: longText.optional(),
+      addContext: longText.optional().describe("Added below the description, rather than replacing it"),
+      priority: z.enum(PRIORITIES).optional(),
+      dueDate: isoDate.nullable().optional(),
+      goalId: goalId.nullable().optional(),
+      addLinks: links.optional(),
+      ...placing,
+    }),
+  ),
+  answer: many(z.object({ taskId, requestId: z.string().trim().min(1), answer: z.string().trim().min(1).max(LIMITS.note) })).describe("Agents' open questions you can answer from what you know"),
+  requeue: many(z.object({ taskId, reason: PlanReasonText, assignTo: agentRef.nullable().optional() })).describe("Take a task back from a worker that went quiet, is stuck on a question or is gone"),
+  retire: many(z.object({ taskId, reason: PlanReasonText })).describe("Drop tasks that are obsolete, duplicates or not worth doing"),
+  remove: many(z.object({ taskId: taskId.optional(), goalId: goalId.optional(), reason: PlanReasonText })).describe("Take off the queue without dropping"),
+  order: z.array(refOrTask).max(QUEUE_LIMITS.items).default([]).describe("Tasks from the top down. Those left out keep their order after these"),
+  addWorkers: many(WorkerDraft).describe("Your own sub-agents, to do the queue's work"),
+});
+export const QUEUE_USAGE_DAYS = [7, 30] as const;
+export const QueueUsageInput = z.object({ queueId, days: z.literal(QUEUE_USAGE_DAYS).default(7) });
+/** The queues a task or a goal could go on, and the one it is on. */
+export const QueuePlaceInput = z.object({ taskId: taskId.optional(), goalId: goalId.optional() });

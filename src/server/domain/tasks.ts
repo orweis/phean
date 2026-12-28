@@ -35,6 +35,7 @@ import { recordEvent, recordEvents, taskActivity, type Activity } from "./events
 import { assertGoalsExist, findGoal } from "./goals";
 import { onRequestAnswered, onTaskFinished, onTasksCaptured } from "./pipeline-engine";
 import { assertCan } from "./policy";
+import { recordUsage, type Usage } from "./queue-usage";
 import { loadWorkflow } from "./workflow";
 import {
   AnswerInput,
@@ -124,7 +125,7 @@ function userOnly(ctx: Ctx, instead: string): string {
  * Whether two agents are one family: the same agent, a parent and its sub-agent, or two sub-agents
  * of the same parent. A family shares its claims; each member still acts only at its own level.
  */
-async function sameFamily(ctx: Ctx, agentId: string, otherId: string): Promise<boolean> {
+export async function sameFamily(ctx: Ctx, agentId: string, otherId: string): Promise<boolean> {
   if (agentId === otherId) return true;
   const rows = await ctx.db
     .select({ id: agents.id, parentAgentId: agents.parentAgentId })
@@ -446,7 +447,7 @@ async function capture(ctx: Ctx, drafts: z.output<typeof TaskDraft>[]): Promise<
       if (!draft.messageId) continue;
       const row = rows[index]!;
       const taskId = createdIds.has(row.id) ? row.id : existing.find((task) => task.source === row.source && task.sourceRef === row.sourceRef)?.id;
-      if (taskId) await linkFromMessage(tx, { messageId: draft.messageId }, { type: "task", id: taskId }, "created_from");
+      if (taskId) await linkFromMessage(tx, { messageId: draft.messageId }, { type: "task", id: taskId }, "created_from", { silent: createdIds.has(taskId) });
     }
 
     await recordEvents(
@@ -650,25 +651,30 @@ export const takeTask = service(TaskRefInput, async (ctx, { taskId }): Promise<T
   });
 });
 
+/** A connected agent by id or name, refused when no one or several answer to it. The pipelines agent is never named. */
+export async function namedAgent(ctx: Ctx, nameOrId: string, field = "the agent"): Promise<{ id: string; name: string }> {
+  const connected = and(inTenant(ctx, agents), sql`${agents.authKind} <> 'system'`, liveAgent());
+  const [byId] = await ctx.db.select({ id: agents.id, name: agents.name }).from(agents).where(and(connected, eq(agents.id, nameOrId)));
+  if (byId) return byId;
+  const named = await ctx.db
+    .select({ id: agents.id, name: agents.name })
+    .from(agents)
+    .where(and(connected, sql`lower(${agents.name}) = lower(${nameOrId})`))
+    .orderBy(asc(agents.createdAt))
+    .limit(5);
+  if (named.length === 0) throw notFound("connected agent named or with id", nameOrId);
+  // Two agents can share a name (under different parents, say); the work must reach the one meant.
+  if (named.length > 1) {
+    throw invalid(`${named.length > 4 ? "Several" : named.length} connected agents are named "${nameOrId}" (${named.map((agent) => agent.id).join(", ")}). Pass ${field} as the id of the one you mean.`);
+  }
+  return named[0]!;
+}
+
 /** Who a handoff is for, found in this workspace: a live agent by id or name, or a member by user id or email. */
 async function handoffTarget(ctx: Ctx, toAgent?: string, toPerson?: string): Promise<{ agentId: string | null; userId: string | null; name: string } | null> {
   if (toAgent) {
-    // The pipelines agent takes work back only by handBack, never by name.
-    const connected = and(inTenant(ctx, agents), sql`${agents.authKind} <> 'system'`, liveAgent());
-    const [byId] = await ctx.db.select({ id: agents.id, name: agents.name }).from(agents).where(and(connected, eq(agents.id, toAgent)));
-    if (byId) return { agentId: byId.id, userId: null, name: byId.name };
-    const named = await ctx.db
-      .select({ id: agents.id, name: agents.name })
-      .from(agents)
-      .where(and(connected, sql`lower(${agents.name}) = lower(${toAgent})`))
-      .orderBy(asc(agents.createdAt))
-      .limit(5);
-    if (named.length === 0) throw notFound("connected agent named or with id", toAgent);
-    // Two agents can share a name (under different parents, say); a handoff must reach the one meant.
-    if (named.length > 1) {
-      throw invalid(`${named.length > 4 ? "Several" : named.length} connected agents are named "${toAgent}" (${named.map((agent) => agent.id).join(", ")}). Pass toAgent as the id of the one you mean.`);
-    }
-    return { agentId: named[0]!.id, userId: null, name: named[0]!.name };
+    const agent = await namedAgent(ctx, toAgent, "toAgent");
+    return { agentId: agent.id, userId: null, name: agent.name };
   }
   if (toPerson) {
     const [person] = await ctx.db
@@ -986,28 +992,58 @@ export const answerInput = service(AnswerInput, async (ctx, { taskId, answer: wr
       if (!written && !choices.length) return current;
       throw conflict(`There is no open question on "${current.title}" any more.`);
     }
-    const picked = pickedOptions(open, choices);
-    // Ticked options read as one answer, with anything written after them.
-    const answer = picked ? [...picked, ...(written ? [written] : [])].join("; ") : written;
-    const description = answer ? `${current.description}\n\n${answerNote(open, answer, ctx.actor.name)}`.trim() : current.description;
-    const record = closed(open, { outcome: answer ? "answered" : "answered_elsewhere", answer, choices: picked, answeredByName: ctx.actor.name, answeredByUserId: ctx.actor.id });
-    const [task] = await tx.db
-      .update(tasks)
-      .set({ inputRequest: null, inputAnswers: withAnswer(current.inputAnswers, record), description })
-      .where(tenantRow(tx, tasks, taskId))
-      .returning(taskColumns);
-    await recordEvent(tx, {
-      action: "task.input_answered",
-      entityType: "task",
-      entityId: taskId,
-      summary: answer ? `answered ${open.agentName} on "${current.title}"` : `marked ${open.agentName}'s question on "${current.title}" answered`,
-      data: { goalId: current.goalId, agentId: open.agentId, requestId: open.id, kind: open.kind, question: open.question, answer, ...(picked && { choices: picked }) },
-    });
-    // A pipeline's decision moves its run on; an answer from someone the stop does not ask is refused.
-    if (open.pipeline) await onRequestAnswered(tx, task!, record);
-    return task!;
+    return settleRequest(tx, current, open, { written, choices });
   });
 });
+
+/** Closes an open request with an answer from a person, or from a Smart Queue's orchestrator in their place. */
+async function settleRequest(tx: Ctx, current: Task, open: InputRequest, { written, choices }: { written: string; choices: readonly number[] }): Promise<Task> {
+  const picked = pickedOptions(open, choices);
+  // Ticked options read as one answer, with anything written after them.
+  const answer = picked ? [...picked, ...(written ? [written] : [])].join("; ") : written;
+  const description = answer ? `${current.description}\n\n${answerNote(open, answer, tx.actor.name)}`.trim() : current.description;
+  const record = closed(open, {
+    outcome: answer ? "answered" : "answered_elsewhere",
+    answer,
+    choices: picked,
+    answeredByName: tx.actor.name,
+    // Without a person's id, any person may take the answer back while the agent has not collected it.
+    ...(tx.actor.type === "user" && { answeredByUserId: tx.actor.id }),
+  });
+  const [task] = await tx.db
+    .update(tasks)
+    .set({ inputRequest: null, inputAnswers: withAnswer(current.inputAnswers, record), description })
+    .where(tenantRow(tx, tasks, current.id))
+    .returning(taskColumns);
+  await recordEvent(tx, {
+    action: "task.input_answered",
+    entityType: "task",
+    entityId: current.id,
+    summary: answer ? `answered ${open.agentName} on "${current.title}"` : `marked ${open.agentName}'s question on "${current.title}" answered`,
+    data: { goalId: current.goalId, agentId: open.agentId, requestId: open.id, kind: open.kind, question: open.question, answer, ...(picked && { choices: picked }) },
+  });
+  // A pipeline's decision moves its run on; an answer from someone the stop does not ask is refused.
+  if (open.pipeline) await onRequestAnswered(tx, task!, record);
+  return task!;
+}
+
+/**
+ * Answers an agent's request in people's place, for the orchestrator of the Smart Queue the task is
+ * on, so its work goes on. Only `planQueue` calls it, after checking what the queue's people let it
+ * answer. A pipeline's approval is a person's, and an agent never answers itself.
+ */
+export async function answerForPeople(ctx: Ctx, { taskId, requestId, answer, mayDecide }: { taskId: string; requestId: string; answer: string; mayDecide: boolean }): Promise<Task> {
+  assertCan(ctx, "task:write");
+  return inTransaction(ctx, async (tx) => {
+    const current = await findTask(tx, taskId, { lock: true });
+    const open = current.inputRequest;
+    if (open?.id !== requestId) throw conflict(`That question on "${current.title}" was already answered or closed.`);
+    if (open.pipeline) throw forbidden(`"${open.question}" is a pipeline's approval, which only its approvers give.`);
+    if (open.agentId === tx.actor.id) throw invalid("You asked this yourself, so a person answers it.");
+    if (open.kind === "decision" && !mayDecide) throw forbidden(`"${open.question}" is a decision, and this queue leaves decisions to people.`);
+    return settleRequest(tx, current, open, { written: answer, choices: [] });
+  });
+}
 
 /**
  * `answerInput` as the app's forms run it: the answered task, and whether this was the person's
@@ -1175,12 +1211,16 @@ export const archiveDoneTasks = service(Empty, async (ctx): Promise<{ archived: 
 });
 
 /** The operator lets a task go, with a note for whoever takes it next; it waits, returned, for a new operator. */
-export const releaseTask = service(ReleaseTaskInput, async (ctx, { taskId, note }): Promise<Task> => {
+export const releaseTask = service(ReleaseTaskInput, async (ctx, { taskId, note, usage }): Promise<Task> => {
   assertCan(ctx, "task:write");
   const current = await findTask(ctx, taskId);
   if (!current.claimedByAgentId && !current.operatorUserId) return current;
   await assertNotClaimedByOther(ctx, current);
+  return letGo(ctx, current, note, usage);
+});
 
+/** Leaves a task without an operator, marked "returned" with the note, for whoever takes it next. */
+async function letGo(ctx: Ctx, current: Task, note: string, usage?: Usage): Promise<Task> {
   return inTransaction(ctx, async (tx) => {
     const [task] = await tx.db
       .update(tasks)
@@ -1194,12 +1234,13 @@ export const releaseTask = service(ReleaseTaskInput, async (ctx, { taskId, note 
         delegationNote: note,
         delegatedAt: new Date(),
       })
-      .where(tenantRow(tx, tasks, taskId))
+      .where(tenantRow(tx, tasks, current.id))
       .returning(taskColumns);
+    if (usage) await recordUsage(tx, current.id, usage);
     await recordEvent(tx, {
       action: "task.released",
       entityType: "task",
-      entityId: taskId,
+      entityId: current.id,
       summary: `released "${current.title}"${await forWhom(tx, current)}`,
       data: { goalId: current.goalId, fromAgentId: current.claimedByAgentId, fromUserId: current.operatorUserId, ...(note && { note }) },
     });
@@ -1207,7 +1248,20 @@ export const releaseTask = service(ReleaseTaskInput, async (ctx, { taskId, note 
     if (!isPipelineActor(tx)) await onTaskFinished(tx, task!, { kind: "released", note });
     return task!;
   });
-});
+}
+
+/**
+ * Takes a task back from `holderId`, the worker holding it, for the Smart Queue it is on; nothing
+ * happens, and it returns null, when that worker finished it or let it go in the meantime.
+ * Only `planQueue` and the queue engine call it, after checking that the task went quiet, waits on
+ * a question or lost its worker; everyone else goes through `releaseTask`, which refuses another operator's work.
+ */
+export async function takeBackTask(ctx: Ctx, taskId: string, holderId: string, note: string): Promise<Task | null> {
+  assertCan(ctx, "task:write");
+  const task = await findTask(ctx, taskId, { lock: true });
+  const holder = task.claimedByAgentId ?? (task.delegation === "handing_off" ? task.delegateToAgentId : null);
+  return isOpenTaskStatus(task.status) && holder === holderId ? letGo(ctx, task, note) : null;
+}
 
 /**
  * A person hands every open claim one agent and its sub-agents hold (`from`) to another of their
@@ -1307,7 +1361,7 @@ export const transferClaims = service(TransferClaimsInput, async (ctx, { fromAge
   });
 });
 
-export const completeTask = service(CompleteTaskInput, async (ctx, { taskId, note }): Promise<Task> => {
+export const completeTask = service(CompleteTaskInput, async (ctx, { taskId, note, usage }): Promise<Task> => {
   assertCan(ctx, "task:write");
   const current = await findTask(ctx, taskId);
   if (current.status === "done") return current;
@@ -1323,6 +1377,7 @@ export const completeTask = service(CompleteTaskInput, async (ctx, { taskId, not
       .set({ status: "done", stage: null, completedAt: new Date(), ...NO_OPERATOR, ...NO_DELEGATION, ...closeOpenRequest(), description })
       .where(tenantRow(tx, tasks, taskId))
       .returning(taskColumns);
+    if (usage) await recordUsage(tx, taskId, usage);
     await recordEvent(tx, {
       action: "task.completed",
       entityType: "task",

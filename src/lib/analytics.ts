@@ -165,6 +165,17 @@ export const EVENTS = {
   pipeline_archive: { params: {} },
   trigger_edit: { params: { trigger_type: TRIGGERS } },
 
+  // App: queues
+  queue_create: { params: { has_orchestrator: BOOL } },
+  queue_status: { params: { status: ["active", "paused", "archived"], was_proposal: BOOL } },
+  queue_tab: { params: { tab: ["plan", "usage", "settings"] } },
+  queue_usage_window: { params: { days: ["7", "30"] } },
+  queue_add: { params: { what: ["new_task", "task", "goal"], from: ["queue", "task", "goal"] } },
+  queue_item_change: { params: { change: ["top", "unpin", "hold", "let_go", "assign", "remove", "restore"] } },
+  queue_plan_now: { params: {} },
+  queue_settings_save: { params: { section: ["guidance", "orchestrator", "limits"] } },
+  queue_worker_change: { params: { change: ["save", "remove"] } },
+
   // App: messages
   conversation_state: { params: { state: ["needs_you", "waiting_on_them", "fyi", "done", "muted"] } },
   message_original_open: { params: { layout: ["chat", "mail", "thread"] } },

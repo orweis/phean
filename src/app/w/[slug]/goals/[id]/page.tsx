@@ -13,6 +13,7 @@ import { CopyLinkButton } from "@/components/ui/copy-link-button";
 import { DocumentChips } from "@/components/documents/document-chips";
 import { GoalTree } from "@/components/goal-tree";
 import { MemoryList } from "@/components/memory-list";
+import { QueuePlace } from "@/components/queues/queue-place";
 import { RememberForm } from "@/components/remember-form";
 import { TaskRow } from "@/components/task-card";
 import { TrackOnMount } from "@/components/track-on-mount";
@@ -31,6 +32,7 @@ import { listDocuments } from "@/server/domain/documents";
 import { listGoals } from "@/server/domain/goals";
 import { getGoalDetail, getJourneys } from "@/server/domain/overview";
 import { can } from "@/server/domain/policy";
+import { queuePlace } from "@/server/domain/queues";
 import { orNotFound } from "@/server/web";
 
 const TIMETABLE_DAYS = 30;
@@ -49,12 +51,13 @@ export async function generateMetadata({ params }: PageProps<"/w/[slug]/goals/[i
 export default async function GoalPage({ params }: PageProps<"/w/[slug]/goals/[id]">) {
   const { slug, id } = await params;
   const { ctx } = await requireWorkspace(slug);
-  const [{ goal, ancestors, tasks, memories, activity }, goals, { window, journeys }, documents] = await orNotFound(
+  const [{ goal, ancestors, tasks, memories, activity }, goals, { window, journeys }, documents, queue] = await orNotFound(
     Promise.all([
       loadGoalDetail(slug, id),
       listGoals(ctx, {}),
       getJourneys(ctx, { goalId: id, days: TIMETABLE_DAYS }),
       listDocuments(ctx, { goalId: id, limit: 20 }),
+      queuePlace(ctx, { goalId: id }),
     ]),
   );
   const canWrite = can(ctx.actor, "task:write");
@@ -120,6 +123,7 @@ export default async function GoalPage({ params }: PageProps<"/w/[slug]/goals/[i
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <QueuePlace slug={slug} place={queue} item={{ goalId: goal.id }} canAdd={can(ctx.actor, "queue:write") && goal.status === "active"} />
           <CopyLinkButton path={routes.goal(slug, goal.id)} subject="link to this goal" />
           {canEditGoals && (
             <Popover icon={<Pencil aria-hidden />} label="Edit" variant="ghost" title="Edit goal">

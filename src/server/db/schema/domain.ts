@@ -620,7 +620,8 @@ export const pushDeliveries = pgTable(
     eventId: bigint("event_id", { mode: "number" })
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["request", "resolved"] }).notNull(),
+    /** A `notice` says a Smart Queue stands still: its `requestId` is the queue's id, and it has no task. */
+    kind: text("kind", { enum: ["request", "resolved", "notice"] }).notNull(),
     taskId: text("task_id").notNull(),
     requestId: text("request_id").notNull(),
     status: text("status", { enum: ["pending", "sent", "dead"] }).notNull().default("pending"),

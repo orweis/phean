@@ -24,6 +24,7 @@ import { seedSampleHistory } from "./sample-history";
 import { seedSampleAgentMessages } from "./sample-agent-messages";
 import { seedSampleMessages } from "./sample-messages";
 import { seedSamplePipelines } from "./sample-pipelines";
+import { seedSampleQueues } from "./sample-queues";
 
 // Demo accounts with known passwords, and sample customers: never on a production deployment.
 if (process.env.VERCEL_ENV === "production") {
@@ -61,6 +62,7 @@ for (const name of AGENT_NAMES) tokens.push(await createAgent(ctx, { name }));
 const history = memberships.find((membership) => membership.tenant.slug === SAMPLE_HISTORY_SLUG);
 const sampled = history ? await seedSampleHistory(db, history.tenant, owner) : 0;
 const pipelineRuns = history ? await seedSamplePipelines(db, userContext(db, history, owner)) : 0;
+const sampleQueues = history ? await seedSampleQueues(db, userContext(db, history, owner)) : 0;
 const messageAccounts = history ? await seedSampleMessages(db, userContext(db, history, owner)) : 0;
 const agentMessageCount = history ? await seedSampleAgentMessages(db, userContext(db, history, owner)) : 0;
 
@@ -76,6 +78,7 @@ console.log(`Sign in as ${DEMO_USER.email} / ${DEMO_USER.password}`);
 console.log(`Workspaces: ${memberships.map((membership) => `/w/${membership.tenant.slug}`).join(", ")}`);
 if (sampled) console.log(`Added ${sampled} sample tasks with three weeks of history to /w/${SAMPLE_HISTORY_SLUG}`);
 if (pipelineRuns) console.log(`Added a sample pipeline with ${pipelineRuns} runs to /w/${SAMPLE_HISTORY_SLUG}/pipelines`);
+if (sampleQueues) console.log(`Added ${sampleQueues} sample queues to /w/${SAMPLE_HISTORY_SLUG}/queues`);
 if (messageAccounts) console.log(`Added ${messageAccounts} sample message accounts to /w/${SAMPLE_HISTORY_SLUG}/messages`);
 if (agentMessageCount) console.log(`Added ${agentMessageCount} sample agent messages and a guest agent to /w/${SAMPLE_HISTORY_SLUG}/agents/network`);
 if (customers) console.log(`Added ${customers} sample customers with twelve weeks of history for the backoffice`);
