@@ -20,6 +20,7 @@ import { countBucket } from "@/lib/analytics";
 import { isOpenTaskStatus, OPEN_TASK_STATUSES, SOURCE_META, TASK_STATUS_META, type Source, type TaskStatus } from "@/lib/domain";
 import type { DocumentRef } from "@/lib/documents";
 import { isBuiltIn, stageLabel, type Stage } from "@/lib/workflow";
+import { COMMS_ENABLED } from "@/lib/features";
 import { truncate } from "@/lib/format";
 
 import { patchOf, publicColumns } from "../db/columns";
@@ -1662,7 +1663,7 @@ export const getTask = service(TaskRefInput, async (ctx, { taskId }): Promise<Ta
     task.parentTaskId ? findTask(ctx, task.parentTaskId).then(({ id, title, status }) => ({ id, title, status })) : null,
     selectTaskViews(ctx, eq(tasks.parentTaskId, task.id)).orderBy(asc(tasks.createdAt)),
     taskActivity(ctx, task.id),
-    conversationsLinkedTo(ctx, "task", task.id),
+    COMMS_ENABLED ? conversationsLinkedTo(ctx, "task", task.id) : [],
   ]);
   return { task, parent, subtasks, activity, conversations };
 });

@@ -13,6 +13,7 @@ import { SkipLink } from "@/components/skip-link";
 import { StatusRegion } from "@/components/ui/status-region";
 import { WorkspaceFrame } from "@/components/workspace-frame";
 import { WorkspaceNav } from "@/components/workspace-nav";
+import { COMMS_ENABLED } from "@/lib/features";
 import { analyticsIdentity } from "@/server/analytics";
 import { requireWorkspace, visibleWorkspaces } from "@/server/auth/session";
 import { commsWaiting } from "@/server/domain/comms";
@@ -29,7 +30,7 @@ export default async function WorkspaceLayout({ children, peek, params }: Layout
   const [workspaces, stats, comms] = await Promise.all([
     visibleWorkspaces(viewer).then((visible) => visible.map((entry) => entry.tenant)),
     getWorkspaceStats(ctx.db, [ctx.tenant.id]).then((byTenant) => byTenant.get(ctx.tenant.id)!),
-    commsWaiting(ctx),
+    COMMS_ENABLED ? commsWaiting(ctx) : { needsYou: 0, accountsToAllow: 0 },
   ]);
 
   return (

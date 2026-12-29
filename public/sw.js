@@ -3,6 +3,13 @@
 (() => {
 "use strict";
 const modules = {
+"./features": function (exports, require) {
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SKILLS_OFF = exports.COMMS_ENABLED = void 0;
+exports.COMMS_ENABLED = false;
+exports.SKILLS_OFF = exports.COMMS_ENABLED ? [] : ["phean-comms"];
+},
 "./links": function (exports, require) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -11,6 +18,7 @@ exports.isLinkableId = isLinkableId;
 exports.pathOf = pathOf;
 exports.linkKindOf = linkKindOf;
 exports.linkKindOfPath = linkKindOfPath;
+const features_1 = require("./features");
 const routes_1 = require("./routes");
 const LINKS = {
     t: (slug, id) => routes_1.routes.task(slug, id),
@@ -34,7 +42,10 @@ function isLinkableId(id) {
 function pathOf(slug, id) {
     if (!isLinkableId(id))
         return null;
-    return LINKS[prefixOf(id)](slug, id);
+    const prefix = prefixOf(id);
+    if (!features_1.COMMS_ENABLED && (prefix === "cv" || prefix === "ms"))
+        return null;
+    return LINKS[prefix](slug, id);
 }
 function linkKindOf(id) {
     return isLinkableId(id) ? exports.LINK_KINDS[prefixOf(id)] : null;
