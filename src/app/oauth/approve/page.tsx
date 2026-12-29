@@ -15,7 +15,7 @@ import { authorizeRetryPath, clientDisplayName, issuableLevels, requestedLevels,
 import { queryStringOf, routes } from "@/lib/routes";
 import { attempt } from "@/server/actions";
 import { auth } from "@/server/auth/auth";
-import { readConsentRequest } from "@/server/auth/consent";
+import { readConsentRequest } from "@byo/core/auth";
 import { getSession, ownMemberships, personContext } from "@/server/auth/session";
 import { findLastApprovedAgent, listOwnAgents } from "@/server/domain/agents";
 import { inviteHostOf } from "@/server/entry";

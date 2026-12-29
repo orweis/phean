@@ -2,8 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { authRouteHandler, authServerMetadataRoute, completeConsent, joinResourceMetadata, workspaceResourceMetadata } from "@/server/auth/auth";
-import { readConsentRequest } from "@/server/auth/consent";
-import { pruneUnusedClients, UNUSED_CLIENT_HOURS } from "@/server/auth/clients";
+import { pruneUnusedClients, readConsentRequest, UNUSED_CLIENT_HOURS } from "@byo/core/auth";
 import { createOAuthVerifier } from "@/server/auth/oauth";
 import { agents, member, oauthClient, oauthConsent, oauthRefreshToken } from "@/server/db/schema";
 import { checkAgentMessages, createInvite, joinWithAgent, listGuests, sendAgentMessage } from "@/server/domain/agent-messaging";

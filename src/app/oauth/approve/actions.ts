@@ -8,7 +8,7 @@ import { ACCESS_LEVEL_META, DEFAULT_AGENT_LIFETIME_DAYS, grantableLevels, slugif
 import { authorizeRetryPath, clientDisplayName, consentScope, levelField, NEW_AGENT, NEW_WORKSPACE, renewalKey, type ConsentOutcome } from "@/lib/oauth-consent";
 import { attempt } from "@/server/actions";
 import { auth, completeConsent } from "@/server/auth/auth";
-import { readConsentRequest } from "@/server/auth/consent";
+import { readConsentRequest } from "@byo/core/auth";
 import { getSession, ownMemberships, personContext, type SessionUser } from "@/server/auth/session";
 import { createWorkspace } from "@/server/auth/workspaces";
 import { joinWithAgent } from "@/server/domain/agent-messaging";

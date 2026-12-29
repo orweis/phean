@@ -17,7 +17,7 @@ import {
 } from "@/lib/oauth-consent";
 import { safeNextPath } from "@/lib/routes";
 import { completeConsent } from "@/server/auth/auth";
-import { readConsentRequest } from "@/server/auth/consent";
+import { readConsentRequest } from "@byo/core/auth";
 import { approveAgent } from "@/server/domain/agents";
 
 import nextConfig from "../next.config";

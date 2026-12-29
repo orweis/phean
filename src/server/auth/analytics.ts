@@ -1,3 +1,4 @@
+import type { ProviderCallbackContext } from "@byo/core/auth";
 import { and, eq, ne } from "drizzle-orm";
 import { cookies } from "next/headers";
 
@@ -39,14 +40,6 @@ export async function reportSignUp(database: Db, created: { id: string; userId: 
 
 /** A person is new if their user row was made with this session (the callback creates both). */
 const NEW_ACCOUNT_MS = 60_000;
-
-/** What a provider's callback hook can see; Better Auth's middleware context has all of it. */
-export interface ProviderCallbackContext {
-  params?: Record<string, string | undefined>;
-  getCookie(name: string): string | null | undefined;
-  setCookie(name: string, value: string, options: { path: string; maxAge: number; sameSite: "lax"; httpOnly: boolean; secure: boolean }): unknown;
-  context: { newSession: { user: { createdAt: Date | string }; session: { createdAt: Date | string } } | null };
-}
 
 /**
  * After a GitHub or Google callback made a session: tells the next page it was a `sign_up` or a
