@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { DEFAULT_COMMS_PROMPT, isStale, stateFor } from "@/lib/comms";
+import { COMMS_ENABLED } from "@/lib/features";
 import { pathOf } from "@/lib/links";
 import {
   commsWaiting,
@@ -318,8 +319,8 @@ describe("comms rules", () => {
   });
 
   it("links conversations and messages to the Messages page", () => {
-    expect(pathOf("acme", "cv_abc")).toBe("/w/acme/messages/cv_abc");
-    expect(pathOf("acme", "ms_abc")).toBe("/w/acme/messages/ms_abc");
+    expect(pathOf("acme", "cv_abc")).toBe(COMMS_ENABLED ? "/w/acme/messages/cv_abc" : null);
+    expect(pathOf("acme", "ms_abc")).toBe(COMMS_ENABLED ? "/w/acme/messages/ms_abc" : null);
     expect(pathOf("acme", "ca_abc")).toBeNull();
   });
 });

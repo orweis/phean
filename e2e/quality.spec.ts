@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { COMMS_ENABLED } from "../src/lib/features";
 import { DEFAULT_THEME, THEME_COOKIE, THEMES } from "../src/lib/themes";
 import { expectAccessible, expectNothingCutOff, expectNowClearOfDates } from "./support/checks";
 import { ADMIN_SESSION, BASE_URL, DEMO_SESSION } from "./support/env";
@@ -35,10 +36,7 @@ const PAGES = [
   "/w/globex/agents/guests?show=all",
   "/w/globex/members",
   "/w/globex/documents",
-  "/w/globex/messages",
-  "/w/globex/messages?show=all",
-  "/w/globex/messages/settings",
-  "/w/globex/messages/cv_missing",
+  ...(COMMS_ENABLED ? ["/w/globex/messages", "/w/globex/messages?show=all", "/w/globex/messages/settings", "/w/globex/messages/cv_missing"] : []),
   "/w/globex/settings",
   "/w/globex/goals/g_missing",
   "/w/globex/documents/d_missing",
