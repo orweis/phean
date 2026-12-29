@@ -87,19 +87,16 @@ export default async function GoalsPage({ params, searchParams }: PageProps<"/w/
       <PageHeader
         title="Goals"
         description="Every goal agents proposed or people set, with its progress rolled up from its sub-goals. Open a goal's tasks here for a quick look, or the goal itself for its timetable, memory and documents."
-        actions={
-          <>
-            <ManualEntry slug={slug} goals={goals} canAddTask={can(ctx.actor, "task:write")} canAddGoal={can(ctx.actor, "goal:write")} />
-            <nav aria-label="Show goals" className={SEGMENTED}>
-              {(Object.keys(VIEWS) as View[]).map((key) => (
-                <Link key={key} href={routes.goals(slug, key === "open" ? undefined : key)} aria-current={key === view ? "page" : undefined} className={segment(key === view)}>
-                  {VIEWS[key].label}
-                </Link>
-              ))}
-            </nav>
-          </>
-        }
+        inlineActions
+        actions={<ManualEntry slug={slug} goals={goals} canAddTask={can(ctx.actor, "task:write")} canAddGoal={can(ctx.actor, "goal:write")} />}
       />
+      <nav aria-label="Show goals" className={cx(SEGMENTED, "mb-5 w-fit")}>
+        {(Object.keys(VIEWS) as View[]).map((key) => (
+          <Link key={key} href={routes.goals(slug, key === "open" ? undefined : key)} aria-current={key === view ? "page" : undefined} className={segment(key === view)}>
+            {VIEWS[key].label}
+          </Link>
+        ))}
+      </nav>
       <Card>
         <CardBody className="py-1">
           {shown.length === 0 ? (

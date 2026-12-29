@@ -1,9 +1,12 @@
 "use client";
 
 import { CircleHelp } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
+
+/** Space a tip keeps from the right edge of the screen. */
+const EDGE = 16;
 
 /**
  * A section's description, folded behind a small (?) so the heading takes one line. Hovering or
@@ -14,9 +17,18 @@ import { cx } from "@/lib/cx";
 export function InfoTip({ about, children, className }: { about: string; children: ReactNode; className?: string }) {
   const id = useId();
   const root = useRef<HTMLSpanElement>(null);
+  const tip = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
   const [pinned, setPinned] = useState(false);
   const open = hovered || pinned;
+
+  // A (?) far along the line would push its tip off the right of a phone's screen, where nothing can scroll to it.
+  useLayoutEffect(() => {
+    const box = tip.current;
+    if (!box || !root.current) return;
+    const past = open ? root.current.getBoundingClientRect().left + box.offsetWidth - (document.documentElement.clientWidth - EDGE) : 0;
+    box.style.left = past > 0 ? `${-past}px` : "";
+  }, [open]);
 
   useEffect(() => {
     if (!pinned) return;
@@ -60,6 +72,7 @@ export function InfoTip({ about, children, className }: { about: string; childre
         <CircleHelp className="size-4" aria-hidden />
       </button>
       <div
+        ref={tip}
         id={id}
         role="tooltip"
         // Closed, it is only for screen readers; `cx` does not merge, so the open layout is not kept beside `sr-only`.

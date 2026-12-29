@@ -90,7 +90,7 @@ function TrackRow({ journey, window, slug }: { journey: Journey<TaskView>; windo
   const { task } = journey;
   const note = dueNote(task, window.now);
   const dropped = task.status === "dropped";
-  const href = slug && task.goalId ? routes.goal(slug, task.goalId) : null;
+  const href = slug ? routes.task(slug, task.id) : null;
   return (
     <li
       data-task={task.id}
@@ -103,7 +103,7 @@ function TrackRow({ journey, window, slug }: { journey: Journey<TaskView>; windo
         {/* Two lines before the cut, and the whole title on hover: the clipped words are the ones that tell tracks apart. */}
         <p className={cx("line-clamp-2 text-sm", dropped ? "text-muted line-through" : "text-ink")} title={task.title}>
           {href ? (
-            <Link href={href} className="relative after:absolute after:inset-x-0 after:-inset-y-1 hover:text-ink link">
+            <Link href={href} scroll={false} className="relative after:absolute after:inset-x-0 after:-inset-y-1 hover:text-ink link">
               {task.title}
             </Link>
           ) : (
@@ -152,13 +152,17 @@ function ticksOf(window: TimeWindow, now: number): Tick[] {
   });
 }
 
+function NowChip({ className }: { className?: string }) {
+  return <span className={cx("block rounded-xs bg-late-ink px-1 text-2xs leading-4 font-bold text-panel", className)}>Now</span>;
+}
+
 export type TimetableGroup = JourneyGroup<TaskView>;
 
 interface TimetableProps {
   window: TimeWindow;
   groups: readonly TimetableGroup[];
   empty?: ReactNode;
-  /** The workspace, so each track's title links to its goal. */
+  /** The workspace, so each track's title opens its task, and the page has the app's header for the axis to stop under. */
   slug?: string;
 }
 
@@ -190,7 +194,7 @@ export function Timetable({ window, groups, empty, slug }: TimetableProps) {
       </div>
 
       {/* The axis stays in view under the glass header while a long timetable scrolls. */}
-      <div aria-hidden data-axis className="relative grid h-7 grid-cols-1 gap-x-4 sm:sticky sm:top-26 sm:z-20 sm:grid-cols-[var(--label)_minmax(0,1fr)] sm:bg-panel">
+      <div aria-hidden data-axis className={cx("grid h-7 grid-cols-1 gap-x-4 sm:grid-cols-[var(--label)_minmax(0,1fr)]", slug ? "sticky top-(--header-h) z-20 bg-panel" : "relative")}>
         <span className="hidden sm:block" />
         <div className="relative">
           {ticks
@@ -205,6 +209,12 @@ export function Timetable({ window, groups, empty, slug }: TimetableProps) {
                 {tick.label}
               </span>
             ))}
+          {/* On a phone the pinned axis covers the now line's own chip, so it carries one. */}
+          {slug && (
+            <span data-axis-now className="absolute bottom-1 sm:hidden" style={at(now)}>
+              <NowChip />
+            </span>
+          )}
         </div>
       </div>
 
@@ -245,9 +255,7 @@ export function Timetable({ window, groups, empty, slug }: TimetableProps) {
 
       <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 left-0 sm:left-[calc(var(--label)+1rem)] sm:z-21">
         <div data-now className="absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-late" style={at(now)}>
-          <span className="absolute top-6 left-0 -translate-y-full rounded-xs bg-late-ink px-1 text-2xs leading-4 font-bold text-panel">
-            Now
-          </span>
+          <NowChip className={cx("absolute top-6 left-0 -translate-y-full", slug && "max-sm:hidden")} />
         </div>
       </div>
     </div>
