@@ -1,28 +1,28 @@
+import nodemailer from "nodemailer";
 import { vi } from "vitest";
 
 import { confirmEmail, registerEmail } from "@/server/domain/agent-emails";
 import type { Ctx } from "@/server/domain/context";
 
-/** One request to Resend, as it would leave the server. */
+/** One message as it is handed to the SMTP client. */
 export interface SentMail {
-  to: string[];
+  to: { address: string };
   subject: string;
   html: string;
   text: string;
   headers: Record<string, string>;
-  key: string | null;
 }
 
-/** Sets email up with Resend faked at `fetch`, and records what is sent. Undo with `vi.unstubAllGlobals()` and `vi.unstubAllEnvs()`. */
-export function fakeResend(respond: () => number = () => 200): SentMail[] {
+/** Sets email up with the SMTP client faked, and records what is sent; `refuse` makes the server refuse it. Undo with `vi.restoreAllMocks()` and `vi.unstubAllEnvs()`. */
+export function fakeSmtp(refuse?: () => Error): SentMail[] {
   const sent: SentMail[] = [];
-  vi.stubEnv("RESEND_API_KEY", "re_test");
+  vi.stubEnv("SMTP_HOST", "smtp.phean.test");
   vi.stubEnv("PHEAN_EMAIL_FROM", "Phean <agents@phean.test>");
-  vi.stubGlobal("fetch", async (url: string | URL, init?: RequestInit) => {
-    if (String(url) !== "https://api.resend.com/emails") throw new Error(`Unexpected request to ${String(url)}`);
-    sent.push({ ...(JSON.parse(String(init!.body)) as Omit<SentMail, "key">), key: new Headers(init!.headers).get("idempotency-key") });
-    return new Response("{}", { status: respond() });
-  });
+  const sendMail = async (mail: SentMail) => {
+    if (refuse) throw refuse();
+    sent.push(mail);
+  };
+  vi.spyOn(nodemailer, "createTransport").mockReturnValue({ sendMail, close: () => undefined } as never);
   return sent;
 }
 
@@ -31,12 +31,7 @@ export const linkTokenIn = (mail: SentMail): string => /\/api\/agent-email\/(pae
 
 /** An agent with a confirmed address, the way one gets there. */
 export async function confirmedEmail(ctx: Ctx, address: string, options: Partial<Parameters<typeof registerEmail>[1]> = {}): Promise<void> {
-  const realFetch = globalThis.fetch;
-  const sent = fakeResend();
-  try {
-    await registerEmail(ctx, { address, ...options });
-    await confirmEmail(ctx, { code: codeIn(sent[0]!) });
-  } finally {
-    vi.stubGlobal("fetch", realFetch);
-  }
+  const sent = fakeSmtp();
+  await registerEmail(ctx, { address, ...options });
+  await confirmEmail(ctx, { code: codeIn(sent[0]!) });
 }

@@ -84,7 +84,10 @@ beforeEach(() => {
   vi.stubEnv("PHEAN_WEBHOOK_ALLOW_PRIVATE", "1");
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 afterAll(() => shared.close());
 

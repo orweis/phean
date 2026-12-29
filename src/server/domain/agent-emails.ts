@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
 
 import { renderConfirmationEmail } from "../agent-email/render";
-import { appUrl, emailConfig } from "../config";
+import { appUrl, smtpConfig } from "../config";
 import { publicColumns } from "../db/columns";
 import type { Db } from "../db/client";
 import { newId } from "../db/ids";
@@ -78,7 +78,7 @@ export interface SavedEmail {
  * change; any other (new, changed, stopped) gets a fresh code by email and hears nothing until confirmed.
  */
 async function saveEmail(ctx: Ctx, agent: { id: string; name: string }, input: { address: string; topics: AgentEmailRow["topics"]; scope: AgentEmailRow["scope"] }): Promise<SavedEmail> {
-  if (!emailConfig()) throw invalid("This Phean deployment does not send email yet (RESEND_API_KEY and PHEAN_EMAIL_FROM are not set). Use a webhook or the event stream.");
+  if (!smtpConfig()) throw invalid("This Phean deployment does not send email yet (SMTP_HOST and PHEAN_EMAIL_FROM are not set). Use a webhook or the event stream.");
   const mine = and(inTenant(ctx, agentEmails), eq(agentEmails.agentId, agent.id));
   const settings = { topics: [...new Set(input.topics)], scope: input.scope };
 
@@ -269,8 +269,19 @@ export async function disableEmailOf(ctx: Ctx, agentId: string): Promise<void> {
   await stop(ctx.db, and(inTenant(ctx, agentEmails), eq(agentEmails.agentId, agentId)), "The agent was revoked.");
 }
 
-/** Mail to `address` bounced for good or was marked as spam: every agent that uses it stops, in any workspace. */
+/** Nobody has the mailbox `address`: every agent that uses it stops, in any workspace. */
 export const stopAddress = (db: Db, address: string, reason: string): Promise<number> => stop(db, and(eq(agentEmails.address, address.trim().toLowerCase())), reason);
+
+export const DEAD_MAILBOX = "Emails to this address bounce.";
+
+/** A bounce of mail that carried `linkToken`: stops a dead mailbox, notes any other refusal. False when no address has that link now. */
+export async function recordBounce(db: Db, linkToken: string, dead: boolean, said: string): Promise<boolean> {
+  const [row] = await db.select({ id: agentEmails.id, address: agentEmails.address }).from(agentEmails).where(eq(agentEmails.linkToken, linkToken));
+  if (!row) return false;
+  if (dead) await stopAddress(db, row.address, DEAD_MAILBOX);
+  else await db.update(agentEmails).set({ lastFailureAt: new Date(), lastError: said }).where(eq(agentEmails.id, row.id));
+  return true;
+}
 
 export interface EmailLink {
   status: AgentEmailRow["status"];

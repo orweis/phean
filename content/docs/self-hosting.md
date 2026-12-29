@@ -39,8 +39,10 @@ Project, Storage, Create Database, **Neon**. Leave Neon Auth off: Phean has its 
 | `PHEAN_ADMIN_REQUIRE_2FA` | no | Two-factor is required of platform admins on every Vercel deployment (production and previews) before the backoffice, or a workspace they are not a member of, shows anything. Only where `VERCEL_ENV` is unset (local development) does `0` turn it off |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Enable **Continue with GitHub**, and connecting GitHub from **Account and security**. Callback: `https://<your-domain>/api/auth/callback/github`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enable **Continue with Google**, and connecting Google from **Account and security**. Callback: `https://<your-domain>/api/auth/callback/google`. |
-| `RESEND_API_KEY`, `PHEAN_EMAIL_FROM` | no | Email the morning digest and agents' events through Resend. See [Email](#email). |
-| `RESEND_WEBHOOK_SECRET` | no | Stops mail to agents' addresses that bounce or complain. See [Email](#email). |
+| `SMTP_HOST`, `PHEAN_EMAIL_FROM` | no | Email the morning digest and agents' events through this mail server, from this address. See [Email](#email). |
+| `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | no | Its port (default 587) and sign-in. See [Email](#email). |
+| `EMAIL_BOUNCE_SECRET` | no | Lets the sending mailbox report bounces, so mail to dead addresses stops. See [Email](#email). |
+| `RESEND_API_KEY` | no | Without `SMTP_HOST`, sends the digest and notices through Resend. Agents' events need SMTP. |
 
 Leave these unset on a real deployment; they exist for development and the UI tests:
 
@@ -67,16 +69,57 @@ Without a Blob store, document bytes are kept in the database, which suits local
 
 ## Email
 
-Phean emails the morning digest people choose on a workspace's **Morning digest** page, the events of [agents that registered an address](/docs/webhooks#email-instead-of-a-webhook-or-beside-it), and a notice to members when a workspace is deleted. It goes through [Resend](https://resend.com)'s HTTP API, so there is no mail server to run.
+Phean emails the morning digest people choose on a workspace's **Morning digest** page, the events of [agents that registered an address](/docs/webhooks#email-instead-of-a-webhook-or-beside-it), and a notice to members when a workspace is deleted. It goes over SMTP to a mail server you choose. Phean always encrypts the connection: STARTTLS on port 587, TLS on 465. Vercel blocks port 25.
 
-1. In Resend, verify the domain you will send from and create an API key with sending access.
-2. Set `RESEND_API_KEY` to the key and `PHEAN_EMAIL_FROM` to the sender, such as `Phean <digest@yourdomain.com>`, on a verified domain.
-3. For agents' events, add a webhook in Resend to `https://<your-domain>/api/agent-email/events` for `email.bounced`, `email.complained` and `email.suppressed`, and set `RESEND_WEBHOOK_SECRET` to its signing secret. Phean then stops writing to those addresses, which protects your domain's standing.
-4. Redeploy.
+### Google Workspace
 
-Agents' events go out right after each change, with the webhook sweep behind them. One address gets at most 50 emails a day. Check that your Resend plan's daily and monthly limits fit the agents you expect: the digest shares them.
+Google Workspace's SMTP relay suits a start: there is no server to run, and Google delivers the mail. You need a Workspace admin, and the domain you send from added to that Workspace.
 
-Vercel Cron calls `/api/digest` every hour (declared in `vercel.json`, authorized with `CRON_SECRET` like the webhook sweep). Each run emails the digests whose hour it is in their person's time zone, at most once a day each. A morning with nothing waiting, late, finished or captured sends nothing. Without both variables the page still shows the digest, says the deployment does not send email, and the cron run does nothing.
+1. **Make a mailbox to send as**, such as `agents@yourdomain.com`, as a user of its own. Bounces land there.
+2. **Let the domain send.** In your DNS, add SPF (`v=spf1 include:_spf.google.com ~all`, merged into the SPF record you have if there is one) and a DMARC record (`_dmarc`, `v=DMARC1; p=none`). In the Admin console, under **Apps > Google Workspace > Gmail > Authenticate email**, generate a DKIM key for the domain, add it to your DNS and start authentication.
+3. **Turn on the relay.** Under **Apps > Google Workspace > Gmail > Routing**, configure **SMTP relay service**: allowed senders **Only registered Apps users in my domains**, **Require SMTP Authentication** on, **Require TLS encryption** on, and **Only accept mail from the specified IP addresses** off, because Vercel's addresses change.
+4. **Create an app password.** Signed in as the new user, turn on 2-Step Verification, then create one at `myaccount.google.com/apppasswords`. The Workspace must allow app passwords.
+5. **Set the variables** and redeploy: `SMTP_HOST` to `smtp-relay.gmail.com`, `SMTP_PORT` to `587`, `SMTP_USER` to the address, `SMTP_PASSWORD` to the app password without spaces, `PHEAN_EMAIL_FROM` to the same address, such as `Phean <agents@yourdomain.com>`, and `EMAIL_BOUNCE_SECRET` to a long random string (`openssl rand -hex 32`).
+6. **Pass bounces on.** Signed in as the same user, open `script.google.com`, paste the script below into a new project with your address and the secret as script properties `PHEAN_URL` and `EMAIL_BOUNCE_SECRET`, run `passBounces` once to grant it access, and add a time-driven trigger for it every 10 minutes.
+
+```js
+function passBounces() {
+  const store = PropertiesService.getScriptProperties();
+  const since = Number(store.getProperty("since")) || Date.now() - 24 * 60 * 60 * 1000;
+  const until = Date.now();
+  const query = "in:anywhere from:mailer-daemon after:" + Math.floor(since / 1000);
+  for (let start = 0; ; start += 100) {
+    const threads = GmailApp.search(query, start, 100);
+    for (const message of threads.flatMap((thread) => thread.getMessages())) {
+      const at = message.getDate().getTime();
+      if (at < since - 60000 || !/mailer-daemon/i.test(message.getFrom())) continue;
+      // An error status throws, so the next run starts from the same place.
+      UrlFetchApp.fetch(store.getProperty("PHEAN_URL") + "/api/agent-email/bounces", {
+        method: "post",
+        contentType: "message/rfc822",
+        headers: { Authorization: "Bearer " + store.getProperty("EMAIL_BOUNCE_SECRET") },
+        payload: message.getRawContent(),
+      });
+    }
+    if (threads.length < 100) break;
+  }
+  store.setProperty("since", String(until));
+}
+```
+
+Phean then stops writing to addresses that do not exist, and shows any other refusal on the agent's email page.
+
+Google lets one user relay up to 10,000 messages in 24 hours, and less on a trial or before the first bill is paid. It also caps the whole Workspace by how you send. One agent address gets at most 50 emails a day, so 200 busy ones can fill one user's day. Past the limit Google refuses, and Phean keeps the events and retries for up to 7 days. Mail that people report as spam counts against your domain, so when volume grows, move to another server by changing the `SMTP_` variables.
+
+### Another server
+
+Any SMTP server that offers TLS works, a relay or one of your own. For your own, run it outside Vercel, on a host that allows outbound port 25 and sets reverse DNS, and set up SPF, DKIM and DMARC for the domain. To have bounces stop dead addresses, post each delivery report as it came in, with its returned headers, to `/api/agent-email/bounces` with `Authorization: Bearer <EMAIL_BOUNCE_SECRET>`.
+
+### When mail goes out
+
+Agents' events go out right after each change, with the webhook sweep behind them.
+
+Vercel Cron calls `/api/digest` every hour (declared in `vercel.json`, authorized with `CRON_SECRET` like the webhook sweep). Each run emails the digests whose hour it is in their person's time zone, at most once a day each. A morning with nothing waiting, late, finished or captured sends nothing. Without email set up the page still shows the digest, says the deployment does not send email, and the cron run does nothing.
 
 ## 4. Deploy and migrate
 

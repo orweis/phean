@@ -67,6 +67,6 @@ ${small(`<a href="${link}" style="color:${MUTED}">Stop these emails</a>`)}`);
     html,
     text,
     headers: { ...mailHeaders(link), "Phean-Delivery-Id": payload.deliveryId },
-    idempotencyKey: payload.deliveryId,
+    messageId: payload.deliveryId,
   };
 }

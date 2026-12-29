@@ -1,10 +1,11 @@
 import { and, asc, eq, inArray, lt, not, sql } from "drizzle-orm";
 
-import { appUrl, emailConfig } from "../config";
+import { appUrl, smtpConfig } from "../config";
 import type { Db } from "../db/client";
 import { queryRows } from "../db/raw";
 import { agentEmails, agents, emailDeliveries, events, organization } from "../db/schema";
-import { sendEmail, type SendEmail } from "../digest/email";
+import { NoSuchMailboxError, sendEmail, type SendEmail } from "../digest/email";
+import { DEAD_MAILBOX, stopAddress } from "../domain/agent-emails";
 import { liveAgent } from "../domain/agent-liveness";
 import { AGENT_INACTIVE, backoffSeconds, eventPayload, RETENTION_DAYS, type DispatchReport, type WebhookPayload } from "../webhooks/dispatch";
 import { renderEventsEmail } from "./render";
@@ -15,6 +16,7 @@ export const EMAIL_BATCH_SIZE = 50;
 export const EMAIL_GAP_SECONDS = 60;
 /** Emails to one address a day; past it, events wait for the next day's. */
 export const EMAIL_DAILY_MAX = 50;
+const SEND_CONCURRENCY = 10;
 const LEASE_SECONDS = 60;
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -25,7 +27,7 @@ export interface EmailDispatchDeps {
   budgetMs: number;
 }
 
-export const defaultEmailDeps = (): EmailDispatchDeps => ({ send: emailConfig() ? sendEmail : null, baseUrl: appUrl(), budgetMs: 25_000 });
+export const defaultEmailDeps = (): EmailDispatchDeps => ({ send: smtpConfig() ? sendEmail : null, baseUrl: appUrl(), budgetMs: 25_000 });
 
 interface Claimed {
   id: string;
@@ -91,7 +93,7 @@ async function buildBatch(db: Db, email: Claimed, baseUrl: string): Promise<{ pa
   return {
     payload: {
       type: "phean.events",
-      // The whole batch is in the id, and nothing here changes between tries: the provider refuses one key with two bodies.
+      // The whole batch is in the id, and nothing here changes between tries, so a mailbox can tell a repeat by its Message-ID.
       deliveryId: `dl_${email.id.slice(3)}_${first.deliveryId}_${last.deliveryId}`,
       webhookId: email.id,
       workspace: { slug: first.slug, name: first.workspaceName },
@@ -114,6 +116,10 @@ async function sendOne(db: Db, email: Claimed, send: SendEmail, baseUrl: string)
   try {
     await send(renderEventsEmail({ to: email.address, payload: batch.payload, baseUrl, linkToken: email.link_token }));
   } catch (caught) {
+    if (caught instanceof NoSuchMailboxError) {
+      await stopAddress(db, email.address, DEAD_MAILBOX);
+      return "failed";
+    }
     error = (caught instanceof Error ? caught.message : String(caught)).slice(0, 300);
   }
   await db.transaction(async (tx) => {
@@ -123,7 +129,7 @@ async function sendOne(db: Db, email: Claimed, send: SendEmail, baseUrl: string)
       // Stopped while this was going out: what it dropped stays dropped.
       .where(and(inArray(emailDeliveries.id, batch.deliveryIds), eq(emailDeliveries.status, "pending")));
     if (error !== null) {
-      // A failure here is the provider's or this deployment's, never proof the address is bad: only a bounce stops it.
+      // Any other failure is the mail server's or this deployment's, never proof the address is bad.
       const failures = email.consecutive_failures + 1;
       await tx
         .update(agentEmails)
@@ -157,8 +163,8 @@ export async function dispatchEmailsDue(db: Db, deps: EmailDispatchDeps = defaul
   const deadline = Date.now() + deps.budgetMs;
   await dropForInactiveAgents(db);
   while (Date.now() < deadline) {
-    // Few at a time: the provider limits requests per second for the whole deployment.
-    const claimed = await claimEmails(db, 5);
+    // Each is a connection to the mail server, which takes only so many at once.
+    const claimed = await claimEmails(db, SEND_CONCURRENCY);
     if (claimed.length === 0) break;
     for (const result of await Promise.all(claimed.map((email) => sendOne(db, email, send, deps.baseUrl)))) {
       if (result === "empty") continue;

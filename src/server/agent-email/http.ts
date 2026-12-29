@@ -1,7 +1,8 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import type { Db } from "../db/client";
-import { readEmailLink, stopAddress, useEmailLink as followEmailLink, type EmailLink } from "../domain/agent-emails";
+import { isDeadMailbox } from "../digest/email";
+import { readEmailLink, recordBounce, useEmailLink as followEmailLink, type EmailLink } from "../domain/agent-emails";
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
@@ -49,40 +50,22 @@ export async function handleEmailLink(request: Request, db: Db, token: string): 
   return linkPage(view, view ? 200 : 404);
 }
 
-const TOLERANCE_SECONDS = 300;
+const MAX_BOUNCE_BYTES = 256 * 1024;
 
-/** Resend signs its webhooks the Svix way: HMAC-SHA256 of `id.timestamp.body` under the base64 part of the secret. */
-export function verifyResendSignature(secret: string, headers: Headers, body: string, now = Date.now()): boolean {
-  const id = headers.get("svix-id");
-  const timestamp = headers.get("svix-timestamp");
-  if (!id || !timestamp || !(Math.abs(now / 1000 - Number(timestamp)) <= TOLERANCE_SECONDS)) return false;
-  const expected = createHmac("sha256", Buffer.from(secret.replace(/^whsec_/, ""), "base64")).update(`${id}.${timestamp}.${body}`).digest();
-  return (headers.get("svix-signature") ?? "").split(" ").some((part) => {
-    const [version, signature] = part.split(",", 2);
-    const given = Buffer.from(signature ?? "", "base64");
-    return version === "v1" && given.length === expected.length && timingSafeEqual(given, expected);
-  });
-}
-
-/** Bounces and spam complaints from Resend: mail to that address stops, before it costs the sending domain its name. */
-export async function handleResendEvent(request: Request, db: Db, secret: string | null): Promise<Response> {
+/**
+ * A bounce, passed on as it came in (RFC 3464) from the mailbox Phean sends as. Anyone can mail that
+ * mailbox a forged one, so it counts only for the address whose own link it quotes, in the returned
+ * message's `List-Unsubscribe`. A dead mailbox stops its mail; any other refusal is shown and stops nothing.
+ */
+export async function handleBounce(request: Request, db: Db, secret: string | null): Promise<Response> {
   if (!secret) return new Response("Not set up", { status: 404 });
-  const body = await request.text();
-  if (!verifyResendSignature(secret, request.headers, body)) return new Response("Bad signature", { status: 401 });
-  let event: { type?: string; data?: { to?: unknown; bounce?: { type?: string } } };
-  try {
-    event = JSON.parse(body);
-  } catch {
-    return new Response("Bad JSON", { status: 400 });
-  }
-  const passing = /^(temporary|transient|undetermined)$/i.test(event.data?.bounce?.type ?? "");
-  const reason =
-    event.type === "email.complained"
-      ? "An email to this address was marked as spam."
-      : (event.type === "email.bounced" && !passing) || event.type === "email.suppressed"
-        ? "Emails to this address bounce."
-        : null;
-  let stopped = 0;
-  if (reason) for (const address of [event.data?.to ?? []].flat()) if (typeof address === "string") stopped += await stopAddress(db, address, reason);
-  return Response.json({ stopped });
+  const digest = (text: string) => createHash("sha256").update(text).digest();
+  if (!timingSafeEqual(digest(request.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`))) return new Response("Unauthorized", { status: 401 });
+  const report = (await request.text()).slice(0, MAX_BOUNCE_BYTES);
+  const token = /\/api\/agent-email\/(pae_[A-Za-z0-9_-]{43})/.exec(report)?.[1];
+  const status = /^Status:\s*(5\.\d{1,3}\.\d{1,3})/im.exec(report)?.[1];
+  // Delays and out-of-office replies land in the same mailbox.
+  if (!token || !status || !/^Action:\s*failed/im.test(report)) return Response.json({ matched: false });
+  const said = /^Diagnostic-Code:\s*(?:smtp;\s*)?(.+(?:\r?\n[ \t].+)*)/im.exec(report)?.[1]?.replace(/\s+/g, " ");
+  return Response.json({ matched: await recordBounce(db, token, isDeadMailbox(status), (said ?? status).slice(0, 300)) });
 }

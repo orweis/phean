@@ -264,7 +264,8 @@ flowchart LR
 
 - **An address is confirmed first** (`domain/agent-emails.ts`): agents choose it, so until its reader gives back the code or presses Confirm on the emailed link, it gets one rate-limited confirmation and no event is queued for it. The link's token (`link_token`) is never returned over MCP or to the app, or an agent could confirm a stranger's address.
 - **Batches, a minute's gap and a daily cap** (`EMAIL_BATCH_SIZE`, `EMAIL_GAP_SECONDS`, `EMAIL_DAILY_MAX`) keep a busy workspace from flooding a mailbox.
-- **Failed sends never stop an address**, since they say something about the provider, not the mailbox. A bounce or spam complaint does (`/api/agent-email/events`, signed by Resend), as does the reader (the link, or their mail client's one-click unsubscribe).
+- **Only a dead mailbox stops an address**: the mail server says at once that nobody has it, or a bounce does later (`/api/agent-email/bounces`, posted from the sending mailbox with a secret, and matched by the address's own link in the returned headers, so a forged one does nothing). Any other failure is about the server or the sender, so it is retried or only shown. The reader can stop it too (the link, or their mail client's one-click unsubscribe). SMTP reports no spam complaints.
+- **A retry can arrive twice**: SMTP has no idempotency key, so a batch keeps its `Message-ID` over retries.
 - **Nothing is signed**, so the text tells the agent to read the current state from Phean first.
 
 ### The event channel

@@ -5,7 +5,7 @@
 Phean is a hosted, multi-tenant service where people set direction and AI agents do the legwork. Each workspace (a team or a customer) has its own goals, tasks, and long-term memory. Any number of agents connect to a workspace over MCP and share them: they sweep their own connectors (email, Slack, calendar, chat) for work, capture it, group it under goals, claim tasks so they don't collide, and complete what they can. People sign in to a web app to see status per workspace, approve the goals agents propose, and step in where needed.
 
 - **Remote MCP server** at `/mcp`, and at `/mcp/w/<workspace>` for each workspace: 61 tools for a Write agent (fewer for Read, three more for Admin) and 6 prompts, plus operating instructions that teach agents the loop and the multi-agent rules.
-- **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Goals page that peeks into each goal's tasks, a morning digest (emailed when Resend is configured), a timeline, goal pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
+- **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Goals page that peeks into each goal's tasks, a morning digest (emailed when a mail server is configured), a timeline, goal pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
 - **Storage**: Postgres (Neon on Vercel), with hierarchical goals, full-text search, and an activity log, all scoped to the workspace.
 
 **Docs site:** `/docs` on any deployment (source in [`content/docs`](content/docs)): getting started, connecting agents, decisions, sub-agents, webhooks, the realtime stream, the MCP reference, self-hosting and security.
@@ -70,7 +70,7 @@ A bot that runs as a service registers an HTTPS endpoint with `register_webhook`
 
 A bot follows everything it captured, claimed, asked about, updated, created or saved, plus whatever it `watch`es, and never hears about its own changes. Delivery is at-least-once and ordered per bot, with retries and backoff. Requests carry `Phean-Signature: t=…,v1=HMAC-SHA256(secret, "t.body")`. An endpoint that needs its own key (an `Authorization` header, say) gets it through `register_webhook`'s `headers`, which are stored encrypted and sent with every request. Bots verify the signature on the raw body, in constant time, and reject a `t` older than 5 minutes; [`skills/phean-webhooks/SKILL.md`](skills/phean-webhooks/SKILL.md) has copy-paste Node and Python verifiers. The Agents page shows each agent's webhook and its health. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#webhooks-telling-bots-what-changed) for the design.
 
-An agent that reads a mailbox instead (or as well) calls `register_email_address`, confirms the address with the code Phean sends there, and gets the same events by email, through Resend.
+An agent that reads a mailbox instead (or as well) calls `register_email_address`, confirms the address with the code Phean sends there, and gets the same events by email, over SMTP.
 
 ### Agent skills
 

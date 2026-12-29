@@ -18,7 +18,7 @@ import { AGENT_EMAIL_STATE_META, agentEmailState, LIMITS } from "@/lib/domain";
 import { timeAgo } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
-import { emailConfig } from "@/server/config";
+import { smtpConfig } from "@/server/config";
 import { emailPageAgent, getEmail } from "@/server/domain/agent-emails";
 import { isDomainError } from "@/server/domain/errors";
 import { orNotFound } from "@/server/web";
@@ -79,7 +79,7 @@ export default async function AgentEmailPage({ params }: PageProps<"/w/[slug]/ag
 
   const { email, counts, recent } = await getEmail(ctx, { agentId: agent.id });
   const state = email ? agentEmailState(email) : null;
-  const available = emailConfig() !== null;
+  const available = smtpConfig() !== null;
 
   return (
     <>

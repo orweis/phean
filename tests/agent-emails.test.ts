@@ -1,20 +1,19 @@
-import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dispatchEmailsDue, EMAIL_BATCH_SIZE, EMAIL_DAILY_MAX, EMAIL_GAP_SECONDS, pruneEmailDeliveries, type EmailDispatchDeps } from "@/server/agent-email/dispatch";
-import { handleEmailLink, handleResendEvent, verifyResendSignature } from "@/server/agent-email/http";
+import { handleBounce, handleEmailLink } from "@/server/agent-email/http";
 import { agentEmails, agents, emailDeliveries, events, webhookDeliveries } from "@/server/db/schema";
-import type { Email } from "@/server/digest/email";
+import { NoSuchMailboxError, type Email } from "@/server/digest/email";
 import { CONFIRMATION_LIMITS, configureEmail, confirmEmail, getEmail, listEmails, MAX_CODE_ATTEMPTS, registerEmail, removeEmail } from "@/server/domain/agent-emails";
 import { revokeAgent } from "@/server/domain/agents";
 import type { Ctx } from "@/server/domain/context";
 import { answerInput, captureTasks, handOffTask, requestInput, updateTask } from "@/server/domain/tasks";
 import { registerWebhook } from "@/server/domain/webhooks";
 
-import { codeIn, confirmedEmail, fakeResend, linkTokenIn, type SentMail } from "./support/agent-email";
+import { codeIn, confirmedEmail, fakeSmtp, linkTokenIn, type SentMail } from "./support/agent-email";
 import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb, type Workspace } from "./support/db";
 
 let testDb: TestDb;
@@ -33,11 +32,11 @@ beforeEach(async () => {
   human = ws.human;
   scout = ws.scout.ctx;
   address = `scout@${ws.tenant.slug}.example.com`;
-  sent = fakeResend();
+  sent = fakeSmtp();
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
 
@@ -52,7 +51,7 @@ function mailbox(fail: () => boolean = () => false) {
   const deps: EmailDispatchDeps = {
     send: async (email) => {
       if (email.to === address) mail.push(email);
-      if (fail()) throw new Error("Resend refused the email: 500");
+      if (fail()) throw new Error("The mail server refused the email");
     },
     baseUrl: "https://phean.test",
     budgetMs: 5_000,
@@ -72,7 +71,7 @@ describe("confirming an address", () => {
     const saved = await registerEmail(scout, { address: ` ${address.toUpperCase()} ` });
     expect(saved).toMatchObject({ created: true, confirmationSent: true, email: { address, status: "pending" } });
     expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ to: [address], headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
+    expect(sent[0]).toMatchObject({ to: { address }, headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } });
 
     await askAndAnswer();
     expect(await queued()).toEqual([]);
@@ -114,10 +113,10 @@ describe("confirming an address", () => {
   });
 
   it("says so when the deployment sends no email, or the provider refuses", async () => {
-    vi.stubEnv("RESEND_API_KEY", "");
+    vi.stubEnv("SMTP_HOST", "");
     await expect(registerEmail(scout, { address })).rejects.toThrow(/does not send email/);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fakeResend(() => 500);
+    fakeSmtp(() => new Error("connect ECONNREFUSED"));
     await expect(registerEmail(scout, { address })).rejects.toThrow(/could not send the confirmation/);
     expect((await row()).status).toBe("pending");
   });
@@ -183,19 +182,19 @@ describe("emailing events", () => {
     expect(fresh.nextAttemptAt.getTime() - fresh.dayStartedAt!.getTime()).toBe(EMAIL_GAP_SECONDS * 1000);
   });
 
-  it("retries the same batch under the same key, and never stops an address over a failed send", async () => {
+  it("retries the same batch under the same id, and never stops an address over a failed send", async () => {
     await confirmedEmail(scout, address);
     await askAndAnswer();
     let down = true;
     const { mail, deps } = mailbox(() => down);
     await dispatchEmailsDue(testDb.db, deps);
-    expect(await row()).toMatchObject({ status: "active", consecutiveFailures: 1, lastError: expect.stringContaining("500") });
+    expect(await row()).toMatchObject({ status: "active", consecutiveFailures: 1, lastError: expect.stringContaining("refused") });
     down = false;
     await testDb.db.update(agentEmails).set({ nextAttemptAt: new Date(Date.now() - 1000), consecutiveFailures: 50 }).where(eq(agentEmails.agentId, scout.actor.id));
     await dispatchEmailsDue(testDb.db, deps);
     expect(mail).toHaveLength(2);
     expect(mail[1]).toEqual(mail[0]);
-    expect(mail[0]!.idempotencyKey).toBeTruthy();
+    expect(mail[0]!.messageId).toBeTruthy();
     expect(await row()).toMatchObject({ status: "active", consecutiveFailures: 0, lastError: null });
   });
 
@@ -257,32 +256,57 @@ describe("the link in every email", () => {
   });
 });
 
-describe("bounces and complaints", () => {
-  const secret = `whsec_${Buffer.from("resend-test-secret").toString("base64")}`;
-  const signed = (event: unknown, at = Math.floor(Date.now() / 1000)) => {
-    const body = JSON.stringify(event);
-    const signature = createHmac("sha256", Buffer.from("resend-test-secret")).update(`msg_1.${at}.${body}`).digest("base64");
-    return new Request("https://phean.test/api/agent-email/events", { method: "POST", body, headers: { "svix-id": "msg_1", "svix-timestamp": String(at), "svix-signature": `v1,AAAA v1,${signature}` } });
-  };
+describe("bounces", () => {
+  const secret = "bounce-secret";
+  const report = (token: string, status: string, action = "failed") =>
+    [
+      "From: Mail Delivery Subsystem <mailer-daemon@googlemail.com>",
+      "Content-Type: multipart/report; report-type=delivery-status; boundary=b",
+      "",
+      `Final-Recipient: rfc822; ${address}`,
+      `Action: ${action}`,
+      `Status: ${status}`,
+      "Diagnostic-Code: smtp; 550-5.7.1 Our system has detected",
+      " unusual mail from this sender",
+      "",
+      `List-Unsubscribe: <https://phean.test/api/agent-email/${token}>`,
+    ].join("\r\n");
+  const bounce = (body: string, authorization = `Bearer ${secret}`, set: string | null = secret) =>
+    handleBounce(new Request("https://phean.test/api/agent-email/bounces", { method: "POST", body, headers: { authorization } }), testDb.db, set);
 
-  it("stops an address that bounces for good or complains, not one with a passing problem", async () => {
+  it("stops an address nobody has, and only notes a delay or a refusal that is about the sender", async () => {
     await confirmedEmail(scout, address);
-    await handleResendEvent(signed({ type: "email.bounced", data: { to: [address], bounce: { type: "Temporary" } } }), testDb.db, secret);
-    await handleResendEvent(signed({ type: "email.delivered", data: { to: [address] } }), testDb.db, secret);
-    expect((await row()).status).toBe("active");
-    const answer = await handleResendEvent(signed({ type: "email.bounced", data: { to: [address.toUpperCase()], bounce: { type: "Permanent" } } }), testDb.db, secret);
-    expect(await answer.json()).toEqual({ stopped: 1 });
+    const token = (await row()).linkToken;
+    expect(await (await bounce(report(token, "4.2.2", "delayed"))).json()).toEqual({ matched: false });
+    expect((await row()).lastError).toBeNull();
+    expect(await (await bounce(report(token, "5.7.1"))).json()).toEqual({ matched: true });
+    expect(await row()).toMatchObject({ status: "active", lastError: "550-5.7.1 Our system has detected unusual mail from this sender" });
+    await askAndAnswer();
+    expect(await (await bounce(report(token, "5.1.1"))).json()).toEqual({ matched: true });
     expect(await row()).toMatchObject({ status: "disabled", disabledReason: "Emails to this address bounce." });
+    expect((await queued()).every((delivery) => delivery.status === "dead")).toBe(true);
   });
 
-  it("takes only what Resend signed, just now", async () => {
+  it("takes only what carries the secret, and only for the address whose own link it quotes", async () => {
     await confirmedEmail(scout, address);
-    const event = { type: "email.complained", data: { to: [address] } };
-    expect((await handleResendEvent(signed(event), testDb.db, null)).status).toBe(404);
-    expect((await handleResendEvent(signed(event), testDb.db, "whsec_b3RoZXI=")).status).toBe(401);
-    expect((await handleResendEvent(signed(event, Math.floor(Date.now() / 1000) - 400), testDb.db, secret)).status).toBe(401);
-    expect(verifyResendSignature(secret, new Headers(), "{}")).toBe(false);
+    const real = report((await row()).linkToken, "5.1.1");
+    expect((await bounce(real, "Bearer nope")).status).toBe(401);
+    expect((await bounce(real, `Bearer ${secret}`, null)).status).toBe(404);
+    expect(await (await bounce(report(`pae_${"a".repeat(43)}`, "5.1.1"))).json()).toEqual({ matched: false });
     expect((await row()).status).toBe("active");
+  });
+
+  it("stops an address the mail server itself says nobody has", async () => {
+    await confirmedEmail(scout, address);
+    await askAndAnswer();
+    const { deps } = mailbox();
+    await dispatchEmailsDue(testDb.db, {
+      ...deps,
+      send: async (email) => {
+        if (email.to === address) throw new NoSuchMailboxError("550 5.1.1 No such user");
+      },
+    });
+    expect((await row()).status).toBe("disabled");
   });
 });
 

@@ -10,6 +10,6 @@ export const maxDuration = 60;
 
 export async function GET(request: Request): Promise<Response> {
   if (!cronAuthorized(request)) return cronUnauthorized();
-  if (!emailConfig()) return Response.json({ skipped: "Email is not set up: set RESEND_API_KEY and PHEAN_EMAIL_FROM." });
+  if (!emailConfig()) return Response.json({ skipped: "Email is not set up: set SMTP_HOST and PHEAN_EMAIL_FROM." });
   return Response.json(await sendDigestsNow());
 }

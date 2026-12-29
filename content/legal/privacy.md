@@ -41,7 +41,7 @@ We do not sell personal information, and we do not use Workspace Content to trai
 
 We do not share personal information with third parties except:
 
-- **Service providers** that process it for us under contract, only to run the Service. Today these are Vercel, which hosts the Service and stores uploaded files, Neon, which hosts our database, Resend, which delivers the emails the Service sends, and, if you allow analytics, Google, which processes Usage Information for us through Google Analytics (see [Google's privacy policy](https://policies.google.com/privacy)).
+- **Service providers** that process it for us under contract, only to run the Service. Today these are Vercel, which hosts the Service and stores uploaded files, Neon, which hosts our database, Google, which delivers the emails the Service sends through Google Workspace, and, if you allow analytics, Google again, which processes Usage Information for us through Google Analytics (see [Google's privacy policy](https://policies.google.com/privacy)).
 - **Sign-in providers.** If you choose to sign in with GitHub or Google, that provider learns that you signed in to Phean.
 - **Agents and integrations that a workspace connects.** An agent approved for a workspace, and a webhook or an email address registered for one, receive the workspace content that the Customer's settings allow. The Customer decides which agents and webhooks to connect.
 - **Authorities and advisers**, where the law requires it, or where someone abuses the Service or breaks the law and we need legal counsel or the help of the authorities.

@@ -1,8 +1,8 @@
 import "server-only";
 
 import { dispatchEmailsDue, pruneEmailDeliveries } from "./agent-email/dispatch";
-import { handleEmailLink, handleResendEvent } from "./agent-email/http";
-import { appUrl, emailConfig, resendWebhookSecret } from "./config";
+import { handleBounce, handleEmailLink } from "./agent-email/http";
+import { appUrl, bounceSecret, emailConfig } from "./config";
 import { auth, joinResourceMetadata, workspaceResourceMetadata } from "./auth/auth";
 import { reauthWith } from "./auth/reauth";
 import { clientAddressOf } from "./rate-limit";
@@ -67,8 +67,8 @@ export async function dispatchAgentEmailsNow(): Promise<DispatchReport> {
 /** The link in an agent's emails, on the shared connection. */
 export const agentEmailLink = (request: Request, token: string): Promise<Response> => handleEmailLink(request, getDb(), token);
 
-/** Resend's bounces and complaints, on the shared connection. */
-export const resendEvent = (request: Request): Promise<Response> => handleResendEvent(request, getDb(), resendWebhookSecret());
+/** Bounces from the sending mailbox, on the shared connection. */
+export const agentEmailBounce = (request: Request): Promise<Response> => handleBounce(request, getDb(), bounceSecret());
 
 /** The MCP endpoint's handler, on the shared connection. */
 export const mcpHandler = () => createPheanMcpHandler({ getDb });

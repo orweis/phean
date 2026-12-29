@@ -45,7 +45,9 @@ export default defineConfig({
       GOOGLE_CLIENT_ID: "phean-e2e-google",
       GOOGLE_CLIENT_SECRET: "phean-e2e-google-secret",
       // Email is "set up" so the digest's form shows; the hourly send is never called in these tests.
-      RESEND_API_KEY: "phean-e2e-resend-key",
+      // Nothing listens on that port, so no spec can send any.
+      SMTP_HOST: "127.0.0.1",
+      SMTP_PORT: "9",
       PHEAN_EMAIL_FROM: "Phean <digest@phean.test>",
       // The seeded operator (scripts/demo-account.ts) is a platform admin, for the backoffice specs; two-factor is not required.
       PHEAN_PLATFORM_ADMINS: "ops@phean.dev",
