@@ -8,6 +8,7 @@ import { IDLE } from "@/lib/action-state";
 import { track } from "@/lib/analytics";
 import { cx } from "@/lib/cx";
 import { truncate } from "@/lib/format";
+import { runAction } from "@/lib/run-action";
 import type { Stage } from "@/lib/workflow";
 
 import { useStatus } from "./ui/status-region";
@@ -89,7 +90,7 @@ function moveTo(slug: string, taskId: string, stage: string) {
   form.set("workspace", slug);
   form.set("taskId", taskId);
   form.set("stage", stage);
-  return updateTaskAction(IDLE, form);
+  return runAction(updateTaskAction, IDLE, form);
 }
 
 /**

@@ -1,6 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { COMMS_ENABLED } from "@/lib/features";
 import { agents, events, pushDeliveries, pushDevices, queueItems, queues, queueWorkers, realtimeStreams, tasks } from "@/server/db/schema";
 import { reportUsage } from "@/server/domain/agent-usage";
 import { agentContext, authenticateAgentToken, createSubagent, revokeAgent } from "@/server/domain/agents";
@@ -144,7 +145,7 @@ describe("defining a queue", () => {
       await saveQueueWorker(human, { queueId, agentId: ws.closer.agentId, skills: ["code"], dailyTokens: 500 });
       const edit = (input: Partial<Parameters<typeof editQueue>[1]>) => editQueue(scout, { queueId, reason: "Tune it", ...input });
       expect((await edit({ dailyTokens: 800, maxActive: 2, answers: "none" })).queue).toMatchObject({ dailyTokens: 800, maxActive: 2, answers: "none" });
-      await expect(edit({ dailyTokens: 900 })).rejects.toThrow(/Only a person loosens these: tokens a day/);
+      await expect(edit({ dailyTokens: 900 })).rejects.toThrow(/Only a person loosens these: the limit on tokens a day/);
       await expect(edit({ dailyCostUsd: 6 })).rejects.toThrow(/dollars a day/);
       await expect(edit({ maxActive: 3 })).rejects.toThrow(/tasks at once/);
       await expect(edit({ answers: "questions" })).rejects.toThrow(/may answer/);
@@ -537,7 +538,7 @@ describe("hearing of what matters", () => {
 
     await caughtUp();
     await mail("a", "a-2");
-    expect((await getQueue(scout, { queueId })).tasks[0]!.conversations).toMatchObject([{ conversationId: messages[0]!.conversationId, title: "Contract" }]);
+    expect((await getQueue(scout, { queueId })).tasks[0]!.conversations).toMatchObject(COMMS_ENABLED ? [{ conversationId: messages[0]!.conversationId, title: "Contract" }] : []);
     expect(await news()).toHaveLength(1);
     expect(JSON.stringify(await news())).not.toContain("cancel");
     await caughtUp();

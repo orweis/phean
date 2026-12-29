@@ -33,11 +33,13 @@ import {
 } from "@/lib/quick-decisions";
 import { isOneOf } from "@/lib/domain";
 import { routes } from "@/lib/routes";
+import { runAction } from "@/lib/run-action";
 import { sendTracked } from "@/lib/tracked";
 
 import { trackShortcut } from "../keyboard-shortcuts";
 import { Button, ButtonLink, buttonClasses } from "../ui/button";
 import { useStatus, type UndoSpec } from "../ui/status-region";
+import { forgetComposed } from "./composer";
 import { ContextView } from "./context-view";
 import type { AnswerGesture, QuickController, SnoozeGesture } from "./controller";
 import { DoneView, SnoozedView } from "./done-view";
@@ -286,7 +288,7 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
     startTransition(async () => {
       const form = formOf(item, fields.answer ? { answer: fields.answer } : {});
       for (const choice of fields.choices ?? []) form.append("choices", String(choice));
-      const result = await answerInputAction(IDLE, form).finally(() => inFlight.current.delete(request.id));
+      const result = await runAction(answerInputAction, IDLE, form).finally(() => inFlight.current.delete(request.id));
       if (result.status === "error") {
         if (answeredHere.current.has(request.id)) return;
         if (isStaleRefusal(result.code)) {
@@ -299,6 +301,7 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
         return;
       }
       answeredHere.current.add(request.id);
+      forgetComposed(request.id);
       const server = result.data?.analytics as { first_answer?: boolean } | undefined;
       sendTracked({
         event: "decision_answer",
@@ -362,7 +365,7 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
       setShowSnoozed(false);
       toQueue(item);
       startTransition(async () => {
-        const result = await snoozeRequestAction(IDLE, formOf(item)).finally(() => inFlight.current.delete(id));
+        const result = await runAction(snoozeRequestAction, IDLE, formOf(item)).finally(() => inFlight.current.delete(id));
         if (result.status === "error") {
           setSnoozed((previous) => omit(previous, id));
           if (isStaleRefusal(result.code)) {
@@ -402,7 +405,7 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
     form.set("workspace", slug);
     form.set("taskId", entry.taskId);
     form.set("requestId", entry.requestId);
-    const result = await retractAnswerAction(IDLE, form);
+    const result = await runAction(retractAnswerAction, IDLE, form);
     if (result.status === "error") {
       status?.announce({ message: result.message ?? "Could not take that answer back.", tone: "error" });
       return false;
@@ -581,11 +584,11 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
     // context and a file are screens of their own, which scroll with the page.
     <div
       data-quick-queue
-      className={cx("mx-auto flex w-full max-w-xl flex-col lg:h-(--quick-height) lg:max-w-[100rem]", onCard && "h-(--quick-height)")}
+      className={cx("mx-auto flex w-full max-w-xl flex-col lg:h-(--quick-height) lg:max-w-[100rem]", onCard ? "h-(--quick-height)" : "max-lg:flex-auto")}
       style={{ "--quick-height": SCREEN_HEIGHT } as CSSProperties}
     >
       <div className={cx(!onCard && "max-lg:hidden")}>{header}</div>
-      <div className="flex min-h-0 flex-1 gap-6">
+      <div className={cx("flex min-h-0 flex-1 gap-6", !onCard && "max-lg:min-h-auto")}>
         <QueueList items={queue} currentId={current.request.id} ctl={ctl} snoozed={snoozed} className="hidden w-60 shrink-0 xl:flex" />
         {cardDrawn && (
           <div data-quick-card-column className={cx("flex min-h-0 w-full flex-col lg:w-[25rem] lg:shrink-0", !onCard && "max-lg:hidden")}>
@@ -613,12 +616,13 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
             >
               <Button variant="secondary" size="touch" aria-keyshortcuts="ArrowLeft S" onClick={() => ctl.snooze(current, "button")}>
                 <AlarmClock aria-hidden />
-                Snooze
+                {/* Beside an answer the words give way on a phone, so what a tap sends can be read. */}
+                <span className={cx(!question && "max-sm:sr-only")}>Snooze</span>
               </Button>
               {/* Beside the card the context is in view, so the way there is a phone's only. */}
               <ButtonLink href={href({ request: current.request.id, view: "context" })} scroll={false} variant="secondary" size="touch" aria-keyshortcuts="C" className="lg:hidden">
                 <BookOpen aria-hidden />
-                Context
+                <span className={cx(!question && "max-sm:sr-only")}>Context</span>
               </ButtonLink>
               {/* A question is answered in the field on the card, so the bar has nothing to send for it. */}
               {!question &&
@@ -644,7 +648,7 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
                     aria-keyshortcuts="ArrowRight"
                     onClick={() => ctl.send(current, "tap")}
                   >
-                    <Check aria-hidden />
+                    <Check className="shrink-0" aria-hidden />
                     <span className="truncate">{choiceOf(current)?.option}</span>
                   </Button>
                 ))}
@@ -661,7 +665,7 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
         {paneDrawn && (
           <div
             data-context-pane
-            className={cx("min-w-0 flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-rule lg:pl-6", onCard && "hidden lg:block")}
+            className={cx("min-w-0 flex-1 max-lg:flex max-lg:flex-col lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-rule lg:pl-6", onCard && "max-lg:hidden")}
           >
             {shown === "file" && file ? <FileView item={current} file={file} ctl={ctl} /> : <ContextView slug={slug} item={current} tab={tab} count={count} ctl={ctl} />}
           </div>

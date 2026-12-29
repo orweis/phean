@@ -1,3 +1,4 @@
+import { COMMS_ENABLED } from "./features";
 import { routes } from "./routes";
 
 /**
@@ -36,7 +37,10 @@ export function isLinkableId(id: unknown): id is string {
 /** The in-app path that shows the object an id names, or null for an id Phean does not link. */
 export function pathOf(slug: string, id: string): string | null {
   if (!isLinkableId(id)) return null;
-  return LINKS[prefixOf(id)](slug, id);
+  const prefix = prefixOf(id);
+  // A conversation or message has no page to open while Messages is off.
+  if (!COMMS_ENABLED && (prefix === "cv" || prefix === "ms")) return null;
+  return LINKS[prefix](slug, id);
 }
 
 /** The kind of thing an id names, by its prefix, or null for an id Phean does not link. */

@@ -5,6 +5,8 @@ import path from "node:path";
 import type { Resource, ServerContext } from "@modelcontextprotocol/server";
 import { skillEntry, SkillsExtension, type Skill, type SkillFiles, type SkillReadResult, type SkillSource } from "@modelcontextprotocol/server/ext/skills";
 
+import { SKILLS_OFF } from "@/lib/features";
+
 /**
  * Phean's agent skills, served over MCP by the Skills extension (SEP-2640, `io.modelcontextprotocol/skills`).
  *
@@ -77,12 +79,12 @@ async function readSkillFolder(files: SkillFiles, name: string, dir = ""): Promi
 const sha256 = (bytes: Uint8Array) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 
 /**
- * Reads every skill (each top-level folder holding a `SKILL.md`), in name order, from `files`: the
+ * Reads every skill that is on (`SKILLS_OFF` names the others; each top-level folder holding a `SKILL.md`), in name order, from `files`: the
  * repository's `skills/` unless a test passes another. Throws if any skill breaks the rules.
  */
 export async function loadSkills(files: SkillFiles = diskSkillFiles): Promise<LoadedSkill[]> {
   const names = (await files.list(""))
-    .filter((item) => item.kind === "directory" && !item.name.startsWith("."))
+    .filter((item) => item.kind === "directory" && !item.name.startsWith(".") && !SKILLS_OFF.includes(item.name))
     .map((item) => item.name)
     .sort();
   const skills: LoadedSkill[] = [];

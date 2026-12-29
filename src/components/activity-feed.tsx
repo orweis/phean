@@ -22,7 +22,7 @@ function Entry({ group, slug }: { group: ActivityGroup<Activity>; slug: string }
     <li className="flex gap-2.5">
       <ActorAvatar type={latest.actorType} />
       <div className="min-w-0 text-sm">
-        <p className="text-ink-2">
+        <p className="wrap-anywhere text-ink-2">
           <span className="font-semibold text-ink">{latest.actorName}</span>{" "}
           {goalLink ? (
             <Link href={goalLink} className="hover:text-ink link">

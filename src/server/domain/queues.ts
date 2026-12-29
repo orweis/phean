@@ -12,6 +12,7 @@ import {
   type RunStatus,
   type TaskStatus,
 } from "@/lib/domain";
+import { COMMS_ENABLED } from "@/lib/features";
 import type { WithProgress } from "@/lib/goal-tree";
 import { roleCan } from "@/lib/permissions";
 import {
@@ -276,7 +277,7 @@ export const editQueue = service(EditQueueInput, async (ctx, { queueId, reason, 
 
     const updated = await queueNow(tx, queueId);
     if (changed.length) {
-      await recordEdit(tx, updated, { changed, reason, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed the ${describeParts(changed)} of the queue "${updated.name}"`);
+      await recordEdit(tx, updated, { changed, reason, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed ${describeParts(changed)} of the queue "${updated.name}"`);
     }
     return { queue: updated, changed };
   });
@@ -1054,7 +1055,7 @@ async function describeQueue(ctx: Ctx, row: QueueRow): Promise<QueueView> {
     reachable(ctx, agents, [...loaded.workers.map((worker) => worker.agentId), ...[row.orchestratorAgentId, row.backupAgentId].filter((id) => id !== null)]),
     ctx.db.select(queueColumns).from(queues).where(tenantRow(ctx, queues, row.id)),
     plans(ctx, row),
-    conversationsAbout(ctx, [...loaded.open.map(({ task }) => task.id), ...loaded.goals.map(({ goal }) => goal.id)]),
+    COMMS_ENABLED ? conversationsAbout(ctx, [...loaded.open.map(({ task }) => task.id), ...loaded.goals.map(({ goal }) => goal.id)]) : [],
   ]);
   const about = (id: string) => talks.filter((talk) => talk.targetId === id).slice(0, 5).map(({ conversationId, title, lastMessageAt }) => ({ conversationId, title, lastMessageAt }));
   const agentRef = (id: string | null) => (id ? { id, name: agents.get(id)?.name ?? "A former agent" } : null);

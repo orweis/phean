@@ -45,8 +45,8 @@ export function InviteMemberForm({ slug, origin }: { slug: string; origin: strin
             {invitation && link && (
               <div className="mt-4 rounded-lg border border-arrive/40 bg-arrive-tint p-4">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <Link2 className="size-4 text-arrive-ink" aria-hidden />
-                  Send this link to {invitation.email}
+                  <Link2 className="size-4 shrink-0 text-arrive-ink" aria-hidden />
+                  <span className="min-w-0 wrap-anywhere">Send this link to {invitation.email}</span>
                 </p>
                 <p className="mt-1 text-xs text-ink-2">They join by signing in or signing up with that address.</p>
                 <div className="mt-2">

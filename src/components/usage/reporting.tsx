@@ -1,7 +1,6 @@
 import { Pencil } from "lucide-react";
 
 import { saveUsageReportingAction } from "@/app/w/[slug]/actions";
-import { cx } from "@/lib/cx";
 import { timeAgo } from "@/lib/format";
 import { REPORT_STANDING_META, reportingPrompt, USAGE_CADENCE_META, USAGE_CADENCES, USAGE_LIMITS, type UsageReporting } from "@/lib/usage";
 import type { Reporter, UsageOverview } from "@/server/domain/agent-usage";
@@ -13,9 +12,7 @@ import { CopyButton } from "../ui/copy-button";
 import { CountedTextarea } from "../ui/counted-textarea";
 import { enumOptions, Field, Select } from "../ui/field";
 import { Popover, PopoverCancel } from "../ui/popover";
-import { ScrollX } from "../ui/scroll-x";
 import { SubmitButton } from "../ui/submit-button";
-import { PINNED_CELL, TH } from "../ui/table";
 
 const asked = (reporting: UsageReporting) => USAGE_CADENCE_META[reporting.every].label;
 
@@ -41,15 +38,15 @@ function AskForm({ slug, agent, reporting, disabled = false }: { slug: string; a
         <Field label="Anything else" htmlFor={`usage-note-${id}`} hint="In your own words, added to the instruction.">
           <CountedTextarea id={`usage-note-${id}`} name="note" rows={2} maxLength={USAGE_LIMITS.note} defaultValue={agent && !agent.own ? "" : reporting.note} placeholder="Also report when a limit passes 80%." />
         </Field>
-        {!disabled && (
-          <div className="flex flex-wrap items-center gap-2">
-            <SubmitButton size="sm" variant="primary">
-              Save
-            </SubmitButton>
-            {agent && <PopoverCancel />}
-          </div>
-        )}
       </fieldset>
+      {!disabled && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <SubmitButton size="sm" variant="primary">
+            Save
+          </SubmitButton>
+          {agent && <PopoverCancel />}
+        </div>
+      )}
     </ActionForm>
   );
 }
@@ -57,7 +54,6 @@ function AskForm({ slug, agent, reporting, disabled = false }: { slug: string; a
 /** What agents were asked, and whether they do it. */
 export function Reporting({ overview, slug, now }: { overview: UsageOverview; slug: string; now: Date }) {
   const { everyone, reporters, canChangeAll } = overview;
-  const canChangeAny = reporters.some((reporter) => reporter.canChange);
   return (
     <Card id="reporting">
       <CardHeader
@@ -73,59 +69,30 @@ export function Reporting({ overview, slug, now }: { overview: UsageOverview; sl
         </div>
       </CardBody>
       {reporters.length > 0 && (
-        <ScrollX className="border-t border-rule">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Each agent, what it was asked and when it last reported</caption>
-            <thead>
-              <tr className="border-b border-rule">
-                <th scope="col" className={cx(TH, "pl-5 text-left", PINNED_CELL)}>
-                  Agent
-                </th>
-                <th scope="col" className={cx(TH, "text-left")}>
-                  Asked to report
-                </th>
-                <th scope="col" className={cx(TH, "text-left")}>
-                  Last report
-                </th>
-                <th scope="col" className={cx(TH, "text-left")}>
-                  Status
-                </th>
-                {canChangeAny && (
-                  <th scope="col" className={TH}>
-                    <span className="sr-only">Change</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {reporters.map((reporter) => (
-                <tr key={reporter.agentId} data-reporter={reporter.name} className="border-b border-rule last:border-b-0">
-                  <th scope="row" className={cx("min-w-36 py-2.5 pr-3 pl-5 text-left font-semibold text-ink", PINNED_CELL)}>
-                    {reporter.name}
-                    {reporter.parentName && <span className="block text-xs font-normal text-muted">works for {reporter.parentName}</span>}
-                  </th>
-                  <td className="px-3 text-xs text-ink-2" title={reporter.note || undefined}>
-                    {asked(reporter)}
-                    {reporter.own && <span className="text-muted"> · its own</span>}
-                  </td>
-                  <td className="px-3 text-xs whitespace-nowrap text-ink-2">{reporter.lastReportedAt ? timeAgo(reporter.lastReportedAt, now) : "–"}</td>
-                  <td className="px-3">
-                    <MetaBadge meta={REPORT_STANDING_META} value={reporter.standing} />
-                  </td>
-                  {canChangeAny && (
-                    <td className="py-1.5 pr-5 pl-3 text-right">
-                      {reporter.canChange && (
-                        <Popover variant="ghost" icon={<Pencil aria-hidden />} label="Change" triggerLabel={`Change when ${reporter.name} reports`} title={reporter.name}>
-                          <AskForm slug={slug} agent={reporter} reporting={reporter} />
-                        </Popover>
-                      )}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </ScrollX>
+        <ul aria-label="Agents, what each was asked and when it last reported" className="divide-y divide-rule border-t border-rule">
+          {reporters.map((reporter) => (
+            <li key={reporter.agentId} data-reporter={reporter.name} className="flex items-center justify-between gap-3 px-5 py-2.5">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                  <span className="min-w-0 font-semibold wrap-anywhere text-ink">{reporter.name}</span>
+                  <MetaBadge meta={REPORT_STANDING_META} value={reporter.standing} />
+                </p>
+                <p className="mt-0.5 text-xs wrap-anywhere text-muted">
+                  {reporter.parentName && `Works for ${reporter.parentName} · `}
+                  {asked(reporter)}
+                  {reporter.own && ", its own choice"}
+                  {reporter.lastReportedAt && ` · last report ${timeAgo(reporter.lastReportedAt, now)}`}
+                </p>
+                {reporter.own && reporter.note && <p className="mt-0.5 text-xs wrap-anywhere text-ink-2">{reporter.note}</p>}
+              </div>
+              {reporter.canChange && (
+                <Popover variant="ghost" icon={<Pencil aria-hidden />} label="Change" triggerLabel={`Change when ${reporter.name} reports`} title={reporter.name}>
+                  <AskForm slug={slug} agent={reporter} reporting={reporter} />
+                </Popover>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );

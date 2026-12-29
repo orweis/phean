@@ -13,6 +13,7 @@ import type { GoalOption } from "../goal-options";
 import { AgentName } from "../pipelines/stuck";
 import { ActionButton } from "../ui/action-button";
 import { MetaBadge } from "../ui/badge";
+import { ButtonLink } from "../ui/button";
 import { Card, CardBody, CardHeader } from "../ui/card";
 import { EmptyState, ProgressBar, Stat, StatStrip } from "../ui/stat";
 import { AddQueueGoal, AddQueueTask } from "./queue-add";
@@ -63,9 +64,9 @@ function Warnings({ view, slug }: { view: QueueView; slug: string }) {
         tone="wait"
         title={view.queue.stalledAs ? "Standing still" : "Not running on its own yet"}
         action={
-          <Link href={routes.queue(slug, view.queue.id, { view: "settings" })} className="text-xs font-semibold text-ink-2 link">
+          <ButtonLink href={routes.queue(slug, view.queue.id, { view: "settings" })} variant="ghost" size="sm">
             Settings
-          </Link>
+          </ButtonLink>
         }
       />
       <CardBody>
@@ -106,14 +107,14 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
       <StatStrip className="grid-cols-2 sm:grid-cols-4">
         <Stat label="Under way" value={counts.working} hint={`${pluralize(workers.length, "worker")} connected`} />
         <Stat label="In line" value={next.length} hint={counts.blocked + counts.held > 0 ? `${counts.blocked + counts.held} blocked or held` : "ready to go out"} />
-        <Stat label="Need someone" value={care.length} hint="waiting or stuck" tone={care.length ? "warning" : undefined} />
+        <Stat label="Need someone" value={care.length} hint="waiting or stuck" tone={care.length ? "warning" : undefined} href={care.length ? "#needs-someone" : undefined} />
         <Stat label="Done this week" value={counts.done} hint={`${formatTokens(view.today.tokens)} tokens${view.today.costMicros > 0 ? `, ${formatCost(view.today.costMicros)}` : ""} today`} />
       </StatStrip>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           {care.length > 0 && (
-            <Card tone="wait">
+            <Card tone="wait" id="needs-someone">
               <CardHeader tone="wait" title="Needs someone" description="Questions for you or the orchestrator, and tasks that were handed out and let go too often. Workers take other tasks meanwhile." />
               <ul className="divide-y divide-rule">{care.map((task) => row(task))}</ul>
             </Card>

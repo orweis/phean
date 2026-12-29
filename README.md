@@ -133,13 +133,12 @@ Use `.claude/skills/` inside a project instead to share them with everyone worki
 | Webhooks | `register_webhook`, `get_webhook`, `ping_webhook`, `delete_webhook`, `register_email_address`, `confirm_email_address`, `get_email_address`, `remove_email_address`, `watch`, `unwatch`, `list_watches` |
 | Memory | `remember`, `recall`, `update_memory`, `forget` |
 | Documents | `attach_document`, `get_document`, `list_documents`, `update_document`, `delete_document` |
-| Messages | `register_comms_account`, `get_comms_policy`, `report_messages`, `update_conversation`, `list_conversations`, `get_conversation`, `link_message` |
 | Sub-agents | `create_subagent`, `revoke_subagent` |
 | Admin agents only | `list_agents`, `revoke_agent`, `list_members` |
 | Search and planning | `search`, `plan_goal` |
 | Views | `visualize` (goal tree, kanban, timeline), `get_status_summary` |
 
-Prompts: `onboard`, `sync_up`, `scan_sources`, `sweep_comms`, `triage_inbox`, `daily_review`.
+Prompts: `onboard`, `sync_up`, `scan_sources`, `triage_inbox`, `daily_review`.
 
 Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one task whole: its links, sessions, questions, parent, subtasks, and history. `update_task` changes only the fields it is given, including `source` and `sourceRef`. It adds or removes single links (`addLinks`, `removeLinks`) and attaches a task to a parent (`parentTaskId`, or null to detach it). Subtasks go one level deep and inherit their parent's goal; cards show the parent and "2 of 3 subtasks done".
 
@@ -150,7 +149,6 @@ Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one
 | `/workspaces` | Status per workspace: open, inbox, overdue, due this week, done, waiting on you (goals to decide and agent questions), active agents, last activity |
 | `/w/:slug` | Overview: a status sentence, open work by station, agent questions waiting on you, goals awaiting your decision, late tasks, the timetable of the most pressing open tasks, next actions, the goal map, agent workload, and activity |
 | `/w/:slug/decisions` | Every question and decision agents asked you: what waits (with context, options to pick, and links) and what was answered, with whether the asking agent has picked the answer up |
-| `/w/:slug/messages` | The person's email, texts, WhatsApp and Slack as comms agents report them: a feed with what needs you first, each conversation in its own layout (chat, mail or thread) beside its summary, state and the tasks and decisions it became; accounts to allow and the filter prompt under **Accounts and filter** |
 | `/w/:slug/board` | Lanes are the workspace's stages (edited in Settings), split into People and Agents rows, filterable by goal. Drag a card to another lane to move it (onto Done completes it), or use the card's buttons. **Edit** changes a task's title, notes, priority, due date, goal and tags. Links agents left show on the card, beside a Resume control; Done shows the latest five and folds the rest |
 | `/w/:slug/timeline` | Cumulative flow and a timetable of every task over 14, 30, or 90 days, grouped by goal and filterable by goal |
 | `/w/:slug/goals/:id` | One goal: decisions, progress by station, its timetable, tasks, sub-goals, memory, activity |

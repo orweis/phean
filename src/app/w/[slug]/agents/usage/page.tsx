@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AgentsTabs } from "@/components/agent-messaging/agents-tabs";
 import { PageHeader } from "@/components/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { Stat, StatStrip } from "@/components/ui/stat";
 import { Plans } from "@/components/usage/plans";
 import { Reporting } from "@/components/usage/reporting";
@@ -34,7 +35,17 @@ export default async function AgentUsagePage({ params, searchParams }: PageProps
 
   return (
     <>
-      <PageHeader title="Agents" description="What your agents use and what is left of their plans, in the numbers they report. Phean does not measure or estimate any of it." />
+      <PageHeader
+        title="Agents"
+        description="What your agents use and what is left of their plans, in the numbers they report. Phean does not measure or estimate any of it."
+        actions={
+          !nobodyAsked && (
+            <ButtonLink href="#reporting" variant="ghost" size="sm">
+              When agents report
+            </ButtonLink>
+          )
+        }
+      />
       <AgentsTabs slug={slug} current="usage" held={held.length} />
       <div className="space-y-6">
         {nobodyAsked && reporting}

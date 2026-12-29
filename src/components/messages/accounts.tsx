@@ -57,7 +57,7 @@ export function AccountRequest({ slug, account }: { slug: string; account: Accou
                 {enumOptions(FIDELITIES, FIDELITY_META)}
               </Select>
             </Field>
-            <Field label="Who sees it" htmlFor={`${id}-visibility`} className="w-44">
+            <Field label="Who sees it" htmlFor={`${id}-visibility`} className="w-52">
               <Select id={`${id}-visibility`} name="visibility" defaultValue="private">
                 {enumOptions(ACCOUNT_VISIBILITIES, VISIBILITY_META)}
               </Select>
@@ -109,7 +109,7 @@ export function AccountRow({ slug, account }: { slug: string; account: Account }
                 {enumOptions(FIDELITIES, FIDELITY_META)}
               </Select>
             </Field>
-            <Field label="Who sees it" htmlFor={`${id}-visibility`} className="w-44">
+            <Field label="Who sees it" htmlFor={`${id}-visibility`} className="w-52">
               <Select id={`${id}-visibility`} name="visibility" defaultValue={account.visibility}>
                 {enumOptions(ACCOUNT_VISIBILITIES, VISIBILITY_META)}
               </Select>
