@@ -122,6 +122,21 @@ describe("notificationFor", () => {
   });
 });
 
+describe("a queue that stands still", () => {
+  const notice = { v: 1, type: "notice", slug: "acme", workspaceName: "Acme", queueId: "sq_1", queueName: "Beta", text: "Work is ready and no agent takes it" };
+
+  it("says which queue and why, and opens it", () => {
+    const shown = notificationFor(parsePushPayload(JSON.stringify(notice)));
+    expect(shown).toMatchObject({ title: "Beta stands still · Acme", options: { tag: "sq_1", body: "Work is ready and no agent takes it", actions: [] } });
+    expect(notificationUrl(readNotificationData(shown.options.data), "https://phean.example")).toBe("https://phean.example/w/acme/queues/sq_1");
+  });
+
+  it("names nothing on a private device, and takes only a queue's id", () => {
+    expect(notificationFor(parsePushPayload(JSON.stringify({ ...notice, queueName: undefined, text: undefined }))).title).toBe("A queue stands still in Acme");
+    expect(parsePushPayload(JSON.stringify({ ...notice, queueId: "../x" }))).toBeNull();
+  });
+});
+
 describe("notificationUrl", () => {
   it("opens the request on its Decisions page, built from the ids", () => {
     const data = notificationFor(request()).options.data;

@@ -101,6 +101,7 @@ Ask **once**, in one message, with a proposed answer for every question, so "yes
 4. **Working with others**: which agents or people you hand work to or take it from, by the names in the workspace.
 5. **Focus**: which goals or areas matter now, and what to leave alone.
 6. **Reaching them**: decisions in Phean (they get a notification and answer on their phone), a summary in chat, or both.
+7. **Usage**, only if `whoami` returns `usageReporting` as null: whether they want you to report what you use and what is left of your plan, and how often. "Not now" is a fine answer (the phean-usage skill).
 
 Add, in the same message, anything from steps 1, 2 and 5 that is theirs to do.
 
@@ -138,7 +139,7 @@ When your person changes how they want you to work, `update_memory` your brief (
 2. Do the first pass your brief describes: usually a sweep of your sources and one `capture_tasks` call with a `source` and a stable `sourceRef` for every item, filed under goals with `assign_tasks_to_goal` or a proposed `create_goal`.
 3. Report in one message: you are connected (your name, level, workspace, dashboard link), your brief's link, how you hear back, what you captured or proposed, and anything waiting on them, with links.
 
-From then on, follow Phean's server instructions and skills: phean-decisions for asking, phean-handoffs for passing work, phean-documents for drafts.
+From then on, follow Phean's server instructions and skills: phean-decisions for asking, phean-handoffs for passing work, phean-documents for drafts, phean-usage when they want your usage reported.
 
 ## Example
 

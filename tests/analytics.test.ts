@@ -106,6 +106,8 @@ const ROUTE_CASES: [string, string][] = [
   [routes.pipeline(SLUG, "p_1", { tab: "runs" }), "/w/[slug]/pipelines/[id]"],
   [routes.pipelineRun(SLUG, "r_1", { view: "timeline" }), "/w/[slug]/pipelines/runs/[id]"],
   [routes.pipelineTrigger("p_1"), "/[other]"],
+  [routes.queues(SLUG, { show: "archived" }), "/w/[slug]/queues"],
+  [routes.queue(SLUG, "sq_1", { view: "usage" }), "/w/[slug]/queues/[id]"],
   [routes.link(SLUG, ID), "/w/[slug]/link/[id]"],
   [routes.documents(SLUG, "contract"), "/w/[slug]/documents"],
   [routes.document(SLUG, "d_1", "edit"), "/w/[slug]/documents/[id]"],

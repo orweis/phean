@@ -31,6 +31,7 @@ import {
   updateCommsAccount,
   updateConversation,
 } from "@/server/domain/comms";
+import { getUsage, myUsageReporting, reportUsage, saveUsageReporting } from "@/server/domain/agent-usage";
 import type { Ctx } from "@/server/domain/context";
 import { pairKey } from "@/lib/agent-messaging";
 import {
@@ -77,6 +78,28 @@ import {
   taskLine,
   updatePipeline,
 } from "@/server/domain/pipelines";
+import {
+  addQueueTask,
+  addToQueue,
+  changeQueueItem,
+  defineQueue,
+  editQueue,
+  getQueue,
+  listQueueEdits,
+  listQueues,
+  nextFromQueue,
+  planQueue,
+  queuePlace,
+  queueUsage,
+  removeFromQueue,
+  removeQueueWorker,
+  requestPlan,
+  restoreQueueItem,
+  saveQueueWorker,
+  setQueueStatus,
+  updateQueue,
+} from "@/server/domain/queues";
+import { pulseWorkspace } from "@/server/domain/queue-engine";
 import { pipelineRuns } from "@/server/db/schema";
 import { answerFromNotification, muteWorkspace, openDecisions, undoFromNotification } from "@/server/domain/notifications";
 import { sendDuePushes } from "@/server/push/dispatch";
@@ -397,6 +420,46 @@ describe("tenant isolation", () => {
     ).rejects.toThrow();
   });
 
+  it("keeps queues, their work, their workers and their usage inside their workspace", async () => {
+    const queue = await defineQueue(acmeOwner, { name: "Merger queue", orchestrator: "Scout", workers: [{ agent: "Scout" }, { agent: "Closer" }] });
+    const queueId = queue.id;
+    const { taskId } = await addQueueTask(acmeOwner, { queueId, title: "Sign the merger" });
+    const missing = { code: "not_found" };
+    for (const ctx of [globexOwner, globexAgent]) {
+      expect(await listQueues(ctx, {})).toEqual([]);
+      await expect(getQueue(ctx, { queueId })).rejects.toMatchObject(missing);
+      await expect(queueUsage(ctx, { queueId })).rejects.toMatchObject(missing);
+      await expect(addToQueue(ctx, { queueId, taskIds: [taskId] })).rejects.toMatchObject(missing);
+      await expect(addQueueTask(ctx, { queueId, title: "Mine" })).rejects.toMatchObject(missing);
+      await expect(removeFromQueue(ctx, { queueId, taskId })).rejects.toMatchObject(missing);
+      expect(await queuePlace(ctx, { taskId })).toEqual({ on: null, options: [] });
+    }
+    await expect(updateQueue(globexOwner, { queueId, guidance: "Leak it" })).rejects.toMatchObject(missing);
+    await expect(setQueueStatus(globexOwner, { queueId, status: "paused" })).rejects.toMatchObject(missing);
+    await expect(saveQueueWorker(globexOwner, { queueId, agentId: globex.scout.agentId })).rejects.toMatchObject(missing);
+    await expect(removeQueueWorker(globexOwner, { queueId, agentId: acme.closer.agentId })).rejects.toMatchObject(missing);
+    await expect(changeQueueItem(globexOwner, { queueId, taskId, move: "top" })).rejects.toMatchObject(missing);
+    await expect(restoreQueueItem(globexOwner, { queueId, itemId: "qi_x" })).rejects.toMatchObject(missing);
+    await expect(requestPlan(globexOwner, { queueId })).rejects.toMatchObject(missing);
+    await expect(editQueue(globexAgent, { queueId, reason: "Mine", name: "Mine" })).rejects.toMatchObject(missing);
+    await expect(editQueue(acme.scout.ctx, { queueId, reason: "Reach over", workers: [{ agent: globex.closer.agentId }] })).rejects.toMatchObject(missing);
+    await expect(listQueueEdits(globexOwner, { queueId })).rejects.toMatchObject(missing);
+    await expect(planQueue(globexAgent, { queueId, summary: "Mine" })).rejects.toMatchObject(missing);
+    await expect(nextFromQueue(globexAgent, { queueId })).rejects.toMatchObject(missing);
+    await expect(reportUsage(globexAgent, { taskId, usage: { tokens: 5 } })).rejects.toMatchObject(missing);
+
+    // Nothing from another workspace gets on, by a person, by a plan, or as a worker.
+    const [globexTask] = (await captureTasks(globexOwner, { tasks: [{ title: "Globex work" }] })).created as [Task];
+    await expect(addToQueue(acmeOwner, { queueId, taskIds: [globexTask.id] })).rejects.toMatchObject(missing);
+    await expect(planQueue(acme.scout.ctx, { queueId, summary: "Reach over", add: [{ taskId: globexTask.id }] })).rejects.toMatchObject(missing);
+    await expect(planQueue(acme.scout.ctx, { queueId, summary: "Reach over", update: [{ taskId, waitsFor: [globexTask.id] }] })).rejects.toMatchObject(missing);
+    await expect(saveQueueWorker(acmeOwner, { queueId, agentId: globex.closer.agentId })).rejects.toMatchObject(missing);
+    // What happens at Globex is no news to Acme's orchestrator, and wakes no one there.
+    expect(JSON.stringify((await getQueue(acme.scout.ctx, { queueId })).news)).not.toContain("Globex");
+    await pulseWorkspace(testDb.db, { tenant: globex.tenant, heardFrom: [globex.scout.agentId], returned: [] });
+    expect((await getQueue(acmeOwner, { queueId })).reasons).toEqual([]);
+  });
+
   it("keeps comms accounts, conversations, messages and their links inside their workspace", async () => {
     const { account } = await registerCommsAccount(acme.scout.ctx, { channel: "email", handle: "dana@acme.example" });
     await decideCommsAccount(acmeOwner, { accountId: account.id, decision: "allow", visibility: "workspace" });
@@ -500,6 +563,17 @@ describe("tenant isolation", () => {
     expect(renewed).toBe(false);
     expect(there.id).not.toBe(agent.id);
     expect((await resolveOAuthAgent(testDb.db, agent.id))?.tenant).toEqual(acme.tenant);
+  });
+
+  it("keeps usage, plans and what agents were asked inside their workspace", async () => {
+    await saveUsageReporting(acmeOwner, { every: "hourly", note: "Acme's words" });
+    await reportUsage(acme.scout.ctx, { usage: { model: "acme-model", tokens: 5 }, plans: [{ name: "Acme plan", limits: [{ name: "Weekly", usedPercent: 50 }] }] });
+    const seen = await getUsage(globexOwner, {});
+    expect(JSON.stringify(seen)).not.toMatch(/acme/i);
+    expect(seen.everyone.every).toBe("off");
+    expect(await myUsageReporting(globexAgent, {})).toBeNull();
+    await expect(saveUsageReporting(globexOwner, { agentId: acme.scout.agentId, every: "off" })).rejects.toMatchObject({ code: "not_found" });
+    await expect(reportUsage(globexAgent, { taskId: acmeTask.id, usage: { tokens: 5 } })).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("reconnects, lists and hands over claims only among one workspace's own agents", async () => {

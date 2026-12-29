@@ -55,6 +55,8 @@ import {
   testClassifier,
   updateGuest,
 } from "../domain/agent-messaging";
+import { addToQueue, defineQueue, editQueue, getQueue, listQueues, nextFromQueue, planQueue } from "../domain/queues";
+import { getUsage, myUsageReporting, reportUsage } from "../domain/agent-usage";
 import { fenced, goalTreeMermaid, kanbanMermaid, pipelineMermaid, timelineMermaid } from "./views";
 import {
   cancelRun,
@@ -99,7 +101,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "whoami",
     title: "Who am I",
     description:
-      "Your agent identity, your access level (read, write or admin) and when your access ends (accessEndsAt; null for a key that does not lapse), the workspace you are connected to, what you may do, the dashboard link to share with humans, linkTemplate (any Phean id in place of {id} gives a link a person can open; every task, goal, document, memory and request in any tool's result already carries its own url), the board's stages (workflow): each has a key, a name people see, and the status kind it belongs to (move a task to a workspace's own stage with update_task stage), and setup: whether you have onboarded here. When setup.done is false, do setup.next first: load the phean-onboarding skill (or run the onboard prompt), ask your person how to use Phean, and save their brief.",
+      "Your agent identity, your access level (read, write or admin) and when your access ends (accessEndsAt; null for a key that does not lapse), the workspace you are connected to, what you may do, the dashboard link to share with humans, linkTemplate (any Phean id in place of {id} gives a link a person can open; every task, goal, document, memory and request in any tool's result already carries its own url), the board's stages (workflow): each has a key, a name people see, and the status kind it belongs to (move a task to a workspace's own stage with update_task stage), and setup: whether you have onboarded here. When setup.done is false, do setup.next first: load the phean-onboarding skill (or run the onboard prompt), ask your person how to use Phean, and save their brief. usageReporting says when your person wants your usage and limits reported with report_usage; null means they did not ask.",
     input: Empty,
     readOnly: true,
     run: async (ctx) => ({
@@ -108,7 +110,7 @@ export const TOOLS: readonly PheanTool[] = [
       accessEndsAt: ctx.accessEndsAt?.toISOString() ?? null,
       workspace: ctx.tenant,
       dashboardUrl: ctx.url(routes.workspace(ctx.tenant.slug)),
-      // Any Phean id (t_, g_, d_, m_, q_) as a link a person can open: put the id in place of {id}.
+      // Any Phean id (t_, g_, d_, m_, q_, sq_) as a link a person can open: put the id in place of {id}.
       linkTemplate: `${ctx.url(routes.link(ctx.tenant.slug, "x")).slice(0, -1)}{id}`,
       // The realtime stream: the same origin, over a WebSocket.
       eventsUrl: ctx.url(routes.events()).replace(/^http/, "ws"),
@@ -118,6 +120,8 @@ export const TOOLS: readonly PheanTool[] = [
       workflow: (await getWorkflow(ctx, {})).map(({ key, label, kind, hidden }) => ({ key, label, status: kind, ...(hidden && { hidden }) })),
       // Onboarding: whether this agent saved its brief yet, its webhook's state, and what to do next.
       setup: await agentSetup(ctx, {}),
+      // When this agent's person wants its usage and limits reported (report_usage); null when they did not ask.
+      usageReporting: await myUsageReporting(ctx, {}),
       serverTime: new Date().toISOString(),
     }),
   }),
@@ -258,7 +262,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "release_task",
     title: "Release task",
     description:
-      "Let go of a task you operate and cannot finish, with a note on where it stands. It goes back to 'todo', marked 'returned', and your note waits for whoever takes it next. To pass it to someone in particular, use hand_off_task instead.",
+      "Let go of a task you operate and cannot finish, with a note on where it stands. It goes back to 'todo', marked 'returned', and your note waits for whoever takes it next. For work from a queue, pass usage with what it cost so far. To pass it to someone in particular, use hand_off_task instead.",
     service: releaseTask,
     key: "task",
   }),
@@ -281,7 +285,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "complete_task",
     title: "Complete task",
     description:
-      "Mark a task done, with a one or two sentence note on what you did. The note is appended to the task for humans to review, and any open question of yours on it is closed. A task someone handed to you by name goes back to them with hand_off_task handBack instead, unless their note says to complete it.",
+      "Mark a task done, with a one or two sentence note on what you did. The note is appended to the task for humans to review, and any open question of yours on it is closed. Pass usage (model, tokens, cost) when you know what it cost, always for work from a queue. A task someone handed to you by name goes back to them with hand_off_task handBack instead, unless their note says to complete it.",
     service: completeTask,
     key: "task",
   }),
@@ -632,6 +636,76 @@ export const TOOLS: readonly PheanTool[] = [
     service: listWatches,
     key: "watches",
   }),
+  // Smart Queues
+  serviceTool({
+    name: "list_queues",
+    title: "List queues",
+    description: "The workspace's Smart Queues: ordered work that an orchestrating agent plans and a pool of workers takes from the top. Each with its status, orchestrator, how much is ready, under way, waiting, blocked or stuck, and today's reported usage.",
+    readOnly: true,
+    service: listQueues,
+    key: "queues",
+  }),
+  serviceTool({
+    name: "get_queue",
+    title: "Get queue",
+    description:
+      "One queue whole, which is what its orchestrator plans from: the guidance, the reasons a pass is wanted, news (what happened since the last pass, here and in the workspace), tasks in order with their state and open questions (request: mayAnswer says whether you may answer), goals (idle: nothing on the queue serves it; notQueued: tasks filed under it that are elsewhere), pipeline runs on its work with what is ahead, workers with their load, budget and quota, limits, past passes, and what was taken off. Pass its asOf to plan_queue. As the orchestrator, waitSeconds holds the answer until a pass is wanted, so you can loop: get_queue, think, plan_queue, again.",
+    readOnly: true,
+    service: getQueue,
+  }),
+  serviceTool({
+    name: "define_queue",
+    title: "Define queue",
+    description:
+      "Propose a Smart Queue: its name, purpose, guidance (the prompt its orchestrator plans by), orchestrator (you, or another agent by name) and workers with their skills. It does nothing until a person starts it in Phean; share its url with them. list_queues first, so you add to one that exists rather than propose a second.",
+    service: defineQueue,
+    key: "queue",
+  }),
+  serviceTool({
+    name: "update_queue",
+    title: "Update queue",
+    description:
+      "Edit a Smart Queue your person may change: its name, purpose, guidance, orchestrator, backup, workers, cadence and limits. Only what you pass changes, all of it or none, and it applies at once; people see it with your reason and can bring earlier guidance back. guidance replaces the whole text, so get_queue first, edit what you read, and pass its asOf. You can set or lower limits and narrow answers; raising them, taking off a worker that has a budget, and starting, pausing or archiving a queue are left to people. For the tasks on it, use plan_queue or add_to_queue.",
+    service: editQueue,
+  }),
+  serviceTool({
+    name: "add_to_queue",
+    title: "Add to queue",
+    description:
+      "Put existing tasks (capture_tasks first) or goals on a Smart Queue, to be done as soon as possible. Tasks go out to its workers in the order its orchestrator sets; a goal is broken into tasks again and again until a person closes it. A task or goal is on one queue at a time.",
+    service: addToQueue,
+  }),
+  serviceTool({
+    name: "next_from_queue",
+    title: "Next from queue",
+    description:
+      "Take your next task from a Smart Queue: the top one that fits your skills, already claimed for you (do not claim_task it again), with the queue's guidance and why it is next. Leave queueId out to serve every queue you work on in turn. Do it, then complete_task with usage (what it cost), and call this again; waitSeconds waits for work when there is none, and Phean wakes you (reason queue_work) when some appears. handedOut null says why in nothing, and underWay lists what you already have. Pass plans when you can see how much of your own limits is used, so the work moves to other agents before you run out.",
+    service: nextFromQueue,
+  }),
+  serviceTool({
+    name: "plan_queue",
+    title: "Plan queue",
+    description:
+      "One planning pass over a queue you orchestrate (a mistake refuses it whole; tasks that moved on since get_queue are left out and named in skipped): create tasks (the next steps of a goal), add existing tasks and goals, update them (sharpen the title, addContext, priority, needs, assignTo, waitsFor, hold), answer agents' questions, requeue work from an agent that is stuck, quiet or gone (assignTo another), retire what is obsolete, remove without dropping, addWorkers (your own sub-agents, from create_subagent), and set the order from the top. Every change is optional except summary, which people read: what you changed and why. Pass get_queue's asOf. What a person pinned or holds stays as it is. A pass that finds nothing to change is a good pass: send only the summary.",
+    service: planQueue,
+  }),
+  serviceTool({
+    name: "report_usage",
+    title: "Report usage",
+    description:
+      "Report what you used (usage: model, tokens, costUsd, minutes; with taskId when it was for one task) and what is left of your plans (plans: every limit you can see, how much of it is used, when its window renews, and any usage past the limits). Report as often as your person asked: whoami's usageReporting says, and so does this result. Usage adds up, so send only what is new since your last report and leave out what you passed to complete_task or release_task; plans replace what you said before. Only numbers you can see, never estimates. The phean-usage skill says where to find them.",
+    needs: "usage:report",
+    service: reportUsage,
+  }),
+  serviceTool({
+    name: "get_usage",
+    title: "Get usage",
+    description:
+      "What the workspace's agents reported using over 7 or 30 days (by agent, model and day), what is left of every plan with when it renews and any usage past its limits, and when each agent was asked to report. Read it to give work to the agent with the most to spare.",
+    readOnly: true,
+    service: getUsage,
+  }),
+
   // Pipelines
   defineTool({
     name: "define_pipeline",

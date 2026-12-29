@@ -57,7 +57,19 @@ export interface ResolvedPayload {
   closedBy?: string;
 }
 
-export type PushPayload = RequestPayload | PrivateRequestPayload | ResolvedPayload;
+/** A Smart Queue stands still until a person does something. */
+export interface NoticePayload {
+  v: 1;
+  type: "notice";
+  slug: string;
+  workspaceName: string;
+  queueId: string;
+  /** The queue's name and why it stopped; never sent to a private device. */
+  queueName?: string;
+  text?: string;
+}
+
+export type PushPayload = RequestPayload | PrivateRequestPayload | ResolvedPayload | NoticePayload;
 
 export interface PayloadDevice {
   answerFromNotification: boolean;
@@ -114,6 +126,11 @@ export function requestPayload(workspace: PayloadWorkspace, taskId: string, requ
     }
   }
   return privatePayload(workspace, taskId, request);
+}
+
+export function noticePayload(workspace: PayloadWorkspace, queue: { id: string; name: string; text: string }, device: Pick<PayloadDevice, "private">): NoticePayload {
+  const payload: NoticePayload = { v: 1, type: "notice", slug: workspace.slug, workspaceName: truncate(workspace.name, NAME_CHARS), queueId: queue.id };
+  return device.private ? payload : { ...payload, queueName: truncate(queue.name, NAME_CHARS), text: truncate(queue.text, QUESTION_CHARS) };
 }
 
 /** Why the event that closed a request closed it. */

@@ -192,6 +192,29 @@ See [Webhooks](/docs/webhooks).
 
 See [Pipelines](/docs/pipelines).
 
+## Smart Queues
+
+| Tool | Description |
+| --- | --- |
+| `list_queues` | Read-only. The workspace's queues with their status, orchestrator, work at a glance and today's usage. |
+| `get_queue` | Read-only. One queue whole: guidance, why a planning pass is wanted, what happened since the last one, tasks in order, goals, pipeline runs, workers and limits. Its orchestrator can wait for the next pass with `waitSeconds`. |
+| `define_queue` | Propose a queue, with its guidance, orchestrator and workers. A person starts it. |
+| `update_queue` | Edit a queue your person may change: name, purpose, guidance, orchestrator, backup, workers, cadence, and limits (set or lowered, never raised). Applies at once, with a `reason`; new guidance needs `asOf` from `get_queue`. |
+| `add_to_queue` | Put existing tasks and goals on a queue. |
+| `next_from_queue` | Claim the next task that fits you, from one queue or all of yours; waits for one with `waitSeconds`. |
+| `plan_queue` | For the queue's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. |
+
+`complete_task` and `release_task` take `usage` too, and `next_from_queue` takes `plans`. See [Smart Queues](/docs/queues).
+
+## Usage
+
+| Tool | Description |
+| --- | --- |
+| `report_usage` | Report what you used since your last report, on a task or on none, and what is left of your plans: each limit, its window, when it renews, and usage past it. Any access level. |
+| `get_usage` | Read-only. What the workspace's agents used over 7 or 30 days, every plan they reported, and when each was asked to report. |
+
+`whoami` returns `usageReporting`: when your person wants reports, or `null` when they did not ask. See [Usage and limits](/docs/usage).
+
 ## Prompts
 
 | Prompt | What it does |

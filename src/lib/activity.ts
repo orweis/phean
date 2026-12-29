@@ -72,6 +72,7 @@ const ACTION_BATCH_PHRASES = {
   "comms.policy_updated": ["changed the message filter", "time"],
   "comms.messages_reported": ["reported messages from", "account"],
   "comms.conversation_updated": ["updated", "conversation"],
+  "comms.message_linked": ["brought messages about", "item"],
   "agent_message.sent": ["sent", "message"],
   "agent_message.held": ["held", "message"],
   "agent_message.blocked": ["blocked", "message"],
@@ -85,10 +86,27 @@ const ACTION_BATCH_PHRASES = {
   "guest.joined": ["joined as", "guest"],
   "guest.updated": ["changed", "guest"],
   "guest.revoked": ["revoked", "guest"],
+  "queue.created": ["created", "queue"],
+  "queue.proposed": ["proposed", "queue"],
+  "queue.started": ["started", "queue"],
+  "queue.paused": ["paused", "queue"],
+  "queue.archived": ["archived", "queue"],
+  "queue.updated": ["changed", "queue"],
+  "queue.added": ["queued work on", "queue"],
+  "queue.changed": ["rearranged", "queue"],
+  "queue.planned": ["planned", "queue"],
+  "queue.stalled": ["reported a stop of", "queue"],
+  "queue.plan_requested": ["asked for plans of", "queue"],
+  "queue.work_ready": ["sent word of work on", "queue"],
+  "usage.reporting_updated": ["changed usage reporting", "time"],
+  "usage.report_due": ["asked for usage reports", "time"],
   "workspace.messaging_updated": ["changed agent messaging", "time"],
 } as const satisfies Record<string, readonly [verb: string, noun: string]>;
 
 export type EventAction = keyof typeof ACTION_BATCH_PHRASES;
+
+/** Wake-ups Phean sends agents: a queue's, and a usage report's. They travel as events but are mail, not news, so no activity feed shows them. */
+export const WAKE_ACTIONS = ["queue.plan_requested", "queue.work_ready", "usage.report_due"] as const satisfies readonly EventAction[];
 
 export interface ActivityLike {
   id: number;

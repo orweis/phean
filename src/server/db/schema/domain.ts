@@ -35,6 +35,7 @@ import {
 } from "../../../lib/domain";
 import type { CommsPolicy } from "../../../lib/comms";
 import type { MessagingSettings } from "../../../lib/agent-messaging";
+import type { UsageReporting } from "../../../lib/usage";
 
 import { organization, session, user } from "./auth";
 
@@ -362,6 +363,8 @@ export const workspaceSettings = pgTable("workspace_settings", {
   commsPolicy: jsonb("comms_policy").$type<CommsPolicy>(),
   /** Agent messaging: retention, guests, the guardian prompt and topics (`MessagingSettings` in `lib/agent-messaging.ts`); null until first saved. */
   agentMessaging: jsonb("agent_messaging").$type<Partial<MessagingSettings>>(),
+  /** When agents report their usage and limits, unless one was asked otherwise (`usage_reporters`); null until a person says. */
+  usageReporting: jsonb("usage_reporting").$type<UsageReporting>(),
   ...timestamps,
 });
 
@@ -620,7 +623,8 @@ export const pushDeliveries = pgTable(
     eventId: bigint("event_id", { mode: "number" })
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
-    kind: text("kind", { enum: ["request", "resolved"] }).notNull(),
+    /** A `notice` says a Smart Queue stands still: its `requestId` is the queue's id, and it has no task. */
+    kind: text("kind", { enum: ["request", "resolved", "notice"] }).notNull(),
     taskId: text("task_id").notNull(),
     requestId: text("request_id").notNull(),
     status: text("status", { enum: ["pending", "sent", "dead"] }).notNull().default("pending"),

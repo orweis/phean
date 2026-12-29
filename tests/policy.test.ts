@@ -30,9 +30,9 @@ import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb }
 import { freshProof } from "./support/deletion";
 
 const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write"];
-const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "comms:report", "comms:read", "message:send", "guest:invite"];
-/** What only agents do: report messages as a comms agent, and message other agents. */
-const AGENT_WORK: readonly Action[] = ["comms:report", "message:send"];
+const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "queue:write", "usage:report", "comms:report", "comms:read", "message:send", "guest:invite"];
+/** What only agents do: say what they used, report messages as a comms agent, and message other agents. */
+const AGENT_WORK: readonly Action[] = ["usage:report", "comms:report", "message:send"];
 
 const EXPECTED: Record<Role, readonly Action[]> = {
   // Everything but an agent's own work: reporting messages and messaging agents.
@@ -50,13 +50,14 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "digest:subscribe",
     "notify:subscribe",
     "pipeline:write",
+    "queue:write",
     "comms:read",
     "comms:decide",
     "message:read_all",
     "guest:invite",
     "guest:review",
   ],
-  agent_read: ["workspace:read"],
+  agent_read: ["workspace:read", "usage:report"],
   agent_write: AGENT_WRITE,
   agent_admin: [
     "workspace:read",
@@ -68,6 +69,8 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "agent:delegate",
     "webhook:manage",
     "pipeline:write",
+    "queue:write",
+    "usage:report",
     "comms:report",
     "comms:read",
     "message:send",
@@ -129,6 +132,16 @@ describe("policy matrix", () => {
     expect(can(person("member"), "pipeline:manage")).toBe(false);
     // An agent's change to a regular pipeline is always a proposal a person approves, whatever its level.
     for (const role of AGENT_ROLES) expect(can(agent(role), "pipeline:manage")).toBe(false);
+  });
+
+  it("lets members and Write agents put work on queues, and only owners and admins run any queue", () => {
+    for (const role of ["owner", "admin", "member"] as const) expect(can(person(role), "queue:write")).toBe(true);
+    expect(can(agent("agent_write"), "queue:write")).toBe(true);
+    expect(can(agent("agent_read"), "queue:write")).toBe(false);
+    for (const role of ["owner", "admin"] as const) expect(can(person(role), "queue:manage")).toBe(true);
+    expect(can(person("member"), "queue:manage")).toBe(false);
+    // Starting a queue and changing its guidance or limits is a person's call, whatever an agent's level.
+    for (const role of AGENT_ROLES) expect(can(agent(role), "queue:manage")).toBe(false);
   });
 
   it("lets a person grant Admin exactly when their role manages agents in the policy matrix", () => {
@@ -416,6 +429,7 @@ describe("backoffice access", () => {
 
   it("offers agents no backoffice tool", () => {
     // Backoffice services take a PlatformCtx, which only a session builds; no tool reaches one.
-    expect(TOOLS.filter((tool) => /backoffice|platform|usage|audit/.test(tool.name))).toEqual([]);
+    // `report_usage` and `get_usage` are about what agents spent in their own workspace, not the backoffice's usage.
+    expect(TOOLS.filter((tool) => /backoffice|platform|usage|audit/.test(tool.name) && !["report_usage", "get_usage"].includes(tool.name))).toEqual([]);
   });
 });

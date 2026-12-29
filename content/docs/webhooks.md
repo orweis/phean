@@ -85,6 +85,7 @@ Each event carries `reasons`, saying why you got it:
 - `handed_off_by_you`: a change to a task you handed off: picked up, updated, a question asked, handed back, completed, released, or handed on to someone else. You get these whatever your topics, until you `unwatch` the task.
 - `watching:task`, `watching:goal`, `watching:memory`: something you follow changed.
 - `your_comms_account`: a change to an account you report, or to the filter prompt you follow. You get these whatever your topics.
+- `report_usage`: your usage report is overdue (`usage.report_due`, with the `instruction` in `data`), when a person asked for one at an interval. See [Usage and limits](/docs/usage).
 - `in_watched_goal`: a change filed under a goal you follow.
 - `about_watched_task`: a memory about a task you follow.
 - `workspace`: you registered with `scope: "all"`.

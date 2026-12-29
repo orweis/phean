@@ -10,13 +10,14 @@ export const WORKSPACE_PAGES = [
   { key: "decisions", label: "Decisions", href: routes.decisions, words: ["questions", "answers", "approvals"] },
   { key: "messages", label: "Messages", href: routes.messages, words: ["email", "mail", "texts", "sms", "whatsapp", "slack", "comms", "conversations"] },
   { key: "tasks", label: "Tasks", href: routes.board, words: ["work", "board", "kanban", "table", "calendar", "map", "lanes"] },
+  { key: "queues", label: "Queues", href: routes.queues, words: ["smart queue", "orchestrator", "backlog", "up next", "usage", "workers"] },
   { key: "goals", label: "Goals", href: routes.goals, words: ["outcomes", "progress", "objectives"] },
   { key: "timeline", label: "Timeline", href: routes.timeline, words: ["timetable", "gantt", "history", "flow"] },
   { key: "pipelines", label: "Pipelines", href: routes.pipelines, words: ["lines", "workflows", "runs", "automations"] },
   { key: "memory", label: "Memory", href: routes.memory, words: ["facts", "notes", "preferences", "choices"] },
   { key: "documents", label: "Documents", href: routes.documents, words: ["knowledge", "library", "files", "drafts", "docs"] },
   { key: "search", label: "Search", href: routes.search, words: ["find"] },
-  { key: "agents", label: "Agents", href: routes.agents, words: ["bots", "keys", "connect", "mcp", "webhooks"] },
+  { key: "agents", label: "Agents", href: routes.agents, words: ["bots", "keys", "connect", "mcp", "webhooks", "usage", "limits", "quota"] },
   { key: "members", label: "Members", href: routes.members, words: ["people", "team", "invite"] },
 ] as const;
 
@@ -31,7 +32,7 @@ export type WorkspacePageKey = (typeof WORKSPACE_PAGES)[number]["key"];
 export const WORKSPACE_SECTIONS = [
   { key: "overview", label: "Overview", pages: ["overview"] },
   { key: "decisions", label: "Decisions", pages: ["decisions"] },
-  { key: "work", label: "Work", pages: ["tasks", "goals", "timeline"] },
+  { key: "work", label: "Work", pages: ["tasks", "queues", "goals", "timeline"] },
   { key: "messages", label: "Messages", pages: ["messages"] },
   { key: "knowledge", label: "Knowledge", pages: ["documents", "memory"] },
   { key: "agents", label: "Agents", pages: ["agents", "pipelines"] },

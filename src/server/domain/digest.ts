@@ -1,10 +1,11 @@
-import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
 
 import { askerName } from "@/lib/agent-sessions";
 import { formatDueDate, pluralize, relativeDue } from "@/lib/format";
+import { QUEUE_STALL_LABEL } from "@/lib/queues";
 import { routes } from "@/lib/routes";
 
-import { digestSubscriptions, events, goals, tasks } from "../db/schema";
+import { digestSubscriptions, events, goals, queues, tasks } from "../db/schema";
 import { inTenant, type Ctx, type Tenant } from "./context";
 import { forbidden } from "./errors";
 import { assertCan } from "./policy";
@@ -28,7 +29,7 @@ export interface DigestSection {
 export interface Digest {
   tenant: Tenant;
   since: Date;
-  /** Questions and decisions agents asked, and goals they proposed: what waits on a person. */
+  /** Queues that stand still, questions and decisions agents asked, and goals they proposed: what waits on a person. */
   waiting: DigestSection;
   late: DigestSection;
   /** Tasks finished since `since`, newest first. */
@@ -57,7 +58,8 @@ export const getDigest = service(DigestInput, async (ctx, input): Promise<Digest
   const since = new Date(Math.max(input.since ? Date.parse(input.since) : now - DAY_MS, now - MAX_LOOKBACK_MS));
   const slug = ctx.tenant.slug;
 
-  const [asked, proposed, late, finished, [captured]] = await Promise.all([
+  const [stalled, asked, proposed, late, finished, [captured]] = await Promise.all([
+    ctx.db.select({ id: queues.id, name: queues.name, why: queues.stalledAs }).from(queues).where(and(inTenant(ctx, queues), eq(queues.status, "active"), isNotNull(queues.stalledAs))).orderBy(queues.stalledAt),
     selectTaskViews(ctx, isAwaitingInput).orderBy(requestQueueOrder),
     ctx.db
       .select({ id: goals.id, title: goals.title, createdByName: goals.createdByName })
@@ -86,6 +88,7 @@ export const getDigest = service(DigestInput, async (ctx, input): Promise<Digest
   );
 
   const waitingItems: DigestItem[] = [
+    ...stalled.map((queue) => ({ title: `The queue “${queue.name}” stands still`, detail: QUEUE_STALL_LABEL[queue.why!], href: routes.queue(slug, queue.id) })),
     ...asked.map((task) => ({
       title: task.inputRequest!.question,
       detail: `${askerName(task.inputRequest!)} asked, on “${task.title}”`,
