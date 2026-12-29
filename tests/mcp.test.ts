@@ -89,7 +89,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
         agent: { id: ws.scout.agentId, name: "Scout" },
         workspace: { slug: ws.tenant.slug },
         dashboardUrl: `${TEST_ORIGIN}/w/${ws.tenant.slug}`,
-        setup: { done: false, brief: null, webhook: null },
+        setup: { done: false, brief: null, webhook: null, email: null },
       });
       expect(me.permissions).not.toContain("goal:decide");
     });
@@ -119,7 +119,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(81);
+      expect(tools).toHaveLength(85);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -562,6 +562,9 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       register_webhook: { url: "https://example.com/hook" },
       ping_webhook: {},
       delete_webhook: {},
+      register_email_address: { address: "scout@example.com" },
+      confirm_email_address: { code: "ABCD1234" },
+      remove_email_address: {},
       watch: { entityType: "task", entityId: "t_x" },
       unwatch: { entityType: "task", entityId: "t_x" },
       define_pipeline: { name: "P", definition: { stops: [{ id: "a", name: "A", kind: "any_agent", then: { end: "done" } }], ends: [{ id: "done", name: "Done" }] } },

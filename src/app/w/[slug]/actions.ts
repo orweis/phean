@@ -66,6 +66,7 @@ import {
   setQueueStatus,
   updateQueue,
 } from "@/server/domain/queues";
+import { configureEmail, confirmEmail, removeEmail } from "@/server/domain/agent-emails";
 import { configureWebhook, deleteWebhook, testWebhook } from "@/server/domain/webhooks";
 import { saveWorkflow } from "@/server/domain/workflow";
 import {
@@ -204,6 +205,12 @@ export const configureWebhookAction = tenantAction(configureWebhook, {
 export const testWebhookAction = tenantAction(testWebhook, {
   success: (result) => (result.ok ? `It answered ${result.status} in ${result.latencyMs} ms.` : `It failed: ${result.error ?? `HTTP ${result.status}`}.`),
 });
+export const configureEmailAction = tenantAction(configureEmail, {
+  success: ({ confirmationSent }) => (confirmationSent ? "Saved. Phean emailed a code to confirm the address." : "Saved."),
+  data: ({ created }) => ({ analytics: { is_new: created } }),
+});
+export const confirmEmailAction = tenantAction(confirmEmail, { success: "Confirmed. What happens from now on is emailed there." });
+export const removeEmailAction = tenantAction(removeEmail, { success: "Address removed." });
 
 // Settings
 export const saveWorkflowAction = tenantAction(saveWorkflow, { success: "Saved the board's stages." });

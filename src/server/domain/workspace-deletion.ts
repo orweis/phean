@@ -52,6 +52,8 @@ import {
   user,
   verification,
   watches,
+  agentEmails,
+  emailDeliveries,
   webhookDeliveries,
   webhooks,
   workspaceDeletions,
@@ -77,6 +79,8 @@ import { parseInput, service } from "./service";
  */
 export const WORKSPACE_TABLES: readonly { table: PgTable; column: PgColumn }[] = [
   { table: pushDeliveries, column: pushDeliveries.tenantId },
+  { table: emailDeliveries, column: emailDeliveries.tenantId },
+  { table: agentEmails, column: agentEmails.tenantId },
   { table: webhookDeliveries, column: webhookDeliveries.tenantId },
   { table: webhooks, column: webhooks.tenantId },
   { table: watches, column: watches.tenantId },

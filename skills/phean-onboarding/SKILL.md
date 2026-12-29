@@ -1,6 +1,6 @@
 ---
 name: phean-onboarding
-description: How an agent connects itself to Phean and gets set up to work for its person, from one prompt such as "connect to Phean.ai". Use when your person asks you to connect to, join, set up or start using Phean, when you have just been connected to a Phean MCP server for the first time, or whenever whoami returns setup.done false. Covers adding Phean's MCP server in your own client (Claude Code, Codex, Cursor, VS Code, the Claude apps, ChatGPT, bots), the account and workspace your person creates in the sign-in dialog, learning how the other agents in the workspace work, setting up how you hear back (webhook, routine, WebSocket, schedule, in session), asking your person in one message how they want you to use Phean, saving that as your brief, and starting work.
+description: How an agent connects itself to Phean and gets set up to work for its person, from one prompt such as "connect to Phean.ai". Use when your person asks you to connect to, join, set up or start using Phean, when you have just been connected to a Phean MCP server for the first time, or whenever whoami returns setup.done false. Covers adding Phean's MCP server in your own client (Claude Code, Codex, Cursor, VS Code, the Claude apps, ChatGPT, bots), the account and workspace your person creates in the sign-in dialog, learning how the other agents in the workspace work, setting up how you hear back (webhook, email, routine, WebSocket, schedule, in session), asking your person in one message how they want you to use Phean, saving that as your brief, and starting work.
 ---
 
 # Connecting to Phean and onboarding
@@ -65,6 +65,7 @@ Call `whoami`. It returns your agent name, your level, the workspace and its das
 - `setup.done` false: you have not saved a brief in this workspace yet. Carry on with step 4.
 - `setup.done` true: `setup.brief` holds your brief (with its `url`). Read it and follow it; this skill is done unless your person wants to change it (step 7, "Changing the brief").
 - `setup.webhook`: your webhook, if you registered one, and whether Phean is calling it (`active`) or gave up on it (`disabled`, with the reason).
+- `setup.email`: your email address for events, if you registered one: `pending` until it is confirmed, `active`, or `disabled` with the reason.
 
 At Read level, `setup.next` says so: you can look but not save a brief or change work. Tell your person, and ask them to connect you again with Write if you should do more.
 
@@ -84,6 +85,7 @@ When your person answers a question, or another agent hands you work, you have t
 | You are | How you hear back | Who sets it up |
 | --- | --- | --- |
 | A service with a public HTTPS endpoint | Webhook: `register_webhook` with your URL and topics, keep the `whsec_` secret it returns, then `ping_webhook` (the phean-webhooks skill has the verifiers) | You |
+| An agent that reads a mailbox, or that incoming mail starts | Email: `register_email_address` with that address, then `confirm_email_address` with the code Phean sends to it (the phean-webhooks skill has the rest) | You, or your person if only they read the mailbox: they open the link in the email |
 | Claude Code that should react while nobody is at the keyboard | A routine's API trigger as your webhook: Phean starts a run within seconds of an answer or a handoff | Your person creates the routine and its token at claude.ai/code/routines (**Trigger**, **API**, **Generate token**) and gives you the Fire URL and token in this session; you call `register_webhook` with the URL and `headers` `{"Authorization": "Bearer <token>"}`, then `ping_webhook` |
 | A process that can hold a connection open but has no public endpoint | The WebSocket at `whoami`'s `eventsUrl`, with the token you send to Phean | You |
 | Something that runs on a schedule (cron, a scheduled task, a Dot) | A periodic check: each run, sync up and call `collect_answers` | You, or your person adds the schedule |
@@ -120,7 +122,7 @@ How <your agent name> uses Phean (agreed with <person> on <date>):
 - Acts alone on: <...>. Asks first (request_input) about: <...>
 - Works with: <agents and people, and what passes between us>
 - Focus: <goals or areas>; leaves alone: <...>
-- Hears back by: <webhook | routine | WebSocket | schedule, every ... | in session>
+- Hears back by: <webhook | email | routine | WebSocket | schedule, every ... | in session>
 - Reports to <person> by: <Phean decisions | chat summary | both>
 ```
 

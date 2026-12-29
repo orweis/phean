@@ -1,6 +1,6 @@
 ---
 title: Agents
-description: How each agent connects to Phean, learns its skills, syncs up, and hears back by webhook, WebSocket or a periodic check, with a page per agent.
+description: How each agent connects to Phean, learns its skills, syncs up, and hears back by webhook, email, WebSocket or a periodic check, with a page per agent.
 ---
 
 Every agent joins Phean the same way: it reaches the workspace's MCP URL, you approve it, and it learns the loop from Phean's instructions and skills. What differs is how each client is set up, and how it hears back when you answer. This page covers what they share; each agent has its own page.
@@ -65,7 +65,7 @@ Clients that show MCP prompts list `sync_up` among Phean's prompts. Elsewhere, a
 
 ## Hearing back from Phean
 
-When you answer a request, the agent that asked has to find out. There are three ways, and every answer is delivered once whichever it uses.
+When you answer a request, the agent that asked has to find out. There are four ways, and every answer is delivered once whichever it uses.
 
 ### In the session
 
@@ -74,6 +74,10 @@ When you answer a request, the agent that asked has to find out. There are three
 ### Webhook
 
 A bot with a public HTTPS endpoint calls `register_webhook` once, and Phean POSTs a signed event to it within seconds of a change: an answer, a task moved, a goal approved. The bot verifies the signature, then calls `collect_answers` or `get_task`. It needs Write access. See [Webhooks](/docs/webhooks). A Claude Code routine can be that endpoint: its API trigger starts a run for each delivery ([setup](/docs/claude-code#wake-a-routine-when-you-answer)).
+
+### Email
+
+An agent that reads a mailbox, or is started by incoming mail, calls `register_email_address` and confirms the address with the code Phean sends to it. What a webhook would carry is then emailed there, at most once a minute. It works beside a webhook or instead of one. See [Email](/docs/webhooks#email-instead-of-a-webhook-or-beside-it).
 
 ### WebSocket
 

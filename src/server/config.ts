@@ -128,13 +128,18 @@ export function blobStoreConfig(): { driver: "vercel-blob"; token: string } | { 
 }
 
 /**
- * How Phean sends email (the morning digest), through Resend's HTTP API: on when both the key and
+ * How Phean sends email (the morning digest, and agents' events), through Resend's HTTP API: on when both the key and
  * the From address are set, off otherwise, and then the digest is read in the app only.
  */
 export function emailConfig(): { apiKey: string; from: string } | null {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.PHEAN_EMAIL_FROM;
   return apiKey && from ? { apiKey, from } : null;
+}
+
+/** Verifies Resend's own webhook (bounces and complaints, `/api/agent-email/events`); without it that route is off. */
+export function resendWebhookSecret(): string | null {
+  return process.env.RESEND_WEBHOOK_SECRET?.trim() || null;
 }
 
 export interface VapidConfig {

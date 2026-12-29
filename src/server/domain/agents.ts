@@ -21,6 +21,7 @@ import { recordEvent, recordEvents } from "./events";
 import { assertCan, can } from "./policy";
 import { AgentRefInput, ApproveAgentInput, CreateAgentInput, CreateSubagentInput, Empty, ReconnectAgentInput } from "./schemas";
 import { parseInput, service } from "./service";
+import { disableEmailOf } from "./agent-emails";
 import { disableWebhooksOf } from "./webhooks";
 
 export type Agent = Omit<AgentRow, "tenantId" | "tokenHash">;
@@ -442,6 +443,7 @@ export const revokeAgent = service(AgentRefInput, async (ctx, { agentId }): Prom
       .returning(agentColumns);
     for (const agent of revoked) {
       await disableWebhooksOf(tx, agent.id);
+      await disableEmailOf(tx, agent.id);
       await revokeTokensOf(tx.db, agent.id);
     }
     const children = revoked.filter((agent) => agent.id !== agentId);

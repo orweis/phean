@@ -220,6 +220,9 @@ export const EVENTS = {
   webhook_view: { params: { needs_setup: BOOL } },
   webhook_save: { params: { is_new: BOOL, header_count: NUM, signing: ["keep", "generate", "own"] } },
   webhook_test: { params: {} },
+  agent_email_view: { params: { state: ["none", "pending", "active", "failing", "disabled"] } },
+  agent_email_save: { params: { is_new: BOOL } },
+  agent_email_confirm: { params: {} },
 
   // Server only (Measurement Protocol): what agents do over MCP, with no page
   agent_first_call: { params: { client_hint: KNOWN_CLIENTS, level: LEVELS }, server: "only" },

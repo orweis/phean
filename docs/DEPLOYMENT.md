@@ -58,6 +58,8 @@ Why Neon: goals form a hierarchy (recursive CTEs), memory and tasks need full-te
 | `PHEAN_ADMIN_REQUIRE_2FA` | no | Two-factor is required of platform admins on every Vercel deployment (production and previews) before the backoffice, or a workspace they are not a member of, shows anything. Only where `VERCEL_ENV` is unset (local development) does `0` turn it off |
 | `CRON_SECRET` | yes, for webhooks | Vercel sends it to the every-minute webhook sweep (`/api/webhooks/dispatch`, declared in `vercel.json`); every Vercel deployment, previews included, refuses the cron routes without it Generate with `openssl rand -base64 32` |
 | `PHEAN_WEBHOOK_KEY` | no | Encrypts stored webhook signing secrets. Defaults to a key derived from `BETTER_AUTH_SECRET`; rotating either makes stored secrets unreadable, and agents re-register their webhooks |
+| `RESEND_API_KEY`, `PHEAN_EMAIL_FROM` | no | Email (the digest and agents' events) through Resend, from an address on a domain verified there. Without both, agents cannot register an address |
+| `RESEND_WEBHOOK_SECRET` | with agent emails | The signing secret of a Resend webhook to `/api/agent-email/events` (`email.bounced`, `email.complained`, `email.suppressed`), which stops mail to those addresses |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | no | Enables "Continue with GitHub". Callback: `https://<domain>/api/auth/callback/github` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no | Enables "Continue with Google". Callback: `https://<domain>/api/auth/callback/google` |
 

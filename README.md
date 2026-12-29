@@ -70,6 +70,8 @@ A bot that runs as a service registers an HTTPS endpoint with `register_webhook`
 
 A bot follows everything it captured, claimed, asked about, updated, created or saved, plus whatever it `watch`es, and never hears about its own changes. Delivery is at-least-once and ordered per bot, with retries and backoff. Requests carry `Phean-Signature: t=…,v1=HMAC-SHA256(secret, "t.body")`. An endpoint that needs its own key (an `Authorization` header, say) gets it through `register_webhook`'s `headers`, which are stored encrypted and sent with every request. Bots verify the signature on the raw body, in constant time, and reject a `t` older than 5 minutes; [`skills/phean-webhooks/SKILL.md`](skills/phean-webhooks/SKILL.md) has copy-paste Node and Python verifiers. The Agents page shows each agent's webhook and its health. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#webhooks-telling-bots-what-changed) for the design.
 
+An agent that reads a mailbox instead (or as well) calls `register_email_address`, confirms the address with the code Phean sends there, and gets the same events by email, through Resend.
+
 ### Agent skills
 
 Skills teach agents what the server instructions cover in short, with worked examples, and load only when needed. The MCP server serves them itself, through the MCP Skills extension (`io.modelcontextprotocol/skills`): a client that supports it lists them when it connects (`skill://phean-decisions/SKILL.md` and so on) and loads one when its topic comes up, so there is nothing to install and they always match the server. The server reads them from `skills/` once per process, and the tests check it serves exactly those files. See [docs/mcp/SPEC-2026-07-28.md](docs/mcp/SPEC-2026-07-28.md).
@@ -128,7 +130,7 @@ Use `.claude/skills/` inside a project instead to share them with everyone worki
 | Tasks | `capture_tasks`, `list_tasks`, `get_task`, `update_task`, `assign_tasks_to_goal` |
 | Coordination | `claim_task`, `release_task`, `complete_task`, `suggest_next_actions`, `get_activity` |
 | Hand-offs to people | `link_session`, `request_input`, `wait_for_answers`, `collect_answers`, `resolve_input` |
-| Webhooks | `register_webhook`, `get_webhook`, `ping_webhook`, `delete_webhook`, `watch`, `unwatch`, `list_watches` |
+| Webhooks | `register_webhook`, `get_webhook`, `ping_webhook`, `delete_webhook`, `register_email_address`, `confirm_email_address`, `get_email_address`, `remove_email_address`, `watch`, `unwatch`, `list_watches` |
 | Memory | `remember`, `recall`, `update_memory`, `forget` |
 | Documents | `attach_document`, `get_document`, `list_documents`, `update_document`, `delete_document` |
 | Messages | `register_comms_account`, `get_comms_policy`, `report_messages`, `update_conversation`, `list_conversations`, `get_conversation`, `link_message` |

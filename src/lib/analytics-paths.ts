@@ -30,6 +30,7 @@ const WORKSPACE_SEGMENTS = new Set([
   "guests",
   "usage",
   "webhook",
+  "email",
   "members",
   "settings",
   "link",

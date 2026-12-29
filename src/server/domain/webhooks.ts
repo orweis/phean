@@ -122,9 +122,9 @@ export const registerWebhook = service(RegisterWebhookInput, async (ctx, input):
   });
 });
 
-/** The agent a person sets a webhook up for: live, in this workspace, and theirs to manage by `canRevoke`'s rule. */
-async function manageableAgent(ctx: Ctx, agentId: string): Promise<{ id: string; name: string }> {
-  if (ctx.actor.type !== "user") throw invalid("Agents register their own webhook with register_webhook.");
+/** The agent a person sets a webhook or an email address up for: live, in this workspace, and theirs to manage by `canRevoke`'s rule. */
+export async function manageableAgent(ctx: Ctx, agentId: string, what = "webhook"): Promise<{ id: string; name: string }> {
+  if (ctx.actor.type !== "user") throw invalid(`Agents register their own ${what} over MCP.`);
   if (!can(ctx.actor, "agent:connect")) assertCan(ctx, "agent:manage");
   const columns = { id: agents.id, name: agents.name, parentAgentId: agents.parentAgentId, createdByUserId: agents.createdByUserId };
   const [agent] = await ctx.db
@@ -135,7 +135,7 @@ async function manageableAgent(ctx: Ctx, agentId: string): Promise<{ id: string;
   const [parent] = agent.parentAgentId ? await ctx.db.select(columns).from(agents).where(and(inTenant(ctx, agents), eq(agents.id, agent.parentAgentId))) : [];
   if (!canRevoke(ctx.actor, agent, parent)) {
     assertCan(ctx, "agent:connect");
-    throw forbidden("Only an owner, an admin, or the person who approved this agent sets up its webhook.");
+    throw forbidden(`Only an owner, an admin, or the person who approved this agent sets up its ${what}.`);
   }
   return { id: agent.id, name: agent.name };
 }

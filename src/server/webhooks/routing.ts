@@ -3,7 +3,7 @@ import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { WATCHED_ENTITY_TYPES, type WatchedEntityType, type WatchReason, type WebhookTopic } from "@/lib/domain";
 
 import type { Db } from "../db/client";
-import { agents, watches, webhookDeliveries, webhooks } from "../db/schema";
+import { agentEmails, agents, emailDeliveries, watches, webhookDeliveries, webhooks } from "../db/schema";
 import { liveAgent } from "../domain/agent-liveness";
 import type { Ctx } from "../domain/context";
 
@@ -261,10 +261,10 @@ export async function loadFollows(db: Db, tenantId: string, agentIds: readonly s
 }
 
 /**
- * Writes the outbox: one delivery per (active webhook, event) for every live agent the event
- * concerns (an agent whose access lapsed hears nothing until it is renewed), in the caller's
- * transaction. Returns how many were queued, so the caller knows to wake the dispatcher once the
- * transaction commits.
+ * Writes the outboxes: one delivery per (active webhook, event) and per (confirmed email address,
+ * event) for every live agent the event concerns (an agent whose access lapsed hears nothing until
+ * it is renewed), in the caller's transaction. An agent with both gets both. Returns how many were
+ * queued, so the caller knows to wake the dispatchers once the transaction commits.
  */
 export async function enqueueDeliveries(ctx: Ctx, rows: readonly RoutedEvent[]): Promise<number> {
   const routable = rows.filter((row) => isRoutable(row.action));
@@ -275,19 +275,25 @@ export async function enqueueDeliveries(ctx: Ctx, rows: readonly RoutedEvent[]):
     .from(webhooks)
     .innerJoin(agents, and(eq(agents.tenantId, webhooks.tenantId), eq(agents.id, webhooks.agentId)))
     .where(and(eq(webhooks.tenantId, ctx.tenant.id), eq(webhooks.status, "active"), liveAgent()));
-  if (hooks.length === 0) return 0;
+  const emails = await ctx.db
+    .select({ id: agentEmails.id, agentId: agentEmails.agentId, topics: agentEmails.topics, scope: agentEmails.scope })
+    .from(agentEmails)
+    .innerJoin(agents, and(eq(agents.tenantId, agentEmails.tenantId), eq(agents.id, agentEmails.agentId)))
+    .where(and(eq(agentEmails.tenantId, ctx.tenant.id), eq(agentEmails.status, "active"), liveAgent()));
+  if (hooks.length + emails.length === 0) return 0;
 
-  const follows = await loadFollows(ctx.db, ctx.tenant.id, hooks.map((hook) => hook.agentId), routable);
+  const follows = await loadFollows(ctx.db, ctx.tenant.id, [...new Set([...hooks, ...emails].map((listener) => listener.agentId))], routable);
   const actorAgent = ctx.actor.type === "agent" ? ctx.actor.id : null;
+  const routed = (listener: Listener) =>
+    routable.flatMap((event) => {
+      const follow = follows.get(listener.agentId);
+      const { reasons, forAgents } = routeEvent(event, listener, follow?.watching ?? new Map(), actorAgent, follow?.family);
+      return reasons.length ? [{ tenantId: ctx.tenant.id, eventId: event.id, reasons, forAgents: forAgents.length ? forAgents : null }] : [];
+    });
 
-  const deliveries = routable.flatMap((event) =>
-    hooks.flatMap((hook) => {
-      const follow = follows.get(hook.agentId);
-      const { reasons, forAgents } = routeEvent(event, hook, follow?.watching ?? new Map(), actorAgent, follow?.family);
-      return reasons.length ? [{ tenantId: ctx.tenant.id, webhookId: hook.id, eventId: event.id, reasons, forAgents: forAgents.length ? forAgents : null }] : [];
-    }),
-  );
-  if (deliveries.length === 0) return 0;
-  await ctx.db.insert(webhookDeliveries).values(deliveries).onConflictDoNothing();
-  return deliveries.length;
+  const toHooks = hooks.flatMap((hook) => routed(hook).map((row) => ({ ...row, webhookId: hook.id })));
+  const toEmails = emails.flatMap((email) => routed(email).map((row) => ({ ...row, emailId: email.id })));
+  if (toHooks.length) await ctx.db.insert(webhookDeliveries).values(toHooks).onConflictDoNothing();
+  if (toEmails.length) await ctx.db.insert(emailDeliveries).values(toEmails).onConflictDoNothing();
+  return toHooks.length + toEmails.length;
 }
