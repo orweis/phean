@@ -42,7 +42,7 @@ export function MemoryList({ memories, slug, canWrite, goalTitles, empty = "Noth
             key={memory.id}
             data-focused={memory.id === focus ? focus : undefined}
             tabIndex={memory.id === focus ? -1 : undefined}
-            className="group/mem -mx-3 flex scroll-mt-32 gap-3 rounded-md px-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-focused:bg-accent-tint/30"
+            className="group/mem -mx-3 flex scroll-mt-2 gap-3 rounded-md px-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-focused:bg-accent-tint/30"
           >
             <div className="min-w-0 flex-1">
               <p className="text-sm whitespace-pre-line text-ink">{memory.content}</p>

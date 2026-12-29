@@ -53,7 +53,7 @@ export function NewGoalForm({ slug, goals, parentGoalId }: { slug: string; goals
 
 export function EditGoalForm({ slug, goal, goals }: { slug: string; goal: Goal; goals: readonly GoalWithProgress[] }) {
   return (
-    <ActionForm action={updateGoalAction} workspace={slug} className="space-y-3" notice={`Saved “${goal.title}”`} closeOnSuccess>
+    <ActionForm action={updateGoalAction} workspace={slug} className="space-y-3" notice="Saved “{title}”" closeOnSuccess>
       <input type="hidden" name="goalId" value={goal.id} />
       <Field label="Title" htmlFor="edit-goal-title">
         <Input id="edit-goal-title" name="title" required maxLength={LIMITS.title} defaultValue={goal.title} />

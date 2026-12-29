@@ -324,8 +324,8 @@ export const PLAN_REASON_META: Record<PlanReason, EnumMeta> = {
 export const QUEUE_ANSWERS = ["none", "questions", "decisions"] as const;
 export type QueueAnswers = (typeof QUEUE_ANSWERS)[number];
 export const QUEUE_ANSWERS_META: Record<QueueAnswers, EnumMeta> = {
-  none: { label: "Nothing: every question comes to people", tone: "neutral" },
-  questions: { label: "Questions only: decisions come to people", tone: "neutral" },
+  none: { label: "Nothing", tone: "neutral" },
+  questions: { label: "Questions, not decisions", tone: "neutral" },
   decisions: { label: "Questions and decisions", tone: "neutral" },
 };
 

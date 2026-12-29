@@ -2,6 +2,8 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 
+import { StoredSelect } from "./select";
+
 /** Controls fill their container (class order cannot override `w-full`), so size the wrapper instead. */
 const CONTROL =
   "w-full border border-edge bg-panel px-3 text-sm text-ink placeholder:text-muted hover:border-ink-2 " +
@@ -18,8 +20,8 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return <textarea className={cx(CONTROL, "min-h-20 rounded-md py-2", className)} {...props} />;
 }
 
-export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cx(CONTROL, "h-9 rounded-md pr-8", className)} {...props} />;
+export function Select({ className, ...props }: ComponentProps<typeof StoredSelect>) {
+  return <StoredSelect className={cx(CONTROL, "h-9 rounded-md pr-8", className)} {...props} />;
 }
 
 interface FieldProps {

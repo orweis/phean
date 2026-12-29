@@ -34,7 +34,7 @@ export function Stat({ label, value, hint, tone, href }: StatProps) {
       <span className={cx("figure mt-1 block text-2xl font-bold", (tone && VALUE_TONES[tone]) || "text-ink")}>
         {value}
       </span>
-      {hint && <span className="block truncate text-xs text-muted">{hint}</span>}
+      {hint && <span className="line-clamp-2 text-xs text-muted">{hint}</span>}
     </>
   );
   const className = "block min-w-0 bg-panel px-5 py-4";

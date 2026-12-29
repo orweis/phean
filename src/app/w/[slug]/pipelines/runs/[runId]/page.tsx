@@ -231,7 +231,8 @@ export default async function RunPage({ params, searchParams }: PageProps<"/w/[s
             <StopLegend />
           </CardBody>
         </Card>
-        <Card>
+        {/* On a phone the stop leads: why a run is stuck is what a person came to read. */}
+        <Card className="max-lg:order-first">
           <CardHeader title="Selected stop" />
           <CardBody>
             {selected && (
