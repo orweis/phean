@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
+import { patchOf, publicColumns } from "@byo/core/db";
 
 import {
   isOpenTaskStatus,
@@ -39,7 +40,6 @@ import {
 
 import type { Allowance } from "@/lib/usage";
 
-import { patchOf, publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agents as agentRows, goals, member, pipelineRuns, pipelineRunStops, pipelines, queueEdits, queueItems, queuePasses, queues, queueWorkers, tasks, user, type QueueEditRow, type QueueItemRow, type QueuePassRow, type QueueRow } from "../db/schema";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx } from "./context";

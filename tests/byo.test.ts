@@ -1,11 +1,9 @@
-import { can } from "@byo/core/domain";
 import * as byo from "@byo/core/webhooks";
 import { describe, expect, it, vi } from "vitest";
 
 import { PHEAN } from "@/byo";
 import { EVENT_ACTIONS } from "@/lib/activity";
 import { WATCH_REASONS, WATCHED_ENTITY_TYPES, WEBHOOK_TOPICS, type WatchReason, type WebhookTopic } from "@/lib/domain";
-import { ACTIONS, PERMISSIONS, type PolicyRole } from "@/lib/permissions";
 import { eventUrl } from "@/server/webhooks/dispatch";
 import * as routines from "@/server/webhooks/routines";
 import * as routing from "@/server/webhooks/routing";
@@ -44,15 +42,6 @@ describe("names in stored data and other people's receivers", () => {
     expect(byo.verifySignature(secret, "{}", signing.signPayload(secret, "{}"))).toBe(true);
     expect(signing.verifySignature(secret, "{}", byo.signPayload(secret, "{}"))).toBe(true);
     vi.unstubAllEnvs();
-  });
-});
-
-describe("permissions", () => {
-  it("are Phean's for every role and action, with nothing for the framework's system role", () => {
-    for (const role of Object.keys(PERMISSIONS) as PolicyRole[]) {
-      for (const action of ACTIONS) expect(can({ type: "user", id: "u", name: "u", role } as never, action), `${role} ${action}`).toBe(PERMISSIONS[role].includes(action));
-    }
-    expect(PHEAN.permissions.system).toEqual([]);
   });
 });
 

@@ -1,6 +1,7 @@
 import type { AuthInfo, CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler, getPublicOrigin } from "mcp-handler";
 import { z } from "zod";
+import { withinRateLimit } from "@byo/core/domain";
 
 import { AGENT_SAFETY_RULES, GUEST_KEY_PREFIX, MESSAGING_LIMITS } from "@/lib/agent-messaging";
 
@@ -9,7 +10,6 @@ import type { Db } from "../db/client";
 import { authenticateGuestKey, guestCheck, guestConversation, guestSend, guestWhoami, joinAsGuest, type GuestCtx } from "../domain/agent-messaging";
 import { forbidden } from "../domain/errors";
 import { GuestCheckInput, GuestConversationInput, GuestSendInput, JoinAsGuestInput } from "../domain/schemas";
-import { withinRateLimit } from "../rate-limit";
 import { toolError, toolResult } from "./tool";
 
 /**

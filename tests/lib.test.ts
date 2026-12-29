@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { patchOf, prefixTsQuery } from "@byo/core/db";
 
 import { groupActivity, type ActivityLike } from "@/lib/activity";
 import {
@@ -32,8 +33,6 @@ import {
 } from "@/lib/domain";
 import { formatDueDate, percent, pluralize, relativeDue, timeAgo, truncate } from "@/lib/format";
 import { EMPTY_COUNTS, flattenTree, subtreeIds, tallyStatus, toTree, treeGuides, withProgress } from "@/lib/goal-tree";
-import { patchOf } from "@/server/db/columns";
-import { prefixTsQuery } from "@/server/db/fts";
 
 describe("calendar dates", () => {
   const lateEvening = new Date("2026-03-15T23:30:00Z");

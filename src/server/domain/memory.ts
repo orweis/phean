@@ -1,10 +1,9 @@
 import { and, arrayContains, count, desc, eq } from "drizzle-orm";
+import { matchesTsQuery, patchOf, prefixTsQuery, publicColumns, tsRank } from "@byo/core/db";
 
 import { MEMORY_KIND_META, MEMORY_KINDS, zeroCounts, type MemoryKind } from "@/lib/domain";
 import { truncate } from "@/lib/format";
 
-import { patchOf, publicColumns } from "../db/columns";
-import { matchesTsQuery, prefixTsQuery, tsRank } from "../db/fts";
 import { newId } from "../db/ids";
 import { memories, type MemoryRow } from "../db/schema";
 import { linkFromMessage } from "./comms";

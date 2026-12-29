@@ -1,10 +1,10 @@
 import { and, count, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { queryRows } from "@byo/core/db";
 
 import { distinctByWindow, median, sumByWindow, TREND_WINDOWS, trailingWindows, windowIndexOf, type DayWindow } from "@/lib/backoffice";
 import { isoDate, todayIso } from "@/lib/dates";
 
-import { queryRows } from "../db/raw";
 import { agents, organization, user } from "../db/schema";
 import { actionsPerDay, activeActors, answerDurations, countPerDay, utcDay, windowStart } from "./queries";
 import { platformService } from "./service";

@@ -1,4 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lte, max, or, sql, type SQL } from "drizzle-orm";
+import { publicColumns } from "@byo/core/db";
+import { liveAgent, systemAgentContext } from "@byo/core/domain";
 
 import type { InputAnswer, PipelineRequestRef } from "@/lib/agent-sessions";
 import { isOpenTaskStatus, LIMITS, LIVE_RUN_STATUSES, LIVE_STOP_STATES, type ApproverRole, type RunTrigger, type StopState } from "@/lib/domain";
@@ -25,7 +27,6 @@ import {
 } from "@/lib/pipelines";
 
 import type { Db } from "../db/client";
-import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import {
   agents,
@@ -47,7 +48,6 @@ import {
   type StopVote,
 } from "../db/schema";
 import { durationBucket } from "../analytics";
-import { liveAgent } from "./agent-liveness";
 import { trackAfterCommit } from "./analytics";
 import { inTenant, inTransaction, tenantRow, type Ctx, type Tenant } from "./context";
 import { conflict, forbidden, invalid, isDomainError, notFound } from "./errors";
@@ -92,21 +92,9 @@ function clip(text: string, max: number): string {
 
 // The pipelines agent
 
-/** The workspace's pipelines agent, made the first time a pipeline runs there. */
-export async function pipelinesAgentId(ctx: Ctx): Promise<string> {
-  // A placeholder no real key hashes to: it also keeps one pipelines agent per workspace.
-  const key = `system:pipelines:${ctx.tenant.id}`;
-  const find = () => ctx.db.select({ id: agents.id }).from(agents).where(and(inTenant(ctx, agents), eq(agents.tokenHash, key)));
-  const [found] = await find();
-  if (found) return found.id;
-  await ctx.db.insert(agents).values({ id: newId("ag"), tenantId: ctx.tenant.id, name: PIPELINES_AGENT_NAME, authKind: "system", tokenHash: key, accessLevel: "write" }).onConflictDoNothing();
-  const [made] = await find();
-  return made!.id;
-}
-
-/** Phean acting for a pipeline: the pipelines agent, under the pipeline's name, on `ctx`'s connection and transaction. */
-export async function pipelineContext(ctx: Ctx, pipelineName: string): Promise<Ctx> {
-  return { ...ctx, actor: { type: "agent", id: await pipelinesAgentId(ctx), name: pipelineName, role: "agent_write", system: true } };
+/** Phean acting for a pipeline: the workspace's pipelines agent, made on first use, under the pipeline's name, on `ctx`'s connection and transaction. */
+export function pipelineContext(ctx: Ctx, pipelineName: string): Promise<Ctx> {
+  return systemAgentContext(ctx, { key: "pipelines", name: PIPELINES_AGENT_NAME, actAs: pipelineName });
 }
 
 /** A context for work Phean starts on its own in a workspace (a schedule, a webhook, the sweep). */

@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { publicColumns } from "@byo/core/db";
+import { liveAgent } from "@byo/core/domain";
 
 import {
   DEFAULT_RETENTION_DAYS,
@@ -25,10 +27,8 @@ import { BUILTIN_TOPICS, classifyMessage, type Classification } from "@/lib/mess
 
 import { readMessage } from "../classifier/models";
 import type { Db } from "../db/client";
-import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agentGuests, agentInvites, agentMessages, agents, organization, user, workspaceSettings, type AgentGuestRow, type AgentInviteRow, type AgentMessageRow } from "../db/schema";
-import { liveAgent } from "./agent-liveness";
 import { hashSecret } from "./invite-tokens";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx, type Tenant } from "./context";
 import { conflict, DomainError, forbidden, invalid } from "./errors";

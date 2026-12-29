@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
+import { patchOf, publicColumns } from "@byo/core/db";
+import { liveAgent } from "@byo/core/domain";
 
 import {
   chosenOption,
@@ -23,10 +25,8 @@ import { isBuiltIn, stageLabel, type Stage } from "@/lib/workflow";
 import { COMMS_ENABLED } from "@/lib/features";
 import { truncate } from "@/lib/format";
 
-import { patchOf, publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agents, events, goals, member, tasks, user, watches, type TaskRow } from "../db/schema";
-import { liveAgent } from "./agent-liveness";
 import { assertCanTransferClaims } from "./agents";
 import { trackAfterCommit } from "./analytics";
 import { conversationsLinkedTo, linkFromMessage } from "./comms";
