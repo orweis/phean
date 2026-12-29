@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 
-import type { WatchedEntityType, WatchReason } from "@/lib/domain";
+import { WATCHED_ENTITY_TYPES, type WatchedEntityType, type WatchReason } from "@/lib/domain";
 import { routes } from "@/lib/routes";
 
 import { appUrl } from "../config";
@@ -11,6 +11,7 @@ import { defaultDispatchDeps, postSigned, type DispatchDeps } from "../webhooks/
 import { decryptSecret, encryptSecret, newWebhookSecret } from "../webhooks/signing";
 import { scheduleDispatch } from "../webhooks/trigger";
 import { assertWebhookUrlSafe, allowPrivateWebhooks, resolveHost, UnsafeWebhookUrl } from "../webhooks/url-safety";
+import { watchedTitles } from "./agent-work";
 import { canRevoke } from "./agents";
 import { inTenant, inTransaction, onCommit, tenantRow, type Ctx } from "./context";
 import { forbidden, invalid, notFound } from "./errors";
@@ -373,16 +374,8 @@ export const listWatches = service(ListWatchesInput, async (ctx, { entityType })
     .from(watches)
     .where(and(inTenant(ctx, watches), eq(watches.agentId, agentId), entityType ? eq(watches.entityType, entityType) : undefined))
     .orderBy(desc(watches.createdAt));
-  const titles = new Map<string, string>();
   const idsOf = (type: WatchedEntityType) => rows.filter((row) => row.entityType === type).map((row) => row.entityId);
-  const [taskRows, goalRows, memoryRows] = await Promise.all([
-    idsOf("task").length ? ctx.db.select({ id: tasks.id, title: tasks.title }).from(tasks).where(and(inTenant(ctx, tasks), inArray(tasks.id, idsOf("task")))) : [],
-    idsOf("goal").length ? ctx.db.select({ id: goals.id, title: goals.title }).from(goals).where(and(inTenant(ctx, goals), inArray(goals.id, idsOf("goal")))) : [],
-    idsOf("memory").length
-      ? ctx.db.select({ id: memories.id, title: memories.content }).from(memories).where(and(inTenant(ctx, memories), inArray(memories.id, idsOf("memory"))))
-      : [],
-  ]);
-  for (const row of [...taskRows, ...goalRows, ...memoryRows]) titles.set(row.id, row.title.slice(0, 120));
+  const titles = new Map((await Promise.all(WATCHED_ENTITY_TYPES.map(async (type) => [...(await watchedTitles(ctx, type, idsOf(type)))]))).flat());
   return rows.map((row) => ({ entityType: row.entityType, entityId: row.entityId, title: titles.get(row.entityId) ?? null, reason: row.reason, since: row.createdAt }));
 });
 

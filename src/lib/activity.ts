@@ -105,6 +105,9 @@ const ACTION_BATCH_PHRASES = {
 
 export type EventAction = keyof typeof ACTION_BATCH_PHRASES;
 
+/** Every action the log can hold. */
+export const EVENT_ACTIONS = Object.keys(ACTION_BATCH_PHRASES) as readonly EventAction[];
+
 /** Wake-ups Phean sends agents: a queue's, and a usage report's. They travel as events but are mail, not news, so no activity feed shows them. */
 export const WAKE_ACTIONS = ["queue.plan_requested", "queue.work_ready", "usage.report_due"] as const satisfies readonly EventAction[];
 

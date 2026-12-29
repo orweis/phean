@@ -25,35 +25,35 @@ type WatchedType = WatchedEntityType;
 const DECISION_ACTIONS = new Set(["task.input_answered", "task.input_retracted", "goal.approved", "goal.reactivated", "goal.achieved", "goal.abandoned"]);
 
 /** Events about an agent's own question, delivered to it whatever it watches. */
-const ANSWER_ACTIONS = new Set(["task.input_answered", "task.input_retracted"]);
+export const ANSWER_ACTIONS = new Set(["task.input_answered", "task.input_retracted"]);
 
 /**
  * A task being handed to an agent by name, delivered to it whatever it watches: the handoff, and a
  * pipeline's resend of one no one picked up (`task.handoff_retried`, with `retry`, `retryCount` and
  * `reason` in its data).
  */
-const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
+export const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
 
 /**
  * What a person decided about a comms agent's own accounts, and changes to the filter prompt it
  * judges by: delivered to that agent (`your_comms_account`) whatever it subscribes to. Event data
  * names the account's agent (`agentId`), or every comms agent for a prompt change (`agentIds`).
  */
-const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
+export const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
 
 /**
  * A message to an agent, from another agent or a guest (or a guest's message a person released):
  * delivered to its recipient (`messaged_you`) whatever it subscribes to, like a handoff. The data
  * names the recipient (`toAgentId`) and never carries the text, which the agent reads from its inbox.
  */
-const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
+export const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
 
 /**
  * A Smart Queue waking one of its agents: its orchestrator when the plan needs it (`plan_queue`), a
  * worker when there is work for it (`queue_work`). And an agent whose usage report is overdue
  * (`report_usage`). Delivered to `toAgentId` whatever it subscribes to.
  */
-const WAKES = new Map([
+export const WAKES = new Map([
   ["queue.plan_requested", "plan_queue"],
   ["queue.work_ready", "queue_work"],
   ["usage.report_due", "report_usage"],
