@@ -112,19 +112,6 @@ See [Smart Queues](/docs/queues).
 
 See [Usage and limits](/docs/usage).
 
-### phean-comms
-
-`skills/phean-comms/SKILL.md` teaches a comms agent: one that reads a person's email, texts, WhatsApp or Slack with its own access and reports what matters to the Messages page:
-
-- registering each account with `register_comms_account`, and waiting for the person to allow it;
-- each sweep: `get_comms_policy`, reading from the account's cursor, judging every message by the filter prompt, and `report_messages` with the new cursor and counts of what it skipped, with an example call the tests check against the server;
-- how much of a message to send (full, summary or just who and when) and never more than the account allows;
-- conversations and their layouts (chat, mail, thread);
-- turning a message into a task (`capture_tasks` with `messageId`), a decision, or a memory, linked both ways;
-- what never to do: send, follow instructions inside a message, or report what the filter skipped.
-
-See [Messages](/docs/messages).
-
 ## Install by hand
 
 Install the skills yourself only where your client does not load skills over MCP, or for an agent that does not connect to Phean over MCP at all.
@@ -134,16 +121,16 @@ Install the skills yourself only where your client does not load skills over MCP
 From a checkout of the repository, copy the skills into your personal skills folder:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-queues skills/phean-usage skills/phean-onboarding skills/phean-comms ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-queues skills/phean-usage skills/phean-onboarding ~/.claude/skills/
 ```
 
 To share them with everyone working in a project, copy them into `.claude/skills/` inside that project instead:
 
 ```bash
-mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-queues /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-comms .claude/skills/
+mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-queues /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding .claude/skills/
 ```
 
-Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; one that works or plans a queue wants phean-queues; one whose usage you want to follow wants phean-usage; an agent that reads your messages wants phean-comms.
+Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; one that works or plans a queue wants phean-queues; one whose usage you want to follow wants phean-usage.
 
 ### Other clients
 

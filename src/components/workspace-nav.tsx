@@ -52,7 +52,7 @@ const COUNT_LABELS: Record<keyof NavCounts, string> = {
 };
 
 /**
- * The workspace's navigation: six sections on the tab rail, and the pages of the open section on a
+ * The workspace's navigation: its sections on the tab rail, and the pages of the open section on a
  * quieter row beneath it (Work: Tasks, Goals, Timeline). A clicked tab turns active at once, before
  * its page arrives, so two tabs never look active together; on phones the rail scrolls the active
  * tab into view. While anything waits on the person, a Decide button at the rail's end opens Quick

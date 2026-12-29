@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { configureWebhookAction } from "@/app/w/[slug]/actions";
 import { stringData, type ActionState } from "@/lib/action-state";
 import { LIMITS, WEBHOOK_SECRET_MIN, WEBHOOK_TOPIC_META, WEBHOOK_TOPICS, type WebhookSecretChoice, type WebhookTopic } from "@/lib/domain";
+import { COMMS_ENABLED } from "@/lib/features";
 
 import { ActionForm } from "./ui/action-form";
 import { Button } from "./ui/button";
@@ -91,7 +92,7 @@ export function WebhookForm({ slug, agentId, agentName, webhook }: { slug: strin
             <fieldset>
               <legend className="text-xs font-semibold text-ink-2">What it hears about</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {WEBHOOK_TOPICS.map((topic) => (
+                {WEBHOOK_TOPICS.filter((topic) => COMMS_ENABLED || topic !== "comms").map((topic) => (
                   <label key={topic} className="flex items-start gap-2 text-sm text-ink-2">
                     <input type="checkbox" name="topics" value={topic} defaultChecked={webhook ? webhook.topics.includes(topic) : true} className="mt-1" />
                     <span>
