@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { DEFAULT_REVIEW_MINUTES, QUEUE_ANSWERS, QUEUE_STATUSES, type PlanReason } from "../../../lib/domain";
-import { QUEUE_STALLS, type PassCounts } from "../../../lib/queues";
+import { QUEUE_STALLS, type PassCounts, type QueuePart } from "../../../lib/queues";
 import { USAGE_CADENCES, type BeyondPlan, type PlanLimit } from "../../../lib/usage";
 
 import { organization, user } from "./auth";
@@ -200,6 +200,25 @@ export const queuePasses = pgTable(
   ],
 );
 
+/** One change to how a queue runs, by a person or an agent: which parts, why, and the guidance it replaced, so a person can bring that back. */
+export const queueEdits = pgTable(
+  "queue_edits",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    queueId: text("queue_id").notNull(),
+    changed: jsonb("changed").$type<QueuePart[]>().notNull(),
+    reason: text("reason").notNull().default(""),
+    previousGuidance: text("previous_guidance"),
+    ...createdBy,
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: "queue_edits_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }).onDelete("cascade"),
+    index("queue_edits_queue_idx").on(t.tenantId, t.queueId, t.createdAt),
+  ],
+);
+
 /** What one piece of work cost, as the agent that did it reported. What it did not know is null, never zero. */
 export const usageReports = pgTable(
   "usage_reports",
@@ -273,4 +292,5 @@ export type QueueRow = typeof queues.$inferSelect;
 export type QueueWorkerRow = typeof queueWorkers.$inferSelect;
 export type QueueItemRow = typeof queueItems.$inferSelect;
 export type QueuePassRow = typeof queuePasses.$inferSelect;
+export type QueueEditRow = typeof queueEdits.$inferSelect;
 export type UsageReportRow = typeof usageReports.$inferSelect;

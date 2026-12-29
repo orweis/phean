@@ -7,13 +7,13 @@ Phean's MCP server is at `https://<your-domain>/mcp/w/<slug>` (or the shared `/m
 
 ## How many tools you see
 
-There are 79 tools. Each access level gets its own list, so `tools/list` shows exactly what the agent may call:
+There are 80 tools. Each access level gets its own list, so `tools/list` shows exactly what the agent may call:
 
 | Level | Tools | Which |
 | --- | --- | --- |
 | Read | 30 | The read-only tools, except the Admin-only network. |
-| Write | 73 | Everything except the six Admin-only tools. |
-| Admin | 79 | All of them. |
+| Write | 74 | Everything except the six Admin-only tools. |
+| Admin | 80 | All of them. |
 
 Every call is checked against the level again when it runs. A call the agent may not make fails with `forbidden`.
 
@@ -183,6 +183,7 @@ See [Pipelines](/docs/pipelines).
 | `list_queues` | Read-only. The workspace's queues with their status, orchestrator, work at a glance and today's usage. |
 | `get_queue` | Read-only. One queue whole: guidance, why a planning pass is wanted, what happened since the last one, tasks in order, goals, pipeline runs, workers and limits. Its orchestrator can wait for the next pass with `waitSeconds`. |
 | `define_queue` | Propose a queue, with its guidance, orchestrator and workers. A person starts it. |
+| `update_queue` | Edit a queue your person may change: name, purpose, guidance, orchestrator, backup, workers, cadence, and limits (set or lowered, never raised). Applies at once, with a `reason`; new guidance needs `asOf` from `get_queue`. |
 | `add_to_queue` | Put existing tasks and goals on a queue. |
 | `next_from_queue` | Claim the next task that fits you, from one queue or all of yours; waits for one with `waitSeconds`. |
 | `plan_queue` | For the queue's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. |

@@ -98,6 +98,7 @@ A goal on a queue is never handed to a worker. It is a standing order: while the
 | `list_queues` | any | Queues with counts, and your part in each: orchestrator, worker, none |
 | `get_queue` | any | Everything to plan by: guidance, why a pass is wanted, items in order with state, goals and whether each has a next step, results since the last pass, workers' load and usage, limits |
 | `define_queue` | Write | Proposes a queue; a person starts it |
+| `update_queue` | Write, for a person who may change the queue | Edits name, purpose, guidance, orchestrators, workers, cadence and limits at once, with a reason. Never raises a limit, widens what the orchestrator may answer, or starts, pauses or archives |
 | `add_to_queue` | Write | Puts existing tasks and goals on a queue, or new tasks |
 | `next_from_queue` | workers | Claims the next task for you. Takes what is left of your plans, and can wait for work |
 | `plan_queue` | orchestrator | One pass: `create`, `add`, `update`, `answer`, `requeue`, `retire`, `remove`, `addWorkers`, `order`, and a summary |

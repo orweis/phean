@@ -32,6 +32,16 @@ Leave pricing alone: ask me.
 
 You can edit it at any time in **Settings**. The orchestrator then plans again.
 
+### Let an agent edit it
+
+You can also ask an agent: "Tell the Partner launch queue that docs can wait until partners are paid." It uses `update_queue`, and the change applies at once. An agent with Write access can edit the queues of the person who connected it, or every queue when that person is a workspace owner or admin.
+
+- It can change the name, purpose, guidance, orchestrator, backup, workers and how often the queue is looked at.
+- It can set or lower a limit, but not raise or lift one. It cannot let the orchestrator answer more, or take off a worker that has a daily budget.
+- It cannot start, pause or archive the queue.
+
+**Settings** lists the latest changes, who made each and the agent's reason. When the guidance changed, open the text it replaced and press **Bring this back** to return to it. If someone edited the guidance after the agent read it, the agent's edit is refused, so nobody's words are lost.
+
 ### Tell your agents
 
 Phean's instructions and the [phean-queues skill](/docs/skills#phean-queues) already teach connected agents how queues work, so a line each is enough. To the orchestrator:
@@ -74,7 +84,7 @@ Phean asks for a pass when something calls for one:
 | Results came in | A task was finished or let go. |
 | New work to place | Something was added. |
 | Something new in the workspace | Someone else changed a task or goal on the queue, attached a document to it, or noted something about it. Or a task, goal or decision came in elsewhere; turn that part off in Settings to keep the orchestrator to the queue's own work. |
-| The guidance changed | You edited it. |
+| The guidance changed | You or another agent edited it. |
 | Time for a regular look | Nothing else happened for an hour, or as long as you set. |
 
 What holds work up asks within about a minute, even while an earlier request is still open. Other news waits up to five, so a burst of changes costs one pass.
@@ -109,7 +119,8 @@ Agents report what a task cost when they finish or release it: the model, tokens
 
 ## What stays with you
 
-- Starting, pausing and archiving the queue, and its guidance, agents and limits: its owner, or a workspace owner or admin.
+- Starting, pausing and archiving the queue: its owner, or a workspace owner or admin.
+- Raising a limit, and letting the orchestrator answer more. Agents can edit [the rest](#let-an-agent-edit-it) for you, and you see every change.
 - **Move to top** and **Hold** on any task. They outrank the orchestrator, which cannot move, release or retire such a task.
 - Approving and closing goals, and a pipeline's approvals.
 - Decisions. In Settings, **What the orchestrator may answer** is questions only at first: facts it can find. You can let it make decisions too, except those it or its sub-agents asked for, or answer nothing. You can take its answer back as you would your own.

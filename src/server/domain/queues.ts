@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, max, ne, sql } from "drizzle-orm";
 
 import {
   isOpenTaskStatus,
@@ -14,20 +14,25 @@ import {
 } from "@/lib/domain";
 import { COMMS_ENABLED } from "@/lib/features";
 import type { WithProgress } from "@/lib/goal-tree";
+import { roleCan } from "@/lib/permissions";
 import {
+  describeParts,
   isQuiet,
   itemState,
+  loosenedParts,
   makesCircle,
   nextFor,
   QUEUE_BLOCK_LABEL,
   queueBlock,
   queueOrder,
   QUEUE_LIMITS,
+  raisesLimit,
   toMicros,
   workerBlock,
   WORKER_BLOCK_LABEL,
   type PassCounts,
   type PoolWorker,
+  type QueuePart,
   type QueueBlock,
   type WorkerBlock,
 } from "@/lib/queues";
@@ -36,7 +41,7 @@ import type { Allowance } from "@/lib/usage";
 
 import { patchOf, publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
-import { agents as agentRows, goals, pipelineRuns, pipelineRunStops, pipelines, queueItems, queuePasses, queues, queueWorkers, tasks, user, type QueueItemRow, type QueuePassRow, type QueueRow } from "../db/schema";
+import { agents as agentRows, goals, member, pipelineRuns, pipelineRunStops, pipelines, queueEdits, queueItems, queuePasses, queues, queueWorkers, tasks, user, type QueueEditRow, type QueueItemRow, type QueuePassRow, type QueueRow } from "../db/schema";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx } from "./context";
 import { conversationsAbout } from "./comms";
 import { conflict, forbidden, invalid, isDomainError, notFound } from "./errors";
@@ -52,6 +57,7 @@ import {
   AddToQueueInput,
   ChangeQueueItemInput,
   DefineQueueInput,
+  EditQueueInput,
   GetQueueInput,
   ListQueuesInput,
   NextFromQueueInput,
@@ -93,12 +99,31 @@ function assertManages(ctx: Ctx, queue: QueueRow): void {
   if (!canManageQueue(ctx, queue)) assertCan(ctx, "queue:manage");
 }
 
+/**
+ * An agent edits a queue for the person who connected it (its parent's, for a sub-agent), so it may
+ * edit the queues that person may change.
+ */
+async function assertEdits(ctx: Ctx, queue: QueueRow): Promise<void> {
+  assertCan(ctx, "queue:write");
+  if (ctx.actor.type === "user") return assertManages(ctx, queue);
+  const personId = await ownerFor(ctx);
+  const [person] = personId ? await ctx.db.select({ role: member.role }).from(member).where(and(eq(member.organizationId, ctx.tenant.id), eq(member.userId, personId))) : [];
+  if (person && (personId === queue.ownerUserId || roleCan(person.role, "queue:manage"))) return;
+  throw forbidden(`The queue "${queue.name}" is not your person's to change. Ask its owner with request_input, on a task it affects.`);
+}
+
 function assertOpen(queue: QueueRow): void {
   if (queue.status === "archived") throw conflict(`The queue "${queue.name}" is archived.`);
 }
 
 const queueEvent = (ctx: Ctx, queue: Pick<QueueRow, "id" | "name">, action: EventAction, summary: string, data: Record<string, unknown> = {}) =>
   recordEvent(ctx, { action, entityType: "queue", entityId: queue.id, summary, data: { queueId: queue.id, ...data } });
+
+/** Keeps a change to how a queue runs, for the queue's page and the activity log. */
+async function recordEdit(ctx: Ctx, queue: Pick<QueueRow, "id" | "name">, { changed, reason = "", previousGuidance = null }: { changed: QueuePart[]; reason?: string; previousGuidance?: string | null }, summary: string): Promise<void> {
+  await ctx.db.insert(queueEdits).values({ id: newId("qe"), tenantId: ctx.tenant.id, queueId: queue.id, changed, reason, previousGuidance, ...createdByFields(ctx.actor), createdAt: new Date() });
+  await queueEvent(ctx, queue, "queue.updated", reason ? `${summary}: ${reason}` : summary, { changed, ...(reason && { reason }) });
+}
 
 /** Runs `change` on one queue, held for as long as it takes. */
 function withQueue<T>(ctx: Ctx, queueId: string, change: (tx: Ctx, queue: QueueRow) => Promise<T>): Promise<T> {
@@ -152,7 +177,27 @@ export const defineQueue = service(DefineQueueInput, async (ctx, input): Promise
   });
 });
 
-/** Changes a queue: its guidance, orchestrators, limits and what it reacts to. A person's call. */
+type QueuePatch = Partial<typeof queues.$inferInsert>;
+
+/** Writes the parts of `patch` that differ from the queue as it is, and says which they were. */
+async function applySettings(ctx: Ctx, queue: QueueRow, patch: QueuePatch): Promise<QueuePart[]> {
+  const changed = (Object.keys(patch) as (keyof QueueRow & QueuePart)[]).filter((key) => patch[key] !== queue[key]);
+  if (changed.length === 0) return [];
+  const orchestratorNow = patch.orchestratorAgentId === undefined ? queue.orchestratorAgentId : patch.orchestratorAgentId;
+  const backupNow = patch.backupAgentId === undefined ? queue.backupAgentId : patch.backupAgentId;
+  if (orchestratorNow && orchestratorNow === backupNow) throw invalid("The backup must be another agent than the orchestrator.");
+  const written: QueuePatch = { ...patch };
+  // An orchestrator that wrote the guidance itself need not be woken to read it.
+  if (changed.includes("guidance") && ctx.actor.id !== orchestratorNow) written.guidanceChangedAt = new Date();
+  // A new orchestrator is asked afresh, not where the last one left off answering.
+  if (changed.includes("orchestratorAgentId")) Object.assign(written, { planNudges: 0, planNudgedAt: null, ...(queue.lastPlannedAt && { guidanceChangedAt: new Date() }) });
+  await ctx.db.update(queues).set({ ...written, updatedAt: new Date() }).where(tenantRow(ctx, queues, queue.id));
+  return changed;
+}
+
+const queueNow = async (ctx: Ctx, queueId: string): Promise<Queue> => (await ctx.db.select(queueColumns).from(queues).where(tenantRow(ctx, queues, queueId)))[0]!;
+
+/** Changes a queue: its guidance, orchestrators, limits and what it reacts to. A person's call; an agent edits with `editQueue`. */
 export const updateQueue = service(UpdateQueueInput, async (ctx, { queueId, orchestrator, backup, dailyCostUsd, ...fields }): Promise<Queue> => {
   assertCan(ctx, "queue:write");
   const agents = await agentsById(ctx);
@@ -160,23 +205,96 @@ export const updateQueue = service(UpdateQueueInput, async (ctx, { queueId, orch
   const planners = { orchestratorAgentId: await planner(orchestrator), backupAgentId: await planner(backup) };
   return withQueue(ctx, queueId, async (tx, queue) => {
     assertManages(tx, queue);
-    const patch: Partial<typeof queues.$inferInsert> = patchOf({
-      ...fields,
-      ...planners,
-      dailyCostMicros: dailyCostUsd == null ? dailyCostUsd : toMicros(dailyCostUsd),
-    });
-    const changed = (Object.keys(patch) as (keyof typeof patch)[]).filter((key) => patch[key] !== queue[key]);
-    if (changed.length === 0) return (await tx.db.select(queueColumns).from(queues).where(tenantRow(tx, queues, queueId)))[0]!;
-    const orchestratorNow = patch.orchestratorAgentId === undefined ? queue.orchestratorAgentId : patch.orchestratorAgentId;
-    const backupNow = patch.backupAgentId === undefined ? queue.backupAgentId : patch.backupAgentId;
-    if (orchestratorNow && orchestratorNow === backupNow) throw invalid("The backup must be another agent than the orchestrator.");
-    if (changed.includes("guidance")) patch.guidanceChangedAt = new Date();
-    // A new orchestrator is asked afresh, not where the last one left off answering.
-    if (changed.includes("orchestratorAgentId")) Object.assign(patch, { planNudges: 0, planNudgedAt: null, ...(queue.lastPlannedAt && { guidanceChangedAt: new Date() }) });
-    const [updated] = await tx.db.update(queues).set({ ...patch, updatedAt: new Date() }).where(tenantRow(tx, queues, queueId)).returning(queueColumns);
-    await queueEvent(tx, updated!, "queue.updated", `changed the queue "${updated!.name}"`, { changed });
-    return updated!;
+    const changed = await applySettings(tx, queue, patchOf({ ...fields, ...planners, dailyCostMicros: dailyCostUsd == null ? dailyCostUsd : toMicros(dailyCostUsd) }));
+    const updated = await queueNow(tx, queueId);
+    if (changed.length) await recordEdit(tx, updated, { changed, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed the queue "${updated.name}"`);
+    return updated;
   });
+});
+
+export interface QueueEditResult {
+  queue: Queue;
+  /** What differs from before; empty when nothing does. */
+  changed: QueuePart[];
+}
+
+/**
+ * An agent's edit of a queue its person may change, whole or not at all. It never loosens what holds
+ * the queue in (its limits, a worker's budget, what the orchestrator may answer), and never starts,
+ * pauses or archives it: those stay with people. New guidance is refused when someone else changed
+ * it since the agent read it.
+ */
+export const editQueue = service(EditQueueInput, async (ctx, { queueId, reason, asOf, orchestrator, backup, dailyCostUsd, workers, removeWorkers, ...fields }): Promise<QueueEditResult> => {
+  assertCan(ctx, "queue:write");
+  const agents = await agentsById(ctx);
+  const planner = async (ref: string | null | undefined) => (ref ? (await workingAgent(ctx, agents, ref)).id : ref);
+  const planners = { orchestratorAgentId: await planner(orchestrator), backupAgentId: await planner(backup) };
+  const saving: { id: string; name: string; change: Pick<(typeof workers)[number], "skills" | "maxActive" | "dailyTokens"> }[] = [];
+  for (const { agent, ...change } of workers) saving.push({ ...(await workingAgent(ctx, agents, agent)), change });
+
+  return withQueue(ctx, queueId, async (tx, queue) => {
+    await assertEdits(tx, queue);
+    const patch = patchOf({ ...fields, ...planners, dailyCostMicros: dailyCostUsd === undefined ? undefined : toMicros(dailyCostUsd) });
+    const loosened = loosenedParts(queue, patch);
+    if (loosened.length) throw forbidden(`Only a person loosens these: ${describeParts(loosened)}. Ask with request_input, or change them in the queue's Settings in Phean.`);
+
+    if (patch.guidance !== undefined && patch.guidance !== queue.guidance) {
+      if (!asOf) throw invalid("Pass get_queue's asOf with new guidance, so an edit made since you read it is not lost.");
+      const [since] = await tx.db
+        .select({ by: queueEdits.createdByName })
+        .from(queueEdits)
+        .where(and(inTenant(tx, queueEdits), eq(queueEdits.queueId, queueId), isNotNull(queueEdits.previousGuidance), gt(queueEdits.createdAt, new Date(asOf)), ne(queueEdits.createdById, tx.actor.id)))
+        .limit(1);
+      if (since) throw conflict(`${since.by} changed the guidance after you read it. Read it again with get_queue, then make your change to that.`);
+    }
+
+    const pool = new Map((await tx.db.select().from(queueWorkers).where(and(inTenant(tx, queueWorkers), eq(queueWorkers.queueId, queueId)))).map((worker) => [worker.agentId, worker]));
+    const leaving: string[] = [];
+    for (const ref of removeWorkers) {
+      // By the pool first: a worker whose agent is gone has no name to look up any more.
+      const id = pool.has(ref) ? ref : (await namedAgent(tx, ref)).id;
+      const worker = pool.get(id);
+      if (!worker) throw notFound("worker", ref);
+      // Taken off and added again, it would come back without its budget.
+      if (worker.dailyTokens !== null) throw forbidden(`${agents.get(id)?.name ?? ref} has a daily budget here, so a person takes it off the queue.`);
+      leaving.push(id);
+    }
+    const named = [...leaving, ...saving.map(({ id }) => id)];
+    if (new Set(named).size !== named.length) throw invalid("Name each worker once.");
+
+    const changed = await applySettings(tx, queue, patch);
+    let poolChanged = leaving.length > 0;
+    for (const id of leaving) await dropWorker(tx, queueId, id);
+    for (const { id, name, change } of saving) {
+      const now = pool.get(id);
+      if (now && raisesLimit(now.dailyTokens, change.dailyTokens)) throw forbidden(`Only a person raises a worker's daily budget, and ${name}'s is ${now.dailyTokens} tokens.`);
+      const next = { skills: change.skills ?? now?.skills ?? [], maxActive: change.maxActive ?? now?.maxActive ?? 1, dailyTokens: change.dailyTokens ?? now?.dailyTokens ?? null };
+      if (now && next.maxActive === now.maxActive && next.dailyTokens === now.dailyTokens && next.skills.join() === now.skills.join()) continue;
+      await putWorker(tx, queue, { agentId: id, ...next });
+      poolChanged = true;
+    }
+    if (poolChanged) changed.push("workers");
+
+    const updated = await queueNow(tx, queueId);
+    if (changed.length) {
+      await recordEdit(tx, updated, { changed, reason, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed the ${describeParts(changed)} of the queue "${updated.name}"`);
+    }
+    return { queue: updated, changed };
+  });
+});
+
+export type QueueEdit = Omit<QueueEditRow, "tenantId" | "queueId">;
+
+/** The latest changes to how a queue runs, newest first. */
+export const listQueueEdits = service(QueueRefInput, async (ctx, { queueId }): Promise<QueueEdit[]> => {
+  assertCan(ctx, "workspace:read");
+  await findQueue(ctx, queueId);
+  return ctx.db
+    .select(publicColumns(queueEdits, ["tenantId", "queueId"]))
+    .from(queueEdits)
+    .where(and(inTenant(ctx, queueEdits), eq(queueEdits.queueId, queueId)))
+    .orderBy(desc(queueEdits.createdAt), desc(queueEdits.id))
+    .limit(20);
 });
 
 const STATUS_CHANGES: Record<Exclude<QueueStatus, "proposed">, { action: EventAction; verb: string }> = {
@@ -217,7 +335,7 @@ export const saveQueueWorker = service(QueueWorkerInput, async (ctx, { queueId, 
   await withQueue(ctx, queueId, async (tx, queue) => {
     assertManages(tx, queue);
     await putWorker(tx, queue, { agentId: agent.id, skills, maxActive, dailyTokens });
-    await queueEvent(tx, queue, "queue.updated", `set ${agent.name}'s place in the queue "${queue.name}"`, { changed: ["workers"] });
+    await recordEdit(tx, queue, { changed: ["workers"] }, `set ${agent.name}'s place in the queue "${queue.name}"`);
   });
 });
 
@@ -230,18 +348,22 @@ async function putWorker(ctx: Ctx, queue: QueueRow, worker: { agentId: string; s
     .onConflictDoUpdate({ target: [queueWorkers.queueId, queueWorkers.agentId], set: { skills: worker.skills, maxActive: worker.maxActive, dailyTokens: worker.dailyTokens } });
 }
 
+async function dropWorker(ctx: Ctx, queueId: string, agentId: string): Promise<void> {
+  const [gone] = await ctx.db.delete(queueWorkers).where(and(inTenant(ctx, queueWorkers), eq(queueWorkers.queueId, queueId), eq(queueWorkers.agentId, agentId))).returning({ agentId: queueWorkers.agentId });
+  if (!gone) throw notFound("worker", agentId);
+  await ctx.db
+    .update(queueItems)
+    .set({ assignedAgentId: null })
+    .where(and(inTenant(ctx, queueItems), eq(queueItems.queueId, queueId), eq(queueItems.assignedAgentId, agentId), isNull(queueItems.removedAt)));
+}
+
 /** Takes a worker out of the pool. What it is working on stays with it; what was meant for it goes to anyone who fits. */
 export const removeQueueWorker = service(QueueWorkerRefInput, async (ctx, { queueId, agentId }): Promise<void> => {
   assertCan(ctx, "queue:write");
   await withQueue(ctx, queueId, async (tx, queue) => {
     assertManages(tx, queue);
-    const [gone] = await tx.db.delete(queueWorkers).where(and(inTenant(tx, queueWorkers), eq(queueWorkers.queueId, queueId), eq(queueWorkers.agentId, agentId))).returning({ agentId: queueWorkers.agentId });
-    if (!gone) throw notFound("worker", agentId);
-    await tx.db
-      .update(queueItems)
-      .set({ assignedAgentId: null })
-      .where(and(inTenant(tx, queueItems), eq(queueItems.queueId, queueId), eq(queueItems.assignedAgentId, agentId), isNull(queueItems.removedAt)));
-    await queueEvent(tx, queue, "queue.updated", `took a worker off the queue "${queue.name}"`, { changed: ["workers"] });
+    await dropWorker(tx, queueId, agentId);
+    await recordEdit(tx, queue, { changed: ["workers"] }, `took a worker off the queue "${queue.name}"`);
   });
 });
 

@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { COMMS_ENABLED } from "@/lib/features";
-import { events, pushDeliveries, pushDevices, queueItems, queues, queueWorkers, realtimeStreams, tasks } from "@/server/db/schema";
+import { agents, events, pushDeliveries, pushDevices, queueItems, queues, queueWorkers, realtimeStreams, tasks } from "@/server/db/schema";
 import { reportUsage } from "@/server/domain/agent-usage";
 import { agentContext, authenticateAgentToken, createSubagent, revokeAgent } from "@/server/domain/agents";
 import { decideCommsAccount, linkMessage, registerCommsAccount, reportMessages } from "@/server/domain/comms";
@@ -18,7 +18,9 @@ import {
   addToQueue,
   changeQueueItem,
   defineQueue,
+  editQueue,
   getQueue,
+  listQueueEdits,
   listQueues,
   nextFromQueue,
   planQueue,
@@ -103,6 +105,95 @@ describe("defining a queue", () => {
     const own = await defineQueue(leeCtx, { name: "Lee's" });
     expect((await updateQueue(leeCtx, { queueId: own.id, dailyCostUsd: 2.5, backup: "Grok" })).dailyCostMicros).toBe(2_500_000);
     await expect(updateQueue(leeCtx, { queueId: own.id, orchestrator: "Grok" })).rejects.toThrow(/another agent/);
+  });
+
+  describe("by an agent", () => {
+    const asOf = async () => (await getQueue(scout, { queueId })).asOf;
+    const edits = () => listQueueEdits(human, { queueId });
+
+    it("changes what it names at once, and keeps who, why and the guidance it replaced", async () => {
+      const { queue, changed } = await editQueue(closer, {
+        queueId,
+        reason: "Dana asked for docs too.",
+        asOf: await asOf(),
+        guidance: "Sign-up first, then docs.",
+        backup: "Closer",
+        maxActive: 3,
+        workers: [{ agent: "Grok", skills: ["docs"] }, { agent: "Scout" }],
+        removeWorkers: ["Closer"],
+      });
+      expect(queue).toMatchObject({ guidance: "Sign-up first, then docs.", backupAgentId: ws.closer.agentId, maxActive: 3, name: "Ship the beta", status: "active" });
+      expect(changed).toEqual(["guidance", "maxActive", "backupAgentId", "workers"]);
+      const { workers } = await getQueue(human, { queueId });
+      expect(workers.map(({ name, skills, maxActive }) => ({ name, skills, maxActive }))).toEqual([
+        { name: "Grok", skills: ["docs"], maxActive: 1 },
+        { name: "Scout", skills: [], maxActive: 1 },
+      ]);
+      expect(await edits()).toMatchObject([{ createdByName: "Closer", reason: "Dana asked for docs too.", changed, previousGuidance: "Fix what blocks sign-up first." }]);
+      const [event] = await testDb.db.select().from(events).where(and(eq(events.tenantId, ws.tenant.id), eq(events.action, "queue.updated")));
+      expect(event!.summary).toContain("Dana asked for docs too.");
+      expect(JSON.stringify(event!.data)).not.toContain("sign-up");
+    });
+
+    it("records nothing when nothing differs", async () => {
+      expect((await editQueue(scout, { queueId, reason: "Same", name: "Ship the beta", workers: [{ agent: "Grok", skills: ["code"] }] })).changed).toEqual([]);
+      expect(await edits()).toEqual([]);
+    });
+
+    it("sets and lowers limits, and never loosens what people set", async () => {
+      await updateQueue(human, { queueId, dailyTokens: 1000, dailyCostUsd: 5 });
+      await saveQueueWorker(human, { queueId, agentId: ws.closer.agentId, skills: ["code"], dailyTokens: 500 });
+      const edit = (input: Partial<Parameters<typeof editQueue>[1]>) => editQueue(scout, { queueId, reason: "Tune it", ...input });
+      expect((await edit({ dailyTokens: 800, maxActive: 2, answers: "none" })).queue).toMatchObject({ dailyTokens: 800, maxActive: 2, answers: "none" });
+      await expect(edit({ dailyTokens: 900 })).rejects.toThrow(/Only a person loosens these: tokens a day/);
+      await expect(edit({ dailyCostUsd: 6 })).rejects.toThrow(/dollars a day/);
+      await expect(edit({ maxActive: 3 })).rejects.toThrow(/tasks at once/);
+      await expect(edit({ answers: "questions" })).rejects.toThrow(/may answer/);
+      await expect(edit({ removeWorkers: ["Closer"] })).rejects.toThrow(/daily budget/);
+      // Whole or not at all: the name stays when the worker's budget is refused.
+      await expect(edit({ name: "Renamed", workers: [{ agent: "Closer", dailyTokens: 501 }] })).rejects.toThrow(/Only a person raises/);
+      expect((await getQueue(human, { queueId })).queue.name).toBe("Ship the beta");
+      await edit({ workers: [{ agent: "Closer", maxActive: 2 }] });
+      expect((await getQueue(human, { queueId })).workers.find((worker) => worker.name === "Closer")).toMatchObject({ skills: ["code"], maxActive: 2, dailyTokens: 500 });
+    });
+
+    it("does not write over guidance changed since it was read", async () => {
+      await expect(editQueue(scout, { queueId, reason: "Blind", guidance: "Mine" })).rejects.toThrow(/asOf/);
+      const read = await asOf();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await updateQueue(human, { queueId, guidance: "Dana's new words" });
+      await expect(editQueue(scout, { queueId, reason: "Stale", asOf: read, guidance: "Mine" })).rejects.toThrow(/Dana.* changed the guidance after you read it/);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      expect((await editQueue(scout, { queueId, reason: "Fresh", asOf: await asOf(), guidance: "Dana's new words, and mine" })).changed).toEqual(["guidance"]);
+    });
+
+    it("wakes the orchestrator to new guidance unless it wrote it itself", async () => {
+      await plan();
+      await editQueue(scout, { queueId, reason: "Mine", asOf: await asOf(), guidance: "By Scout" });
+      await longAgo();
+      await pulse();
+      expect((await getQueue(human, { queueId })).reasons).not.toContain("guidance_changed");
+      await editQueue(closer, { queueId, reason: "Theirs", asOf: await asOf(), guidance: "By Closer" });
+      await pulse();
+      expect((await getQueue(human, { queueId })).reasons).toContain("guidance_changed");
+    });
+
+    it("acts for the person who connected it, and only on queues that person may change", async () => {
+      const lee = await seedUser(testDb.db, "Lee");
+      await addMember(testDb.db, ws.tenant, lee, "member");
+      const leeCtx = asUser(testDb.db, ws.tenant, lee, "member");
+      const helper = (await connectAgent(human, "Helper")).ctx;
+      await testDb.db.update(agents).set({ createdByUserId: lee.id }).where(eq(agents.id, helper.actor.id));
+      await expect(editQueue(helper, { queueId, reason: "Mine now", name: "Lee's" })).rejects.toThrow(/not your person's to change/);
+      const own = await defineQueue(leeCtx, { name: "Lee's" });
+      expect((await editQueue(helper, { queueId: own.id, reason: "Clearer", name: "Lee's list" })).queue.name).toBe("Lee's list");
+      expect((await editQueue(closer, { queueId: own.id, reason: "Dana is the owner here", purpose: "Lee's work" })).queue.purpose).toBe("Lee's work");
+    });
+
+    it("stops at an archived queue", async () => {
+      await setQueueStatus(human, { queueId, status: "archived" });
+      await expect(editQueue(scout, { queueId, reason: "Late", name: "Again" })).rejects.toThrow(/archived/);
+    });
   });
 
   it("frees its tasks when archived", async () => {

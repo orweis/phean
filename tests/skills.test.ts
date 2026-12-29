@@ -24,6 +24,7 @@ import {
   PipelineStopInput,
   PipelineTriggersInput,
   PlanInput,
+  EditQueueInput,
   PlanQueueInput,
   ReportUsageInput,
   UsageInput,
@@ -356,6 +357,12 @@ describe("the queues skill", () => {
     expect(plan.create.map((task) => task.ref)).toEqual(["invite", "bounces"]);
   });
 
+  it("shows an edit the server accepts, and names what one can change", () => {
+    const edit = [...SKILL.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => JSON.parse(match[1]!)).find((block) => "reason" in block);
+    expect(EditQueueInput.parse(edit).workers).toHaveLength(1);
+    for (const word of Object.keys(EditQueueInput.shape).filter((key) => key !== "queueId")) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
+  });
+
   it("names every reason for a pass, every part of one, and what usage takes", () => {
     for (const word of [...PLAN_REASONS, ...Object.keys(PlanQueueInput.shape).filter((key) => key !== "queueId"), ...Object.keys(UsageInput.shape)]) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
   });
@@ -419,7 +426,8 @@ describe("the skills the MCP server serves", () => {
       "give every person stop a time limit and onTimeout, and every stop that can fail a failure rule",
       "Runs under way keep their version",
       // Queues
-      "only a person starts, pauses or changes a queue",
+      "only a person starts, pauses or archives a queue",
+      "only a person raises a limit or lets the orchestrator answer more",
       // Webhooks
       '{type: "phean.events", events: [...]}',
       "Verify it on the raw body before parsing",

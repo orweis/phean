@@ -10,7 +10,7 @@ import type { PlanReason } from "../src/lib/domain";
 import { toMicros, type PassCounts } from "../src/lib/queues";
 import type { Db } from "../src/server/db/client";
 import { newId } from "../src/server/db/ids";
-import { agents, goals, queueItems, queuePasses, queues, queueWorkers, tasks, usageReports } from "../src/server/db/schema";
+import { agents, goals, queueEdits, queueItems, queuePasses, queues, queueWorkers, tasks, usageReports } from "../src/server/db/schema";
 import type { Ctx } from "../src/server/domain/context";
 
 const HOUR = 3_600_000;
@@ -139,6 +139,19 @@ export async function seedSampleQueues(db: Db, owner: Ctx): Promise<number> {
     })),
     ...goalRows.map(({ id }, position) => ({ ...item, ...byOwner, id: newId("qi"), goalId: id, position, createdAt: ago(20 * DAY) })),
     { ...item, id: newId("qi"), taskId: taskId(RETIRED.task), removedAt: ago(3 * DAY), removedAs: "retired" as const, removedReason: RETIRED.reason, removedByName: "Calendar planner" },
+  ]);
+  await db.insert(queueEdits).values([
+    {
+      id: newId("qe"),
+      tenantId,
+      queueId,
+      changed: ["guidance", "workers"],
+      reason: "You said overdue invoices cannot wait for the launch, so the guidance says so now. The inbox sweeper takes research too.",
+      previousGuidance: "Partners getting paid comes first, then the books.\nLeave pricing alone: ask me.",
+      ...byPlanner,
+      createdAt: ago(26 * HOUR),
+    },
+    { id: newId("qe"), tenantId, queueId, changed: ["dailyTokens"], ...byOwner, createdAt: ago(3 * DAY) },
   ]);
   await db.insert(queuePasses).values(
     PASSES.map(({ hoursAgo, ...pass }) => ({ id: newId("qp"), tenantId, queueId, agentId: agentId("Calendar planner"), agentName: "Calendar planner", ...pass, createdAt: ago(hoursAgo * HOUR) })),

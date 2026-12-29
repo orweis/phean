@@ -83,7 +83,9 @@ import {
   addToQueue,
   changeQueueItem,
   defineQueue,
+  editQueue,
   getQueue,
+  listQueueEdits,
   listQueues,
   nextFromQueue,
   planQueue,
@@ -439,6 +441,9 @@ describe("tenant isolation", () => {
     await expect(changeQueueItem(globexOwner, { queueId, taskId, move: "top" })).rejects.toMatchObject(missing);
     await expect(restoreQueueItem(globexOwner, { queueId, itemId: "qi_x" })).rejects.toMatchObject(missing);
     await expect(requestPlan(globexOwner, { queueId })).rejects.toMatchObject(missing);
+    await expect(editQueue(globexAgent, { queueId, reason: "Mine", name: "Mine" })).rejects.toMatchObject(missing);
+    await expect(editQueue(acme.scout.ctx, { queueId, reason: "Reach over", workers: [{ agent: globex.closer.agentId }] })).rejects.toMatchObject(missing);
+    await expect(listQueueEdits(globexOwner, { queueId })).rejects.toMatchObject(missing);
     await expect(planQueue(globexAgent, { queueId, summary: "Mine" })).rejects.toMatchObject(missing);
     await expect(nextFromQueue(globexAgent, { queueId })).rejects.toMatchObject(missing);
     await expect(reportUsage(globexAgent, { taskId, usage: { tokens: 5 } })).rejects.toMatchObject(missing);
