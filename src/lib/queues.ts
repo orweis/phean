@@ -391,19 +391,19 @@ export function passCountsLabel(counts: PassCounts): string {
 
 /** The parts of a queue that can be changed, by their columns, in words. */
 export const QUEUE_PART_LABEL = {
-  name: "name",
-  purpose: "purpose",
-  guidance: "guidance",
-  orchestratorAgentId: "orchestrator",
-  backupAgentId: "backup",
+  name: "the name",
+  purpose: "the purpose",
+  guidance: "the guidance",
+  orchestratorAgentId: "the orchestrator",
+  backupAgentId: "the backup",
   answers: "what the orchestrator may answer",
   watchWorkspace: "what it reacts to",
   reviewMinutes: "how often it looks",
   quietMinutes: "when a task counts as quiet",
-  maxActive: "tasks at once",
-  dailyTokens: "tokens a day",
-  dailyCostMicros: "dollars a day",
-  workers: "workers",
+  maxActive: "the limit on tasks at once",
+  dailyTokens: "the limit on tokens a day",
+  dailyCostMicros: "the limit on dollars a day",
+  workers: "the workers",
 } as const;
 export type QueuePart = keyof typeof QUEUE_PART_LABEL;
 

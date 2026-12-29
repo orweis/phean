@@ -177,3 +177,46 @@ test("live updates go on once a person is done typing", async ({ page, context }
   await page.bringToFront();
   await expect(page.getByRole("link", { name: "Water the plants" })).toBeVisible({ timeout: 2 * REFRESH_MS });
 });
+
+test("queue settings typed and not saved are back after a look at the plan", async ({ page }) => {
+  const { slug } = await newWorkspace(page, "Guide");
+  await page.goto(`/w/${slug}/queues`);
+  const form = popover(page, "New queue");
+  await form.locator("summary").tap();
+  await form.getByLabel("Name").fill("Launch");
+  await form.getByLabel("Guidance").fill("Sign-up first.");
+  await form.getByRole("button", { name: "Create" }).tap();
+  await expect(page).toHaveURL(/view=settings$/);
+
+  const guidance = page.getByLabel("Guidance", { exact: true });
+  const tabs = page.getByRole("navigation", { name: /queue/i });
+  const back = page.getByText("Your unsaved changes are back.");
+  await guidance.fill("Sign-up first.\nThen billing.");
+  await tabs.getByRole("link", { name: "Plan" }).tap();
+  await expect(guidance).toHaveCount(0);
+  await tabs.getByRole("link", { name: "Settings" }).tap();
+  await expect(guidance).toHaveValue("Sign-up first.\nThen billing.");
+  await expect(back).toBeVisible();
+
+  // Saved, there is nothing left to bring back.
+  const card = page.locator("form").filter({ has: guidance });
+  await card.getByRole("button", { name: "Save", exact: true }).tap();
+  await expect(back).toHaveCount(0);
+  await tabs.getByRole("link", { name: "Plan" }).tap();
+  await expect(guidance).toHaveCount(0);
+  await tabs.getByRole("link", { name: "Settings" }).tap();
+  await expect(guidance).toHaveValue("Sign-up first.\nThen billing.");
+  await expect(back).toHaveCount(0);
+});
+
+test("a form stays in view, with its words, when the phone is turned on its side", async ({ page }) => {
+  const { slug } = await newWorkspace(page, "Turn");
+  await addTask(page, slug, "Water the plants");
+  await page.goto(`/w/${slug}/board`);
+  const edit = popover(page.getByRole("article").filter({ hasText: "Water the plants" }), "Edit");
+  await edit.locator("summary").tap();
+  await edit.getByLabel("Title").fill("Water the ferns");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(edit.getByLabel("Title")).toBeInViewport();
+  await expect(edit.getByLabel("Title")).toHaveValue("Water the ferns");
+});

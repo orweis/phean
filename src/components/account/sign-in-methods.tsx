@@ -10,6 +10,7 @@ import { authErrorMessage } from "@/lib/auth-errors";
 import { LIMITS } from "@/lib/domain";
 import { timeAgo } from "@/lib/format";
 import { routes } from "@/lib/routes";
+import { NO_REPLY } from "@/lib/run-action";
 
 import { PROVIDER_LABELS, ProviderMark, type SocialProvider } from "../provider-mark";
 import { Badge } from "../ui/badge";
@@ -110,7 +111,7 @@ function SetPasswordForm({ email }: { email: string }) {
     const newPassword = String(new FormData(event.currentTarget).get("newPassword"));
     setError(null);
     startTransition(async () => {
-      const result = await setPasswordAction(newPassword);
+      const result = await setPasswordAction(newPassword).catch(() => ({ ok: false as const, message: NO_REPLY }));
       if (!result.ok) return setError(result.message);
       popover?.close();
       report(`Set a password: you can sign in as ${email} too`);

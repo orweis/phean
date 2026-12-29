@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { parseDraft, sameWords } from "@/components/documents/use-draft";
+import { asDraft, sameWords } from "@/components/documents/use-draft";
 
 const draft = { title: "Plan", summary: "", text: "My words", version: 2 };
 
 describe("a kept document draft", () => {
   it("comes back as it was kept, with the version it was started from", () => {
-    expect(parseDraft(JSON.stringify(draft))).toEqual(draft);
+    expect(asDraft({ ...draft })).toEqual(draft);
   });
 
-  it.each([null, "", "not json", "null", "{}", JSON.stringify({ ...draft, version: "2" }), JSON.stringify({ ...draft, text: undefined })])("is nothing when %s was kept", (raw) => {
-    expect(parseDraft(raw)).toBeNull();
+  it.each([null, {}, { ...draft, version: "2" }, { ...draft, text: undefined }])("is nothing when %j was kept", (kept) => {
+    expect(asDraft(kept)).toBeNull();
+  });
+
+  it("is the same words as what a form stored, which ends its lines with two characters", () => {
+    expect(sameWords({ ...draft, text: "One\nTwo" }, { ...draft, text: "One\r\nTwo" })).toBe(true);
   });
 
   it("is told from the saved words by its words alone, not its version", () => {

@@ -171,6 +171,23 @@ export function Popover({
       window.visualViewport?.addEventListener("resize", followKeyboard);
       window.visualViewport?.addEventListener("scroll", followKeyboard);
     };
+    const place = () => {
+      const trigger = details.querySelector("summary")!.getBoundingClientRect();
+      const below = window.innerHeight - trigger.bottom;
+      const side = below < ROOM_BELOW && trigger.top > below ? "top" : "bottom";
+      details.dataset.side = side;
+      panel.current?.style.setProperty("--room", `${Math.round((side === "top" ? trigger.top : below) - 2 * EDGE)}px`);
+      placeAcross();
+    };
+    // A phone turned on its side: the sheet becomes a panel at its trigger, which may be off the screen.
+    const upright = matchMedia(PHONE);
+    const onTurn = () => {
+      if (!details.open) return;
+      enterSheet();
+      details.querySelector("summary")!.scrollIntoView({ block: "center" });
+      place();
+      panel.current?.scrollIntoView({ block: "nearest" });
+    };
     const onToggle = () => {
       if (!details.open) {
         leaveSheet();
@@ -178,12 +195,7 @@ export function Popover({
       }
       enterSheet();
       sendTracked(opened.current);
-      const trigger = details.querySelector("summary")!.getBoundingClientRect();
-      const below = window.innerHeight - trigger.bottom;
-      const side = below < ROOM_BELOW && trigger.top > below ? "top" : "bottom";
-      details.dataset.side = side;
-      panel.current?.style.setProperty("--room", `${Math.round((side === "top" ? trigger.top : below) - 2 * EDGE)}px`);
-      placeAcross();
+      place();
       const box = panel.current;
       if (!box) return;
       const target = box.querySelector<HTMLElement>(FOCUS_FIRST) ?? box.querySelector<HTMLElement>(FOCUSABLE) ?? box;
@@ -199,12 +211,14 @@ export function Popover({
     document.addEventListener("pointerdown", onPointerDown);
     details.addEventListener("toggle", onToggle);
     window.addEventListener("resize", placeAcross);
+    upright.addEventListener("change", onTurn);
     return () => {
       leaveSheet();
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
       details.removeEventListener("toggle", onToggle);
       window.removeEventListener("resize", placeAcross);
+      upright.removeEventListener("change", onTurn);
     };
   }, [close, align, inline]);
 

@@ -144,7 +144,7 @@ describe("defining a queue", () => {
       await saveQueueWorker(human, { queueId, agentId: ws.closer.agentId, skills: ["code"], dailyTokens: 500 });
       const edit = (input: Partial<Parameters<typeof editQueue>[1]>) => editQueue(scout, { queueId, reason: "Tune it", ...input });
       expect((await edit({ dailyTokens: 800, maxActive: 2, answers: "none" })).queue).toMatchObject({ dailyTokens: 800, maxActive: 2, answers: "none" });
-      await expect(edit({ dailyTokens: 900 })).rejects.toThrow(/Only a person loosens these: tokens a day/);
+      await expect(edit({ dailyTokens: 900 })).rejects.toThrow(/Only a person loosens these: the limit on tokens a day/);
       await expect(edit({ dailyCostUsd: 6 })).rejects.toThrow(/dollars a day/);
       await expect(edit({ maxActive: 3 })).rejects.toThrow(/tasks at once/);
       await expect(edit({ answers: "questions" })).rejects.toThrow(/may answer/);

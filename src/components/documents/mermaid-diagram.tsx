@@ -44,7 +44,18 @@ export function MermaidDiagram({ source }: { source: string }) {
   const holder = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (svg && holder.current) fitFrame(holder.current);
+    const element = holder.current;
+    if (!svg || !element) return;
+    fitFrame(element);
+    // Drawn out of sight (the phone editor's Preview tab), it has no size to fit until it is shown.
+    if (element.clientWidth) return;
+    const shown = new ResizeObserver(() => {
+      if (!element.clientWidth) return;
+      fitFrame(element);
+      shown.disconnect();
+    });
+    shown.observe(element);
+    return () => shown.disconnect();
   }, [svg]);
 
   useEffect(() => {

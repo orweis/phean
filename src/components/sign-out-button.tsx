@@ -6,9 +6,9 @@ import { useTransition } from "react";
 
 import { forgetBrowserDeviceAction } from "@/app/account/actions";
 import { authClient } from "@/lib/auth-client";
+import { forgetDrafts } from "@/lib/drafts";
 import { routes } from "@/lib/routes";
 
-import { forgetDrafts } from "./documents/use-draft";
 import { browserPushSubscription } from "./push-subscription";
 import { forgetComposed } from "./quick-decisions/composer";
 import { forgetQuickAnswers } from "./quick-decisions/use-answered";
