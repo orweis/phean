@@ -376,7 +376,14 @@ export const listWatches = service(ListWatchesInput, async (ctx, { entityType })
     .orderBy(desc(watches.createdAt));
   const idsOf = (type: WatchedEntityType) => rows.filter((row) => row.entityType === type).map((row) => row.entityId);
   const titles = new Map((await Promise.all(WATCHED_ENTITY_TYPES.map(async (type) => [...(await watchedTitles(ctx, type, idsOf(type)))]))).flat());
-  return rows.map((row) => ({ entityType: row.entityType, entityId: row.entityId, title: titles.get(row.entityId) ?? null, reason: row.reason, since: row.createdAt }));
+  // The framework stores these as text; `watch` and `follow` only write Phean's own values.
+  return rows.map((row) => ({
+    entityType: row.entityType as WatchedEntityType,
+    entityId: row.entityId,
+    title: titles.get(row.entityId) ?? null,
+    reason: row.reason as WatchReason,
+    since: row.createdAt,
+  }));
 });
 
 /** Revoking an agent stops its webhook at once; the row stays so people can see what it was. */

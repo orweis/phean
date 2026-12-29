@@ -232,8 +232,9 @@ export async function loadFollows(db: Db, tenantId: string, agentIds: readonly s
     .from(agents)
     .where(and(eq(agents.tenantId, tenantId), inArray(agents.parentAgentId, [...agentIds])));
   const keys = rows.flatMap(concerns);
+  // The framework stores the type and reason as text; only Phean's own values are ever written.
   const watched = keys.length
-    ? await db
+    ? ((await db
         .select({ agentId: watches.agentId, type: watches.entityType, id: watches.entityId, reason: watches.reason })
         .from(watches)
         .where(
@@ -242,7 +243,7 @@ export async function loadFollows(db: Db, tenantId: string, agentIds: readonly s
             inArray(watches.agentId, [...agentIds, ...subagents.map((agent) => agent.id)]),
             or(...keys.map((key) => sql`(${watches.entityType} = ${key.type} and ${watches.entityId} = ${key.id})`)),
           ),
-        )
+        )) as { agentId: string; type: WatchedType; id: string; reason: WatchReason }[])
     : [];
   for (const agentId of agentIds) {
     const mine = subagents.filter((agent) => agent.parentAgentId === agentId);
@@ -283,7 +284,7 @@ export async function enqueueDeliveries(ctx: Ctx, rows: readonly RoutedEvent[]):
   const deliveries = routable.flatMap((event) =>
     hooks.flatMap((hook) => {
       const follow = follows.get(hook.agentId);
-      const { reasons, forAgents } = routeEvent(event, hook, follow?.watching ?? new Map(), actorAgent, follow?.family);
+      const { reasons, forAgents } = routeEvent(event, { ...hook, topics: hook.topics as WebhookTopic[] }, follow?.watching ?? new Map(), actorAgent, follow?.family);
       return reasons.length ? [{ tenantId: ctx.tenant.id, webhookId: hook.id, eventId: event.id, reasons, forAgents: forAgents.length ? forAgents : null }] : [];
     }),
   );

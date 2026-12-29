@@ -73,7 +73,8 @@ export type MemoryKind = (typeof MEMORY_KINDS)[number];
  */
 export const AGENT_BRIEF_TAG = "agent-brief";
 
-export const ACTOR_TYPES = ["user", "agent"] as const;
+/** `system` is the framework's, for work no person or agent did; nothing in Phean writes it yet. */
+export const ACTOR_TYPES = ["user", "agent", "system"] as const;
 export type ActorType = (typeof ACTOR_TYPES)[number];
 
 export const MEMBER_ROLES = ["owner", "admin", "member"] as const;

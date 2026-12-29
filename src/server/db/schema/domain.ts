@@ -3,7 +3,6 @@ import {
   bigint,
   boolean,
   check,
-  customType,
   date,
   foreignKey,
   index,
@@ -13,7 +12,6 @@ import {
   pgTable,
   primaryKey,
   text,
-  timestamp,
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -21,23 +19,54 @@ import {
 import type { AgentSession, InputAnswer, InputRequest, TaskLink } from "../../../lib/agent-sessions";
 import { DOCUMENT_FORMATS } from "../../../lib/documents";
 import {
-  ACTOR_TYPES,
-  AGENT_ACCESS_LEVELS,
   DELEGATION_STATES,
   GOAL_STATUSES,
   MEMORY_KINDS,
   PRIORITIES,
   SOURCES,
   TASK_STATUSES,
-  WATCH_REASONS,
-  WATCHED_ENTITY_TYPES,
-  WEBHOOK_TOPICS,
 } from "../../../lib/domain";
 import type { CommsPolicy } from "../../../lib/comms";
 import type { MessagingSettings } from "../../../lib/agent-messaging";
 import type { UsageReporting } from "../../../lib/usage";
 
+import {
+  agentAccessLevelEnum,
+  agentAuthKindEnum,
+  agents,
+  actorTypeEnum,
+  createdBy,
+  documentBlobs,
+  events,
+  realtimeStreams,
+  searchVector,
+  tenantId,
+  timestamps,
+  timestampTz,
+  TITLE_DESCRIPTION_SEARCH,
+  watches,
+  webhookDeliveries,
+  webhooks,
+} from "@byo/core/schema";
+
 import { organization, session, user } from "./auth";
+
+/**
+ * The framework's tables. Phean's migrations own them like its own: `pnpm db:generate` reads this
+ * file, so a framework update that changes one shows up as a migration here.
+ */
+export {
+  agentAccessLevelEnum,
+  agentAuthKindEnum,
+  agents,
+  actorTypeEnum,
+  documentBlobs,
+  events,
+  realtimeStreams,
+  watches,
+  webhookDeliveries,
+  webhooks,
+};
 
 export const taskStatusEnum = pgEnum("task_status", TASK_STATUSES);
 export const goalStatusEnum = pgEnum("goal_status", GOAL_STATUSES);
@@ -45,100 +74,6 @@ export const priorityEnum = pgEnum("priority", PRIORITIES);
 export const sourceEnum = pgEnum("task_source", SOURCES);
 export const memoryKindEnum = pgEnum("memory_kind", MEMORY_KINDS);
 export const delegationEnum = pgEnum("task_delegation", DELEGATION_STATES);
-/** `system`: the workspace's pipelines agent, which Phean acts as to run pipelines; it has no credential and is never listed. */
-export const agentAuthKindEnum = pgEnum("agent_auth_kind", ["key", "oauth", "system"]);
-export const agentAccessLevelEnum = pgEnum("agent_access_level", AGENT_ACCESS_LEVELS);
-export const actorTypeEnum = pgEnum("actor_type", ACTOR_TYPES);
-
-const tsvector = customType<{ data: string }>({
-  dataType: () => "tsvector",
-});
-
-const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
-  dataType: () => "bytea",
-});
-
-const timestampTz = (name: string) => timestamp(name, { withTimezone: true });
-
-const tenantId = () =>
-  text("tenant_id")
-    .notNull()
-    .references(() => organization.id, { onDelete: "cascade" });
-
-const timestamps = {
-  createdAt: timestampTz("created_at").notNull().defaultNow(),
-  updatedAt: timestampTz("updated_at")
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-};
-
-/** Who created a row. The name is denormalized so history survives renames and revocations. */
-const createdBy = {
-  createdByType: actorTypeEnum("created_by_type").notNull(),
-  createdById: text("created_by_id").notNull(),
-  createdByName: text("created_by_name").notNull(),
-};
-
-const searchVector = (weighted: string) =>
-  tsvector("search").generatedAlwaysAs(sql.raw(weighted));
-
-const titleDescriptionSearch =
-  "setweight(to_tsvector('english', coalesce(title, '')), 'A') || " +
-  "setweight(to_tsvector('english', coalesce(description, '')), 'B')";
-
-export const agents = pgTable(
-  "agents",
-  {
-    id: text("id").primaryKey(),
-    tenantId: tenantId(),
-    name: text("name").notNull(),
-    /** Null for an agent that signs in with OAuth: it holds no key of its own. */
-    tokenHash: text("token_hash").unique(),
-    tokenPrefix: text("token_prefix"),
-    /** `key`: a `phn_` token a person issued. `oauth`: it signed in through the OAuth flow and was approved. `system`: the pipelines agent. */
-    authKind: agentAuthKindEnum("auth_kind").notNull().default("key"),
-    accessLevel: agentAccessLevelEnum("access_level").notNull().default("write"),
-    /** When an OAuth approval lapses; null for keys. */
-    accessExpiresAt: timestampTz("access_expires_at"),
-    oauthClientId: text("oauth_client_id"),
-    createdByUserId: text("created_by_user_id").references(() => user.id, { onDelete: "set null" }),
-    /** The agent this one works for, when it is a sub-agent (one level deep). */
-    parentAgentId: text("parent_agent_id"),
-    /** What a sub-agent does for its parent, in a line ("Researches vendors"). */
-    purpose: text("purpose").notNull().default(""),
-    /**
-     * A sub-agent Phean detected: it connects with its parent's token and names itself (the
-     * Phean-Agent-Name header). It has no token of its own; `token_hash` holds a placeholder that
-     * no real token hashes to, which also keeps one row per name under a parent.
-     */
-    sharesParentKey: boolean("shares_parent_key").notNull().default(false),
-    createdAt: timestampTz("created_at").notNull().defaultNow(),
-    lastSeenAt: timestampTz("last_seen_at"),
-    /**
-     * The last UTC day it called an MCP tool, for analytics (`noteToolCall`): null until its first
-     * call. Unlike `last_seen_at`, issuing a token or opening a stream does not set it.
-     */
-    lastActiveDay: date("last_active_day", { mode: "string" }),
-    revokedAt: timestampTz("revoked_at"),
-    /**
-     * When an OAuth agent was last renewed. An access token issued in an earlier second (its `iat`)
-     * is refused, so the client a renewal replaced loses its hour-long token too. Null until renewed.
-     */
-    tokensNotBefore: timestampTz("tokens_not_before"),
-    /** Set when a revoked agent is filed away, off the Agents list; only revoked agents are archived. */
-    archivedAt: timestampTz("archived_at"),
-  },
-  (t) => [
-    unique("agents_tenant_id_uq").on(t.tenantId, t.id),
-    index("agents_tenant_idx").on(t.tenantId),
-    // One live OAuth agent per person and name, so reconnecting renews instead of piling up.
-    uniqueIndex("agents_oauth_name_uq")
-      .on(t.tenantId, t.createdByUserId, t.name)
-      .where(sql`${t.authKind} = 'oauth' and ${t.revokedAt} is null`),
-    foreignKey({ name: "agents_parent_fk", columns: [t.tenantId, t.parentAgentId], foreignColumns: [t.tenantId, t.id] }),
-  ],
-);
 
 export const goals = pgTable(
   "goals",
@@ -154,7 +89,7 @@ export const goals = pgTable(
     approvedAt: timestampTz("approved_at"),
     ...createdBy,
     ...timestamps,
-    search: searchVector(titleDescriptionSearch),
+    search: searchVector(TITLE_DESCRIPTION_SEARCH),
   },
   (t) => [
     unique("goals_tenant_id_uq").on(t.tenantId, t.id),
@@ -234,7 +169,7 @@ export const tasks = pgTable(
       .default(sql`'[]'::jsonb`),
     ...createdBy,
     ...timestamps,
-    search: searchVector(titleDescriptionSearch),
+    search: searchVector(TITLE_DESCRIPTION_SEARCH),
   },
   (t) => [
     unique("tasks_tenant_id_uq").on(t.tenantId, t.id),
@@ -311,47 +246,6 @@ export const memories = pgTable(
   ],
 );
 
-export const events = pgTable(
-  "events",
-  {
-    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-    tenantId: tenantId(),
-    actorType: actorTypeEnum("actor_type").notNull(),
-    actorId: text("actor_id").notNull(),
-    actorName: text("actor_name").notNull(),
-    action: text("action").notNull(),
-    entityType: text("entity_type").notNull(),
-    entityId: text("entity_id").notNull(),
-    summary: text("summary").notNull(),
-    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
-    createdAt: timestampTz("created_at").notNull().defaultNow(),
-  },
-  (t) => [
-    index("events_tenant_created_idx").on(t.tenantId, t.createdAt.desc()),
-    index("events_tenant_entity_idx").on(t.tenantId, t.entityType, t.entityId),
-    // The realtime stream reads a workspace's events after a cursor.
-    index("events_tenant_id_idx").on(t.tenantId, t.id),
-  ],
-);
-
-/**
- * Open realtime streams, one lease per WebSocket, so the caps on streams hold across server
- * instances. `rootAgentId` is the agent itself, or the agent a sub-agent works for, so sub-agent
- * names cannot multiply a token's streams. A lease is renewed as the stream runs and counts as
- * gone once it stops being renewed.
- */
-export const realtimeStreams = pgTable(
-  "realtime_streams",
-  {
-    id: text("id").primaryKey(),
-    tenantId: tenantId(),
-    rootAgentId: text("root_agent_id").notNull(),
-    openedAt: timestampTz("opened_at").notNull().defaultNow(),
-    renewedAt: timestampTz("renewed_at").notNull().defaultNow(),
-  },
-  (t) => [index("realtime_streams_tenant_idx").on(t.tenantId, t.rootAgentId, t.renewedAt)],
-)
-
 /** Per-workspace settings people edit on the Settings page; one row per workspace, made on first save. */
 export const workspaceSettings = pgTable("workspace_settings", {
   tenantId: text("tenant_id")
@@ -426,129 +320,12 @@ export const documents = pgTable(
   ],
 );
 
-/** Document bytes when no Vercel Blob store is configured (local development, tests). */
-export const documentBlobs = pgTable("document_blobs", {
-  key: text("key").primaryKey(),
-  tenantId: tenantId(),
-  data: bytea("data").notNull(),
-  createdAt: timestampTz("created_at").notNull().defaultNow(),
-});
-
 export type AgentRow = typeof agents.$inferSelect;
 export type GoalRow = typeof goals.$inferSelect;
 export type TaskRow = typeof tasks.$inferSelect;
 export type MemoryRow = typeof memories.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type DocumentRow = typeof documents.$inferSelect;
-
-
-/**
- * The objects each agent follows. Phean adds a watch whenever an agent acts on a task, goal or
- * memory (it captured, claimed, asked about, updated, created or saved it); agents can also add
- * and remove watches themselves. Webhook routing reads this table.
- */
-export const watches = pgTable(
-  "watches",
-  {
-    tenantId: tenantId(),
-    agentId: text("agent_id").notNull(),
-    entityType: text("entity_type", { enum: WATCHED_ENTITY_TYPES }).notNull(),
-    entityId: text("entity_id").notNull(),
-    /** Why the agent follows it (`WATCH_REASONS`): it acted on it, asked to, or handed the task off. */
-    reason: text("reason", { enum: WATCH_REASONS }).notNull(),
-    createdAt: timestampTz("created_at").notNull().defaultNow(),
-  },
-  (t) => [
-    primaryKey({ name: "watches_pk", columns: [t.agentId, t.entityType, t.entityId] }),
-    foreignKey({
-      name: "watches_agent_fk",
-      columns: [t.tenantId, t.agentId],
-      foreignColumns: [agents.tenantId, agents.id],
-    }).onDelete("cascade"),
-    // Routing looks watchers up by the object an event is about.
-    index("watches_entity_idx").on(t.tenantId, t.entityType, t.entityId),
-  ],
-);
-
-
-/** One endpoint per agent, registered by the agent, called when something it follows changes. */
-export const webhooks = pgTable(
-  "webhooks",
-  {
-    id: text("id").primaryKey(),
-    tenantId: tenantId(),
-    agentId: text("agent_id").notNull(),
-    url: text("url").notNull(),
-    /** The signing secret, encrypted with the server's webhook key (AES-256-GCM). */
-    secretCiphertext: text("secret_ciphertext").notNull(),
-    /** Headers the endpoint requires (its own API key, say), as encrypted JSON; sent with every request. */
-    headersCiphertext: text("headers_ciphertext"),
-    /** Their names only, so people and the agent can see which are set without the values. */
-    headerNames: text("header_names").array().notNull().default(sql`'{}'::text[]`),
-    /**
-     * Headers the agent said its endpoint needs but could not supply (it does not hold the key).
-     * A person fills them in from the app; deliveries wait in the outbox until none are missing.
-     */
-    missingHeaderNames: text("missing_header_names").array().notNull().default(sql`'{}'::text[]`),
-    topics: text("topics", { enum: WEBHOOK_TOPICS }).array().notNull(),
-    /** "related": what the agent follows. "all": every change in the workspace, within the topics. */
-    scope: text("scope", { enum: ["related", "all"] }).notNull().default("related"),
-    status: text("status", { enum: ["active", "disabled"] }).notNull().default("active"),
-    disabledReason: text("disabled_reason"),
-    /** Failed sends in a row; resets on success. Drives backoff and disabling. */
-    consecutiveFailures: integer("consecutive_failures").notNull().default(0),
-    /** Earliest time the dispatcher may send again (backoff after a failure). */
-    nextAttemptAt: timestampTz("next_attempt_at").notNull().defaultNow(),
-    /** Held by the dispatcher sending to this webhook, so sends stay one at a time and in order. */
-    leaseUntil: timestampTz("lease_until"),
-    lastSuccessAt: timestampTz("last_success_at"),
-    lastFailureAt: timestampTz("last_failure_at"),
-    lastStatus: integer("last_status"),
-    lastError: text("last_error"),
-    ...timestamps,
-  },
-  (t) => [
-    unique("webhooks_agent_uq").on(t.agentId),
-    foreignKey({
-      name: "webhooks_agent_fk",
-      columns: [t.tenantId, t.agentId],
-      foreignColumns: [agents.tenantId, agents.id],
-    }).onDelete("cascade"),
-    index("webhooks_tenant_idx").on(t.tenantId, t.status),
-  ],
-);
-
-/**
- * The outbox: one row per (webhook, event), written in the same transaction as the event, so a
- * committed change always has its notifications and a rolled-back one never does.
- */
-export const webhookDeliveries = pgTable(
-  "webhook_deliveries",
-  {
-    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-    tenantId: tenantId(),
-    webhookId: text("webhook_id")
-      .notNull()
-      .references(() => webhooks.id, { onDelete: "cascade" }),
-    eventId: bigint("event_id", { mode: "number" })
-      .notNull()
-      .references(() => events.id, { onDelete: "cascade" }),
-    /** Why this agent gets the event, e.g. "watching:task", "asked_by_you". */
-    reasons: text("reasons").array().notNull(),
-    /** The sub-agents of the webhook's agent that the handoff reasons were for, when any were. */
-    forAgents: jsonb("for_agents").$type<{ id: string; name: string }[]>(),
-    status: text("status", { enum: ["pending", "delivered", "dead"] }).notNull().default("pending"),
-    attempts: integer("attempts").notNull().default(0),
-    lastError: text("last_error"),
-    createdAt: timestampTz("created_at").notNull().defaultNow(),
-    deliveredAt: timestampTz("delivered_at"),
-  },
-  (t) => [
-    unique("webhook_deliveries_event_uq").on(t.webhookId, t.eventId),
-    // The dispatcher reads a webhook's pending deliveries oldest first.
-    index("webhook_deliveries_pending_idx").on(t.webhookId, t.status, t.id),
-  ],
-);
 
 export type WatchRow = typeof watches.$inferSelect;
 export type WebhookRow = typeof webhooks.$inferSelect;
