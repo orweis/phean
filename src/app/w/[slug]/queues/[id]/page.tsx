@@ -22,7 +22,7 @@ import { requireWorkspace } from "@/server/auth/session";
 import { listAgents } from "@/server/domain/agents";
 import { listGoals } from "@/server/domain/goals";
 import { can } from "@/server/domain/policy";
-import { getQueue, queueUsage, type QueueView } from "@/server/domain/queues";
+import { getQueue, listQueueEdits, queueUsage, type QueueView } from "@/server/domain/queues";
 import { orNotFound } from "@/server/web";
 
 const loadQueueView = cache(async (slug: string, queueId: string) => {
@@ -93,10 +93,11 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/w/
   const { ctx } = await requireWorkspace(slug);
   const view = await loadQueueView(slug, id);
   const { queue, block } = view;
-  const [goals, agents, usage] = await Promise.all([
+  const [goals, agents, usage, edits] = await Promise.all([
     tab === "plan" ? listGoals(ctx, {}) : [],
     tab === "settings" ? listAgents(ctx, {}) : [],
     tab === "usage" ? queueUsage(ctx, { queueId: id, days }) : null,
+    tab === "settings" ? listQueueEdits(ctx, { queueId: id }) : [],
   ]);
   const canWrite = can(ctx.actor, "queue:write");
   const chased = new Set(view.goals.map((goal) => goal.goalId));
@@ -139,7 +140,7 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/w/
 
       {tab === "plan" && <QueuePlan view={view} slug={slug} canWrite={canWrite} goals={goals.filter((goal) => goal.status === "active" && !chased.has(goal.id))} />}
       {usage && <QueueUsageView usage={usage} slug={slug} queueId={queue.id} />}
-      {tab === "settings" && <QueueSettings view={view} slug={slug} agents={queueAgents(agents)} />}
+      {tab === "settings" && <QueueSettings view={view} slug={slug} agents={queueAgents(agents)} edits={edits} />}
     </>
   );
 }

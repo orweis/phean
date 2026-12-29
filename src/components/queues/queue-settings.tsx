@@ -1,12 +1,12 @@
-import { Bot, Pencil, Plus } from "lucide-react";
+import { Bot, ChevronDown, Pencil, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { removeQueueWorkerAction, saveQueueWorkerAction, updateQueueAction } from "@/app/w/[slug]/actions";
 import { LIMITS, QUEUE_ANSWERS, QUEUE_ANSWERS_META, QUEUE_REVIEW_MINUTES } from "@/lib/domain";
-import { formatDuration, pluralize } from "@/lib/format";
-import { formatTokens, MICROS, QUEUE_LIMITS, WORKER_BLOCK_LABEL } from "@/lib/queues";
+import { formatDuration, pluralize, timeAgo } from "@/lib/format";
+import { describeParts, formatTokens, MICROS, QUEUE_LIMITS, WORKER_BLOCK_LABEL } from "@/lib/queues";
 import type { EventParams } from "@/lib/analytics";
-import type { QueueView, QueueWorkerView } from "@/server/domain/queues";
+import type { QueueEdit, QueueView, QueueWorkerView } from "@/server/domain/queues";
 
 import { AgentName } from "../pipelines/stuck";
 import { ActionButton } from "../ui/action-button";
@@ -18,6 +18,7 @@ import { Popover, PopoverCancel } from "../ui/popover";
 import { EmptyState } from "../ui/stat";
 import { SubmitButton } from "../ui/submit-button";
 import type { AgentChoice } from "./agent-choice";
+import { FollowStored } from "./follow-stored";
 
 const minutes = (value: number) => formatDuration(value * 60_000);
 
@@ -42,22 +43,24 @@ interface SettingsFormProps {
   queueId: string;
   section: NonNullable<EventParams<"queue_settings_save">["section"]>;
   disabled: boolean;
+  /** What is stored, by field name. */
+  values: Readonly<Record<string, string>>;
   children: ReactNode;
 }
 
 /** One card's worth of settings, saved together. Someone who may not change them still reads them. */
-function SettingsForm({ slug, queueId, section, disabled, children }: SettingsFormProps) {
+function SettingsForm({ slug, queueId, section, disabled, values, children }: SettingsFormProps) {
   return (
     <ActionForm action={updateQueueAction} workspace={slug} analytics={{ event: "queue_settings_save", params: { section } }}>
       <input type="hidden" name="queueId" value={queueId} />
-      <fieldset disabled={disabled} className="space-y-4">
+      <FollowStored values={values} disabled={disabled} className="space-y-4">
         {children}
         {!disabled && (
           <SubmitButton size="sm" variant="secondary">
             Save
           </SubmitButton>
         )}
-      </fieldset>
+      </FollowStored>
     </ActionForm>
   );
 }
@@ -172,8 +175,52 @@ function WorkersCard({ view, slug, agents, canManage }: { view: QueueView; slug:
   );
 }
 
+/** The latest changes to these settings, by people and agents, and the guidance each replaced. */
+function ChangesCard({ edits, slug, queueId, guidance, canManage }: { edits: readonly QueueEdit[]; slug: string; queueId: string; guidance: string; canManage: boolean }) {
+  return (
+    <Card>
+      <CardHeader title="Latest changes" description="By people, and by the agents of anyone who may change this queue. An agent can lower a limit but never raise one, and never starts or pauses the queue." />
+      <ul className="divide-y divide-rule">
+        {edits.map((edit) => (
+          <li key={edit.id} data-queue-edit={edit.id} className="space-y-1 px-5 py-3">
+            <p className="text-sm wrap-anywhere text-ink-2">
+              <span className="font-semibold text-ink">{edit.createdByName}</span> changed the {describeParts(edit.changed)}
+            </p>
+            {edit.reason && <p className="text-sm wrap-anywhere text-ink-2">{edit.reason}</p>}
+            <p className="text-xs text-muted">{timeAgo(edit.createdAt)}</p>
+            {edit.previousGuidance && (
+              <details className="group">
+                <summary className="flex min-h-8 items-center gap-1.5 text-xs font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                  <ChevronDown aria-hidden className="size-3.5 transition-transform group-open:rotate-180" />
+                  Guidance before this change
+                </summary>
+                <p className="mt-1 text-sm wrap-anywhere whitespace-pre-wrap text-ink-2">{edit.previousGuidance}</p>
+                {canManage && edit.previousGuidance !== guidance && (
+                  <div className="mt-2">
+                    <ActionButton
+                      action={updateQueueAction}
+                      workspace={slug}
+                      fields={{ queueId, guidance: edit.previousGuidance }}
+                      notice="Brought the earlier guidance back"
+                      analytics={{ event: "queue_settings_save", params: { section: "guidance" } }}
+                      size="sm"
+                      variant="secondary"
+                    >
+                      Bring this back
+                    </ActionButton>
+                  </div>
+                )}
+              </details>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 /** What a queue runs by: its guidance, who plans it and what that agent may decide, who works, and the limits. */
-export function QueueSettings({ view, slug, agents }: { view: QueueView; slug: string; agents: readonly AgentChoice[] }) {
+export function QueueSettings({ view, slug, agents, edits }: { view: QueueView; slug: string; agents: readonly AgentChoice[]; edits: readonly QueueEdit[] }) {
   const { queue } = view;
   const canManage = view.canManage && queue.status !== "archived";
   const form = { slug, queueId: queue.id, disabled: !canManage };
@@ -186,7 +233,7 @@ export function QueueSettings({ view, slug, agents }: { view: QueueView; slug: s
         <Card>
           <CardHeader title="Guidance" description="The prompt the orchestrator plans by. Workers read it with every task." />
           <CardBody>
-            <SettingsForm {...form} section="guidance">
+            <SettingsForm {...form} section="guidance" values={{ name: queue.name, purpose: queue.purpose, guidance: queue.guidance }}>
               <Field label="Name" htmlFor="queue-name">
                 <Input id="queue-name" name="name" required maxLength={LIMITS.name} defaultValue={queue.name} />
               </Field>
@@ -202,7 +249,18 @@ export function QueueSettings({ view, slug, agents }: { view: QueueView; slug: s
         <Card>
           <CardHeader title="Orchestrator" description="The agent that plans the queue. It needs Write access, and a webhook to be woken around the clock." />
           <CardBody>
-            <SettingsForm {...form} section="orchestrator">
+            <SettingsForm
+              {...form}
+              section="orchestrator"
+              values={{
+                orchestrator: view.orchestrator?.id ?? "",
+                backup: view.backup?.id ?? "",
+                answers: queue.answers,
+                watchWorkspace: String(queue.watchWorkspace),
+                reviewMinutes: String(queue.reviewMinutes),
+                quietMinutes: String(queue.quietMinutes),
+              }}
+            >
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Orchestrator" htmlFor="queue-orchestrator">
                   <Select id="queue-orchestrator" name="orchestrator" defaultValue={view.orchestrator?.id ?? ""}>
@@ -247,7 +305,7 @@ export function QueueSettings({ view, slug, agents }: { view: QueueView; slug: s
         <Card>
           <CardHeader title="Limits" description="Across every worker. Once one is reached nothing more goes out; work under way goes on. Daily budgets start again at 00:00 UTC." />
           <CardBody>
-            <SettingsForm {...form} section="limits">
+            <SettingsForm {...form} section="limits" values={{ maxActive: String(queue.maxActive ?? ""), dailyTokens: String(queue.dailyTokens ?? ""), dailyCostUsd: queue.dailyCostMicros === null ? "" : String(queue.dailyCostMicros / MICROS) }}>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Tasks at once" htmlFor="queue-max-active">
                   <Input id="queue-max-active" name="maxActive" type="number" min={1} max={QUEUE_LIMITS.maxActive} defaultValue={queue.maxActive ?? undefined} placeholder="No limit" />
@@ -263,6 +321,7 @@ export function QueueSettings({ view, slug, agents }: { view: QueueView; slug: s
             </SettingsForm>
           </CardBody>
         </Card>
+        {edits.length > 0 && <ChangesCard edits={edits} slug={slug} queueId={queue.id} guidance={queue.guidance} canManage={canManage} />}
       </div>
     </div>
   );
