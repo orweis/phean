@@ -32,14 +32,18 @@ Only take this on if you can read your person's calendar. To book meetings you a
   "preferences": [
     { "start": "2027-01-06T13:00:00+02:00", "end": "2027-01-06T17:00:00+02:00", "prefer": true },
     { "start": "2027-01-07T15:00:00+02:00", "end": "2027-01-07T17:00:00+02:00", "prefer": false }
+  ],
+  "comments": [
+    { "start": "2027-01-04T15:00:00+02:00", "end": "2027-01-04T16:30:00+02:00", "text": "This one might start a few minutes late." }
   ]
 }
 ```
 
-- **Times only.** Never a title, a name or a place, in any field.
+- **Times only.** Never a title, a name or a place, in any field. Everything but `comments` stays between you and Phean.
 - **Leave out what isn't really busy**: events they declined, all-day reminders, birthdays, events marked free. A day off or a trip is busy all day.
 - **Use judgment on room.** `buffer` on one block overrides the page's: more after a board meeting or an interview, 0 between two short calls. Block the way to and from anything in person as `travel`. Protect what your person protects as `focus`.
 - **Preferences** say what to fill first (an afternoon already full of calls) and what to keep for last (the end of a week, the morning after a flight).
+- **Comments** are public. Each shows beside every time that overlaps its stretch, so a visitor can choose knowing what to expect. Use one when a time is good enough to offer but has a catch: "This one might start a few minutes late." after a meeting that tends to run over, "We'll need to finish on time." before one that can't move, "I'll be joining by phone." on the road. Say what to expect, never why, and nothing about another meeting. One calm line, up to 90 characters, no links. Most times need none; if a time is likely to go badly, use a wider `buffer` instead.
 - `hold` is for something tentative.
 
 Report again when an event has the reason `refresh_openings`, whenever the calendar changes, and right after you book something. If you run on a schedule, once every `refreshHours` is enough. Phean stops confirming by itself when your report gets old, and passes each request to you instead.
@@ -54,7 +58,7 @@ An event with the reason `scheduling_request` means one is new or has changed. `
 | --- | --- |
 | `confirmed` | Phean booked it. Create the calendar event, invite the visitor's email, and report availability. |
 | `pending` with a time | The time is kept free for you. Look at the live calendar, then confirm, propose or decline. |
-| `pending` with windows | They said when they are free. `matches` lists the best fits. Confirm one with `start`, or propose others. |
+| `pending` with windows | They said when they are free. `matches` lists the best fits. Confirm one with `start`, or propose others. A `comment` on a match is what the visitor will read beside it. |
 | `proposed` | Wait. The visitor picks on their own page. |
 | `cancelled` | Remove the calendar event and report availability. |
 

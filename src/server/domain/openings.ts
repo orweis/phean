@@ -6,6 +6,7 @@ import { AGENT_SAFETY_RULES } from "@/lib/agent-messaging";
 import { slugify } from "@/lib/domain";
 import { BUILTIN_TOPICS, classifyMessage, detectRisks, type Classification } from "@/lib/message-classifier";
 import {
+  commentOn,
   DAY,
   defaultRules,
   HOUR,
@@ -17,6 +18,7 @@ import {
   OPENINGS_LIMITS,
   REQUEST_TOKEN_PREFIX,
   RESERVING_STATES,
+  withComment,
   type OpeningRules,
   type RequestState,
   type Slot,
@@ -367,7 +369,7 @@ export const reportAvailability = service(ReportAvailabilityInput, async (ctx, i
   if (from >= to) throw invalid("to has to be after from.");
   return inTransaction(ctx, async (tx) => {
     const page = await pageToRun(tx, pageId, { lock: true });
-    const availability = { from, to, busy: normalSpans(input.busy), preferences: normalSpans(input.preferences) };
+    const availability = { from, to, busy: normalSpans(input.busy), preferences: normalSpans(input.preferences), comments: normalSpans(input.comments) };
     const saved: OpeningsPage = { ...page, availability, reportedAt: now };
     await tx.db.update(openingsPages).set({ availability, reportedAt: now }).where(tenantRow(tx, openingsPages, pageId));
     const [booked, confirmed, [waiting]] = await Promise.all([
@@ -506,7 +508,7 @@ export const answerSchedulingRequest = service(AnswerSchedulingRequestInput, asy
     if (input.answer === "decline") return done({ state: "declined" }, "Declined a meeting request");
     if (input.answer === "propose") {
       if (!input.times?.length) throw invalid("Say which times you offer.");
-      const proposed = input.times.map((start) => spanFrom(start, request.minutes)).sort((a, b) => a.start.localeCompare(b.start));
+      const proposed = input.times.map((start) => withComment(page.availability, spanFrom(start, request.minutes))).sort((a, b) => a.start.localeCompare(b.start));
       if (proposed.some((time) => Date.parse(time.start) <= now.getTime())) throw invalid("Offer times that are still ahead.");
       return done({ state: "proposed", proposed, startsAt: null, endsAt: null }, "Offered other times for a meeting request");
     }
@@ -708,6 +710,8 @@ export interface VisitorRequest {
   timeZone: string;
   start: string | null;
   end: string | null;
+  /** What the agent says about the meeting's time, while it is ahead. */
+  comment: string | null;
   windows: Span[];
   proposed: Slot[];
   reply: string;
@@ -730,6 +734,7 @@ export async function requestByToken(db: Db, token: string): Promise<VisitorRequ
   const row = await requestWithToken(db, token);
   if (!row) return null;
   const { request, page, hostName } = row;
+  const time = request.startsAt && request.endsAt && { start: isoOf(request.startsAt), end: isoOf(request.endsAt) };
   return {
     id: request.id,
     state: request.state,
@@ -740,6 +745,7 @@ export async function requestByToken(db: Db, token: string): Promise<VisitorRequ
     timeZone: request.timeZone,
     start: request.startsAt && isoOf(request.startsAt),
     end: request.endsAt && isoOf(request.endsAt),
+    comment: (time && request.state === "confirmed" && request.endsAt! > new Date() && commentOn(page.availability, time)) || null,
     windows: request.windows,
     proposed: request.proposed,
     reply: request.reply,
@@ -766,7 +772,7 @@ export async function answerAsVisitor(db: Db, token: string, answer: { accept?: 
     const time = request.proposed.find((slot) => slot.start === wanted);
     if (!time) throw invalid("That is not one of the times offered.");
     if (Date.parse(time.start) <= Date.now() || !(await stillFree(tx, page, time, request.id))) throw conflict("That time has gone since. Pick another.");
-    const saved = await saveRequest(tx, request.id, { state: "confirmed", startsAt: new Date(time.start), endsAt: new Date(time.end), proposed: [] });
+    const saved = await saveRequest(tx, request.id, { state: "confirmed", startsAt: new Date(time.start), endsAt: new Date(time.end), proposed: [], reply: "" });
     await tellAgent(tx, "openings.request_changed", page, saved, `heard from a visitor who took a time on “${page.title}”`);
   });
   return (await requestByToken(db, token))!;

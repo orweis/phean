@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { addDays, instantOf, weekdayOf } from "../src/lib/openings";
+import { asAgent, issueToken } from "./support/agents";
 import { DEMO_SESSION } from "./support/env";
 import { popover } from "./support/locators";
 
@@ -69,5 +71,61 @@ test.describe("in the workspace", () => {
     await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByRole("button", { name: "Put live" })).toBeVisible();
+  });
+
+  test("a visitor says when they're free, the agent offers other times with a comment, and they take one", async ({ page, browser }) => {
+    const COMMENT = "This one might start a few minutes late.";
+    await page.goto("/w/globex/agents");
+    const token = await issueToken(page, "Time keeper");
+    // A Wednesday at least six days off: focus in the morning, then a meeting that tends to run over.
+    let day = new Date(Date.now() + 6 * 86_400_000).toISOString().slice(0, 10);
+    while (weekdayOf(day) !== 3) day = addDays(day, 1);
+    const at = (on: string, time: string) => new Date(instantOf(on, time, "Europe/Berlin")).toISOString();
+    const { id, url, bookingUrl } = await asAgent(token, async (agent) => {
+      const made = await agent.call<{ page: { id: string; url: string; bookingUrl: string } }>("set_up_openings", { title: "Planning call", durations: [30], timeZone: "Europe/Berlin", description: "Next year's plan, and what you need from us.", location: "Video call. The link comes with the invite." });
+      await agent.call("report_availability", {
+        pageId: made.page.id,
+        to: at(addDays(day, 10), "00:00"),
+        busy: [
+          { start: at(day, "09:00"), end: at(day, "12:00"), kind: "focus" },
+          { start: at(day, "13:00"), end: at(day, "15:00") },
+        ],
+        comments: [{ start: at(day, "15:00"), end: at(day, "16:00"), text: COMMENT }],
+      });
+      return made.page;
+    });
+    await page.goto(url);
+    await expect(page.getByText(COMMENT).first()).toBeVisible();
+    await page.getByRole("button", { name: "Put live" }).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+
+    const visitor = await (await browser.newContext({ storageState: undefined, timezoneId: "America/New_York" })).newPage();
+    await visitor.goto(bookingUrl);
+    await visitor.getByRole("button", { name: "Say when you're free" }).click();
+    // 14:00 to 15:00 in Berlin, when the host is in that meeting.
+    await visitor.getByLabel("Day 1", { exact: true }).fill(day);
+    await visitor.getByLabel("Free from, day 1").fill("08:00");
+    await visitor.getByLabel("Free until, day 1").fill("09:00");
+    await visitor.getByLabel("Your name").fill("Ana Cole");
+    await visitor.getByLabel("Email").fill("ana@example.com");
+    await visitor.getByLabel(/What it's about/).fill("Next year's plan. Mornings are best for me.");
+    await visitor.getByRole("button", { name: "Send" }).click();
+    await expect(visitor.getByRole("heading", { name: "Request sent" })).toBeVisible();
+
+    await asAgent(token, async (agent) => {
+      const { requests } = await agent.call<{ requests: { id: string; matches: unknown[] }[] }>("check_scheduling_requests", { pageId: id });
+      expect(requests).toHaveLength(1);
+      expect(requests[0]!.matches).toEqual([]);
+      await agent.call("answer_scheduling_request", { requestId: requests[0]!.id, answer: "propose", times: [at(day, "15:15"), at(addDays(day, 1), "14:00")], reply: "That hour doesn't work. Would one of these?" });
+    });
+    await visitor.reload();
+    await expect(visitor.getByRole("heading", { name: "Would another time work?" })).toBeVisible();
+    await expect(visitor.getByRole("listitem").filter({ hasText: COMMENT })).toHaveCount(1);
+    await visitor.getByRole("listitem").filter({ hasText: COMMENT }).getByRole("button", { name: "Take it" }).click();
+    await expect(visitor.getByRole("heading", { name: "You're booked" })).toBeVisible();
+    await expect(visitor.getByText(COMMENT)).toBeVisible();
+    // The words that came with the offer are done with.
+    await expect(visitor.getByText("That hour doesn't work")).toHaveCount(0);
+    await visitor.context().close();
   });
 });

@@ -89,9 +89,12 @@ export function BookingPicker({ page }: { page: PublicPage }) {
               <ArrowLeft aria-hidden />
               Other times
             </Button>
-            <p className="text-sm">
-              <SlotTime start={slot.start} end={slot.end} zone={zone} shown={zone} />
-            </p>
+            <div className="space-y-1 text-sm">
+              <p>
+                <SlotTime start={slot.start} end={slot.end} zone={zone} shown={zone} />
+              </p>
+              {slot.comment && <p className="text-ink-2">{slot.comment}</p>}
+            </div>
             <Details page={page} zone={zone} minutes={minutes} start={slot.start} submit={page.instant ? "Book it" : "Ask for this time"} />
           </div>
         ) : (
@@ -195,7 +198,7 @@ function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-1">
           {byDay.get(day)!.map((slot) => (
             <li key={slot.start}>
-              <Button className="w-full" data-slot={slot.start} onClick={() => onPick(slot)}>
+              <Button className="w-full" data-slot={slot.start} aria-describedby={slot.comment && `comment-${slot.start}`} onClick={() => onPick(slot)}>
                 {clock(slot.start, zone)}
                 {slot.best && (
                   <>
@@ -204,6 +207,11 @@ function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (
                   </>
                 )}
               </Button>
+              {slot.comment && (
+                <p id={`comment-${slot.start}`} className="mt-1 px-2 text-xs text-ink-2">
+                  {slot.comment}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -242,11 +250,11 @@ function Suggest({ page, zone, minutes }: { page: PublicPage; zone: string; minu
             <span className="min-w-36 flex-1">
               <Input type="date" aria-label={`Day ${index + 1}`} value={row.day} onChange={(event) => change(row.id, { day: event.target.value })} />
             </span>
-            <span className="w-28">
+            <span className="w-34">
               <Input type="time" aria-label={`Free from, day ${index + 1}`} value={row.from} onChange={(event) => change(row.id, { from: event.target.value })} />
             </span>
             <span className="text-xs text-muted">to</span>
-            <span className="w-28">
+            <span className="w-34">
               <Input type="time" aria-label={`Free until, day ${index + 1}`} value={row.to} onChange={(event) => change(row.id, { to: event.target.value })} />
             </span>
             {rows.length > 1 && (

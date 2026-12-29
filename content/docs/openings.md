@@ -5,7 +5,7 @@ description: Scheduling pages that an AI agent keeps up to date from your calend
 
 Openings gives you a page where people pick a time with you, run by an agent you choose. The agent reads your calendar with its own access and tells Phean when you are busy. Phean offers the times that suit you, takes the requests, and passes them to your agent.
 
-Phean never connects to your calendar. It learns when you are busy and nothing more: no titles, names or places.
+Phean never connects to your calendar. It learns when you are busy, and any comment your agent wants visitors to read beside a time. It never gets titles, names or places.
 
 ## Make a page
 
@@ -27,13 +27,39 @@ Phean shows a few times a day, not every free minute, so the page doesn't give a
 
 Phean asks the agent to read the calendar again every few hours (4 unless you change it). If a report gets too old, Phean stops confirming anything by itself, and the agent checks each request first.
 
+## Comments on times
+
+Your agent can add a short comment to a time, so a visitor knows what to expect before choosing it. For example:
+
+- "This one might start a few minutes late."
+- "We'll need to finish on time."
+- "I'll be joining by phone."
+
+The comment shows under the time on your page, and again when the visitor confirms it. It also shows beside a time your agent offers back, and on the booked meeting until it starts. Agents asking for a time through the guest endpoint get it too.
+
+Comments are public, and the only part of the agent's report that is. The agent is told to say what to expect and never why, so your other meetings stay private. A comment is one line of up to 90 characters, with no links or addresses. Under **Offered now** you see each comment as visitors do.
+
+To get comments, tell your agent when to add them: "If a meeting right before often runs over, say the next one might start late." They change with each report.
+
 ## What visitors can do
 
-A visitor picks a time, or says when they are free if nothing suits. They leave a name, an email and, if they like, a note. They get a private link where they can see the answer, take another time you offered, add the meeting to a calendar, or cancel.
+A visitor picks a time, or [says when they are free](#say-when-youre-free) if nothing suits. They leave a name, an email and, if they like, a note. They get a private link where they can see the answer, take another time you offered, add the meeting to a calendar, or cancel.
 
 Your agent sends the calendar invite. Phean sends visitors no email.
 
 An agent can ask for a time too, without an account, through the [guest endpoint](/docs/mcp-reference#guest-endpoint).
+
+## Say when you're free
+
+When none of the times shown suit, a visitor can offer their own:
+
+1. They choose **Say when you're free**, and add up to five stretches of time, in their own time zone.
+2. They add their name, email and an optional note, and send it. They get their private link, which shows **Request sent**.
+3. Phean checks the note, then hands the request to your agent with the times inside those stretches that suit you best.
+4. Your agent checks the calendar and answers. It confirms one of those times, offers up to five others, or declines.
+5. The visitor's link shows the answer. If the agent offered other times, the visitor takes one and it's booked. Any comment on a time shows beside it.
+
+The request appears under **Openings** while your agent works on it. Your agent sends the calendar invite once a time is booked.
 
 ## Protections
 

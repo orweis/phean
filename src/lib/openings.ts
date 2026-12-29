@@ -29,6 +29,9 @@ export const OPENINGS_LIMITS = {
   /** Blocks one availability report may carry. */
   busy: 1000,
   preferences: 60,
+  /** Stretches one report may comment on, and the length of a comment. */
+  comments: 60,
+  comment: 90,
   /** Windows a visitor or a round's party may offer at once. */
   windows: 20,
   /** Times an agent may propose back. */
@@ -149,12 +152,19 @@ export interface Preference extends Span {
   prefer: boolean;
 }
 
+/** A line visitors read beside the times in a stretch: "This one might start a few minutes late." */
+export interface TimeComment extends Span {
+  text: string;
+}
+
 export interface Availability {
   /** The stretch the report covers. Nothing outside it is offered. */
   from: string;
   to: string;
   busy: BusyBlock[];
   preferences: Preference[];
+  /** Public, unlike the rest of the report. Missing from reports made before comments existed. */
+  comments?: TimeComment[];
 }
 
 // Requests
@@ -235,6 +245,8 @@ export const weekdayOf = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay
 export interface Slot extends Span {
   /** One of the best few, by how well it fits the day around it. */
   best?: boolean;
+  /** What the scheduling agent wants whoever takes it to know. */
+  comment?: string;
 }
 
 interface Taken {
@@ -324,6 +336,18 @@ export function workableTimes(input: OpeningsInput): Scored[] {
 
 const slotOf = ({ start, end }: { start: number; end: number }): Slot => ({ start: new Date(start).toISOString(), end: new Date(end).toISOString() });
 
+/** What the agent says about a time: its first comment on any part of it. */
+export function commentOn(availability: Availability | null, time: Span): string | undefined {
+  const start = Date.parse(time.start);
+  const end = Date.parse(time.end);
+  return availability?.comments?.find((item) => start < Date.parse(item.end) && end > Date.parse(item.start))?.text;
+}
+
+export function withComment(availability: Availability | null, slot: Slot): Slot {
+  const comment = commentOn(availability, slot);
+  return comment ? { ...slot, comment } : slot;
+}
+
 /** The times a page shows: the best few of each day, spread out, in order, with the three best marked. */
 export function offeredTimes(input: OpeningsInput): Slot[] {
   const byDay = new Map<string, Scored[]>();
@@ -346,7 +370,7 @@ export function offeredTimes(input: OpeningsInput): Slot[] {
     if (best.size === 3 || time.score <= 0.25) break;
     if (![...best].some((other) => other.day === time.day)) best.add(time);
   }
-  return picked.sort((a, b) => a.start - b.start).map((time) => ({ ...slotOf(time), ...(best.has(time) && { best: true }) }));
+  return picked.sort((a, b) => a.start - b.start).map((time) => withComment(input.availability, { ...slotOf(time), ...(best.has(time) && { best: true }) }));
 }
 
 const fits = (time: { start: number; end: number }, windows: readonly Span[]) => windows.some((window) => time.start >= Date.parse(window.start) && time.end <= Date.parse(window.end));
@@ -358,7 +382,7 @@ export function matchingTimes(input: OpeningsInput, windows: readonly Span[], co
     .sort((a, b) => b.score - a.score || a.start - b.start)
     .slice(0, count)
     .sort((a, b) => a.start - b.start)
-    .map(slotOf);
+    .map((time) => withComment(input.availability, slotOf(time)));
 }
 
 /** Overlapping and touching spans joined, in order. */

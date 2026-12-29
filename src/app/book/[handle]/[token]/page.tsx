@@ -48,6 +48,16 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
               <SlotTime start={start} end={end} zone={request.timeZone} />
             </p>
           )}
+          {!start && (state === "pending" || state === "held") && (
+            <ul aria-label="When you're free">
+              {request.windows.map((free) => (
+                <li key={free.start}>
+                  <SlotTime start={free.start} end={free.end} zone={request.timeZone} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {request.comment && <p className="text-ink-2">{request.comment}</p>}
           {state === "confirmed" && request.location && <p className="wrap-anywhere text-ink-2">{request.location}</p>}
         </div>
         {request.reply && (
@@ -58,8 +68,11 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
         {state === "proposed" && (
           <ul className="space-y-2">
             {request.proposed.map((slot) => (
-              <li key={slot.start} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <SlotTime start={slot.start} end={slot.end} zone={request.timeZone} />
+              <li key={slot.start} className="flex items-center justify-between gap-3 text-sm">
+                <div className="min-w-0">
+                  <SlotTime start={slot.start} end={slot.end} zone={request.timeZone} />
+                  {slot.comment && <p className="text-xs text-ink-2">{slot.comment}</p>}
+                </div>
                 <ActionButton action={answerOpeningAction} fields={{ token, accept: slot.start }} size="sm" variant="primary" analytics={{ event: "openings_request_answer", params: { result: "accept" } }}>
                   Take it
                 </ActionButton>

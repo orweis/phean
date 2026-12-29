@@ -957,7 +957,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "report_availability",
     title: "Report availability",
     description:
-      "Tell Phean when your person is busy, for every day the page looks ahead. It replaces your last report, so send all of it. Only times: never titles, names or places. Mark kind (travel and focus count as busy), set buffer on a meeting that needs more or less room than usual, and use preferences for times to fill first or keep for last. Returns the times now offered (offered), confirmed meetings that now clash (conflicts), and when to report again. Report at once when the calendar changes, and when an event has the reason refresh_openings.",
+      "Tell Phean when your person is busy, for every day the page looks ahead. It replaces your last report, so send all of it. Only times: never titles, names or places. Mark kind (travel and focus count as busy), set buffer on a meeting that needs more or less room than usual, and use preferences for times to fill first or keep for last. comments are the one public part: a line visitors read beside some times (\"This one might start a few minutes late.\"). Returns the times now offered (offered), confirmed meetings that now clash (conflicts), and when to report again. Report at once when the calendar changes, and when an event has the reason refresh_openings.",
     input: reportAvailability.schema,
     run: async (ctx, input) => withBooking(ctx, await reportAvailability(ctx, input)),
   }),

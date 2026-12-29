@@ -36,6 +36,13 @@ function byDay(slots: readonly Slot[], zone: string): [string, Slot[]][] {
   return [...days];
 }
 
+/** The day's comments, each with the times it stands beside. */
+function commentsOf(slots: readonly Slot[]): [string, Slot[]][] {
+  const comments = new Map<string, Slot[]>();
+  for (const slot of slots) if (slot.comment) comments.set(slot.comment, [...(comments.get(slot.comment) ?? []), slot]);
+  return [...comments];
+}
+
 /** One scheduling page, for whoever runs it: is it live and true, what it offers, who asked, and its rules. */
 export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug]/openings/[id]">) {
   const { slug, id } = await params;
@@ -111,7 +118,7 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
             </Card>
           )}
           <Card>
-            <CardHeader title="Offered now" description={`What a visitor sees for ${page.durations[0]} minutes, in ${rules.timeZone.replaceAll("_", " ")}. Phean picks a few a day: next to other meetings, clear of buffers, and by what your agent prefers.`} divided={offered.length > 0} />
+            <CardHeader title="Offered now" description={`What a visitor sees for ${page.durations[0]} minutes, in ${rules.timeZone.replaceAll("_", " ")}. Phean picks a few a day: next to other meetings, clear of buffers, and by what your agent prefers. Visitors also read the comments your agent adds to a time.`} divided={offered.length > 0} />
             {offered.length === 0 ? (
               <EmptyState icon={<CalendarX />} title="No times to offer">
                 {page.reportedAt ? "The calendar is full inside these rules. Widen the days, hours or how far ahead it looks." : "Nothing is offered until the agent has read the calendar."}
@@ -122,11 +129,18 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
                   {byDay(offered, rules.timeZone).map(([day, slots]) => (
                     <div key={day} className="flex gap-4">
                       <dt className="w-24 shrink-0 text-ink-2">{new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${day}T00:00:00Z`))}</dt>
-                      <dd className="flex flex-wrap gap-x-3 text-ink tabular-nums">
+                      <dd className="min-w-0">
+                        <p className="flex flex-wrap gap-x-3 text-ink tabular-nums">
                         {slots.map((slot) => (
                           <span key={slot.start} className={slot.best ? "font-semibold text-accent-ink" : undefined}>
                             {time(slot.start)}
                           </span>
+                        ))}
+                        </p>
+                        {commentsOf(slots).map(([comment, times]) => (
+                          <p key={comment} className="text-xs text-ink-2">
+                            {times.map((slot) => time(slot.start)).join(", ")}: {comment}
+                          </p>
                         ))}
                       </dd>
                     </div>

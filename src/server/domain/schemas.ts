@@ -1471,6 +1471,22 @@ export const ReportAvailabilityInput = z.object({
     .array(span.extend({ prefer: z.boolean().describe("true to fill this time first, false to offer it only as a last resort") }))
     .max(OPENINGS_LIMITS.preferences)
     .default([]),
+  comments: z
+    .array(
+      span.extend({
+        text: z
+          .string()
+          .trim()
+          .min(1)
+          .max(OPENINGS_LIMITS.comment)
+          .regex(/^[^\r\n]*$/, "A comment is one line.")
+          .refine((text) => !/https?:|www\.|\S@\S/i.test(text), "A comment has no links or addresses.")
+          .describe("What the visitor should know about these times: \"This one might start a few minutes late.\""),
+      }),
+    )
+    .max(OPENINGS_LIMITS.comments)
+    .default([])
+    .describe("Public: shown to visitors beside every time that overlaps the stretch. Say what to expect, never why: no names, no other meetings"),
 });
 
 export const SchedulingRequestsInput = z.object({

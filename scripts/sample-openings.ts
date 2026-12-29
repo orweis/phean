@@ -22,6 +22,11 @@ const WEEK: [from: string, to: string, kind: BusyBlock["kind"], buffer?: number]
   [["09:00", "10:00", "travel"], ["10:00", "12:00", "meeting"], ["12:00", "13:00", "travel"]],
   [["11:00", "11:30", "meeting"], ["15:00", "17:00", "hold"]],
 ];
+/** What visitors read beside some times: after the Wednesday meeting, and at midday on Fridays. */
+const COMMENTS: Partial<Record<number, [from: string, to: string, text: string]>> = {
+  3: ["15:00", "16:30", "This one might start a few minutes late."],
+  5: ["12:00", "13:00", "We'll need to finish on time."],
+};
 
 export async function seedSampleOpenings(db: Db, owner: Ctx): Promise<number> {
   const existing = await db.select({ id: openingsPages.id }).from(openingsPages).where(eq(openingsPages.tenantId, owner.tenant.id)).limit(1);
@@ -51,7 +56,11 @@ export async function seedSampleOpenings(db: Db, owner: Ctx): Promise<number> {
   const busy = Array.from({ length: 28 }, (_, index) => addDays(today, index)).flatMap((day) =>
     (WEEK[weekdayOf(day) - 1] ?? []).map(([from, to, kind, buffer]) => ({ start: at(day, from), end: at(day, to), kind, buffer })),
   );
-  await reportAvailability(planner, { pageId: page.id, to: at(addDays(today, 28), "00:00"), busy });
+  const comments = Array.from({ length: 28 }, (_, index) => addDays(today, index)).flatMap((day) => {
+    const comment = COMMENTS[weekdayOf(day)];
+    return comment ? [{ start: at(day, comment[0]), end: at(day, comment[1]), text: comment[2] }] : [];
+  });
+  await reportAvailability(planner, { pageId: page.id, to: at(addDays(today, 28), "00:00"), busy, comments });
   await updateOpeningsPage(owner, { pageId: page.id, status: "live" });
 
   const ask = (name: string, note: string, when: object) =>

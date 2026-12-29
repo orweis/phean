@@ -208,7 +208,7 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
     "get_openings",
     {
       title: "See a scheduling page",
-      description: "The times a public scheduling page offers (page: the end of its /book/ address), by meeting length, as instants in UTC, with best on the ones that suit the host most.",
+      description: "The times a public scheduling page offers (page: the end of its /book/ address), by meeting length, as instants in UTC, with best on the ones that suit the host most and comment where the host's agent has something to say about a time. Tell your person the comment before they choose.",
       inputSchema: OpeningsHandleInput,
       annotations: { title: "See a scheduling page", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },

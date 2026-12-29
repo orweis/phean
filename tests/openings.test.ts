@@ -113,6 +113,16 @@ describe("which times are offered", () => {
     expect(iso(instantOf("2027-03-28", "09:00", berlin))).toBe("2027-03-28T07:00:00.000Z");
   });
 
+  test("a comment stands beside the times it overlaps, and nowhere else", () => {
+    const text = "This one might start a few minutes late.";
+    const availability = { ...free(), comments: [{ start: at("2027-01-05", "13:00"), end: at("2027-01-05", "14:00"), text }] };
+    const slots = offeredTimes({ rules, minutes: 30, availability, booked: [], now });
+    const commented = slots.filter((slot) => slot.comment);
+    expect(commented.map((slot) => slot.start)).toEqual(slots.map((slot) => slot.start).filter((start) => start >= at("2027-01-05", "13:00") && start < at("2027-01-05", "14:00")));
+    expect(commented.length).toBeGreaterThan(0);
+    expect(commented[0]!.comment).toBe(text);
+  });
+
   test("matches only inside the windows someone offered", () => {
     const window = { start: at("2027-01-05", "13:00"), end: at("2027-01-05", "14:00") };
     const matches = matchingTimes({ rules, minutes: 30, availability: free(), booked: [], now }, [window]);
@@ -260,6 +270,32 @@ describe("a stranger's request", () => {
     expect(await answerAsVisitor(db, made.token!, { accept: times[1] })).toMatchObject({ state: "confirmed", start: times[1] });
     expect(await answerAsVisitor(db, made.token!, { cancel: true })).toMatchObject({ state: "cancelled" });
     expect(await requestByToken(db, "pho_nothing")).toBeNull();
+  });
+});
+
+describe("comments on times", () => {
+  const text = "This one might start a few minutes late.";
+  const report = (comments: { start: string; end: string; text: string }[]) => reportAvailability(scout.ctx, { to: iso(Date.now() + 30 * DAY), busy: [], comments });
+
+  test("reach the visitor on the page, on times offered back, and on the booked meeting", async () => {
+    const page = await livePage();
+    const day = instantOf(iso(Date.now() + 3 * DAY).slice(0, 10), "09:00", "UTC");
+    await report([{ start: iso(day), end: iso(day + 8 * HOUR), text }]);
+    const shown = (await publicPage(db, page.handle))!.openings["30"]!;
+    expect(shown.some((slot) => slot.comment === text)).toBe(true);
+    expect(shown.some((slot) => !slot.comment)).toBe(true);
+    const made = await ask(page, { windows: [{ start: iso(day), end: iso(day + HOUR) }] });
+    const [request] = (await listSchedulingRequests(scout.ctx, {})).requests;
+    expect(request!.matches[0]!.comment).toBe(text);
+    await answerSchedulingRequest(scout.ctx, { requestId: request!.id, answer: "propose", times: [iso(day + 5 * HOUR)] });
+    expect((await requestByToken(db, made.token!))!.proposed[0]!.comment).toBe(text);
+    expect(await answerAsVisitor(db, made.token!, { accept: iso(day + 5 * HOUR) })).toMatchObject({ state: "confirmed", comment: text });
+  });
+
+  test("are one short line with no links or addresses", async () => {
+    await livePage();
+    const span = { start: iso(Date.now() + DAY), end: iso(Date.now() + 2 * DAY) };
+    for (const bad of ["See https://example.com", "Write to dana@example.com", "Two\nlines", "x".repeat(91)]) await expect(report([{ ...span, text: bad }])).rejects.toThrow();
   });
 });
 
