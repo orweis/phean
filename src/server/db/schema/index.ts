@@ -5,3 +5,4 @@ export * from "./queues";
 export * from "./backoffice";
 export * from "./comms";
 export * from "./agent-messaging";
+export * from "./openings";

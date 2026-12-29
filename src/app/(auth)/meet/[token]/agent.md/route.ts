@@ -1,4 +1,4 @@
-import { guestInviteGuide } from "@/lib/guest-invite";
+import { guestInviteGuide, roundInviteGuide } from "@/lib/guest-invite";
 import { inviteHostOf, invitePreview } from "@/server/entry";
 import { absoluteUrl } from "@/server/web";
 
@@ -18,5 +18,5 @@ export async function GET(_request: Request, { params }: RouteContext<"/meet/[to
   }
   const base = await absoluteUrl("/");
   const host = await inviteHostOf(token);
-  return new Response(guestInviteGuide(invite, { base, token, host }), { headers: HEADERS });
+  return new Response((invite.round ? roundInviteGuide : guestInviteGuide)(invite, { base, token, host }), { headers: HEADERS });
 }

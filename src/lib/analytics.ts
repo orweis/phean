@@ -165,6 +165,15 @@ export const EVENTS = {
   pipeline_archive: { params: {} },
   trigger_edit: { params: { trigger_type: TRIGGERS } },
 
+  // Openings: scheduling pages (the request events are the public page's)
+  openings_page_create: { params: { has_agent: BOOL } },
+  openings_page_save: { params: {} },
+  openings_page_status: { params: { status: ["live", "paused"] } },
+  openings_request: { params: { how: ["picked", "suggested"], result: ["confirmed", "pending", "held"] } },
+  openings_request_answer: { params: { result: ["accept", "confirm", "decline", "cancel"] } },
+  openings_request_review: { params: { result: ["release", "reject"] } },
+  openings_round_end: { params: {} },
+
   // App: queues
   queue_create: { params: { has_orchestrator: BOOL } },
   queue_status: { params: { status: ["active", "paused", "archived"], was_proposal: BOOL } },

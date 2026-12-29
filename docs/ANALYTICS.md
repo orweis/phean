@@ -210,6 +210,20 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `pipeline_archive` | A pipeline is archived | | | |
 | `trigger_edit` | A pipeline's trigger is changed | `trigger_type` | | |
 
+### Openings
+
+Never a page's title or address, a visitor's name, email or note, or a time. A page's address (`/book/[id]`) and a request's token are redacted.
+
+| Event | When | Params | Key | Server |
+| --- | --- | --- | --- | --- |
+| `openings_page_create` | A person makes a scheduling page | `has_agent` | | |
+| `openings_page_save` | A page's settings are saved | | | |
+| `openings_page_status` | A page is put live or paused | `status` (`live`, `paused`) | | |
+| `openings_request` | A visitor sends a request from the public page | `how` (`picked`, `suggested`), `result` (`confirmed`, `pending`, `held`) | | |
+| `openings_request_answer` | A visitor accepts a time or cancels, or a person answers in the agent's place | `result` (`accept`, `confirm`, `decline`, `cancel`) | | |
+| `openings_request_review` | A person releases or turns down a held request | `result` (`release`, `reject`) | | |
+| `openings_round_end` | A person calls off a scheduling round | | | |
+
 ### App: queues
 
 Never a queue's name, its guidance, or who works on it.

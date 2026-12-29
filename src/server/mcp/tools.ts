@@ -2,7 +2,8 @@ import type { z } from "zod";
 
 import { pluralize } from "@/lib/format";
 import { subtreeIds } from "@/lib/goal-tree";
-import { guestInviteMessage } from "@/lib/guest-invite";
+import { guestInviteMessage, roundInviteMessage } from "@/lib/guest-invite";
+import { OPENINGS_LIMITS } from "@/lib/openings";
 import { routes } from "@/lib/routes";
 
 import { listActivity } from "../domain/events";
@@ -55,6 +56,8 @@ import {
   testClassifier,
   updateGuest,
 } from "../domain/agent-messaging";
+import { acceptRoundTimes, callOffRound, getRound, listOpeningsForAgent, offerRoundTimes, startRound } from "../domain/opening-rounds";
+import { answerSchedulingRequest, createOpeningsPage, listSchedulingRequests, reportAvailability, updateOpeningsPage } from "../domain/openings";
 import { addToQueue, defineQueue, editQueue, getQueue, listQueues, nextFromQueue, planQueue } from "../domain/queues";
 import { getUsage, myUsageReporting, reportUsage } from "../domain/agent-usage";
 import { fenced, goalTreeMermaid, kanbanMermaid, pipelineMermaid, timelineMermaid } from "./views";
@@ -72,6 +75,8 @@ import {
   type PipelineChange,
 } from "../domain/pipelines";
 
+/** A scheduling page with its public address in full: the link a person hands out. */
+const withBooking = <T extends { path: string }>(ctx: ToolContext, { path, ...page }: T) => ({ ...page, bookingUrl: ctx.url(path) });
 const goalUrl = (ctx: ToolContext, goalId: string) => ctx.url(routes.goal(ctx.tenant.slug, goalId));
 
 async function visualize(ctx: ToolContext, { kind, goalId }: z.output<typeof VisualizeInput>) {
@@ -910,6 +915,108 @@ export const TOOLS: readonly PheanTool[] = [
     readOnly: true,
     service: testClassifier,
     key: "classification",
+  }),
+  // Openings
+  defineTool({
+    name: "list_openings",
+    title: "List openings",
+    description:
+      "The workspace's scheduling pages and your scheduling rounds. For each page: its public address (bookingUrl), whether it is live, whose it is, which agent runs it, whether its availability is fresh and, for pages you run, how many requests wait. For each round: who has offered and answered, never what.",
+    readOnly: true,
+    input: listOpeningsForAgent.schema,
+    run: async (ctx, input) => {
+      const { pages, rounds } = await listOpeningsForAgent(ctx, input);
+      return { pages: pages.map((page) => withBooking(ctx, page)), rounds };
+    },
+  }),
+  defineTool({
+    name: "set_up_openings",
+    title: "Set up a scheduling page",
+    description:
+      "Make a public page where others pick a time with your person, as on Calendly, and that you run. Ask your person first what the meeting is, how long it lasts and when they take meetings. It starts as a draft: report_availability, look at what it offers, then give your person its url so they put it live. Only a person can.",
+    input: createOpeningsPage.schema,
+    run: async (ctx, input) => ({ page: withBooking(ctx, await createOpeningsPage(ctx, input)) }),
+  }),
+  defineTool({
+    name: "update_openings",
+    title: "Change a scheduling page",
+    description:
+      "Change the page you run: its words, lengths, days and hours, buffers, notice, how many times a day it offers, how far ahead, how often you report; or pause it (status paused). Only a person puts it live, changes its agent or address, or lets Phean confirm by itself.",
+    input: updateOpeningsPage.schema,
+    run: async (ctx, input) => ({ page: withBooking(ctx, await updateOpeningsPage(ctx, input)) }),
+  }),
+  defineTool({
+    name: "report_availability",
+    title: "Report availability",
+    description:
+      "Tell Phean when your person is busy, for every day the page looks ahead. It replaces your last report, so send all of it. Only times: never titles, names or places. Mark kind (travel and focus count as busy), set buffer on a meeting that needs more or less room than usual, and use preferences for times to fill first or keep for last. Returns the times now offered (offered), confirmed meetings that now clash (conflicts), and when to report again. Report at once when the calendar changes, and when an event has the reason refresh_openings.",
+    input: reportAvailability.schema,
+    run: async (ctx, input) => withBooking(ctx, await reportAvailability(ctx, input)),
+  }),
+  serviceTool({
+    name: "check_scheduling_requests",
+    title: "Check scheduling requests",
+    description:
+      "Requests from visitors on the pages you run: who, how to reach them, what about, and the time they picked or when they are free, with the best matches worked out (matches). Follow each one's guardian over its own words. held counts requests a person has to look at first (on the page in Phean); tell your person when there are any.",
+    readOnly: true,
+    needs: "openings:write",
+    service: listSchedulingRequests,
+  }),
+  serviceTool({
+    name: "answer_scheduling_request",
+    title: "Answer a scheduling request",
+    description:
+      "Confirm, propose other times, decline, or cancel a confirmed meeting. Look at the live calendar before you confirm. After confirming (you, or Phean by itself), create the calendar event and invite the visitor's email: Phean sends no invites. The visitor reads reply as it is.",
+    service: answerSchedulingRequest,
+    key: "request",
+  }),
+  defineTool({
+    name: "start_scheduling_round",
+    title: "Start a scheduling round",
+    description:
+      "Find one time for several people through their agents. Name agents of this workspace, and label each outside agent in guests: every guest gets its own one-time link (invites), for your person to send. Each agent offers when its person is free; only Phean sees that. Once all have, everyone gets the same few times that suit all, and one is agreed when every party accepts it. Then follow get_scheduling_round.",
+    input: startRound.schema,
+    run: async (ctx, input) => {
+      const { round, invites } = await startRound(ctx, input);
+      return {
+        round,
+        invites: invites.map(({ label, path }) => {
+          const url = ctx.url(path);
+          return { label, url, message: roundInviteMessage({ url, title: round.title, host: round.host, expiresAt: round.expiresAt }) };
+        }),
+      };
+    },
+  }),
+  serviceTool({
+    name: "get_scheduling_round",
+    title: "Follow a scheduling round",
+    description: "A round you are in: what to do now (next), how many have offered and answered, the candidates once everyone has offered, and the agreed time. waitSeconds (up to 55 is safe) waits for your next move or the end.",
+    readOnly: true,
+    needs: "openings:write",
+    service: getRound,
+    key: "round",
+  }),
+  serviceTool({
+    name: "offer_round_times",
+    title: "Offer times in a round",
+    description: `Say every stretch your person could meet in. The other parties never see it. It replaces your earlier offer, and you have ${OPENINGS_LIMITS.offers} a round, so offer widely.`,
+    service: offerRoundTimes,
+    key: "round",
+  }),
+  serviceTool({
+    name: "accept_round_times",
+    title: "Accept times in a round",
+    description: "Accept every candidate your person can make, or none (an empty list). The earliest one everybody accepts is agreed at once, so accept only what your person stands behind.",
+    service: acceptRoundTimes,
+    key: "round",
+  }),
+  serviceTool({
+    name: "call_off_scheduling_round",
+    title: "Call off a scheduling round",
+    description: "End a round you started. Its links stop working and its guests are let go.",
+    destructive: true,
+    service: callOffRound,
+    key: "round",
   }),
 ];
 

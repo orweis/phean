@@ -31,6 +31,8 @@ export const ACTIONS = [
   "message:send",
   "message:read_all",
   "message:configure",
+  "openings:write",
+  "openings:manage",
   "guest:invite",
   "guest:manage",
   "guest:review",
@@ -48,8 +50,11 @@ export type PolicyRole = "owner" | "admin" | "member" | "platform_admin" | "agen
  * (its guidance, orchestrator, workers and limits) is its owner's or a holder of `queue:manage`,
  * always a person. An agent edits the rest for the person who connected it, when that person may, and
  * never loosens a limit (`editQueue`).
+ * `openings:write` sets up scheduling pages and runs the ones that are yours: a member's own, or the
+ * ones an agent was assigned. Putting a page live is always a person's; `openings:manage` (owners and
+ * admins) is any page of the workspace.
  */
-const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "pipeline:write", "queue:write"];
+const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write", "pipeline:write", "queue:write", "openings:write"];
 
 /**
  * What only agents do: saying what they used (at every level; when to say it is `usage:configure`, a

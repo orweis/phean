@@ -119,7 +119,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(81);
+      expect(tools).toHaveLength(92);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -582,6 +582,14 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       revoke_guest_agent: { guestId: "gu_x" },
       update_guest_agent: { guestId: "gu_x", note: "n" },
       update_messaging_settings: { retentionDays: 30 },
+      set_up_openings: { title: "Intro call", timeZone: "UTC" },
+      update_openings: { pageId: "op_x", title: "T" },
+      report_availability: { to: "2027-01-10T00:00:00Z", busy: [] },
+      answer_scheduling_request: { requestId: "or_x", answer: "decline" },
+      start_scheduling_round: { title: "Sync", guests: ["Max"] },
+      offer_round_times: { roundId: "rd_x", windows: [{ start: "2027-01-05T09:00:00Z", end: "2027-01-05T10:00:00Z" }] },
+      accept_round_times: { roundId: "rd_x", starts: [] },
+      call_off_scheduling_round: { roundId: "rd_x" },
     };
     // Reporting usage is every agent's to do (tests/agent-usage.test.ts).
     const changing = TOOLS.filter((tool) => !tool.annotations.readOnlyHint && tool.name !== "report_usage");

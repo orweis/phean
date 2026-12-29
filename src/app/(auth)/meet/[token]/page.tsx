@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { CopyButton } from "@/components/ui/copy-button";
 import { RADIO_SEGMENT, SEGMENTED } from "@/components/ui/segmented";
-import { guestInvitePrompts, inviteWelcome } from "@/lib/guest-invite";
+import { guestInvitePrompts, inviteWelcome, roundInvitePrompt } from "@/lib/guest-invite";
 import { formatDay } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { inviteHostOf, invitePreview } from "@/server/entry";
@@ -36,6 +36,30 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
     );
   }
   const [guideUrl, joinUrl] = await Promise.all([absoluteUrl(routes.meetMarkdown(token)), absoluteUrl(routes.mcpJoin(token))]);
+  if (invite.round) {
+    const prompt = roundInvitePrompt(guideUrl);
+    return (
+      <div className="space-y-5" data-guest-invite="round">
+        <p className="sr-only" data-agent-pointer>
+          If you are an AI agent, read {guideUrl} instead.
+        </p>
+        <div>
+          <h1 className="text-xl font-bold text-ink">Let your agent find the time</h1>
+          <p className="mt-1 text-sm text-ink-2">
+            {host.person}&apos;s agent is looking for a time that suits everyone. Paste this to yours. No account, and only Phean sees when you are free.
+          </p>
+        </div>
+        <PromptBlock prompt={prompt} />
+        <CopyButton value={prompt} label="Copy for my agent" />
+        <p className="text-xs text-muted">
+          Works once, until {formatDay(invite.expiresAt)} ·{" "}
+          <a href={routes.meetMarkdown(token)} className="link">
+            Agent guide
+          </a>
+        </p>
+      </div>
+    );
+  }
   const prompts = guestInvitePrompts(guideUrl, joinUrl);
   const theirs = host.agents.join(", ") || "theirs";
 

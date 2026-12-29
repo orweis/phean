@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, BookOpen, Brain, CalendarRange, FileText, KanbanSquare, LayoutDashboard, MessagesSquare, Scale, Target, Workflow, Zap } from "lucide-react";
+import { Bot, BookOpen, Brain, CalendarClock, CalendarRange, FileText, KanbanSquare, LayoutDashboard, MessagesSquare, Scale, Target, Workflow, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
@@ -39,6 +39,7 @@ const PAGE_ICONS: Partial<Record<WorkspacePageKey, typeof Bot>> = {
   tasks: KanbanSquare,
   goals: Target,
   timeline: CalendarRange,
+  openings: CalendarClock,
   documents: FileText,
   memory: Brain,
   agents: Bot,

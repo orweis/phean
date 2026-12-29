@@ -118,6 +118,14 @@ export const routes = {
   meet: (token: string) => `/meet/${token}`,
   /** The same invite as Markdown, for an agent to read. */
   meetMarkdown: (token: string) => `/meet/${token}/agent.md`,
+  /** Openings: every scheduling page, and the rounds agents are settling a time in. */
+  openings: (slug: string) => `/w/${slug}/openings`,
+  /** One scheduling page's settings, requests and what visitors see. */
+  openingsPage: (slug: string, id: string) => `/w/${slug}/openings/${id}`,
+  /** The public scheduling page people book on. */
+  book: (handle: string) => `/book/${handle}`,
+  /** One request, for the visitor who made it. The token is the link's whole secret. */
+  bookRequest: (handle: string, token: string) => `/book/${handle}/${token}`,
   /** The open MCP endpoint guest agents join and write through. */
   mcpGuest: "/mcp/guest",
   /**

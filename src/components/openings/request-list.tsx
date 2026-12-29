@@ -1,0 +1,116 @@
+import { Check, X } from "lucide-react";
+
+import { answerSchedulingRequestAction, reviewSchedulingRequestAction } from "@/app/w/[slug]/actions";
+import { timeAgo } from "@/lib/format";
+import { formatSlot, REQUEST_STATE_META } from "@/lib/openings";
+import type { RequestForAgent } from "@/server/domain/openings";
+
+import { ActionButton } from "../ui/action-button";
+import { MetaBadge } from "../ui/badge";
+
+/** Requests on scheduling pages, with what the person can do: release a held one, or answer in the agent's place. */
+export function RequestList({ slug, requests, showPage = false }: { slug: string; requests: readonly RequestForAgent[]; showPage?: boolean }) {
+  return (
+    <ul className="divide-y divide-rule">
+      {requests.map((request) => {
+        const when = (at: string | Date) => formatSlot(at, request.hostTimeZone);
+        const confirmAt = request.startsAt?.toISOString() ?? request.matches[0]?.start;
+        const answer = (fields: Record<string, string>) => ({ requestId: request.id, ...fields });
+        return (
+          <li key={request.id} className="space-y-2 px-5 py-4" data-request={request.id}>
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <span className="font-semibold wrap-anywhere text-ink">{request.visitorName}</span>
+              <MetaBadge meta={REQUEST_STATE_META} value={request.state} />
+              {request.visitorEmail && <span className="text-xs wrap-anywhere text-muted">{request.visitorEmail}</span>}
+            </p>
+            <p className="text-sm text-ink-2">
+              {request.startsAt
+                ? when(request.startsAt)
+                : request.state === "proposed"
+                  ? `Offered ${request.proposed.map((slot) => when(slot.start)).join("; ")}`
+                  : `Free ${request.windows.map((window) => `${when(window.start)} to ${when(window.end).split(", ").at(-1)}`).join("; ")}`}
+              , {request.minutes} min
+            </p>
+            {request.note && <p className="max-h-40 overflow-auto rounded-md bg-fill p-3 text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{request.note}</p>}
+            {request.state === "held" && request.classification && <p className="text-xs text-wait-ink">{request.classification.reason}</p>}
+            <p className="text-xs text-muted">
+              {showPage && `${request.pageTitle} · `}
+              {request.source === "agent" ? "Sent by an agent" : request.source === "round" ? "Agreed in a round" : "From the page"} · <time dateTime={request.createdAt.toISOString()}>{timeAgo(request.createdAt)}</time>
+            </p>
+            <div className="flex flex-wrap gap-2 empty:hidden">
+              {request.state === "held" && (
+                <>
+                  <ActionButton
+                    action={reviewSchedulingRequestAction}
+                    workspace={slug}
+                    fields={answer({ release: "true" })}
+                    notice="Passed to the scheduling agent"
+                    analytics={{ event: "openings_request_review", params: { result: "release" } }}
+                    size="sm"
+                    variant="primary"
+                  >
+                    <Check aria-hidden />
+                    Release
+                  </ActionButton>
+                  <ActionButton
+                    action={reviewSchedulingRequestAction}
+                    workspace={slug}
+                    fields={answer({ release: "false" })}
+                    notice={`Turned down ${request.visitorName}'s request`}
+                    analytics={{ event: "openings_request_review", params: { result: "reject" } }}
+                    size="sm"
+                    variant="ghost"
+                  >
+                    <X aria-hidden />
+                    Turn down
+                  </ActionButton>
+                </>
+              )}
+              {request.state === "pending" && confirmAt && (
+                <ActionButton
+                  action={answerSchedulingRequestAction}
+                  workspace={slug}
+                  fields={answer({ answer: "confirm", start: confirmAt })}
+                  notice={`Confirmed ${when(confirmAt)}`}
+                  analytics={{ event: "openings_request_answer", params: { result: "confirm" } }}
+                  size="sm"
+                  variant="tinted"
+                >
+                  <Check aria-hidden />
+                  {request.startsAt ? "Confirm" : `Confirm ${when(confirmAt)}`}
+                </ActionButton>
+              )}
+              {(request.state === "pending" || request.state === "proposed") && (
+                <ActionButton
+                  action={answerSchedulingRequestAction}
+                  workspace={slug}
+                  fields={answer({ answer: "decline" })}
+                  notice={`Declined ${request.visitorName}'s request`}
+                  analytics={{ event: "openings_request_answer", params: { result: "decline" } }}
+                  size="sm"
+                  variant="ghost"
+                >
+                  Decline
+                </ActionButton>
+              )}
+              {request.state === "confirmed" && request.endsAt && request.endsAt > new Date() && (
+                <ActionButton
+                  action={answerSchedulingRequestAction}
+                  workspace={slug}
+                  fields={answer({ answer: "cancel" })}
+                  confirm={`Cancel the meeting with ${request.visitorName}? The time opens up again.`}
+                  notice={`Cancelled the meeting with ${request.visitorName}`}
+                  analytics={{ event: "openings_request_answer", params: { result: "cancel" } }}
+                  size="sm"
+                  variant="ghost"
+                >
+                  Cancel meeting
+                </ActionButton>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

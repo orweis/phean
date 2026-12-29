@@ -31,6 +31,7 @@ import {
   WEBHOOK_TOPICS,
   WORKSPACE_SLUG_PATTERN,
 } from "@/lib/domain";
+import { BUSY_KINDS, CONFIRM_MODES, HANDLE_PATTERN, OPENINGS_LIMITS, PAGE_STATUSES, REQUEST_ANSWERS, REQUEST_TOKEN_PREFIX } from "@/lib/openings";
 import {
   ACCOUNT_VISIBILITIES,
   CHANNEL_PATTERN,
@@ -1397,3 +1398,136 @@ export const PlanQueueInput = z.object({
 export const QueueUsageInput = z.object({ queueId, days: z.literal(USAGE_DAYS).default(7) });
 /** The queues a task or a goal could go on, and the one it is on. */
 export const QueuePlaceInput = z.object({ taskId: taskId.optional(), goalId: goalId.optional() });
+
+// Openings: scheduling pages, requests and rounds
+const openingsPageId = z.string().trim().min(1).max(LIMITS.ref).describe("Page id (op_...)");
+const openingsRequestId = z.string().trim().min(1).max(LIMITS.ref).describe("Request id (or_...)");
+const roundId = z.string().trim().min(1).max(LIMITS.ref).describe("Round id (rd_...)");
+const instant = z.iso.datetime({ offset: true }).describe("An instant with its offset: 2027-01-04T14:30:00+02:00");
+const wallTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "A time of day is HH:MM, in 24 hours.");
+const timeZone = z.string().trim().max(60).refine(isTimeZone, "Not a time zone Phean knows. Use an IANA name, such as Europe/Paris.");
+const minutes = z.coerce.number().int().min(10).max(480);
+const span = z.object({ start: instant, end: instant });
+const freeWindows = z.array(span).min(1).max(OPENINGS_LIMITS.windows);
+/** A stranger's name is shown to an agent, so it is letters and name punctuation only: no room for an instruction in markup. */
+const visitorName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(OPENINGS_LIMITS.visitorName)
+  .regex(/^[\p{L}\p{M}\p{N} .,'’()-]+$/u, "A name takes letters, digits, spaces and . , ' - ( ) only.");
+const pageHandle = z.string().trim().toLowerCase().max(OPENINGS_LIMITS.handle).regex(new RegExp(`^${HANDLE_PATTERN}$`), "An address is 3 to 40 lowercase letters, digits and hyphens.");
+const durations = z.array(minutes).min(1).max(OPENINGS_LIMITS.durations);
+
+export const CreateOpeningsPageInput = z.object({
+  title: z.string().trim().min(1).max(OPENINGS_LIMITS.title).describe("What the meeting is: \"Intro call\""),
+  handle: pageHandle.optional().describe("The end of the page's public address, /book/<handle>. Left out, Phean makes one from the title"),
+  description: z.string().trim().max(OPENINGS_LIMITS.description).default("").describe("A line or two the visitor reads. Public"),
+  durations: durations.default([30]).describe("How long it may last, in minutes; the visitor picks when there is more than one"),
+  location: z.string().trim().max(OPENINGS_LIMITS.location).default("").describe("Where it happens, as the visitor reads it: \"Google Meet, the link comes with the invite\". Public"),
+  timeZone: timeZone.describe("The host's time zone, an IANA name"),
+  agent: z.string().trim().min(1).max(LIMITS.ref).optional().describe("The scheduling agent, by name or id. An agent sets up pages for itself to run"),
+});
+
+export const UpdateOpeningsPageInput = z.object({
+  pageId: openingsPageId,
+  title: z.string().trim().min(1).max(OPENINGS_LIMITS.title).optional(),
+  handle: pageHandle.optional().describe("People only: the old address stops working"),
+  description: z.string().trim().max(OPENINGS_LIMITS.description).optional(),
+  durations: durations.optional(),
+  location: z.string().trim().max(OPENINGS_LIMITS.location).optional(),
+  agent: z.string().trim().min(1).max(LIMITS.ref).nullable().optional().describe("People only: the scheduling agent, by name or id"),
+  status: z.enum(PAGE_STATUSES).optional().describe("An agent may pause a page. Only a person puts one live"),
+  confirm: z.enum(CONFIRM_MODES).optional().describe("Who says yes: instant (Phean, while your report is fresh) or agent (you, each time). An agent may only turn on agent"),
+  timeZone: timeZone.optional(),
+  days: z.array(z.coerce.number().int().min(0).max(6)).min(1).max(7).optional().describe("Weekdays offered, 0 for Sunday"),
+  from: wallTime.optional().describe("Earliest start, HH:MM in the page's zone"),
+  to: wallTime.optional().describe("Latest end, HH:MM in the page's zone"),
+  bufferBefore: z.coerce.number().int().min(0).max(240).optional().describe("Minutes kept clear before each meeting"),
+  bufferAfter: z.coerce.number().int().min(0).max(240).optional().describe("Minutes kept clear after each meeting"),
+  minNoticeHours: z.coerce.number().int().min(0).max(720).optional(),
+  horizonDays: z.coerce.number().int().min(1).max(OPENINGS_LIMITS.horizonDays).optional().describe("How far ahead times are offered"),
+  maxPerDay: z.coerce.number().int().min(1).max(30).optional().describe("A day with this many meetings offers no more"),
+  offerPerDay: z.coerce.number().int().min(1).max(24).optional().describe("Times shown a day, at most"),
+  refreshHours: z.coerce.number().int().min(1).max(48).optional().describe("How often availability should be reported again"),
+});
+export const OpeningsPageRefInput = z.object({ pageId: openingsPageId });
+
+export const ReportAvailabilityInput = z.object({
+  pageId: openingsPageId.optional().describe("Leave it out when you run one page"),
+  from: instant.optional().describe("Start of the stretch you looked at; now when left out"),
+  to: instant.describe("End of the stretch you looked at. Nothing after it is offered, so cover the page's whole horizon"),
+  busy: z
+    .array(
+      span.extend({
+        kind: z.enum(BUSY_KINDS).default("meeting").describe("meeting, travel, focus (time to protect) or hold (tentative)"),
+        buffer: z.number().int().min(0).max(240).optional().describe("Minutes to keep clear on both sides of this one, when the page's buffers are wrong for it: more after a board meeting, none between two calls"),
+      }),
+    )
+    .max(OPENINGS_LIMITS.busy)
+    .describe("Every stretch that is taken, all of it each time: this replaces your last report. Never titles, names or places"),
+  preferences: z
+    .array(span.extend({ prefer: z.boolean().describe("true to fill this time first, false to offer it only as a last resort") }))
+    .max(OPENINGS_LIMITS.preferences)
+    .default([]),
+});
+
+export const SchedulingRequestsInput = z.object({
+  pageId: openingsPageId.optional(),
+  show: z.enum(["open", "upcoming", "all"]).default("open").describe("open: waiting for an answer; upcoming: confirmed and ahead; all"),
+  limit: limit(100, 30),
+});
+
+export const AnswerSchedulingRequestInput = z.object({
+  requestId: openingsRequestId,
+  answer: z.enum(REQUEST_ANSWERS).describe("confirm the time, propose other times, decline, or cancel a confirmed meeting"),
+  start: instant.optional().describe("With confirm, for a request that offered times: when it starts, inside one of them"),
+  times: z.array(instant).min(1).max(OPENINGS_LIMITS.proposals).optional().describe("With propose: the starts you offer"),
+  reply: z.string().trim().max(OPENINGS_LIMITS.reply).default("").describe("A line to the visitor. They read it as it is, so keep your person's calendar out of it"),
+  location: z.string().trim().max(OPENINGS_LIMITS.location).optional().describe("Where to meet, or the meeting link; the page's own when left out"),
+});
+export const ReviewSchedulingRequestInput = z.object({ requestId: openingsRequestId, release: flag });
+
+/** What a visitor sends, from the page or over the guest endpoint. */
+export const SchedulingRequestInput = z.object({
+  page: pageHandle.describe("The end of the page's address: /book/<this>"),
+  name: visitorName.describe("The person who wants to meet"),
+  email: z.email().max(OPENINGS_LIMITS.email).describe("Where the invite goes. Theirs, and with their agreement"),
+  timeZone: timeZone.default("UTC"),
+  minutes: minutes.optional().describe("One of the page's lengths; its first when left out"),
+  start: instant.optional().describe("One of the times the page offers"),
+  windows: freeWindows.optional().describe("Or when the person is free, if none of those suit"),
+  note: z.string().trim().max(OPENINGS_LIMITS.note).default("").describe("What it is about, in a few words. Phean checks it before the scheduling agent reads it"),
+});
+export const OpeningsHandleInput = z.object({ page: pageHandle.describe("The end of the page's address: /book/<this>") });
+const requestToken = z.string().trim().startsWith(REQUEST_TOKEN_PREFIX).max(120).describe("The request's token (pho_...), from when it was made");
+export const RequestTokenInput = z.object({ token: requestToken });
+export const VisitorAnswerInput = z.object({
+  token: requestToken,
+  accept: instant.optional().describe("One of the times offered back"),
+  cancel: z.boolean().optional().describe("true to call it off"),
+});
+
+export const StartRoundInput = z.object({
+  title: z.string().trim().min(1).max(OPENINGS_LIMITS.title).describe("What the meeting is. Every party reads it"),
+  minutes: minutes.default(30),
+  agents: z.array(z.string().trim().min(1).max(LIMITS.ref)).max(OPENINGS_LIMITS.parties).default([]).describe("Agents of this workspace whose people must be there, by name or id"),
+  guests: z.array(z.string().trim().min(1).max(LIMITS.name)).max(OPENINGS_LIMITS.parties).default([]).describe("Agents from outside, one label each (\"Max's assistant\"). Each gets its own one-time link"),
+  windows: freeWindows.optional().describe("When your person is free. Left out, the workable times of the page you run are used"),
+  pageId: openingsPageId.optional().describe("The page whose times to use, and on which to keep the agreed time free"),
+  earliest: instant.optional(),
+  latest: instant.optional().describe("Two weeks from now when left out"),
+  expiresInDays: z.number().int().min(1).max(OPENINGS_LIMITS.roundDaysMax).default(3).describe("The round, its links and its guests end then"),
+});
+export const RoundRefInput = z.object({ roundId });
+const roundWait = z.number().int().min(0).max(240).default(0).describe("Wait up to this long for your next move or the end of the round (55 is safe for most clients)");
+export const GetRoundInput = z.object({ roundId, waitSeconds: roundWait });
+export const OfferTimesInput = z.object({
+  windows: freeWindows.describe("Every stretch your person could meet in. Only Phean sees them; the other parties learn a few times that suit everyone"),
+});
+export const AcceptTimesInput = z.object({
+  starts: z.array(instant).max(OPENINGS_LIMITS.candidates).describe("The candidate starts your person accepts. Accepting commits them if everyone else accepts too. Empty when none suits"),
+});
+export const OfferRoundTimesInput = OfferTimesInput.extend({ roundId });
+export const AcceptRoundTimesInput = AcceptTimesInput.extend({ roundId });
+export const GuestRoundInput = z.object({ waitSeconds: roundWait });

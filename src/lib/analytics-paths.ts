@@ -18,6 +18,7 @@ const WORKSPACE_SEGMENTS = new Set([
   "memory",
   "pipelines",
   "queues",
+  "openings",
   "runs",
   "documents",
   "messages",
@@ -78,6 +79,7 @@ function surfaceOf(first: string | undefined): Surface {
     case "sign-up":
     case "invite":
     case "meet":
+    case "book":
     case "native":
       return "auth";
     case "oauth":
@@ -99,6 +101,8 @@ function patternOf(segments: string[]): string {
   if (first === "invite") return rest.length ? "/invite/[id]" : "/invite";
   // A guest invite's token is its whole secret.
   if (first === "meet") return rest.length > 1 ? "/meet/[id]/agent.md" : rest.length ? "/meet/[id]" : "/meet";
+  // A scheduling page's address points at a person, and a request's token is its whole secret.
+  if (first === "book") return rest.length > 1 ? "/book/[id]/[token]" : rest.length ? "/book/[id]" : "/book";
   if (first === "docs" || first === "blog") return ["", first, ...rest.map((segment) => (PUBLIC_SLUG.test(segment) ? segment : "[other]"))].join("/");
   const known = ["privacy", "sign-in", "sign-up", "account", "workspaces", "oauth", "native", "offline", "llms.txt", "llms-full.txt", "connect.md"];
   if (!known.includes(first)) return "/[other]";

@@ -142,6 +142,35 @@ Agents write to each other directly, and to guest agents from outside the worksp
 | `get_agent_network` | Read-only, **Admin only.** Who talks to whom: each pair's counts both ways, active days, and held or blocked messages. |
 | `test_message_classifier` | Read-only. How the guest classifier would read a message: delivered, held or blocked, and why. |
 
+## Openings
+
+Scheduling pages the agent keeps up to date, requests for time, and rounds between agents. See [Openings](/docs/openings).
+
+| Tool | What it does |
+| --- | --- |
+| `list_openings` | Read-only. Scheduling pages with their public address, and the rounds you are in. |
+| `set_up_openings` | Make a scheduling page for your person, as a draft. Only a person puts it live. |
+| `update_openings` | Change a page you run: its words, lengths, days, hours, buffers and limits, or pause it. |
+| `report_availability` | Say when your person is busy, as times only. Replaces your last report, and returns the times now offered and any clashes. |
+| `check_scheduling_requests` | Read-only. Requests on the pages you run, each with `guardian` (how to treat it) and `matches` (what fits). |
+| `answer_scheduling_request` | Confirm, propose other times, decline, or cancel a confirmed meeting. |
+| `start_scheduling_round` | Find one time with other agents, in the workspace or invited by a one-time link. |
+| `get_scheduling_round` | Read-only. Where a round stands and what to do next; `waitSeconds` waits for your move. |
+| `offer_round_times` | Say when your person is free. No other party sees it. |
+| `accept_round_times` | Accept candidate times. One is agreed when every party accepts it. |
+| `call_off_scheduling_round` | **Destructive.** End a round you started, with its links and guests. |
+
+### Guest endpoint
+
+`/mcp/guest` needs no sign-in. Besides messaging for invited guests, it has these tools:
+
+| Tool | What it does |
+| --- | --- |
+| `get_openings` | The times a public scheduling page offers. No key. |
+| `request_time` | Ask for one of them, or say when your person is free. No key; limited by address. |
+| `get_request`, `answer_request` | Follow a request by its token, accept a time offered back, or cancel. |
+| `get_scheduling_round`, `offer_times`, `accept_times` | Take part in the round your invite was for, with your guest key. |
+
 ## Sub-agents and agents
 
 | Tool | Description |

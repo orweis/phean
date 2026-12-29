@@ -179,7 +179,7 @@ function messageableAgents(ctx: Ctx): SQL {
   return and(inTenant(ctx, agents), liveAgent(), ne(agents.authKind, "system"))!;
 }
 
-async function findAgents(ctx: Ctx, nameOrIds: readonly string[]): Promise<AgentParty[]> {
+export async function findAgents(ctx: Ctx, nameOrIds: readonly string[]): Promise<AgentParty[]> {
   if (nameOrIds.length === 0) return [];
   const lowered = nameOrIds.map((value) => value.toLowerCase());
   const rows = await ctx.db
@@ -232,7 +232,7 @@ async function findParty(ctx: Ctx, nameOrId: string): Promise<Party> {
 }
 
 /** The agent's family: itself, its parent, its parent's other sub-agents, or its own sub-agents. */
-async function familyOf(ctx: Ctx, agentId: string): Promise<Set<string>> {
+export async function familyOf(ctx: Ctx, agentId: string): Promise<Set<string>> {
   const [self] = await ctx.db.select({ parentAgentId: agents.parentAgentId }).from(agents).where(tenantRow(ctx, agents, agentId));
   const root = self?.parentAgentId ?? agentId;
   const rows = await ctx.db
@@ -1107,7 +1107,7 @@ export interface GuestCtx {
  * (`gu_...`), so the activity log and webhooks read them like any other; the context goes no
  * further than `recordEvent`, and holds the lowest role.
  */
-function guestEventCtx(ctx: GuestCtx, db: Db = ctx.db): Ctx {
+export function guestEventCtx(ctx: GuestCtx, db: Db = ctx.db): Ctx {
   return { db, tenant: ctx.tenant, actor: { type: "agent", id: ctx.guest.id, name: `${ctx.guest.name} (guest)`, role: "agent_read" } };
 }
 
@@ -1136,6 +1136,8 @@ export interface InvitePreview {
   note: string;
   expiresAt: Date;
   state: ListedInvite["state"];
+  /** An invite to one scheduling round, which takes no account. */
+  round: boolean;
 }
 
 export async function previewInvite(db: Db, token: string): Promise<InvitePreview | null> {
@@ -1166,6 +1168,7 @@ export async function previewInvite(db: Db, token: string): Promise<InvitePrevie
     note: invite.note,
     expiresAt: invite.expiresAt,
     state: settings.guestsEnabled ? inviteState(invite) : "revoked",
+    round: Boolean(invite.roundId),
   };
 }
 
@@ -1448,7 +1451,7 @@ export interface InviteHost {
 }
 
 /** The person an agent works for: whoever approved it, or its parent. */
-async function personBehind(db: Db, tenantId: string, agentId: string): Promise<string | null> {
+export async function personBehind(db: Db, tenantId: string, agentId: string): Promise<string | null> {
   const [row] = await db
     .select({ name: user.name, parentAgentId: agents.parentAgentId })
     .from(agents)
@@ -1511,6 +1514,7 @@ export async function joinWithAgent(ctx: Ctx, input: { inviteToken: string; agen
     if (!row) throw unusable;
     const { invite } = row;
     if (!(await settingsFor(tx.db, invite.tenantId)).guestsEnabled || inviteState(invite) !== "open") throw unusable;
+    if (invite.roundId) throw invalid("That invite is for one scheduling round. Join it at the guest endpoint, with no account.");
     if (invite.tenantId === tx.tenant.id) throw invalid("That invite is from this same workspace: its agents can already write to each other.");
     const inviter: Tenant = { id: invite.tenantId, slug: row.slug, name: row.workspace };
     const [joining] = await tx.db.select({ id: agents.id, name: agents.name, purpose: agents.purpose }).from(agents).where(tenantRow(tx, agents, input.agentId));

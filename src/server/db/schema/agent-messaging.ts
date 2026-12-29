@@ -43,6 +43,8 @@ export const agentInvites = pgTable(
     expiresAt: timestampTz("expires_at").notNull(),
     usedAt: timestampTz("used_at"),
     guestId: text("guest_id"),
+    /** Set for an invite to one scheduling round (`openings_rounds`): it admits a guest without an account, for that round only. */
+    roundId: text("round_id"),
     revokedAt: timestampTz("revoked_at"),
     /** Put away by a person: hidden from the Guests page unless they ask for archived ones. */
     archivedAt: timestampTz("archived_at"),
