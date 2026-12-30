@@ -2,11 +2,11 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { ROUTINE_API_VERSION, ROUTINE_BETA, ROUTINE_TEXT_MAX } from "@byo/core/webhooks";
 
 import { copiedBlockOf, headingId, plainHeading, setupClientOf, skillsIn } from "@/lib/docs";
 import { DOC_SECTIONS, DOC_SLUGS, docSectionOf, isDocSlug, loadDoc, parseDoc, type DocPage } from "@/server/docs";
 import { TOOLS } from "@/server/mcp/tools";
-import { ROUTINE_API_VERSION, ROUTINE_BETA, ROUTINE_TEXT_MAX } from "@/server/webhooks/routines";
 
 const pages: DocPage[] = await Promise.all(DOC_SLUGS.map(loadDoc));
 

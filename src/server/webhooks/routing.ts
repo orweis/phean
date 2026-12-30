@@ -1,22 +1,12 @@
-import { and, eq, inArray, or, sql } from "drizzle-orm";
-import { liveAgent } from "@byo/core/domain";
+import type { RoutedEvent } from "@byo/core/webhooks";
 
-import { WATCHED_ENTITY_TYPES, type WatchedEntityType, type WatchReason, type WebhookTopic } from "@/lib/domain";
+import type { WebhookTopic } from "@/lib/domain";
 
-import type { Db } from "../db/client";
-import { agents, watches, webhookDeliveries, webhooks } from "../db/schema";
-import type { Ctx } from "../domain/context";
-
-/** The slice of an event that routing reads. */
-export interface RoutedEvent {
-  id: number;
-  action: string;
-  entityType: string;
-  entityId: string;
-  data: Record<string, unknown>;
-}
-
-type WatchedType = WatchedEntityType;
+/*
+ * Which of Phean's events reach which agents, and why. The rules themselves (watches, topics, scope,
+ * sub-agents, the outbox, signing and sending) are the framework's, in `@byo/core/webhooks`; this is
+ * what `src/byo.ts` tells it about Phean's events.
+ */
 
 /**
  * Human decisions an agent waits on: an answer to its question (or the answer taken back, which
@@ -25,28 +15,28 @@ type WatchedType = WatchedEntityType;
 const DECISION_ACTIONS = new Set(["task.input_answered", "task.input_retracted", "goal.approved", "goal.reactivated", "goal.achieved", "goal.abandoned"]);
 
 /** Events about an agent's own question, delivered to it whatever it watches. */
-export const ANSWER_ACTIONS = new Set(["task.input_answered", "task.input_retracted"]);
+const ANSWER_ACTIONS = new Set(["task.input_answered", "task.input_retracted"]);
 
 /**
  * A task being handed to an agent by name, delivered to it whatever it watches: the handoff, and a
  * pipeline's resend of one no one picked up (`task.handoff_retried`, with `retry`, `retryCount` and
  * `reason` in its data).
  */
-export const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
+const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
 
 /**
  * What a person decided about a comms agent's own accounts, and changes to the filter prompt it
  * judges by: delivered to that agent (`your_comms_account`) whatever it subscribes to. Event data
  * names the account's agent (`agentId`), or every comms agent for a prompt change (`agentIds`).
  */
-export const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
+const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
 
 /**
  * A message to an agent, from another agent or a guest (or a guest's message a person released):
  * delivered to its recipient (`messaged_you`) whatever it subscribes to, like a handoff. The data
  * names the recipient (`toAgentId`) and never carries the text, which the agent reads from its inbox.
  */
-export const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
+const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
 
 /**
  * A Smart Queue waking one of its agents: its orchestrator when the plan needs it (`plan_queue`), a
@@ -54,7 +44,7 @@ export const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
  * (`report_usage`). And Openings: a page whose availability is due (`refresh_openings`), a meeting
  * request to answer (`scheduling_request`), a round that needs its party (`scheduling_round`). Delivered to `toAgentId` whatever it subscribes to.
  */
-export const WAKES = new Map([
+const WAKES = new Map([
   ["queue.plan_requested", "plan_queue"],
   ["queue.work_ready", "queue_work"],
   ["usage.report_due", "report_usage"],
@@ -84,26 +74,14 @@ export function topicsOf(action: string): WebhookTopic[] {
   return topics;
 }
 
-/**
- * Whether anyone can hear an event: it belongs to a topic, or it is a message or a wake-up, which reaches its
- * recipient whatever it subscribes to and so has no topic of its own. The outbox and the realtime
- * stream both filter by this, never by `topicsOf` alone, or messages would never leave.
- */
-export function isRoutable(action: string): boolean {
-  return topicsOf(action).length > 0 || MESSAGE_ACTIONS.has(action) || WAKES.has(action);
-}
-
-const isWatched = (type: string): type is WatchedType => (WATCHED_ENTITY_TYPES as readonly string[]).includes(type);
 const idIn = (data: Record<string, unknown>, key: string) => (typeof data[key] === "string" ? (data[key] as string) : null);
 
 /**
- * The objects an event concerns, each with the reason a watcher of it gets the event: the object
- * itself, the goal it is filed under (or its parent goal, for a sub-goal), and the task a memory
- * is about.
+ * What an event concerns beyond its own entity, each with the reason a watcher of it hears the event:
+ * the goal it is filed under (or its parent goal, for a sub-goal), and the task a memory is about.
  */
-export function concerns(event: RoutedEvent): { type: WatchedType; id: string; reason: string }[] {
-  const keys: { type: WatchedType; id: string; reason: string }[] = [];
-  if (isWatched(event.entityType)) keys.push({ type: event.entityType, id: event.entityId, reason: `watching:${event.entityType}` });
+export function related(event: RoutedEvent): { type: "goal" | "task"; id: string; reason: string }[] {
+  const keys: { type: "goal" | "task"; id: string; reason: string }[] = [];
   const goalId = idIn(event.data, "goalId") ?? idIn(event.data, "parentGoalId");
   if (goalId && !(event.entityType === "goal" && event.entityId === goalId)) keys.push({ type: "goal", id: goalId, reason: "in_watched_goal" });
   const taskId = idIn(event.data, "taskId");
@@ -111,192 +89,29 @@ export function concerns(event: RoutedEvent): { type: WatchedType; id: string; r
   return keys;
 }
 
-/**
- * Phean follows what an agent works on: acting on a task, goal or memory makes the agent a watcher
- * of it. Forgetting a memory ends every watch on it.
- */
-export async function trackActorWatches(ctx: Ctx, rows: readonly RoutedEvent[]): Promise<void> {
-  const forgotten = rows.filter((row) => row.action === "memory.forgotten").map((row) => row.entityId);
-  if (forgotten.length) {
-    await ctx.db.delete(watches).where(and(eq(watches.tenantId, ctx.tenant.id), eq(watches.entityType, "memory"), inArray(watches.entityId, forgotten)));
-  }
-  if (ctx.actor.type !== "agent") return;
-  const touched = rows.filter((row) => isWatched(row.entityType) && row.action !== "memory.forgotten");
-  if (touched.length === 0) return;
-  await ctx.db
-    .insert(watches)
-    .values(touched.map((row) => ({ tenantId: ctx.tenant.id, agentId: ctx.actor.id, entityType: row.entityType as WatchedType, entityId: row.entityId, reason: "auto" as const })))
-    .onConflictDoNothing();
+/** Why an agent hears an event that names it, whatever it watches: an answer to its question, or a decision about its comms account. */
+export function direct(event: RoutedEvent, agentId: string, inTopics: boolean): string[] {
+  if (inTopics && ANSWER_ACTIONS.has(event.action) && event.data.agentId === agentId) return ["asked_by_you"];
+  const named = event.data.agentId === agentId || (Array.isArray(event.data.agentIds) && event.data.agentIds.includes(agentId));
+  return named && COMMS_AGENT_ACTIONS.has(event.action) ? ["your_comms_account"] : [];
 }
 
-/** What one listening agent (a webhook, or a realtime stream) asked to hear. */
-export interface Listener {
-  agentId: string;
-  topics: readonly WebhookTopic[];
-  scope: "related" | "all";
-}
+const withReason = (actions: Iterable<string>, reason: string) => Object.fromEntries([...actions].map((action) => [action, reason]));
 
-/** What an agent follows: `type|id` of each watched object, with why it follows it. */
-export type Watching = ReadonlyMap<string, WatchReason>;
+/** Events sent to one agent by name (`toAgentId`), whatever it subscribes to, with the reason it hears each. */
+export const ADDRESSED: Readonly<Record<string, string>> = {
+  ...withReason(HANDOFF_ACTIONS, "handed_to_you"),
+  ...withReason(MESSAGE_ACTIONS, "messaged_you"),
+  ...Object.fromEntries(WAKES),
+};
 
-/**
- * A listener's sub-agents: their names by id, and what they handed off (`type|id` → the sub-agents
- * that follow it as a handoff). A parent hears how its sub-agents' handoffs go, and of tasks handed
- * to them by name, since a sub-agent (one sharing its parent's token, especially) rarely listens itself.
- */
-export interface Family {
-  names: ReadonlyMap<string, string>;
-  handoffs: ReadonlyMap<string, readonly string[]>;
-}
-
-const NO_FAMILY: Family = { names: new Map(), handoffs: new Map() };
-
-/** A sub-agent an event reached its parent for. */
-export interface ForAgent {
-  id: string;
-  name: string;
-}
-
-/** Why a listener hears an event, and which of its sub-agents the handoff reasons were for (empty when they were all its own). */
-export interface Routed {
-  reasons: string[];
-  forAgents: ForAgent[];
-}
-
-/**
- * Why `listener` hears `event`, or nothing when it does not: an answer to its own question, an
- * object it watches (`watching`), or, with scope "all", any event in its topics. Handoffs reach
- * an agent whatever its topics: a task handed to it (`handed_to_you`), and every change to a task
- * it handed off (`handed_off_by_you`), since it passed that work on and must hear how it ends. Both
- * also reach it for its sub-agents (`family`), naming them in `forAgents`. An agent never hears
- * about its own actions, and hears nothing for a sub-agent about what that sub-agent did itself.
- */
-export function routeEvent(event: RoutedEvent, listener: Listener, watching: Watching, actorAgentId: string | null, family: Family = NO_FAMILY): Routed {
-  if (listener.agentId === actorAgentId) return { reasons: [], forAgents: [] };
-  const inTopics = topicsOf(event.action).some((topic) => listener.topics.includes(topic));
-  const reasons = new Set<string>();
-  const forAgents = new Set<string>();
-  /** A family member's handoff reason, unless that member is the one acting. */
-  const forSubagent = (agentId: string, reason: string) => {
-    if (agentId === actorAgentId || !family.names.has(agentId)) return;
-    reasons.add(reason);
-    forAgents.add(agentId);
+/** What a Claude Code routine is told about an event beyond its summary. A resent handoff says why, and how to stop it. */
+export function routineNote({ data, reasons }: { data: Record<string, unknown>; reasons: readonly string[] }): { mark?: string; advice: string } {
+  const read = "Read it with collect_answers and get_task.";
+  if (data.retry !== true) return { advice: read };
+  return {
+    mark: `RETRY ${typeof data.retryCount === "number" ? data.retryCount : "?"}${typeof data.reason === "string" && data.reason ? ` (${data.reason})` : ""}: `,
+    // For the agent the handoff waits on, not for those who only follow the task.
+    advice: reasons.includes("handed_to_you") ? "This resends a handoff you have not picked up yet: claim_task it to pick it up, and Phean stops resending." : read,
   };
-  if (inTopics && ANSWER_ACTIONS.has(event.action) && event.data.agentId === listener.agentId) reasons.add("asked_by_you");
-  if (COMMS_AGENT_ACTIONS.has(event.action)) {
-    const named = event.data.agentId === listener.agentId || (Array.isArray(event.data.agentIds) && event.data.agentIds.includes(listener.agentId));
-    if (named) reasons.add("your_comms_account");
-  }
-  if (MESSAGE_ACTIONS.has(event.action)) {
-    if (event.data.toAgentId === listener.agentId) reasons.add("messaged_you");
-    else if (typeof event.data.toAgentId === "string") forSubagent(event.data.toAgentId, "messaged_you");
-  }
-  const wake = WAKES.get(event.action);
-  if (wake) {
-    if (event.data.toAgentId === listener.agentId) reasons.add(wake);
-    else if (typeof event.data.toAgentId === "string") forSubagent(event.data.toAgentId, wake);
-  }
-  if (HANDOFF_ACTIONS.has(event.action)) {
-    if (event.data.toAgentId === listener.agentId) reasons.add("handed_to_you");
-    else if (typeof event.data.toAgentId === "string") forSubagent(event.data.toAgentId, "handed_to_you");
-  }
-  for (const key of concerns(event)) {
-    const id = `${key.type}|${key.id}`;
-    for (const subagent of family.handoffs.get(id) ?? []) forSubagent(subagent, "handed_off_by_you");
-    const followed = watching.get(id);
-    if (!followed) continue;
-    if (followed === "handoff") reasons.add("handed_off_by_you");
-    if (inTopics) reasons.add(key.reason);
-  }
-  if (inTopics && reasons.size === 0 && listener.scope === "all") reasons.add("workspace");
-  return { reasons: [...reasons], forAgents: [...forAgents].sort().map((id) => ({ id, name: family.names.get(id)! })) };
-}
-
-/** Just the reasons `routeEvent` gives. */
-export function reasonsFor(event: RoutedEvent, listener: Listener, watching: Watching, actorAgentId: string | null, family?: Family): string[] {
-  return routeEvent(event, listener, watching, actorAgentId, family).reasons;
-}
-
-/** Indexes watch rows (`type`, `id`, `reason`) as `reasonsFor` reads them. */
-export function watchingOf(rows: readonly { type: string; id: string; reason: WatchReason }[]): Map<string, WatchReason> {
-  return new Map(rows.map((row) => [`${row.type}|${row.id}`, row.reason]));
-}
-
-/** What each listening agent follows among the objects `events` concern, with its family's handoffs. */
-export interface Follows {
-  watching: Watching;
-  family: Family;
-}
-
-/**
- * Reads, for each of `agentIds` in one workspace, its watches on the objects `rows` concern, and
- * its sub-agents with their handoff follows on them: what `routeEvent` needs to route `rows`.
- */
-export async function loadFollows(db: Db, tenantId: string, agentIds: readonly string[], rows: readonly RoutedEvent[]): Promise<Map<string, Follows>> {
-  const follows = new Map<string, Follows>();
-  if (agentIds.length === 0) return follows;
-  const subagents = await db
-    .select({ id: agents.id, name: agents.name, parentAgentId: agents.parentAgentId })
-    .from(agents)
-    .where(and(eq(agents.tenantId, tenantId), inArray(agents.parentAgentId, [...agentIds])));
-  const keys = rows.flatMap(concerns);
-  // The framework stores the type and reason as text; only Phean's own values are ever written.
-  const watched = keys.length
-    ? ((await db
-        .select({ agentId: watches.agentId, type: watches.entityType, id: watches.entityId, reason: watches.reason })
-        .from(watches)
-        .where(
-          and(
-            eq(watches.tenantId, tenantId),
-            inArray(watches.agentId, [...agentIds, ...subagents.map((agent) => agent.id)]),
-            or(...keys.map((key) => sql`(${watches.entityType} = ${key.type} and ${watches.entityId} = ${key.id})`)),
-          ),
-        )) as { agentId: string; type: WatchedType; id: string; reason: WatchReason }[])
-    : [];
-  for (const agentId of agentIds) {
-    const mine = subagents.filter((agent) => agent.parentAgentId === agentId);
-    const handoffs = new Map<string, string[]>();
-    for (const row of watched) {
-      if (row.reason !== "handoff" || !mine.some((agent) => agent.id === row.agentId)) continue;
-      const key = `${row.type}|${row.id}`;
-      handoffs.set(key, [...(handoffs.get(key) ?? []), row.agentId]);
-    }
-    follows.set(agentId, {
-      watching: watchingOf(watched.filter((row) => row.agentId === agentId)),
-      family: { names: new Map(mine.map((agent) => [agent.id, agent.name])), handoffs },
-    });
-  }
-  return follows;
-}
-
-/**
- * Writes the outbox: one delivery per (active webhook, event) for every live agent the event
- * concerns (an agent whose access lapsed hears nothing until it is renewed), in the caller's
- * transaction. Returns how many were queued, so the caller knows to wake the dispatcher once the
- * transaction commits.
- */
-export async function enqueueDeliveries(ctx: Ctx, rows: readonly RoutedEvent[]): Promise<number> {
-  const routable = rows.filter((row) => isRoutable(row.action));
-  if (routable.length === 0) return 0;
-
-  const hooks = await ctx.db
-    .select({ id: webhooks.id, agentId: webhooks.agentId, topics: webhooks.topics, scope: webhooks.scope })
-    .from(webhooks)
-    .innerJoin(agents, and(eq(agents.tenantId, webhooks.tenantId), eq(agents.id, webhooks.agentId)))
-    .where(and(eq(webhooks.tenantId, ctx.tenant.id), eq(webhooks.status, "active"), liveAgent()));
-  if (hooks.length === 0) return 0;
-
-  const follows = await loadFollows(ctx.db, ctx.tenant.id, hooks.map((hook) => hook.agentId), routable);
-  const actorAgent = ctx.actor.type === "agent" ? ctx.actor.id : null;
-
-  const deliveries = routable.flatMap((event) =>
-    hooks.flatMap((hook) => {
-      const follow = follows.get(hook.agentId);
-      const { reasons, forAgents } = routeEvent(event, { ...hook, topics: hook.topics as WebhookTopic[] }, follow?.watching ?? new Map(), actorAgent, follow?.family);
-      return reasons.length ? [{ tenantId: ctx.tenant.id, webhookId: hook.id, eventId: event.id, reasons, forAgents: forAgents.length ? forAgents : null }] : [];
-    }),
-  );
-  if (deliveries.length === 0) return 0;
-  await ctx.db.insert(webhookDeliveries).values(deliveries).onConflictDoNothing();
-  return deliveries.length;
 }

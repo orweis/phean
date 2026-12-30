@@ -1,6 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { assertWebhookUrlSafe, backoffSeconds, type DispatchDeps, dispatchDue, isPrivateAddress, isRoutineFireUrl, MAX_CONSECUTIVE_FAILURES, ROUTINE_BETA, ROUTINE_TEXT_MAX, routineText, setDispatchScheduler, verifySignature, type WebhookPayload } from "@byo/core/webhooks";
 
+import { PHEAN } from "@/byo";
 import { agents, member, webhookDeliveries, webhooks } from "@/server/db/schema";
 import { agentContext, approveAgent, authenticateAgentToken, createSubagent, resolveNamedSubagent, resolveOAuthAgent, revokeAgent } from "@/server/domain/agents";
 import type { Ctx } from "@/server/domain/context";
@@ -23,11 +25,6 @@ import {
   updateTask,
 } from "@/server/domain/tasks";
 import { configureWebhook, deleteWebhook, getWebhook, listWatches, pingWith, registerWebhook, unwatch, watch } from "@/server/domain/webhooks";
-import { backoffSeconds, dispatchDue, MAX_CONSECUTIVE_FAILURES, type DispatchDeps, type WebhookPayload } from "@/server/webhooks/dispatch";
-import { isRoutineFireUrl, ROUTINE_BETA, ROUTINE_TEXT_MAX, routineText } from "@/server/webhooks/routines";
-import { SIGNATURE_HEADER, verifySignature } from "@/server/webhooks/signing";
-import { setDispatchScheduler } from "@/server/webhooks/trigger";
-import { assertWebhookUrlSafe, isPrivateAddress } from "@/server/webhooks/url-safety";
 
 import { addMember, asUser, connectAgent, createTestDb, seedUser, seedWorkspace, type TestDb, type Workspace } from "./support/db";
 
@@ -441,9 +438,9 @@ describe("delivering", () => {
     expect(await dispatchDue(testDb.db, deps)).toMatchObject({ delivered: expect.any(Number), failed: 0 });
     const [request, ...more] = mine(received, url);
     expect(more).toEqual([]);
-    expect(verifySignature(secret, request!.body, request!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
-    expect(verifySignature("whsec_wrong", request!.body, request!.headers.get(SIGNATURE_HEADER)!)).toBe(false);
-    expect(verifySignature(secret, `${request!.body} `, request!.headers.get(SIGNATURE_HEADER)!)).toBe(false);
+    expect(verifySignature(secret, request!.body, request!.headers.get(PHEAN.signatureHeader)!)).toBe(true);
+    expect(verifySignature("whsec_wrong", request!.body, request!.headers.get(PHEAN.signatureHeader)!)).toBe(false);
+    expect(verifySignature(secret, `${request!.body} `, request!.headers.get(PHEAN.signatureHeader)!)).toBe(false);
     expect(request!.headers.get("Phean-Delivery-Id")).toBe(request!.payload.deliveryId);
     expect(request!.payload).toMatchObject({ type: "phean.events", workspace: { slug: ws.tenant.slug }, agent: { name: "Scout" } });
     expect(request!.payload.events.map((event) => event.data.changed)).toEqual([["title"], ["title"], ["title"]]);
@@ -532,7 +529,7 @@ describe("delivering", () => {
     for (const request of sent) {
       expect(request.headers.get("authorization")).toBe("Bearer endpoint-key-123");
       expect(request.headers.get("x-team")).toBe("ops");
-      expect(request.headers.get(SIGNATURE_HEADER)).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/);
+      expect(request.headers.get(PHEAN.signatureHeader)).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/);
       expect(request.headers.get("content-type")).toBe("application/json");
     }
 
@@ -566,7 +563,7 @@ describe("delivering", () => {
     expect(result).toMatchObject({ ok: true, status: 200, webhookStatus: "active" });
     const [ping] = mine(received, url);
     expect(ping!.payload).toMatchObject({ type: "phean.ping", events: [] });
-    expect(verifySignature(secret, ping!.body, ping!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
+    expect(verifySignature(secret, ping!.body, ping!.headers.get(PHEAN.signatureHeader)!)).toBe(true);
     expect((await getWebhook(scout, {})).webhook).toMatchObject({ consecutiveFailures: 0 });
   });
 });
@@ -601,7 +598,7 @@ describe("people set webhooks up", () => {
     await dispatchDue(testDb.db, after.deps);
     const [sent] = mine(after.received, url);
     expect(sent!.headers.get("authorization")).toBe("Bearer from-a-person");
-    expect(verifySignature(again.secret, sent!.body, sent!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
+    expect(verifySignature(again.secret, sent!.body, sent!.headers.get(PHEAN.signatureHeader)!)).toBe(true);
   });
 
   it("adds a webhook for an agent, shows a secret it made once, and keeps write-only values on later saves", async () => {
@@ -615,7 +612,7 @@ describe("people set webhooks up", () => {
     const [first] = mine(ping.received, url);
     expect(first!.payload).toMatchObject({ type: "phean.ping", agent: { id: ws.closer.agentId, name: "Closer" } });
     expect(first!.headers.get("x-api-key")).toBe("k-1");
-    expect(verifySignature(added.secret!, first!.body, first!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
+    expect(verifySignature(added.secret!, first!.body, first!.headers.get(PHEAN.signatureHeader)!)).toBe(true);
 
     // A blank (null) value keeps the stored one; a new header needs its value; the endpoint's own secret replaces Phean's.
     await expect(configureWebhook(human, { agentId: ws.closer.agentId, url, topics: ["decisions"], headers: { "X-Api-Key": null, "X-Team": null } })).rejects.toMatchObject({
@@ -630,7 +627,7 @@ describe("people set webhooks up", () => {
     const [second] = mine(again.received, url);
     expect(second!.headers.get("x-api-key")).toBe("k-1");
     expect(second!.headers.get("x-team")).toBe("ops");
-    expect(verifySignature(own, second!.body, second!.headers.get(SIGNATURE_HEADER)!)).toBe(true);
+    expect(verifySignature(own, second!.body, second!.headers.get(PHEAN.signatureHeader)!)).toBe(true);
 
     // A header left out is removed; generating rotates the secret and shows the new one.
     const rotated = await configureWebhook(human, { agentId: ws.closer.agentId, url, topics: ["decisions"], headers: {}, secret: "generate" });
@@ -872,6 +869,7 @@ describe("a Claude Code routine as the webhook", () => {
     // Other events carry no mark.
     const plain = routineText(JSON.stringify({ type: "phean.events", agent: { name: "Scout" }, workspace: { name: "Acme" }, events: [{ summary: "Dana answered", reasons: ["asked_by_you"] }] }));
     expect(plain).not.toContain("RETRY");
+    expect(plain).toContain("Read it with collect_answers and get_task.");
   });
 
   it("keeps the summary and drops the payload when the batch is too long for a run's text", () => {

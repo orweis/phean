@@ -1,4 +1,4 @@
-import { pingDatabase } from "@byo/core/db";
+import { healthRoute } from "@byo/core/next";
 import { clientAddressOf } from "@byo/core/domain";
 
 import "server-only";
@@ -6,6 +6,7 @@ import "server-only";
 import { appUrl, emailConfig } from "./config";
 import { auth, joinResourceMetadata, workspaceResourceMetadata } from "./auth/auth";
 import { reauthWith } from "@byo/core/auth";
+import { dispatchDue, type DispatchReport, pruneDeliveries } from "@byo/core/webhooks";
 import { visibleWorkspaces, type Viewer } from "./auth/session";
 import { getDb } from "./db/client";
 import { sendEmail } from "./digest/email";
@@ -24,7 +25,6 @@ import { sweepQueues } from "./domain/queue-engine";
 import { handlePipelineTrigger } from "./pipelines/trigger";
 import { prunePushDeliveries, sendDuePushes } from "./push/dispatch";
 import { handleInbox } from "./push/http";
-import { dispatchDue, pruneDeliveries, type DispatchReport } from "./webhooks/dispatch";
 import { ensureBackofficeIndexes } from "./backoffice/indexes";
 import { rollUpUsage, rolledUpThrough, type RollupReport } from "./backoffice/rollup";
 
@@ -35,8 +35,8 @@ import { rollUpUsage, rolledUpThrough, type RollupReport } from "./backoffice/ro
  * take it as a parameter so tests can hand them their own.
  */
 
-/** Whether the database answers, for the health check. */
-export const databaseReachable = (): Promise<boolean> => pingDatabase(getDb());
+/** The health check: liveness plus a database round trip. */
+export const health = healthRoute(getDb);
 
 /** The overview row of every workspace the viewer can open. */
 export async function workspaceOverviews(viewer: Viewer): Promise<WorkspaceOverview[]> {
