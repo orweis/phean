@@ -29,3 +29,6 @@ coverage/
 
 # Superpowers scratch
 .superpowers/
+
+# What `pnpm auth:schema` writes, to compare with the framework's
+.auth-schema.ts

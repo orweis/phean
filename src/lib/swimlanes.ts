@@ -1,4 +1,5 @@
 import type { InputRequest } from "./agent-sessions";
+import type { ActorType } from "./domain";
 
 /** The board's two horizontal lanes: work that waits on people, and work agents carry. */
 export const SWIMLANES = ["people", "agents"] as const;
@@ -14,7 +15,7 @@ interface Placeable {
   claimedByAgentId: string | null;
   operatorUserId: string | null;
   delegateToUserId: string | null;
-  createdByType: "user" | "agent";
+  createdByType: ActorType;
 }
 
 /**

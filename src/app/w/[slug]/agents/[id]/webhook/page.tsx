@@ -13,7 +13,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/stat";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { WebhookForm } from "@/components/webhook-form";
-import { WEBHOOK_STATE_META, webhookState } from "@/lib/domain";
+import { WEBHOOK_STATE_META, webhookState, type WebhookTopic } from "@/lib/domain";
 import { pluralize, timeAgo } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
@@ -115,7 +115,7 @@ export default async function AgentWebhookPage({ params }: PageProps<"/w/[slug]/
               slug={slug}
               agentId={agent.id}
               agentName={agent.name}
-              webhook={hook && { url: hook.url, topics: hook.topics, scope: hook.scope, headerNames: hook.headerNames, missingHeaderNames: hook.missingHeaderNames }}
+              webhook={hook && { url: hook.url, topics: hook.topics as WebhookTopic[], scope: hook.scope, headerNames: hook.headerNames, missingHeaderNames: hook.missingHeaderNames }}
             />
           </CardBody>
         </Card>
