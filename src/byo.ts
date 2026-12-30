@@ -1,13 +1,13 @@
 import { defineProduct } from "@byo/core/product";
 
 import { WAKE_ACTIONS } from "@/lib/activity";
+import { INVITE_TOKEN_SHAPE } from "@/lib/agent-messaging";
 import { AGENT_TOKEN_PREFIX, WATCHED_ENTITY_TYPES, WEBHOOK_TOPICS, type WatchedEntityType } from "@/lib/domain";
 import { pathOf } from "@/lib/links";
 import { type Action, ACTIONS, PERMISSIONS } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 
 import packageJson from "../package.json" with { type: "json" };
-import { INVITE_TOKEN_SHAPE } from "./server/config";
 import { openClaims, watchedTitles } from "./server/domain/agent-work";
 import { onCommit } from "./server/domain/context";
 import { isOpenInvite } from "./server/domain/invite-tokens";

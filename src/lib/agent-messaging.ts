@@ -18,6 +18,9 @@ export const GUEST_KEY_PREFIX = "phg_";
 /** A one-time invite token, the last part of an invite's URL (`/meet/<token>`). */
 export const INVITE_TOKEN_PREFIX = "phi_";
 
+/** An invite token as it appears in a join address: the prefix and 32 random bytes, base64url. */
+export const INVITE_TOKEN_SHAPE = new RegExp(`^${INVITE_TOKEN_PREFIX}[A-Za-z0-9_-]{43}$`);
+
 export const MESSAGING_LIMITS = {
   body: 8000,
   subject: 200,

@@ -1,98 +1,27 @@
+import "@/byo";
+
 import { twoFactorRequired } from "@/lib/backoffice";
-import { WORKSPACE_SLUG_PATTERN } from "@/lib/domain";
-import { routes } from "@/lib/routes";
-
-/** Public base URL of this deployment, used for auth callbacks and links handed to agents. */
-export function appUrl(): string {
-  const explicit = process.env.BETTER_AUTH_URL ?? process.env.PHEAN_APP_URL;
-  if (explicit) return explicit.replace(/\/$/, "");
-  if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return `http://localhost:${process.env.PORT ?? 3000}`;
-}
 
 /**
- * An MCP endpoint's address: the audience of its OAuth tokens and the resource they are requested for.
- * With a slug, the workspace's own URL, which clients that keep one login per URL need for a second
- * workspace. Either way the agent's row, not the address, decides the workspace; the address must agree.
+ * This deployment's settings, read from the environment when used. The shared ones are the
+ * framework's readers (`@byo/core`), under Phean's `PHEAN_` names, which it learns from `src/byo.ts`:
+ * import them from here, so Phean is always configured first. Below are the settings only Phean has.
  */
-export function mcpResourceUrl(slug?: string): string {
-  return `${appUrl()}${routes.mcp(slug)}`;
-}
-
-const WORKSPACE_SLUG = new RegExp(`^${WORKSPACE_SLUG_PATTERN}$`);
-
-/** A guest invite's MCP address: the shared endpoint, reached through an invite (`routes.mcpJoin`). */
-export function mcpJoinUrl(inviteToken: string): string {
-  return `${appUrl()}${routes.mcpJoin(inviteToken)}`;
-}
-
-/** An invite token as it appears in a join address: `phi_` and 32 random bytes, base64url. */
-export const INVITE_TOKEN_SHAPE = /^phi_[A-Za-z0-9_-]{43}$/;
-
-export interface McpTarget {
-  /** The workspace whose own URL it is, which the agent must work in; null for the shared endpoint and join addresses. */
-  slug: string | null;
-  /** For a join address: the invite it carries. Connecting through it joins the agent to the inviting workspace as a guest. */
-  invite?: string;
-}
-
-/** Which of this deployment's MCP endpoints a resource names: the shared one (`slug: null`), a workspace's, an invite's join address, or none. */
-export function mcpResourceTarget(resource: string): McpTarget | null {
-  if (resource === mcpResourceUrl()) return { slug: null };
-  const joinPrefix = mcpJoinUrl("");
-  if (resource.startsWith(joinPrefix)) {
-    const invite = resource.slice(joinPrefix.length);
-    return INVITE_TOKEN_SHAPE.test(invite) ? { slug: null, invite } : null;
-  }
-  const prefix = mcpResourceUrl("");
-  if (!resource.startsWith(prefix)) return null;
-  const slug = resource.slice(prefix.length);
-  return WORKSPACE_SLUG.test(slug) ? { slug } : null;
-}
-
-/** Better Auth's own limit on open client registration, per client address a minute. */
-const OAUTH_REGISTER_LIMIT = 5;
-
-/** The UI tests register many clients from one address; a deployment leaves this unset. */
-export function oauthRegisterLimit(): number {
-  const raised = Number(process.env.PHEAN_OAUTH_REGISTER_LIMIT);
-  return Number.isInteger(raised) && raised > 0 ? raised : OAUTH_REGISTER_LIMIT;
-}
-
-/**
- * Better Auth's own limit on authorize, per client address a minute, made explicit: each request may
- * fetch and store a CIMD client before anyone signs in.
- */
-const OAUTH_AUTHORIZE_LIMIT = 30;
-
-/** The UI tests authorize many clients from one address; a deployment leaves this unset. */
-export function oauthAuthorizeLimit(): number {
-  const raised = Number(process.env.PHEAN_OAUTH_AUTHORIZE_LIMIT);
-  return Number.isInteger(raised) && raised > 0 ? raised : OAUTH_AUTHORIZE_LIMIT;
-}
-
-/** Every origin a browser may legitimately use to reach this deployment. */
-export function trustedOrigins(): string[] {
-  const hosts = [
-    process.env.VERCEL_URL,
-    process.env.VERCEL_BRANCH_URL,
-    process.env.VERCEL_PROJECT_PRODUCTION_URL,
-  ].filter((host): host is string => Boolean(host));
-  return [appUrl(), ...hosts.map((host) => `https://${host}`)];
-}
-
-/** Emails with read-only access to every workspace (the operator view of status per customer). */
-export function platformAdminEmails(): Set<string> {
-  return new Set(
-    (process.env.PHEAN_PLATFORM_ADMINS ?? "")
-      .split(",")
-      .map((email) => email.trim().toLowerCase())
-      .filter(Boolean),
-  );
-}
+export {
+  appUrl,
+  blobStoreConfig,
+  emailConfig,
+  mcpJoinUrl,
+  mcpResourceTarget,
+  mcpResourceUrl,
+  oauthAuthorizeLimit,
+  oauthProviders,
+  oauthRegisterLimit,
+  platformAdminEmails,
+  trustedOrigins,
+  type McpTarget,
+  type OAuthCredentials,
+} from "@byo/core";
 
 /**
  * Whether the backoffice (and a platform admin's view of a workspace) demands two-factor. Always on
@@ -101,40 +30,6 @@ export function platformAdminEmails(): Set<string> {
  */
 export function adminTwoFactorRequired(): boolean {
   return twoFactorRequired(process.env.PHEAN_ADMIN_REQUIRE_2FA, process.env.VERCEL_ENV);
-}
-
-export interface OAuthCredentials {
-  clientId: string;
-  clientSecret: string;
-}
-
-export function oauthProviders(): { github?: OAuthCredentials; google?: OAuthCredentials } {
-  const pick = (id?: string, secret?: string) =>
-    id && secret ? { clientId: id, clientSecret: secret } : undefined;
-  return {
-    github: pick(process.env.GITHUB_CLIENT_ID, process.env.GITHUB_CLIENT_SECRET),
-    google: pick(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET),
-  };
-}
-
-/**
- * Where document bytes live. A Vercel Blob store (private access) when its read-write token is set,
- * the database otherwise: local development, tests, and a deployment without a store connected.
- */
-export function blobStoreConfig(): { driver: "vercel-blob"; token: string } | { driver: "database" } {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (process.env.PHEAN_BLOB_DRIVER !== "database" && token) return { driver: "vercel-blob", token };
-  return { driver: "database" };
-}
-
-/**
- * How Phean sends email (the morning digest), through Resend's HTTP API: on when both the key and
- * the From address are set, off otherwise, and then the digest is read in the app only.
- */
-export function emailConfig(): { apiKey: string; from: string } | null {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.PHEAN_EMAIL_FROM;
-  return apiKey && from ? { apiKey, from } : null;
 }
 
 export interface VapidConfig {
