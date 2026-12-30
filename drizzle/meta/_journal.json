@@ -253,6 +253,13 @@
       "when": 1798615177489,
       "tag": "0035_openings",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798616068725,
+      "tag": "0036_openings_seen",
+      "breakpoints": true
     }
   ]
 }

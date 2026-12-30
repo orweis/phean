@@ -1,20 +1,18 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Globe, MapPin, Plus, Sparkles, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Globe, MapPin, Sparkles } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { requestOpeningAction } from "@/app/book/actions";
 import { cx } from "@/lib/cx";
-import { addDays, dayIn, instantOf, OPENINGS_LIMITS, WEEKDAYS, weekdayOf, type Slot } from "@/lib/openings";
+import { addDays, dayIn, OPENINGS_LIMITS, WEEKDAYS, weekdayOf, type Slot } from "@/lib/openings";
 import type { PublicPage } from "@/server/domain/openings";
 
-import { ActionForm } from "../ui/action-form";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
-import { Field, Input, Select, Textarea } from "../ui/field";
+import { Field, Select, Textarea } from "../ui/field";
 import { segment, SEGMENTED } from "../ui/segmented";
-import { SubmitButton } from "../ui/submit-button";
+import { RequestForm, type Contact, type Visitor } from "./request-form";
+import { SayWhenFree } from "./say-when-free";
 import { SlotTime } from "./slot-time";
 import { TimeComment } from "./time-comment";
 import { timeZones, useBrowserZone, zoneLabel } from "./zone";
@@ -28,12 +26,13 @@ const inWords = (day: string, options: Intl.DateTimeFormatOptions) => new Intl.D
 const clock = (at: string, zone: string) => new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(at));
 
 /** Who the meeting is with and what it is, a month of days, the day's times, then who you are. */
-export function BookingPicker({ page }: { page: PublicPage }) {
+export function BookingPicker({ page, visitor, sayFree = false }: { page: PublicPage; visitor: Visitor; sayFree?: boolean }) {
   const [minutes, setMinutes] = useState(page.durations[0]!);
   const own = useBrowserZone(page.timeZone);
   const [chosenZone, setZone] = useState<string | null>(null);
   const zone = chosenZone ?? own;
-  const [mode, setMode] = useState<"pick" | "suggest">("pick");
+  const [mode, setMode] = useState<"pick" | "suggest">(sayFree ? "suggest" : "pick");
+  const [contact, setContact] = useState<Contact>({ name: visitor.name, email: visitor.email });
   const [slot, setSlot] = useState<Slot | null>(null);
   const slots = useMemo(() => page.openings[String(minutes)] ?? [], [page.openings, minutes]);
 
@@ -94,7 +93,7 @@ export function BookingPicker({ page }: { page: PublicPage }) {
               <SlotTime start={slot.start} end={slot.end} zone={zone} shown={zone} />
               {slot.comment && <TimeComment>{slot.comment}</TimeComment>}
             </div>
-            <Details page={page} zone={zone} minutes={minutes} start={slot.start} submit={page.instant ? "Book it" : "Ask for this time"} />
+            <PickedTime page={page} zone={zone} minutes={minutes} slot={slot} visitor={visitor} contact={contact} onContact={setContact} />
           </div>
         ) : (
           <div className="space-y-5">
@@ -107,7 +106,7 @@ export function BookingPicker({ page }: { page: PublicPage }) {
               </button>
             </div>
             {mode === "suggest" ? (
-              <Suggest page={page} zone={zone} minutes={minutes} />
+              <SayWhenFree page={page} zone={zone} minutes={minutes} visitor={visitor} contact={contact} onContact={setContact} />
             ) : slots.length === 0 ? (
               <p className="text-sm text-ink-2">No open times right now. Say when you&apos;re free instead, and {page.hostName}&apos;s agent looks for a match.</p>
             ) : (
@@ -225,92 +224,15 @@ function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (
   );
 }
 
-interface Free {
-  id: number;
-  day: string;
-  from: string;
-  to: string;
-}
-
-function Suggest({ page, zone, minutes }: { page: PublicPage; zone: string; minutes: number }) {
-  const [rows, setRows] = useState<Free[]>([{ id: 0, day: "", from: "09:00", to: "12:00" }]);
-  const change = (id: number, patch: Partial<Free>) => setRows(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  const windows = rows
-    .filter((row) => row.day && row.from && row.to)
-    .map((row) => ({ start: new Date(instantOf(row.day, row.from, zone)).toISOString(), end: new Date(instantOf(row.day, row.to, zone)).toISOString() }));
-  return (
-    <div className="space-y-4">
-      <p className="text-sm text-ink-2">
-        {page.hostName}&apos;s agent finds a time inside these, or offers others.
-      </p>
-      <ul className="space-y-2">
-        {rows.map((row, index) => (
-          <li key={row.id} className="flex flex-wrap items-center gap-2" data-free-row>
-            <span className="min-w-36 flex-1">
-              <Input type="date" aria-label={`Day ${index + 1}`} value={row.day} onChange={(event) => change(row.id, { day: event.target.value })} />
-            </span>
-            <span className="w-34">
-              <Input type="time" aria-label={`Free from, day ${index + 1}`} value={row.from} onChange={(event) => change(row.id, { from: event.target.value })} />
-            </span>
-            <span className="text-xs text-muted">to</span>
-            <span className="w-34">
-              <Input type="time" aria-label={`Free until, day ${index + 1}`} value={row.to} onChange={(event) => change(row.id, { to: event.target.value })} />
-            </span>
-            {rows.length > 1 && (
-              <Button variant="ghost" size="sm" aria-label={`Remove day ${index + 1}`} onClick={() => setRows(rows.filter((other) => other.id !== row.id))}>
-                <X aria-hidden />
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {rows.length < 5 && (
-        <Button variant="ghost" size="sm" onClick={() => setRows([...rows, { id: Math.max(...rows.map((row) => row.id)) + 1, day: "", from: "09:00", to: "12:00" }])}>
-          <Plus aria-hidden />
-          Add another
-        </Button>
-      )}
-      <Details page={page} zone={zone} minutes={minutes} windows={windows} submit="Send" />
-    </div>
-  );
-}
-
-function Details({ page, zone, minutes, start, windows, submit }: { page: PublicPage; zone: string; minutes: number; start?: string; windows?: { start: string; end: string }[]; submit: string }) {
-  const router = useRouter();
+/** A picked time's request, with a line on what it is about. */
+function PickedTime({ page, zone, minutes, slot, visitor, contact, onContact }: { page: PublicPage; zone: string; minutes: number; slot: Slot; visitor: Visitor; contact: Contact; onContact: (contact: Contact) => void }) {
   // Held here, since a form empties itself after each send, and a refused one has to be there to change.
-  const [visitor, setVisitor] = useState({ name: "", email: "", note: "" });
-  const typed = (key: keyof typeof visitor) => ({ name: key, value: visitor[key], onChange: (event: { target: { value: string } }) => setVisitor({ ...visitor, [key]: event.target.value }) });
+  const [note, setNote] = useState("");
   return (
-    <ActionForm
-      action={async (previous, formData) => {
-        const result = await requestOpeningAction(previous, formData);
-        if (result.status === "success" && typeof result.data?.url === "string") router.push(result.data.url);
-        return result;
-      }}
-      analytics={(result) => ({ event: "openings_request", params: { how: start ? "picked" : "suggested", result: result.data?.state as "confirmed" | "pending" | "held" } })}
-      className="space-y-3"
-    >
-      <input type="hidden" name="page" value={page.handle} />
-      <input type="hidden" name="minutes" value={minutes} />
-      <input type="hidden" name="timeZone" value={zone} />
-      {start && <input type="hidden" name="start" value={start} />}
-      {windows && windows.length > 0 && <input type="hidden" name="windows" value={JSON.stringify(windows)} />}
-      {/* Nobody sees or tabs to this one; a bot fills it. */}
-      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Your name" htmlFor="book-name">
-          <Input id="book-name" {...typed("name")} required maxLength={OPENINGS_LIMITS.visitorName} autoComplete="name" />
-        </Field>
-        <Field label="Email" htmlFor="book-email">
-          <Input id="book-email" {...typed("email")} type="email" required maxLength={OPENINGS_LIMITS.email} autoComplete="email" />
-        </Field>
-      </div>
+    <RequestForm page={page} zone={zone} minutes={minutes} start={slot.start} visitor={visitor} contact={contact} onContact={onContact} submit={page.instant ? "Book it" : "Ask for this time"}>
       <Field label="What it's about (optional)" htmlFor="book-note" hint={`An AI agent reads this for ${page.hostName}. Leave out anything private.`}>
-        <Textarea id="book-note" {...typed("note")} rows={3} maxLength={OPENINGS_LIMITS.note} />
+        <Textarea id="book-note" name="note" value={note} onChange={(event) => setNote(event.target.value)} rows={3} maxLength={OPENINGS_LIMITS.note} />
       </Field>
-      <SubmitButton variant="primary" disabled={windows && windows.length === 0}>
-        {submit}
-      </SubmitButton>
-    </ActionForm>
+    </RequestForm>
   );
 }

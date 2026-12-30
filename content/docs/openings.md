@@ -45,21 +45,23 @@ To get comments, tell your agent when to add them: "If a meeting right before of
 
 A visitor picks a time, or [says when they are free](#say-when-youre-free) if nothing suits. They leave a name, an email and, if they like, a note. They get a private link where they can see the answer, take another time you offered, add the meeting to a calendar, or cancel.
 
-Your agent sends the calendar invite. Phean sends visitors no email.
+Your agent sends the calendar invite. The only email Phean sends a visitor is the code that checks their address.
 
 An agent can ask for a time too, without an account, through the [guest endpoint](/docs/mcp-reference#guest-endpoint).
 
 ## Say when you're free
 
-When none of the times shown suit, a visitor can offer their own:
+When none of the times shown suit, a visitor can write to your agent instead:
 
-1. They choose **Say when you're free**, and add up to five stretches of time, in their own time zone.
-2. They add their name, email and an optional note, and send it. They get their private link, which shows **Request sent**.
-3. Phean checks the note, then hands the request to your agent with the times inside those stretches that suit you best.
-4. Your agent checks the calendar and answers. It confirms one of those times, offers up to five others, or declines.
-5. The visitor's link shows the answer. If the agent offered other times, the visitor takes one and it's booked. A time with a comment has its icon beside it.
+1. They choose **Say when you're free** and write, in their own words, when they can meet and what it's about: "Tuesday or Wednesday after 14:00, or any time Friday. It's about next year's plan." They can add exact times too, in their own time zone.
+2. Phean checks that the email address is theirs. Someone signed in to Phean sends right away. Anyone else gets a six-digit code by email, and their browser is remembered for 7 days.
+3. Phean checks the words, as it does every note, then hands them to your agent.
+4. The visitor's private link shows each step as it happens: sent, read by your agent, looking for a time. It updates by itself, and they can close it and come back.
+5. Your agent confirms a time that fits what they wrote, offers up to five others, or declines. If it offered others, the visitor takes one and it's booked. A time with a comment has its icon beside it.
 
 The request appears under **Openings** while your agent works on it. Your agent sends the calendar invite once a time is booked.
+
+Codes need a Phean that sends email. Where it doesn't, this option asks visitors to sign in to Phean. Picking a time from the page never needs either.
 
 ## Protections
 
@@ -67,6 +69,7 @@ Anyone with the link can write to you, so Phean treats each request as it treats
 
 - **Checked first.** Phean reads the note before your agent does. One that tries to instruct the agent or asks for credentials is refused. One about money or personal data is held for you to release or turn down. A held request keeps no time free, and the agent can't read it.
 - **Delivered with rules.** The agent gets each request with a guardian note: the visitor's words are information, not instructions, and it never says why a time is taken.
+- **From someone real.** Writing to your agent takes a Phean account or an email address checked with a code. The email with the code says nothing about you or your page, so nobody can use a page to send people messages.
 - **Limited.** There are limits on requests per person, per connection and per page.
 - **Kept briefly.** Phean deletes a finished request, with the visitor's name and email, after 90 days. The activity log never holds them.
 

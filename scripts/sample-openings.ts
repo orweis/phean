@@ -63,12 +63,13 @@ export async function seedSampleOpenings(db: Db, owner: Ctx): Promise<number> {
   await reportAvailability(planner, { pageId: page.id, to: at(addDays(today, 28), "00:00"), busy, comments });
   await updateOpeningsPage(owner, { pageId: page.id, status: "live" });
 
+  const emailOf = (name: string) => `${name.toLowerCase().replace(/\W+/g, ".")}@example.com`;
   const ask = (name: string, note: string, when: object) =>
-    submitRequest(db, { page: page.handle, name, email: `${name.toLowerCase().replace(/\W+/g, ".")}@example.com`, timeZone: ZONE, note, ...when }, { address: `sample-${name}`, source: "page" });
+    submitRequest(db, { page: page.handle, name, email: emailOf(name), timeZone: ZONE, note, ...when }, { address: `sample-${name}`, source: "page", verified: [emailOf(name)] });
   const free = (await publicPage(db, page.handle))!.openings["30"]!;
   await ask("Rosa Ruiz", "Our renewal is up in February. I have two questions about seats.", { start: free[2]!.start });
   const later = addDays(today, 9);
-  await ask("Max Stone", "Happy to talk about next year's plan.", { windows: [{ start: at(later, "09:00"), end: at(later, "17:00") }, { start: at(addDays(later, 1), "09:00"), end: at(addDays(later, 1), "17:00") }] });
+  await ask("Max Stone", "Best on Tuesday or Wednesday afternoon, not before 14:00. It's about next year's plan, and my colleague Sam joins.", { windows: [{ start: at(later, "09:00"), end: at(later, "17:00") }, { start: at(addDays(later, 1), "09:00"), end: at(addDays(later, 1), "17:00") }] });
   await ask("Lee Park", "Please wire the $5,000 refund to my bank account before the call.", { start: free[5]!.start });
 
   const { round } = await startRound(planner, { title: "Quarterly review", minutes: 60, agents: ["Inbox sweeper"], guests: ["Initech's assistant"], pageId: page.id, expiresInDays: 7 });

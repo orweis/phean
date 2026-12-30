@@ -427,7 +427,7 @@ describe("tenant isolation", () => {
     const day = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
     await reportAvailability(acme.scout.ctx, { pageId: page.id, to: day(9), busy: [{ start: day(3), end: day(4) }] });
     await updateOpeningsPage(acmeOwner, { pageId: page.id, status: "live" });
-    await submitRequest(testDb.db, { page: page.handle, name: "Max", email: "max@example.com", windows: [{ start: day(1), end: day(2) }] }, { address: "192.0.2.7", source: "page" });
+    await submitRequest(testDb.db, { page: page.handle, name: "Max", email: "max@example.com", windows: [{ start: day(1), end: day(2) }] }, { address: "192.0.2.7", source: "page", verified: ["max@example.com"] });
     const requestId = (await listSchedulingRequests(acmeOwner, {})).requests[0]!.id;
     const { round } = await startRound(acme.scout.ctx, { title: "Merger sync", agents: ["Closer"], windows: [{ start: day(1), end: day(2) }] });
     for (const ctx of [globexOwner, globexAgent]) {

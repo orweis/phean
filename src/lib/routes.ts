@@ -123,6 +123,7 @@ export const routes = {
   /** One scheduling page's settings, requests and what visitors see. */
   openingsPage: (slug: string, id: string) => `/w/${slug}/openings/${id}`,
   /** The public scheduling page people book on. */
+  bookRoot: "/book",
   book: (handle: string) => `/book/${handle}`,
   /** One request, for the visitor who made it. The token is the link's whole secret. */
   bookRequest: (handle: string, token: string) => `/book/${handle}/${token}`,

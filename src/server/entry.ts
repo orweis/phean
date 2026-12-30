@@ -155,7 +155,9 @@ export async function rollUpUsageIfDue(now = new Date()): Promise<{ ran: boolean
 export const openingsPageByHandle = (handle: string): ReturnType<typeof publicPage> => publicPage(getDb(), handle);
 
 /** A stranger's request on a scheduling page, from the page itself. */
-export const requestOpening = (input: unknown, headers: Headers): ReturnType<typeof submitRequest> => submitRequest(getDb(), input, { address: clientAddressOf(headers), source: "page" });
+export const requestOpening = (input: unknown, headers: Headers, verified: string[]): ReturnType<typeof submitRequest> => submitRequest(getDb(), input, { address: clientAddressOf(headers), source: "page", verified });
+/** Whether visitors can verify their email address here, or only sign in. */
+export const sendsVisitorCodes = (): boolean => emailConfig() !== null;
 
 /** One request, for the visitor holding its token. */
 export const openingRequestByToken = (token: string): ReturnType<typeof requestByToken> => requestByToken(getDb(), token);

@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 
 import { answerOpeningAction } from "@/app/book/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { RequestProgress } from "@/components/openings/request-progress";
 import { SlotTime } from "@/components/openings/slot-time";
 import { TimeComment } from "@/components/openings/time-comment";
 import { ActionButton } from "@/components/ui/action-button";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
+import { timeAgo } from "@/lib/format";
 import type { RequestState } from "@/lib/openings";
 import { routes } from "@/lib/routes";
 import { openingRequestByToken } from "@/server/entry";
@@ -17,8 +19,8 @@ export const metadata: Metadata = { title: "Your meeting", robots: { index: fals
 
 const COPY: Record<RequestState, { title: string; text: (host: string) => string }> = {
   confirmed: { title: "You're booked", text: (host) => `The calendar invite comes by email from ${host}'s side.` },
-  pending: { title: "Request sent", text: (host) => `${host}'s agent is checking the calendar. The answer shows here, so keep this link.` },
-  held: { title: "Request sent", text: (host) => `${host} looks at your note before it goes on. The answer shows here, so keep this link.` },
+  pending: { title: "Request sent", text: () => "This page updates by itself. You can also close it and come back to this link." },
+  held: { title: "Request sent", text: () => "This page updates by itself. You can also close it and come back to this link." },
   proposed: { title: "Would another time work?", text: () => "Pick one and it's booked." },
   declined: { title: "Not this time", text: (host) => `${host} can't take this meeting.` },
   cancelled: { title: "Cancelled", text: () => "This meeting is off." },
@@ -50,7 +52,7 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
               {request.comment && <TimeComment>{request.comment}</TimeComment>}
             </div>
           )}
-          {!start && (state === "pending" || state === "held") && (
+          {request.windows.length > 0 && !start && (state === "pending" || state === "held") && (
             <ul aria-label="When you're free">
               {request.windows.map((free) => (
                 <li key={free.start}>
@@ -61,6 +63,7 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
           )}
           {state === "confirmed" && request.location && <p className="wrap-anywhere text-ink-2">{request.location}</p>}
         </div>
+        {(state === "pending" || state === "held") && <RequestProgress hostName={hostName} held={state === "held"} seen={request.seen} sent={timeAgo(request.sentAt)} />}
         {request.reply && (
           <blockquote className="text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">
             <span className="font-semibold text-ink">{hostName}&apos;s agent:</span> {request.reply}
@@ -104,7 +107,7 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
             </ActionButton>
           )}
         </div>
-        {(state === "pending" || state === "held") && <AutoRefresh seconds={20} />}
+        {(state === "pending" || state === "held") && <AutoRefresh seconds={8} />}
       </CardBody>
     </Card>
   );

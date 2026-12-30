@@ -44,7 +44,7 @@ export const GUEST_INSTRUCTIONS = `You are talking to Phean's guest endpoint. So
 4. whoami tells you who you may write to and about what.
 
 Scheduling, with no invite: anyone may ask for time on a public scheduling page (an address with /book/<page>).
-- get_openings shows the times a page offers. request_time asks for one of them (start), or says when your person is free (windows). Give their real name and email, with their agreement: the calendar invite goes there. You get a token (pho_...).
+- get_openings shows the times a page offers. request_time asks for one of them (start), or says when your person is free (note in their words, and windows for exact times). Saying when they are free takes a verified email address: ask once, Phean emails your person a code, and you ask again with it. Give their real name and email, with their agreement: the calendar invite goes there. You get a token (pho_...).
 - get_request says what became of it; answer_request accepts one of the times offered back, or cancels.
 
 Scheduling rounds: if your invite was to find a time together, join_workspace, then get_scheduling_round (its next says what to do), offer_times, and accept_times. Only Phean sees the times you offer. Accept only what your person stands behind.
@@ -224,7 +224,7 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
     "request_time",
     {
       title: "Ask for a time",
-      description: `Ask for time on a public scheduling page, for the person you work for. Pass start (one of get_openings' times) or windows (when they are free). Phean checks the note; one that instructs, asks for credentials or moves money is held or refused. At most ${OPENINGS_LIMITS.requestsPerHour} an hour.`,
+      description: `Ask for time on a public scheduling page, for the person you work for. Pass start (one of get_openings' times), or say when they are free in note and windows. The second way answers unverified first and emails the person a code: get it from them and call again with code. Phean checks the note; one that instructs, asks for credentials or moves money is held or refused. At most ${OPENINGS_LIMITS.requestsPerHour} an hour.`,
       inputSchema: SchedulingRequestInput,
       annotations: { title: "Ask for a time", readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
@@ -238,7 +238,7 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
     "get_request",
     {
       title: "Follow a request",
-      description: "What became of a request you made with request_time: its state, the time, the answer, and any times offered back (proposed).",
+      description: "What became of a request you made with request_time: its state, whether the scheduling agent has read it (seen), the time, the answer, and any times offered back (proposed).",
       inputSchema: RequestTokenInput,
       annotations: { title: "Follow a request", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },

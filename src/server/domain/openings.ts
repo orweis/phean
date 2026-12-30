@@ -27,10 +27,12 @@ import {
 import { routes } from "@/lib/routes";
 
 import { readMessage } from "../classifier/models";
+import { emailConfig } from "../config";
 import type { Db } from "../db/client";
 import { patchOf, publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agents, member, openingsPages, openingsRequests, organization, user, type OpeningsPageRow, type OpeningsRequestRow } from "../db/schema";
+import { sendEmail, type SendEmail } from "../digest/email";
 import { withinRateLimit } from "../rate-limit";
 import { familyOf, findAgents } from "./agent-messaging";
 import { liveAgent } from "./agent-liveness";
@@ -52,6 +54,7 @@ import {
   UpdateOpeningsPageInput,
 } from "./schemas";
 import { parseInput, service } from "./service";
+import { checkVisitorCode, sameEmail, sendVisitorCode } from "./visitor-email";
 
 /**
  * Scheduling pages: a person's public page of times, kept by the agent that reads their calendar.
@@ -444,6 +447,9 @@ export const listSchedulingRequests = service(SchedulingRequestsInput, async (ct
     ctx.db.select({ n: sql<number>`count(*)::int` }).from(openingsRequests).where(and(onPages, eq(openingsRequests.state, "held"))),
   ]);
   const now = new Date();
+  // Its visitor is watching for a sign that someone is on it.
+  const unseen = agent ? rows.filter((row) => row.state === "pending" && !row.seenAt).map((row) => row.id) : [];
+  if (unseen.length) await ctx.db.update(openingsRequests).set({ seenAt: now }).where(and(onPages, inArray(openingsRequests.id, unseen)));
   const booked = new Map(await Promise.all(pages.map(async (page) => [page.id, await reservedTimes(ctx.db, ctx.tenant.id, page.id)] as const)));
   return {
     held: held?.n ?? 0,
@@ -516,7 +522,9 @@ export const answerSchedulingRequest = service(AnswerSchedulingRequestInput, asy
     if (!start) throw invalid("Say which start you confirm, inside the times they offered.");
     const time = spanFrom(start, request.minutes);
     if (Date.parse(time.start) <= now.getTime()) throw invalid("That time has passed. Propose others.");
-    const theirs = request.startsAt ? isoOf(request.startsAt) === time.start : request.windows.some((window) => window.start <= time.start && window.end >= time.end);
+    // Someone who wrote when they are free, and gave no exact times, leaves it to the agent to read them right.
+    const inWords = !request.startsAt && request.windows.length === 0;
+    const theirs = inWords || (request.startsAt ? isoOf(request.startsAt) === time.start : request.windows.some((window) => window.start <= time.start && window.end >= time.end));
     if (!theirs) throw invalid("They did not offer that time. Propose it, and they pick.");
     if ((await reservedTimes(tx.db, tx.tenant.id, page.id, request.id)).some((other) => overlaps(time, other))) throw conflict("Another meeting on this page has that time.");
     return done({ state: "confirmed", startsAt: new Date(time.start), endsAt: new Date(time.end) }, "Confirmed a meeting");
@@ -621,8 +629,9 @@ async function classifyNote(note: string): Promise<Classification | null> {
 }
 
 export interface SubmittedRequest {
-  state: RequestState;
-  /** The visitor's own secret, shown once; null when the request was refused. */
+  /** `unverified`: nothing was sent on yet, and a code went to the visitor's email address. */
+  state: RequestState | "unverified";
+  /** The visitor's own secret, shown once; null when the request was refused or is unverified. */
   token: string | null;
   start: string | null;
   end: string | null;
@@ -630,15 +639,23 @@ export interface SubmittedRequest {
   message: string;
 }
 
-/** A stranger asks for time. `from` is what only the adapter knows. */
-export async function submitRequest(db: Db, raw: unknown, from: { address: string; source: "page" | "agent" }): Promise<SubmittedRequest> {
+/** What only the adapter knows about whoever asks. */
+export interface Asker {
+  address: string;
+  source: "page" | "agent";
+  /** Addresses known to be theirs: a signed-in person's, or one they proved with a code before. */
+  verified?: readonly string[];
+  /** Sends the code, or null where this Phean sends no email. */
+  send?: SendEmail | null;
+}
+
+/** A stranger asks for time: one of the times offered, or in their own words, which takes an email address known to be theirs. */
+export async function submitRequest(db: Db, raw: unknown, from: Asker): Promise<SubmittedRequest> {
   const input = parseInput(SchedulingRequestInput, raw);
-  if (Boolean(input.start) === Boolean(input.windows)) throw invalid("Pick one of the times offered (start), or say when you are free (windows). One of the two.");
+  if (input.start ? input.windows : !input.windows && !input.note) throw invalid("Pick one of the times offered (start), or say when you are free (note, windows). One of the two.");
   if (detectRisks(input.name).length) throw invalid("That does not look like a name.");
-  if (!(await withinRateLimit(db, `openings-request:${from.address}`, { window: 3600, max: OPENINGS_LIMITS.requestsPerHour }))) throw forbidden("Too many requests from here. Try again in an hour.");
   const live = await livePage(db, input.page);
   if (!live) throw new DomainError("not_found", "That scheduling page is not taking requests.");
-  if (!(await withinRateLimit(db, `openings-page:${live.page.id}`, { window: 86_400, max: OPENINGS_LIMITS.requestsPerPagePerDay }))) throw forbidden("This page has had too many requests today. Try again tomorrow.");
   const minutes = input.minutes ?? live.page.durations[0]!;
   if (!live.page.durations.includes(minutes)) throw invalid(`This meeting lasts ${live.page.durations.join(" or ")} minutes.`);
   const now = new Date();
@@ -646,6 +663,17 @@ export async function submitRequest(db: Db, raw: unknown, from: { address: strin
   const windows = normalSpans(input.windows ?? []);
   if (windows.some((window) => Date.parse(window.end) <= now.getTime() || Date.parse(window.start) > horizon)) throw invalid(`Offer times in the next ${live.page.rules.horizonDays} days.`);
   if (windows.some((window) => Date.parse(window.end) - Date.parse(window.start) < minutes * MINUTE)) throw invalid(`Each stretch has to fit ${minutes} minutes.`);
+  if (!input.start && !from.verified?.some((email) => sameEmail(email, input.email))) {
+    if (!input.code) {
+      const send = from.send === undefined ? (emailConfig() ? sendEmail : null) : from.send;
+      if (!send) throw forbidden("Sign in to Phean on the scheduling page to say when you are free.");
+      await sendVisitorCode(db, input.email, from.address, send);
+      return { state: "unverified", token: null, start: null, end: null, message: `A code is on its way to ${input.email}. Nothing is sent to ${live.hostName} until you enter it.` };
+    }
+    await checkVisitorCode(db, input.email, input.code);
+  }
+  if (!(await withinRateLimit(db, `openings-request:${from.address}`, { window: 3600, max: OPENINGS_LIMITS.requestsPerHour }))) throw forbidden("Too many requests from here. Try again in an hour.");
+  if (!(await withinRateLimit(db, `openings-page:${live.page.id}`, { window: 86_400, max: OPENINGS_LIMITS.requestsPerPagePerDay }))) throw forbidden("This page has had too many requests today. Try again tomorrow.");
   // Read before the transaction: the models take tens of milliseconds, and no lock should wait on them.
   const classification = await classifyNote(input.note);
   const verdict = classification?.verdict ?? "sent";
@@ -693,7 +721,7 @@ export async function submitRequest(db: Db, raw: unknown, from: { address: strin
       confirmed: `Booked with ${live.hostName}. The calendar invite comes by email.`,
       pending: `Sent to ${live.hostName}'s scheduling agent. The answer shows on your request's page.`,
       held: `Sent. ${live.hostName} looks at your note before it goes on, so don't send it again.`,
-      blocked: `Not sent. ${classification?.reason ?? ""} Change your note and try again.`,
+      blocked: `Not sent. ${classification?.reason ?? ""} Change what you wrote and try again.`,
     };
     return { state, token: state === "blocked" ? null : token, start: time?.start ?? null, end: time?.end ?? null, message: messages[state]! };
   });
@@ -716,6 +744,9 @@ export interface VisitorRequest {
   proposed: Slot[];
   reply: string;
   location: string;
+  sentAt: string;
+  /** Whether the scheduling agent has read it. */
+  seen: boolean;
 }
 
 async function requestWithToken(db: Db, token: string) {
@@ -750,6 +781,8 @@ export async function requestByToken(db: Db, token: string): Promise<VisitorRequ
     proposed: request.proposed,
     reply: request.reply,
     location: request.location,
+    sentAt: isoOf(request.createdAt),
+    seen: request.seenAt !== null,
   };
 }
 

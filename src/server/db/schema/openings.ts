@@ -87,6 +87,8 @@ export const openingsRequests = pgTable(
     /** The agent's words to the visitor, and where to meet. */
     reply: text("reply").notNull().default(""),
     location: text("location").notNull().default(""),
+    /** When the scheduling agent first read it, which its visitor sees. */
+    seenAt: timestampTz("seen_at"),
     reviewedByUserId: text("reviewed_by_user_id").references(() => user.id, { onDelete: "set null" }),
     updatedAt: timestampTz("updated_at").notNull().defaultNow(),
     createdAt: timestampTz("created_at").notNull().defaultNow(),

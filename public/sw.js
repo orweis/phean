@@ -331,6 +331,7 @@ exports.routes = {
     meetMarkdown: (token) => `/meet/${token}/agent.md`,
     openings: (slug) => `/w/${slug}/openings`,
     openingsPage: (slug, id) => `/w/${slug}/openings/${id}`,
+    bookRoot: "/book",
     book: (handle) => `/book/${handle}`,
     bookRequest: (handle, token) => `/book/${handle}/${token}`,
     mcpGuest: "/mcp/guest",

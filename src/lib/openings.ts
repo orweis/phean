@@ -44,6 +44,10 @@ export const OPENINGS_LIMITS = {
   /** Requests from one client address an hour, and to one page a day. */
   requestsPerHour: 5,
   requestsPerPagePerDay: 40,
+  /** Codes emailed an hour, to one address and for one client address; and tries at a code in half an hour. */
+  codesPerEmail: 3,
+  codesPerCaller: 6,
+  codeTries: 5,
   /** Reads of public pages and requests over MCP from one client address a minute. */
   readsPerMinute: 60,
   /** Everyone in a round, the host included. */
@@ -61,6 +65,10 @@ export const OPENINGS_LIMITS = {
 
 /** The end of a page's address, `/book/<handle>`: lowercase words joined by hyphens. */
 export const HANDLE_PATTERN = `[a-z0-9](?:[a-z0-9\\-]{1,${OPENINGS_LIMITS.handle - 2}}[a-z0-9])`;
+
+/** The cookie that remembers a visitor's verified email address, and for how long. */
+export const VISITOR_COOKIE = "phean-visitor";
+export const VISITOR_PASS_DAYS = 7;
 
 /** A request's own secret, the end of the link its visitor follows it by. */
 export const REQUEST_TOKEN_PREFIX = "pho_";

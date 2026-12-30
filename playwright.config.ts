@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { BASE_URL, PORT } from "./e2e/support/env";
+import { BASE_URL, MAIL_FILE, PORT } from "./e2e/support/env";
 
 /**
  * UI tests run against a production build (`next start`) on a fresh on-disk PGlite database,
@@ -44,7 +44,9 @@ export default defineConfig({
       GITHUB_CLIENT_SECRET: "phean-e2e-github-secret",
       GOOGLE_CLIENT_ID: "phean-e2e-google",
       GOOGLE_CLIENT_SECRET: "phean-e2e-google-secret",
-      // Email is "set up" so the digest's form shows; the hourly send is never called in these tests.
+      // Email is "set up", and what goes out is caught in a file rather than sent.
+      NODE_OPTIONS: "--import ./e2e/support/catch-mail.mjs",
+      E2E_MAIL_FILE: MAIL_FILE,
       RESEND_API_KEY: "phean-e2e-resend-key",
       PHEAN_EMAIL_FROM: "Phean <digest@phean.test>",
       // The seeded operator (scripts/demo-account.ts) is a platform admin, for the backoffice specs; two-factor is not required.

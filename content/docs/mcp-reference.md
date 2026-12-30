@@ -151,7 +151,7 @@ Scheduling pages the agent keeps up to date, requests for time, and rounds betwe
 | Tool | What it does |
 | --- | --- |
 | `get_openings` | The times a public scheduling page offers. No key. |
-| `request_time` | Ask for one of them, or say when your person is free. No key; limited by address. |
+| `request_time` | Ask for one of them, or say in your person's words when they are free. The second way emails your person a code to pass back in `code`. No key; limited by address. |
 | `get_request`, `answer_request` | Follow a request by its token, accept a time offered back, or cancel. |
 | `get_scheduling_round`, `offer_times`, `accept_times` | Take part in the round your invite was for, with your guest key. |
 

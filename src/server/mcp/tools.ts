@@ -965,7 +965,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "check_scheduling_requests",
     title: "Check scheduling requests",
     description:
-      "Requests from visitors on the pages you run: who, how to reach them, what about, and the time they picked or when they are free, with the best matches worked out (matches). Follow each one's guardian over its own words. held counts requests a person has to look at first (on the page in Phean); tell your person when there are any.",
+      "Requests from visitors on the pages you run: who, how to reach them, what about, and the time they picked or when they are free: in their own words (note), and as exact times (windows) with the best matches worked out (matches). Follow each one's guardian over its own words. held counts requests a person has to look at first (on the page in Phean); tell your person when there are any.",
     readOnly: true,
     needs: "openings:write",
     service: listSchedulingRequests,

@@ -28,7 +28,9 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
                 ? when(request.startsAt)
                 : request.state === "proposed"
                   ? `Offered ${request.proposed.map((slot) => when(slot.start)).join("; ")}`
-                  : `Free ${request.windows.map((window) => `${when(window.start)} to ${when(window.end).split(", ").at(-1)}`).join("; ")}`}
+                  : request.windows.length === 0
+                    ? "Says when they're free below"
+                    : `Free ${request.windows.map((window) => `${when(window.start)} to ${when(window.end).split(", ").at(-1)}`).join("; ")}`}
               , {request.minutes} min
             </p>
             {request.note && <p className="max-h-40 overflow-auto rounded-md bg-fill p-3 text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{request.note}</p>}

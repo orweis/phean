@@ -1513,8 +1513,13 @@ export const SchedulingRequestInput = z.object({
   timeZone: timeZone.default("UTC"),
   minutes: minutes.optional().describe("One of the page's lengths; its first when left out"),
   start: instant.optional().describe("One of the times the page offers"),
-  windows: freeWindows.optional().describe("Or when the person is free, if none of those suit"),
-  note: z.string().trim().max(OPENINGS_LIMITS.note).default("").describe("What it is about, in a few words. Phean checks it before the scheduling agent reads it"),
+  windows: freeWindows.optional().describe("Or exact stretches when the person is free, if none of those suit"),
+  note: z.string().trim().max(OPENINGS_LIMITS.note).default("").describe("In the person's own words. With start, what it is about. Without it, when they are free, what it is about and anything else that matters. Phean checks it before the scheduling agent reads it"),
+  code: z
+    .string()
+    .transform((text) => text.replace(/\D/g, ""))
+    .optional()
+    .describe("Without start, the email address has to be the person's: ask once without a code, and Phean emails them one. Then ask again with it"),
 });
 export const OpeningsHandleInput = z.object({ page: pageHandle.describe("The end of the page's address: /book/<this>") });
 const requestToken = z.string().trim().startsWith(REQUEST_TOKEN_PREFIX).max(120).describe("The request's token (pho_...), from when it was made");
