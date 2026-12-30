@@ -4,10 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { PHEAN } from "@/byo";
 import { EVENT_ACTIONS } from "@/lib/activity";
 import { WATCH_REASONS, WATCHED_ENTITY_TYPES, WEBHOOK_TOPICS, type WatchReason, type WebhookTopic } from "@/lib/domain";
+import { createAgent, revokeAgent } from "@/server/domain/agents";
+import { setQueueScheduler } from "@/server/queues/trigger";
 import { eventUrl } from "@/server/webhooks/dispatch";
 import * as routines from "@/server/webhooks/routines";
 import * as routing from "@/server/webhooks/routing";
 import * as signing from "@/server/webhooks/signing";
+import { setDispatchScheduler } from "@/server/webhooks/trigger";
+
+import { createTestDb, seedWorkspace } from "./support/db";
 
 /*
  * Phean is moving onto the BYO framework one layer at a time (src/byo.ts). These hold the framework,
@@ -100,5 +105,29 @@ describe("the text a Claude Code routine gets", () => {
     // The heading differs by the two tools Phean's names; that is settled when webhooks move.
     const afterHeading = (text: string) => text.split("\n").slice(1);
     expect(afterHeading(byo.routineText(body))).toEqual(afterHeading(routines.routineText(body)));
+  });
+});
+
+describe("events the framework records", () => {
+  it("wake Phean's Smart Queues, and its webhook sender, like Phean's own", async () => {
+    const testDb = await createTestDb();
+    const looked = vi.fn();
+    const dispatched = vi.fn();
+    try {
+      const { human } = await seedWorkspace(testDb.db);
+      setQueueScheduler(looked);
+      const { agent } = await createAgent(human, { name: "Runner" });
+      expect(looked).toHaveBeenCalledTimes(1);
+      await revokeAgent(human, { agentId: agent.id });
+      expect(looked).toHaveBeenCalledTimes(2);
+
+      setDispatchScheduler(dispatched);
+      byo.scheduleDispatch(testDb.db);
+      expect(dispatched).toHaveBeenCalledExactlyOnceWith(testDb.db);
+    } finally {
+      setQueueScheduler(() => undefined);
+      setDispatchScheduler(() => undefined);
+      await testDb.close();
+    }
   });
 });
