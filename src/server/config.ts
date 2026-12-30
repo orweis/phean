@@ -127,14 +127,40 @@ export function blobStoreConfig(): { driver: "vercel-blob"; token: string } | { 
   return { driver: "database" };
 }
 
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  /** Null for a server that takes mail without a sign-in, such as one on this machine. */
+  auth: { user: string; pass: string } | null;
+  from: string;
+}
+
+/** The SMTP server this deployment sends through: Google Workspace's relay, another one, or a mail server of its own. */
+export function smtpConfig(): SmtpConfig | null {
+  const host = process.env.SMTP_HOST?.trim();
+  const from = process.env.PHEAN_EMAIL_FROM;
+  if (!host || !from) return null;
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASSWORD;
+  return { host, port: Number(process.env.SMTP_PORT) || 587, auth: user && pass ? { user, pass } : null, from };
+}
+
 /**
- * How Phean sends email (the morning digest), through Resend's HTTP API: on when both the key and
- * the From address are set, off otherwise, and then the digest is read in the app only.
+ * How Phean sends the mail people get (the morning digest, notices): over SMTP when that is set up,
+ * else through Resend's HTTP API with a key; null sends none, and the digest is read in the app only.
+ * Agents' events are too many for a plan priced per email, so they go over SMTP alone (`smtpConfig`).
  */
-export function emailConfig(): { apiKey: string; from: string } | null {
+export function emailConfig(): { smtp: SmtpConfig } | { apiKey: string; from: string } | null {
+  const smtp = smtpConfig();
+  if (smtp) return { smtp };
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.PHEAN_EMAIL_FROM;
   return apiKey && from ? { apiKey, from } : null;
+}
+
+/** The bearer secret shown by whatever passes bounces on (`/api/agent-email/bounces`); without it that route is off. */
+export function bounceSecret(): string | null {
+  return process.env.EMAIL_BOUNCE_SECRET?.trim() || null;
 }
 
 export interface VapidConfig {

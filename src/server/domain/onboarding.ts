@@ -2,7 +2,7 @@ import { and, arrayContains, desc, eq } from "drizzle-orm";
 
 import { AGENT_BRIEF_TAG } from "@/lib/domain";
 
-import { memories, webhooks } from "../db/schema";
+import { agentEmails, memories, webhooks } from "../db/schema";
 import { inTenant } from "./context";
 import { assertCan } from "./policy";
 import { Empty } from "./schemas";
@@ -15,19 +15,21 @@ export interface AgentSetup {
   brief: { id: string; content: string; updatedAt: Date } | null;
   /** The agent's own webhook, if it registered one: whether Phean is calling it, and why not. */
   webhook: { status: "active" | "disabled"; disabledReason: string | null } | null;
+  /** The agent's own email address for events, if it registered one: whether it is confirmed, or why it stopped. */
+  email: { status: "pending" | "active" | "disabled"; disabledReason: string | null } | null;
   /** What is left, for the agent to act on: load the phean-onboarding skill and do it. */
   next: string | null;
 }
 
 /**
  * How far the calling agent is through onboarding, for `whoami`. Setup is done once the agent has saved
- * its brief, because the brief also records how it hears back (a webhook, a WebSocket, a schedule or the
- * session), and only the webhook is something Phean can see for itself. A person has no setup here.
+ * its brief, because the brief also records how it hears back (a webhook, email, a WebSocket, a schedule or the
+ * session), and only the webhook and the email address are something Phean can see for itself. A person has no setup here.
  */
 export const agentSetup = service(Empty, async (ctx): Promise<AgentSetup | null> => {
   assertCan(ctx, "workspace:read");
   if (ctx.actor.type !== "agent") return null;
-  const [[brief], [webhook]] = await Promise.all([
+  const [[brief], [webhook], [email]] = await Promise.all([
     ctx.db
       .select({ id: memories.id, content: memories.content, updatedAt: memories.updatedAt })
       .from(memories)
@@ -38,6 +40,10 @@ export const agentSetup = service(Empty, async (ctx): Promise<AgentSetup | null>
       .select({ status: webhooks.status, disabledReason: webhooks.disabledReason })
       .from(webhooks)
       .where(and(inTenant(ctx, webhooks), eq(webhooks.agentId, ctx.actor.id))),
+    ctx.db
+      .select({ status: agentEmails.status, disabledReason: agentEmails.disabledReason })
+      .from(agentEmails)
+      .where(and(inTenant(ctx, agentEmails), eq(agentEmails.agentId, ctx.actor.id))),
   ]);
   const done = brief !== undefined;
   const canWrite = ctx.actor.role !== "agent_read";
@@ -45,6 +51,7 @@ export const agentSetup = service(Empty, async (ctx): Promise<AgentSetup | null>
     done,
     brief: brief ?? null,
     webhook: webhook ?? null,
+    email: email ?? null,
     next: done
       ? null
       : canWrite

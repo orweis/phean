@@ -32,6 +32,7 @@ const SIGNALS: ReadonlySet<string> = new Set<EventAction>([
   "agent.renewed",
   "agent.revoked",
   "webhook.registered",
+  "agent_email.confirmed",
   "goal.created",
   "goal.proposed",
   "goal.updated",
@@ -54,7 +55,7 @@ const SIGNALS: ReadonlySet<string> = new Set<EventAction>([
 /** An agent that just let go of its work asks for more by itself. Anything else it does says nothing of that. */
 const WORK_ENDED: ReadonlySet<string> = new Set<EventAction>(["task.completed", "task.released", "task.handed_off", "task.input_requested"]);
 /** An agent that can be reached again, whatever wake-ups it missed. */
-const RETURNED: ReadonlySet<string> = new Set<EventAction>(["agent.renewed", "webhook.registered"]);
+const RETURNED: ReadonlySet<string> = new Set<EventAction>(["agent.renewed", "webhook.registered", "agent_email.confirmed"]);
 
 /** One look at a workspace's queues. `heardFrom` are agents that just finished something, so they are awake; `returned` can be reached again. */
 export interface QueueSignal {

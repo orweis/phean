@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, CornerDownRight, KeyRound, Pencil, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, CornerDownRight, KeyRound, Mail, Pencil, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -20,6 +20,8 @@ import { PINNED_CELL, TH } from "@/components/ui/table";
 import { cx } from "@/lib/cx";
 import {
   ACCESS_LEVEL_META,
+  AGENT_EMAIL_STATE_META,
+  agentEmailState,
   AGENT_CONNECTION_META,
   AGENT_STATUS_META,
   agentConnection,
@@ -33,6 +35,7 @@ import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
 import { mcpResourceUrl } from "@/server/config";
 import { canRevoke, listAgents, type ListedAgent } from "@/server/domain/agents";
+import { listEmails, type AgentEmail } from "@/server/domain/agent-emails";
 import { getAgentWorkload } from "@/server/domain/overview";
 import { can } from "@/server/domain/policy";
 import { listHeldMessages } from "@/server/domain/agent-messaging";
@@ -53,7 +56,7 @@ function WhatAgentsGet() {
         <li>Tools to capture, claim, and complete tasks, and to propose and plan goals.</li>
         <li>Shared memory, so one agent&apos;s findings are every agent&apos;s context.</li>
         <li>Mermaid views of the goal tree, board, and timeline.</li>
-        <li>A webhook each, so a bot hears about your decisions and changes to the work it follows as they happen.</li>
+        <li>A webhook or an email address each, so a bot hears about your decisions and changes to the work it follows as they happen.</li>
       </ul>
       <p className="mt-3 text-xs text-muted">
         Read agents only look. Write agents also do the work. Admin agents also manage other agents. Only people approve, complete, or abandon goals.
@@ -67,18 +70,20 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
   const focus = queryParam(query.focus);
   const { slug } = await params;
   const { ctx } = await requireWorkspace(slug);
-  const [agents, workload, keyUrl, hooks] = await Promise.all([
+  const [agents, workload, keyUrl, hooks, emails] = await Promise.all([
     listAgents(ctx, {}),
     getAgentWorkload(ctx, {}),
     // A fixed key has no audience: the database checks it on whatever host this deployment answers, so the
     // one the person is using works. OAuth tokens are bound to the configured address, so sign-in uses that.
     absoluteUrl(routes.mcp(slug)),
     listWebhooks(ctx, {}),
+    listEmails(ctx, {}),
   ]);
   const held = can(ctx.actor, "guest:review") ? (await listHeldMessages(ctx, {})).length : 0;
   const signInUrl = mcpResourceUrl(slug);
   const loadById = new Map(workload.map((load) => [load.agent.id, load]));
   const hookByAgent = new Map(hooks.map((hook) => [hook.agentId, hook]));
+  const emailByAgent = new Map(emails.map((email) => [email.agentId, email]));
   const canConnect = can(ctx.actor, "agent:connect");
   const canIssueKey = can(ctx.actor, "agent:issue_key");
   // Sub-agents sit right under the agent they work for.
@@ -123,7 +128,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
       unarchivable: canManage && !!agent.archivedAt,
     };
   });
-  // Who may revoke an agent may also set up its webhook (`configureWebhook` holds to the same rule).
+  // Who may revoke an agent may also set up its webhook and email address (`configureWebhook` and `configureEmail` hold to the same rule).
   const hasActions = rows.some((row) => row.revocable || row.archivable || row.unarchivable);
 
   return (
@@ -225,7 +230,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                   <th className={cx(TH, "text-left")}>Ends</th>
                   <th className={cx(TH, "text-right")}>Holding</th>
                   <th className={cx(TH, "text-right")}>Done</th>
-                  <th className={cx(TH, "text-left max-sm:hidden")}>Webhook</th>
+                  <th className={cx(TH, "text-left max-sm:hidden")}>Hears by</th>
                   <th className={cx(TH, "text-left max-sm:hidden")}>Seen</th>
                   {hasActions && (
                     <th className="px-5 py-2.5">
@@ -240,6 +245,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                   const holding = load?.claimed ?? 0;
                   const running = (children.get(agent.id) ?? []).filter((child) => !child.revokedAt).length;
                   const hook = hookByAgent.get(agent.id);
+                  const email = emailByAgent.get(agent.id);
                   return (
                     <tr
                       key={agent.id}
@@ -297,7 +303,10 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                       <td className="px-3 py-3 text-right font-semibold text-ink">{holding}</td>
                       <td className="px-3 py-3 text-right font-semibold text-ink">{load?.completedLast7Days ?? 0}</td>
                       <td className="px-3 py-3 text-xs max-sm:hidden">
-                        <WebhookCell hook={hook} />
+                        <div className="space-y-2">
+                          {(hook || !email) && <WebhookCell hook={hook} />}
+                          {email && <EmailCell email={email} />}
+                        </div>
                       </td>
                       <td className={cx(TD, "max-sm:hidden")}>
                         {agent.lastSeenAt ? `Seen ${timeAgo(agent.lastSeenAt)}` : "Never seen"}
@@ -310,6 +319,13 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                               <ButtonLink href={routes.agentWebhook(slug, agent.id)} size="sm" variant="ghost">
                                 {hook ? <Pencil aria-hidden /> : <Plus aria-hidden />}
                                 {hook ? "Edit webhook" : "Add webhook"}
+                                <span className="sr-only"> for {agent.name}</span>
+                              </ButtonLink>
+                            )}
+                            {revocable && (
+                              <ButtonLink href={routes.agentEmail(slug, agent.id)} size="sm" variant="ghost">
+                                <Mail aria-hidden />
+                                {email ? "Edit email" : "Add email"}
                                 <span className="sr-only"> for {agent.name}</span>
                               </ButtonLink>
                             )}
@@ -396,6 +412,19 @@ function AccessEnds({ endsAt, revokedAt, status }: { endsAt: Date | null; revoke
       Ends {formatDay(endsAt)}
       <span className="block">{timeAgo(endsAt)}</span>
     </>
+  );
+}
+
+/** Which address an agent's events are emailed to and how that is doing. */
+function EmailCell({ email }: { email: AgentEmail }) {
+  const state = agentEmailState(email);
+  const problem = email.disabledReason ?? email.lastError;
+  return (
+    <div className="space-y-1" title={problem ?? undefined}>
+      <MetaBadge meta={AGENT_EMAIL_STATE_META} value={state} />
+      <p className="max-w-56 truncate text-muted">{email.address}</p>
+      {state !== "active" && problem && <p className="max-w-56 truncate text-muted">{problem}</p>}
+    </div>
   );
 }
 

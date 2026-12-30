@@ -350,6 +350,8 @@ export const LIMITS = {
   slug: 40,
   url: 2000,
   ref: 200,
+  /** An email address, as RFC 5321 caps it. */
+  email: 254,
   command: 500,
   brief: 500,
   question: 1000,
@@ -482,6 +484,22 @@ export function webhookState(webhook: { status: "active" | "disabled"; consecuti
   // Deliveries wait until a person fills in the headers the agent could not.
   if (webhook.missingHeaderNames.length > 0) return "setup";
   return webhook.consecutiveFailures > 0 ? "failing" : "active";
+}
+
+export const AGENT_EMAIL_STATES = ["pending", "active", "failing", "disabled"] as const;
+export type AgentEmailState = (typeof AGENT_EMAIL_STATES)[number];
+
+export const AGENT_EMAIL_STATE_META: Record<AgentEmailState, EnumMeta> = {
+  pending: { label: "Not confirmed", tone: "warning" },
+  active: { label: "Emailing", tone: "success" },
+  failing: { label: "Retrying", tone: "warning" },
+  disabled: { label: "Stopped", tone: "danger" },
+};
+
+/** How an agent's email is doing, from its status and its run of failures. */
+export function agentEmailState(email: { status: "pending" | "active" | "disabled"; consecutiveFailures: number }): AgentEmailState {
+  if (email.status !== "active") return email.status;
+  return email.consecutiveFailures > 0 ? "failing" : "active";
 }
 
 export const LINK_KIND_META: Record<LinkKind, EnumMeta> = {

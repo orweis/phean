@@ -6,7 +6,7 @@ import { routes } from "@/lib/routes";
 
 import { appUrl } from "../config";
 import type { Db } from "../db/client";
-import { agents, events, organization, webhookDeliveries, webhooks, type WebhookRow } from "../db/schema";
+import { agents, events, organization, webhookDeliveries, webhooks, type EventRow, type WebhookRow } from "../db/schema";
 import { assertWebhookUrlSafe, allowPrivateWebhooks, resolveHost, type Resolver } from "./url-safety";
 import { isRoutineFireUrl, ROUTINE_HEADERS, routineBody } from "./routines";
 import { decryptSecret, SIGNATURE_HEADER, signPayload } from "./signing";
@@ -143,6 +143,26 @@ export interface WebhookPayload {
   }[];
 }
 
+/** One event as its receiver reads it, in a webhook's body or an email. */
+export function eventPayload(
+  { event, reasons, forAgents, slug }: { event: EventRow; reasons: string[]; forAgents: ForAgent[] | null; slug: string },
+  baseUrl: string,
+): WebhookPayload["events"][number] {
+  return {
+    eventId: event.id,
+    action: event.action,
+    entityType: event.entityType,
+    entityId: event.entityId,
+    summary: `${event.actorName} ${event.summary}`,
+    actor: { type: event.actorType, id: event.actorId, name: event.actorName },
+    data: event.data,
+    createdAt: event.createdAt.toISOString(),
+    reasons,
+    ...(forAgents?.length ? { forAgents } : {}),
+    url: eventUrl(baseUrl, slug, event.entityType, event.entityId, event.action),
+  };
+}
+
 async function buildBatch(db: Db, hook: Claimed, deps: DispatchDeps) {
   const rows = await db
     .select({
@@ -170,19 +190,7 @@ async function buildBatch(db: Db, hook: Claimed, deps: DispatchDeps) {
     workspace: { slug: first!.slug, name: first!.workspaceName },
     agent: { id: hook.agent_id, name: first!.agentName },
     sentAt: new Date().toISOString(),
-    events: rows.map(({ event, reasons, forAgents, slug }) => ({
-      eventId: event.id,
-      action: event.action,
-      entityType: event.entityType,
-      entityId: event.entityId,
-      summary: `${event.actorName} ${event.summary}`,
-      actor: { type: event.actorType, id: event.actorId, name: event.actorName },
-      data: event.data,
-      createdAt: event.createdAt.toISOString(),
-      reasons,
-      ...(forAgents?.length ? { forAgents } : {}),
-      url: eventUrl(deps.baseUrl, slug, event.entityType, event.entityId, event.action),
-    })),
+    events: rows.map((row) => eventPayload(row, deps.baseUrl)),
   };
   return { payload, deliveryIds: rows.map((row) => row.deliveryId) };
 }

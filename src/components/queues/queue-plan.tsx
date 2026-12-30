@@ -49,7 +49,7 @@ function warningsOf(view: QueueView): string[] {
     ...(queue.stalledAs && queue.stalledAs !== "no_orchestrator" ? [`${QUEUE_STALL_LABEL[queue.stalledAs]}, since ${timeAgo(queue.stalledAt!)}.`] : []),
     ...(planners.length === 0 ? ["No orchestrator is connected, so tasks go out by priority and due date only."] : []),
     ...planners.filter((planner) => !planner.live).map((planner) => `${planner.name} is no longer connected, so it cannot plan this queue.`),
-    ...planners.filter((planner) => planner.live && !planner.reachable).map((planner) => `Phean cannot wake ${planner.name}: it has no webhook or open stream, so it plans only when it asks.`),
+    ...planners.filter((planner) => planner.live && !planner.reachable).map((planner) => `Phean cannot wake ${planner.name}: it has no webhook, confirmed email address or open stream, so it plans only when it asks.`),
     ...(workers.length === 0 ? ["No workers yet, so tasks go only to agents that ask for one, and none is woken."] : []),
     ...(unheard.length ? [`Phean cannot wake ${unheard.join(", ")}: ${unheard.length === 1 ? "it takes" : "they take"} work only when asking for it.`] : []),
   ];

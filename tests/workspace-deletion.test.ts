@@ -67,6 +67,7 @@ import { ADMIN_EMAIL, seedPlatformAdmin } from "./support/backoffice";
 import { addMember, asUser, connectAgent, createTestDb, seedUser, seedWorkspace, type TestDb } from "./support/db";
 import { freshProof, tablesWithWorkspaceColumn, trustingReauth, workspaceRows } from "./support/deletion";
 import { connectOAuthAgent, createOAuthServer, jsonPost, refresh, OAUTH_RESOURCE, type Connected, type OAuthServer } from "./support/oauth";
+import { confirmedEmail } from "./support/agent-email";
 import { deviceFor } from "./support/push";
 
 const PASSWORD = "correct-horse-battery";
@@ -83,7 +84,10 @@ beforeEach(() => {
   vi.stubEnv("PHEAN_WEBHOOK_ALLOW_PRIVATE", "1");
 });
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 afterAll(() => shared.close());
 
@@ -124,6 +128,7 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
 
   const goal = await createGoal(owner, { title: `${name} goal` });
   await registerWebhook(scout.ctx, { url: `https://hooks.example.com/${tenant.slug}` });
+  await confirmedEmail(scout.ctx, `scout@${tenant.slug}.example.com`);
   const { created } = await captureTasks(scout.ctx, {
     tasks: [
       { title: `${name}: draft the memo`, goalId: goal.id, status: "todo" },

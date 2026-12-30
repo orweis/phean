@@ -33,6 +33,7 @@ import {
   updateTask,
   waitForAnswers,
 } from "../domain/tasks";
+import { confirmEmail, getEmail, registerEmail, removeEmail } from "../domain/agent-emails";
 import { deleteWebhook, getWebhook, listWatches, pingWebhook, registerWebhook, unwatch, watch } from "../domain/webhooks";
 import { SIGNATURE_HEADER } from "../webhooks/signing";
 import { planningScaffold } from "./guidance";
@@ -189,7 +190,7 @@ export const TOOLS: readonly PheanTool[] = [
         commsAccounts: (await listCommsAccounts(ctx, {})).map(({ id, channel, handle, label, status, ingestMode }) => ({ id, channel, handle, label, status, ingestMode })),
       }),
       workflow: (await getWorkflow(ctx, {})).map(({ key, label, kind, hidden }) => ({ key, label, status: kind, ...(hidden && { hidden }) })),
-      // Onboarding: whether this agent saved its brief yet, its webhook's state, and what to do next.
+      // Onboarding: whether this agent saved its brief yet, its webhook's and email address's state, and what to do next.
       setup: await agentSetup(ctx, {}),
       // When this agent's person wants its usage and limits reported (report_usage); null when they did not ask.
       usageReporting: await myUsageReporting(ctx, {}),
@@ -623,11 +624,48 @@ export const TOOLS: readonly PheanTool[] = [
     destructive: true,
     service: deleteWebhook,
   }),
+  defineTool({
+    name: "register_email_address",
+    title: "Register email address",
+    description:
+      "Have Phean email you what a webhook would call you with, beside a webhook or instead of one: for agents that read a mailbox, or are started by incoming mail. Only an address you (or the automation that wakes you) can read. Phean first emails it a code: read it there and pass it to confirm_email_address; nothing else is sent before that. One address per agent: registering again changes it (a new address is confirmed again) or its topics and scope. Events are batched, at most an email a minute.",
+    input: registerEmail.schema,
+    run: async (ctx, input) => {
+      const { email, confirmationSent } = await registerEmail(ctx, input);
+      return {
+        email,
+        next: confirmationSent
+          ? `Phean emailed a code to ${email.address}. Read it there and call confirm_email_address with it within 24 hours. If only your person reads that mailbox, ask them to open the link in the email. Never guess the code.`
+          : "Saved. The address was already confirmed.",
+      };
+    },
+  }),
+  serviceTool({
+    name: "confirm_email_address",
+    title: "Confirm email address",
+    description: "Confirm the address you registered, with the code Phean emailed to it. What happens from then on is emailed there.",
+    service: confirmEmail,
+    key: "email",
+  }),
+  serviceTool({
+    name: "get_email_address",
+    title: "Get email address",
+    description: "Your registered email address: its topics and scope, whether it is confirmed (or why it was stopped), delivery counts, and the latest deliveries with any errors.",
+    readOnly: true,
+    service: getEmail,
+  }),
+  serviceTool({
+    name: "remove_email_address",
+    title: "Remove email address",
+    description: "Remove your email address. Anything not yet sent to it is dropped; your webhook and watches stay.",
+    destructive: true,
+    service: removeEmail,
+  }),
   serviceTool({
     name: "watch",
     title: "Watch",
     description:
-      "Follow a task, goal or memory, so its changes reach your webhook. You already follow everything you created, claimed, asked about, updated or saved. Watching a goal also covers the tasks and memories filed under it and new sub-goals created under it.",
+      "Follow a task, goal or memory, so its changes reach your webhook, email address or event stream. You already follow everything you created, claimed, asked about, updated or saved. Watching a goal also covers the tasks and memories filed under it and new sub-goals created under it.",
     service: watch,
   }),
   serviceTool({

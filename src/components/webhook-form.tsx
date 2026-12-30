@@ -5,9 +5,9 @@ import { useEffect, useState } from "react";
 
 import { configureWebhookAction } from "@/app/w/[slug]/actions";
 import { stringData, type ActionState } from "@/lib/action-state";
-import { LIMITS, WEBHOOK_SECRET_MIN, WEBHOOK_TOPIC_META, WEBHOOK_TOPICS, type WebhookSecretChoice, type WebhookTopic } from "@/lib/domain";
-import { COMMS_ENABLED } from "@/lib/features";
+import { LIMITS, WEBHOOK_SECRET_MIN, type WebhookSecretChoice, type WebhookTopic } from "@/lib/domain";
 
+import { ListeningFields } from "./listening-fields";
 import { ActionForm } from "./ui/action-form";
 import { Button } from "./ui/button";
 import { CopyField } from "./ui/copy-button";
@@ -89,30 +89,7 @@ export function WebhookForm({ slug, agentId, agentName, webhook }: { slug: strin
               <Input id="webhook-url" name="url" type="url" required inputMode="url" maxLength={LIMITS.url} defaultValue={webhook?.url ?? ""} placeholder="https://" />
             </Field>
 
-            <fieldset>
-              <legend className="text-xs font-semibold text-ink-2">What it hears about</legend>
-              <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                {WEBHOOK_TOPICS.filter((topic) => COMMS_ENABLED || topic !== "comms").map((topic) => (
-                  <label key={topic} className="flex items-start gap-2 text-sm text-ink-2">
-                    <input type="checkbox" name="topics" value={topic} defaultChecked={webhook ? webhook.topics.includes(topic) : true} className="mt-1" />
-                    <span>
-                      <span className="font-semibold text-ink">{WEBHOOK_TOPIC_META[topic].label}</span>
-                      <span className="block text-xs text-muted">{WEBHOOK_TOPIC_META[topic].hint}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2">
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="scope" value="related" defaultChecked={(webhook?.scope ?? "related") === "related"} />
-                  Only what {agentName} follows
-                </label>
-                <label className="flex items-center gap-2">
-                  <input type="radio" name="scope" value="all" defaultChecked={webhook?.scope === "all"} />
-                  Everything in the workspace
-                </label>
-              </div>
-            </fieldset>
+            <ListeningFields agentName={agentName} current={webhook} />
 
             <fieldset>
               <legend className="text-xs font-semibold text-ink-2">Headers</legend>

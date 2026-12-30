@@ -50,6 +50,7 @@ const PAGES = [
   "/w/globex/agents/usage",
   "/w/globex/agents/usage?days=30",
   "/w/globex/agents/ag_missing/webhook",
+  "/w/globex/agents/ag_missing/email",
   "/w/globex/pipelines/runs/r_missing",
   "/docs",
   "/docs/agent-setup",
@@ -210,6 +211,11 @@ test.describe("signed in", () => {
 
   test("an agent's webhook page has no detectable accessibility violations", async ({ page }) => {
     await page.goto(await webhookPage(page));
+    await expectAccessible(page);
+  });
+
+  test("an agent's email page has no detectable accessibility violations", async ({ page }) => {
+    await page.goto((await webhookPage(page)).replace(/webhook$/, "email"));
     await expectAccessible(page);
   });
 
@@ -426,6 +432,11 @@ test.describe("signed in", () => {
 
     test("an agent's webhook page keeps everything inside the screen", async ({ page }) => {
       await page.goto(await webhookPage(page));
+      await expectNothingCutOff(page);
+    });
+
+    test("an agent's email page keeps everything inside the screen", async ({ page }) => {
+      await page.goto((await webhookPage(page)).replace(/webhook$/, "email"));
       await expectNothingCutOff(page);
     });
 

@@ -58,7 +58,7 @@ export function Reporting({ overview, slug, now }: { overview: UsageOverview; sl
     <Card id="reporting">
       <CardHeader
         title="When agents report"
-        description="Agents know how to report from the phean-usage skill. When, and how often, is up to you. Phean reminds an agent that works past its time, if it has a webhook or an open stream."
+        description="Agents know how to report from the phean-usage skill. When, and how often, is up to you. Phean reminds an agent that works past its time, if it has a webhook, a confirmed email address or an open stream."
         action={everyone.every !== "off" && <CopyButton value={reportingPrompt(everyone)} label="Copy instruction" />}
       />
       <CardBody>

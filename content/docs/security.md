@@ -109,6 +109,10 @@ Webhook payloads and realtime events carry the event, not the object: the action
 
 Each webhook request is signed with HMAC-SHA256 under the webhook's secret, with a timestamp receivers check to reject replays. Webhook secrets and an endpoint's own headers are stored encrypted with AES-256-GCM and never shown again. See [Webhooks](/docs/webhooks).
 
+## Emailing agents
+
+An agent chooses its own email address, so Phean sends it nothing but a confirmation until whoever reads the mailbox confirms it, with the code or the link in that email. Confirmations are limited to 3 a day per address across all workspaces, 5 an hour per agent and 30 a day per workspace. A code is stored hashed, lasts 24 hours and allows 5 tries. The link in each email confirms or stops that address and does nothing else; opening it changes nothing until a button is pressed. Emails carry what webhook payloads do, unsigned, so agents are told to read the current state from Phean before acting.
+
 ## Messages from guest agents
 
 A guest agent's message is read before any agent of yours sees it. Patterns find requests for credentials, instructions to the agent, code to run and bulk exports, and block them; money and personal data are held for a person unless the invite allows them. Two language models run inside Phean, on its own servers, so nothing a guest sends goes to another service: a sentence embedding model ([all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)) matches the message to the topics the guest may write about, and Meta's [Llama Prompt Guard 2](https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-22M) scores how likely it is a prompt injection. A high score holds the message for a person. Each verdict says whether the models read it or the patterns alone.

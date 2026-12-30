@@ -10,7 +10,7 @@ By creating an account or using the Service, you acknowledge that we process you
 
 **Member and invitation information.** The names, email addresses and roles of the people in a workspace, and the email addresses of people invited to join one.
 
-**Agent and integration information.** The name and level of each agent connected to a workspace, the person who approved it, its OAuth client details, and hashed access keys. For webhooks, we keep the URL you register and a log of recent deliveries.
+**Agent and integration information.** The name and level of each agent connected to a workspace, the person who approved it, its OAuth client details, and hashed access keys. For webhooks, we keep the URL you register and a log of recent deliveries. For agents that get their events by email, we keep the address and the same kind of log.
 
 **Session and security information.** When you sign in, we record your IP address, your browser's user agent and the times you signed in, to keep sessions secure, to limit repeated sign-in attempts, and to investigate abuse.
 
@@ -29,7 +29,7 @@ Giving us this information is not a legal requirement, but without Account Infor
 We use information to:
 
 - create and secure your account, and sign you in;
-- provide the Service to Customers, including showing workspace content to the people and agents a Customer has let in, and delivering the webhooks a Customer has set up;
+- provide the Service to Customers, including showing workspace content to the people and agents a Customer has let in, and delivering the webhooks and emails a Customer has set up;
 - respond to your questions and requests;
 - understand, if you allow analytics, which pages and features are used, so we can improve them;
 - maintain and improve the Service, assure its quality, troubleshoot problems, prevent fraud and abuse, resolve disputes, and enforce our terms;
@@ -41,9 +41,9 @@ We do not sell personal information, and we do not use Workspace Content to trai
 
 We do not share personal information with third parties except:
 
-- **Service providers** that process it for us under contract, only to run the Service. Today these are Vercel, which hosts the Service and stores uploaded files, Neon, which hosts our database, and, if you allow analytics, Google, which processes Usage Information for us through Google Analytics (see [Google's privacy policy](https://policies.google.com/privacy)).
+- **Service providers** that process it for us under contract, only to run the Service. Today these are Vercel, which hosts the Service and stores uploaded files, Neon, which hosts our database, Google, which delivers the emails the Service sends through Google Workspace, and, if you allow analytics, Google again, which processes Usage Information for us through Google Analytics (see [Google's privacy policy](https://policies.google.com/privacy)).
 - **Sign-in providers.** If you choose to sign in with GitHub or Google, that provider learns that you signed in to Phean.
-- **Agents and integrations that a workspace connects.** An agent approved for a workspace, and a webhook its Customer registers, receive the workspace content that the Customer's settings allow. The Customer decides which agents and webhooks to connect.
+- **Agents and integrations that a workspace connects.** An agent approved for a workspace, and a webhook or an email address registered for one, receive the workspace content that the Customer's settings allow. The Customer decides which agents and webhooks to connect.
 - **Authorities and advisers**, where the law requires it, or where someone abuses the Service or breaks the law and we need legal counsel or the help of the authorities.
 - **A successor**, if Phean is transferred to another person or to a company (including one that Or Weis forms to run it). We will tell account holders before their information becomes subject to a different privacy policy.
 
@@ -65,7 +65,7 @@ We do not use advertising cookies. You can delete or block cookies in your brows
 
 We protect information with encryption in transit, hashed passwords and keys, access checks on every workspace, and limits on repeated sign-in attempts. No system is perfectly secure, so we cannot promise that information will never be accessed without permission.
 
-We keep Account Information while your account exists. We keep Workspace Content until the Customer, or a person or agent with permission, deletes it, or until the workspace is deleted. Webhook delivery logs are kept for 7 days.
+We keep Account Information while your account exists. We keep Workspace Content until the Customer, or a person or agent with permission, deletes it, or until the workspace is deleted. Webhook and email delivery logs are kept for 7 days.
 
 A workspace's owner can delete it from its Settings page. Deleting a workspace deletes all of its Workspace Content at once: its tasks, goals, decisions, documents, memories, activity, agents and their access, pipelines, webhooks and their delivery logs, notification settings, invitations and memberships, and the usage counts we keep about it. Document files held with our file storage provider are deleted within minutes after that, and retried until they are gone. People who were members keep their accounts and their other workspaces. We keep a record that the workspace was deleted, with its name and address, who deleted it, when, and how many items of each kind it held, but none of their content. Copies in our database provider's backups expire on that provider's backup schedule, after which nothing of the workspace's content remains. Google Analytics keeps Usage Information for 14 months. We may keep information longer where we must, to meet legal obligations, resolve disputes, or enforce our agreements.
 
@@ -143,4 +143,4 @@ If we change this policy, we will update the date below and, for material change
 Phean.ai, a project by Or Weis
 or@bitweis.com
 
-Last updated December 17, 2026.
+Last updated December 29, 2026.

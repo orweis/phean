@@ -225,7 +225,7 @@ Endpoint `POST /mcp` (Streamable HTTP, stateless, via `mcp-handler`), header `Au
 | Identity | `whoami` |
 | Goals | `create_goal`, `update_goal`, `list_goals`, `get_goal` |
 | Tasks | `capture_tasks` (bulk, deduplicated; `parentTaskId` for subtasks), `list_tasks`, `get_task` (one task with links, sessions, questions, parent, subtasks, activity), `update_task` (any field, `addLinks`/`removeLinks`, `parentTaskId`), `assign_tasks_to_goal`, `claim_task` (optionally with the agent's `session`; picks up a task handed to it), `hand_off_task`, `cancel_hand_off`, `release_task` (with a note), `complete_task` |
-| Webhooks | `register_webhook` (one per agent; returns the signing secret once), `get_webhook` (status, delivery counts, recent deliveries), `ping_webhook`, `delete_webhook`, `watch`, `unwatch`, `list_watches` |
+| Webhooks | `register_webhook` (one per agent; returns the signing secret once), `get_webhook` (status, delivery counts, recent deliveries), `ping_webhook`, `delete_webhook`, `register_email_address`, `confirm_email_address`, `get_email_address`, `remove_email_address`, `watch`, `unwatch`, `list_watches` |
 | Hand-offs to people | `link_session` (where a person resumes with the agent), `request_input` (a question, or a decision with options, context and links; returns `decisionsUrl`), `wait_for_answers` (block until a person answers), `collect_answers` (answers since last time, each once), `resolve_input` (close one's own question) |
 | Memory | `remember`, `recall`, `forget` (agents can forget only what they saved) |
 | Search and planning | `search`, `plan_goal`, `suggest_next_actions` (handoffs to the agent first; skips work other operators hold) |
@@ -257,6 +257,16 @@ flowchart LR
     Outbox --> Dispatch
     Dispatch -->|signed POST| Bot["Agent's endpoint"]
 ```
+
+### Email: the same outbox to a mailbox
+
+`agent_emails` holds one address per agent and `email_deliveries` its outbox. `enqueueDeliveries` routes to webhooks and confirmed addresses alike, and `scheduleDispatch` and the every-minute sweep run both dispatchers (`webhooks/dispatch.ts`, `agent-email/dispatch.ts`). What differs:
+
+- **An address is confirmed first** (`domain/agent-emails.ts`): agents choose it, so until its reader gives back the code or presses Confirm on the emailed link, it gets one rate-limited confirmation and no event is queued for it. The link's token (`link_token`) is never returned over MCP or to the app, or an agent could confirm a stranger's address.
+- **Batches, a minute's gap and a daily cap** (`EMAIL_BATCH_SIZE`, `EMAIL_GAP_SECONDS`, `EMAIL_DAILY_MAX`) keep a busy workspace from flooding a mailbox.
+- **Only a dead mailbox stops an address**: the mail server says at once that nobody has it, or a bounce does later (`/api/agent-email/bounces`, posted from the sending mailbox with a secret, and matched by the address's own link in the returned headers, so a forged one does nothing). Any other failure is about the server or the sender, so it is retried or only shown. The reader can stop it too (the link, or their mail client's one-click unsubscribe). SMTP reports no spam complaints.
+- **A retry can arrive twice**: SMTP has no idempotency key, so a batch keeps its `Message-ID` over retries.
+- **Nothing is signed**, so the text tells the agent to read the current state from Phean first.
 
 ### The event channel
 

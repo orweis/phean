@@ -23,7 +23,7 @@ import {
 } from "@/lib/queues";
 
 import type { Db } from "../db/client";
-import { events, goals, organization, pipelineRuns, queueItems, queues, queueWorkers, realtimeStreams, tasks, webhooks, type NewsSeen, type QueueItemRow, type QueueRow, type QueueWorkerRow } from "../db/schema";
+import { agentEmails, events, goals, organization, pipelineRuns, queueItems, queues, queueWorkers, realtimeStreams, tasks, webhooks, type NewsSeen, type QueueItemRow, type QueueRow, type QueueWorkerRow } from "../db/schema";
 import type { QueueSignal } from "../queues/trigger";
 import { listAgents, type ListedAgent } from "./agents";
 import { inTenant, inTransaction, tenantRow, type Ctx, type Tenant } from "./context";
@@ -378,15 +378,16 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
   return { queue, agents, open, closed, goals: chased, workers, spentToday, news, newsThrough: through, state };
 }
 
-/** Of `agentIds`, those Phean can wake: a working webhook of their own or their parent's, or an open stream. */
+/** Of `agentIds`, those Phean can wake: a working webhook or confirmed email address of their own or their parent's, or an open stream. */
 export async function reachable(ctx: Ctx, agents: Agents, agentIds: readonly string[]): Promise<Set<string>> {
   const family = [...new Set(agentIds.flatMap((id) => [id, rootOf(agents, id)]))];
   if (family.length === 0) return new Set();
-  const [hooks, streams] = await Promise.all([
+  const [hooks, emails, streams] = await Promise.all([
     ctx.db.select({ id: webhooks.agentId }).from(webhooks).where(and(inTenant(ctx, webhooks), inArray(webhooks.agentId, family), eq(webhooks.status, "active"))),
+    ctx.db.select({ id: agentEmails.agentId }).from(agentEmails).where(and(inTenant(ctx, agentEmails), inArray(agentEmails.agentId, family), eq(agentEmails.status, "active"))),
     ctx.db.select({ id: realtimeStreams.rootAgentId }).from(realtimeStreams).where(and(inTenant(ctx, realtimeStreams), inArray(realtimeStreams.rootAgentId, family), gte(realtimeStreams.renewedAt, sql`now() - interval '2 minutes'`))),
   ]);
-  const awake = new Set([...hooks, ...streams].map((row) => row.id));
+  const awake = new Set([...hooks, ...emails, ...streams].map((row) => row.id));
   return new Set(agentIds.filter((id) => awake.has(id) || awake.has(rootOf(agents, id))));
 }
 

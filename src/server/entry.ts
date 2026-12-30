@@ -3,7 +3,9 @@ import { clientAddressOf } from "@byo/core/domain";
 
 import "server-only";
 
-import { appUrl, emailConfig } from "./config";
+import { dispatchEmailsDue, pruneEmailDeliveries } from "./agent-email/dispatch";
+import { handleBounce, handleEmailLink } from "./agent-email/http";
+import { appUrl, bounceSecret, emailConfig } from "./config";
 import { auth, joinResourceMetadata, workspaceResourceMetadata } from "./auth/auth";
 import { reauthWith } from "./auth/reauth";
 import { visibleWorkspaces, type Viewer } from "./auth/session";
@@ -54,6 +56,20 @@ export async function dispatchWebhooksNow(): Promise<DispatchReport> {
   await pruneDeliveries(db);
   return report;
 }
+
+/** The cron run that sends due agent emails and prunes old ones. */
+export async function dispatchAgentEmailsNow(): Promise<DispatchReport> {
+  const db = getDb();
+  const report = await dispatchEmailsDue(db);
+  await pruneEmailDeliveries(db);
+  return report;
+}
+
+/** The link in an agent's emails, on the shared connection. */
+export const agentEmailLink = (request: Request, token: string): Promise<Response> => handleEmailLink(request, getDb(), token);
+
+/** Bounces from the sending mailbox, on the shared connection. */
+export const agentEmailBounce = (request: Request): Promise<Response> => handleBounce(request, getDb(), bounceSecret());
 
 /** The MCP endpoint's handler, on the shared connection. */
 export const mcpHandler = () => createPheanMcpHandler({ getDb });

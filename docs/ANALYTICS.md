@@ -279,6 +279,9 @@ Never a channel's handle, a sender, a subject or any text of a message: only wha
 | `webhook_view` | An agent's webhook page is opened (to add one, or to complete or change it) | `needs_setup` | | |
 | `webhook_save` | A person saves an agent's webhook | `is_new`, `header_count`, `signing` (`keep`, `generate`, `own`) | | |
 | `webhook_test` | A person sends a webhook a test request | | | |
+| `agent_email_view` | An agent's email page is opened | `state` (`none`, `pending`, `active`, `failing`, `disabled`) | | |
+| `agent_email_save` | A person saves an agent's email address | `is_new` | | |
+| `agent_email_confirm` | A person confirms an agent's address with its code | | | |
 
 ### Server only (Measurement Protocol)
 

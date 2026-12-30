@@ -924,7 +924,7 @@ export interface QueueWorkerView {
   allowance: Allowance | null;
   lastHeardAt: Date | null;
   block: WorkerBlock | null;
-  /** Whether Phean can wake it: it has a webhook or an open stream. */
+  /** Whether Phean can wake it: it has a webhook, a confirmed email address or an open stream. */
   reachable: boolean;
 }
 

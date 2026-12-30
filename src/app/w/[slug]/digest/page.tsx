@@ -93,7 +93,7 @@ export default async function DigestPage({ params }: PageProps<"/w/[slug]/digest
             <CardBody className="space-y-3">
               {!email ? (
                 <p className="text-sm text-ink-2">
-                  This deployment does not send email yet. Whoever runs it sets <code className="font-mono text-xs">RESEND_API_KEY</code> and{" "}
+                  This deployment does not send email yet. Whoever runs it sets <code className="font-mono text-xs">SMTP_HOST</code> and{" "}
                   <code className="font-mono text-xs">PHEAN_EMAIL_FROM</code>; see{" "}
                   <a href={`${routes.docs("self-hosting")}#email`} className="link">
                     Self-hosting

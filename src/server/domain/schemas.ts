@@ -700,6 +700,24 @@ export const ConfigureWebhookInput = z
       issue.addIssue({ code: "custom", path: ["signingSecret"], message: `Paste your endpoint's signing secret, at least ${WEBHOOK_SECRET_MIN} characters.` });
     }
   });
+/** An agent's email address for events; lowercased, so a bounce finds it however it was typed. */
+const EmailAddress = z.string().trim().toLowerCase().max(LIMITS.email).pipe(z.email());
+
+export const RegisterEmailInput = z.object({
+  address: EmailAddress.describe("The address you (or the automation that wakes you) read. Phean emails it a code to confirm before anything else"),
+  topics: WebhookTopics.default([...WEBHOOK_TOPICS]).describe("The same topics as register_webhook's"),
+  scope: WebhookScope.describe("related: only what you follow (what you worked on, plus watch). all: every change in the workspace within the topics"),
+});
+/** A person sets the address up for an agent, on its page in the app. */
+export const ConfigureEmailInput = z.object({ agentId: z.string().trim().min(1), address: EmailAddress, topics: WebhookTopics, scope: WebhookScope });
+export const ConfirmEmailInput = z.object({
+  code: z.string().trim().min(1).max(40).describe("The code in Phean's confirmation email"),
+  agentId: z.string().trim().min(1).optional().describe("For people in the app: whose address. Agents always act on their own"),
+});
+export const EmailRefInput = z.object({
+  agentId: z.string().trim().min(1).optional().describe("For owners and admins: whose address. Agents always act on their own"),
+});
+
 export const WebhookRefInput = z.object({
   agentId: z.string().trim().min(1).optional().describe("For owners and admins: whose webhook. Agents always act on their own"),
 });

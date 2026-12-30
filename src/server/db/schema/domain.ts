@@ -25,6 +25,7 @@ import {
   PRIORITIES,
   SOURCES,
   TASK_STATUSES,
+  WEBHOOK_TOPICS,
 } from "../../../lib/domain";
 import type { CommsPolicy } from "../../../lib/comms";
 import type { MessagingSettings } from "../../../lib/agent-messaging";
@@ -327,6 +328,88 @@ export type MemoryRow = typeof memories.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type DocumentRow = typeof documents.$inferSelect;
 
+/**
+ * One email address per agent, beside its webhook or instead of it: what the agent hears about is
+ * emailed there. Nothing but a confirmation is ever sent to an address before whoever reads it
+ * confirmed it (`status` leaves `pending`), with the code or the link in that email.
+ */
+export const agentEmails = pgTable(
+  "agent_emails",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    agentId: text("agent_id").notNull(),
+    /** Trimmed and lowercased. */
+    address: text("address").notNull(),
+    topics: text("topics", { enum: WEBHOOK_TOPICS }).array().notNull(),
+    scope: text("scope", { enum: ["related", "all"] }).notNull().default("related"),
+    status: text("status", { enum: ["pending", "active", "disabled"] }).notNull().default("pending"),
+    disabledReason: text("disabled_reason"),
+    /** SHA-256 of the confirmation code; null once confirmed. */
+    codeHash: text("code_hash"),
+    codeExpiresAt: timestampTz("code_expires_at"),
+    codeAttempts: integer("code_attempts").notNull().default(0),
+    /**
+     * The secret in the links of every email to this address: whoever holds it confirms or stops the
+     * mail, and nothing else. Never returned to agents or people in the app, or an agent could confirm
+     * an address it cannot read.
+     */
+    linkToken: text("link_token").notNull(),
+    confirmedAt: timestampTz("confirmed_at"),
+    /** Failed sends in a row; resets on success. Drives the backoff. */
+    consecutiveFailures: integer("consecutive_failures").notNull().default(0),
+    /** Earliest time the dispatcher may send again: the gap between emails, or the backoff after a failure. */
+    nextAttemptAt: timestampTz("next_attempt_at").notNull().defaultNow(),
+    leaseUntil: timestampTz("lease_until"),
+    /** The running day's emails, for the daily limit. */
+    dayStartedAt: timestampTz("day_started_at"),
+    dayCount: integer("day_count").notNull().default(0),
+    lastSuccessAt: timestampTz("last_success_at"),
+    lastFailureAt: timestampTz("last_failure_at"),
+    lastError: text("last_error"),
+    ...timestamps,
+  },
+  (t) => [
+    unique("agent_emails_agent_uq").on(t.agentId),
+    unique("agent_emails_link_uq").on(t.linkToken),
+    foreignKey({
+      name: "agent_emails_agent_fk",
+      columns: [t.tenantId, t.agentId],
+      foreignColumns: [agents.tenantId, agents.id],
+    }).onDelete("cascade"),
+    index("agent_emails_tenant_idx").on(t.tenantId, t.status),
+    // A bounce names only the address.
+    index("agent_emails_address_idx").on(t.address),
+  ],
+);
+
+/** The email outbox, like `webhook_deliveries`: one row per (address, event), written with the event. */
+export const emailDeliveries = pgTable(
+  "email_deliveries",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    tenantId: tenantId(),
+    emailId: text("email_id")
+      .notNull()
+      .references(() => agentEmails.id, { onDelete: "cascade" }),
+    eventId: bigint("event_id", { mode: "number" })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    reasons: text("reasons").array().notNull(),
+    forAgents: jsonb("for_agents").$type<{ id: string; name: string }[]>(),
+    status: text("status", { enum: ["pending", "delivered", "dead"] }).notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+    deliveredAt: timestampTz("delivered_at"),
+  },
+  (t) => [
+    unique("email_deliveries_event_uq").on(t.emailId, t.eventId),
+    index("email_deliveries_pending_idx").on(t.emailId, t.status, t.id),
+  ],
+);
+
+export type AgentEmailRow = typeof agentEmails.$inferSelect;
 export type WatchRow = typeof watches.$inferSelect;
 export type WebhookRow = typeof webhooks.$inferSelect;
 export type WebhookDeliveryRow = typeof webhookDeliveries.$inferSelect;
