@@ -1,4 +1,5 @@
-CREATE TABLE "openings_pages" (
+-- Idempotent: this branch's preview database already holds these tables from this migration's first number (0034).
+CREATE TABLE IF NOT EXISTS "openings_pages" (
 	"id" text PRIMARY KEY NOT NULL,
 	"tenant_id" text NOT NULL,
 	"handle" text NOT NULL,
@@ -22,7 +23,7 @@ CREATE TABLE "openings_pages" (
 	CONSTRAINT "openings_pages_tenant_id_uq" UNIQUE("tenant_id","id")
 );
 --> statement-breakpoint
-CREATE TABLE "openings_requests" (
+CREATE TABLE IF NOT EXISTS "openings_requests" (
 	"id" text PRIMARY KEY NOT NULL,
 	"tenant_id" text NOT NULL,
 	"page_id" text NOT NULL,
@@ -49,7 +50,7 @@ CREATE TABLE "openings_requests" (
 	CONSTRAINT "openings_requests_time" CHECK (("openings_requests"."starts_at" is null) = ("openings_requests"."ends_at" is null) and ("openings_requests"."starts_at" is null or "openings_requests"."starts_at" < "openings_requests"."ends_at"))
 );
 --> statement-breakpoint
-CREATE TABLE "openings_round_parties" (
+CREATE TABLE IF NOT EXISTS "openings_round_parties" (
 	"id" text PRIMARY KEY NOT NULL,
 	"tenant_id" text NOT NULL,
 	"round_id" text NOT NULL,
@@ -65,7 +66,7 @@ CREATE TABLE "openings_round_parties" (
 	CONSTRAINT "openings_round_parties_one" CHECK (num_nonnulls("openings_round_parties"."agent_id", "openings_round_parties"."invite_id") = 1)
 );
 --> statement-breakpoint
-CREATE TABLE "openings_rounds" (
+CREATE TABLE IF NOT EXISTS "openings_rounds" (
 	"id" text PRIMARY KEY NOT NULL,
 	"tenant_id" text NOT NULL,
 	"title" text NOT NULL,
@@ -82,21 +83,69 @@ CREATE TABLE "openings_rounds" (
 	CONSTRAINT "openings_rounds_tenant_id_uq" UNIQUE("tenant_id","id")
 );
 --> statement-breakpoint
-ALTER TABLE "agent_invites" ADD COLUMN "round_id" text;--> statement-breakpoint
-ALTER TABLE "openings_pages" ADD CONSTRAINT "openings_pages_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_pages" ADD CONSTRAINT "openings_pages_host_user_id_user_id_fk" FOREIGN KEY ("host_user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_pages" ADD CONSTRAINT "openings_pages_agent_fk" FOREIGN KEY ("tenant_id","agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_requests" ADD CONSTRAINT "openings_requests_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_requests" ADD CONSTRAINT "openings_requests_reviewed_by_user_id_user_id_fk" FOREIGN KEY ("reviewed_by_user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_requests" ADD CONSTRAINT "openings_requests_page_fk" FOREIGN KEY ("tenant_id","page_id") REFERENCES "public"."openings_pages"("tenant_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_round_fk" FOREIGN KEY ("tenant_id","round_id") REFERENCES "public"."openings_rounds"("tenant_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_agent_fk" FOREIGN KEY ("tenant_id","agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_invite_fk" FOREIGN KEY ("tenant_id","invite_id") REFERENCES "public"."agent_invites"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_rounds" ADD CONSTRAINT "openings_rounds_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "openings_rounds" ADD CONSTRAINT "openings_rounds_host_fk" FOREIGN KEY ("tenant_id","host_agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "openings_pages_tenant_idx" ON "openings_pages" USING btree ("tenant_id","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "openings_requests_page_idx" ON "openings_requests" USING btree ("tenant_id","page_id","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "openings_requests_updated_idx" ON "openings_requests" USING btree ("updated_at");--> statement-breakpoint
-CREATE INDEX "openings_rounds_tenant_idx" ON "openings_rounds" USING btree ("tenant_id","created_at" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "openings_rounds_expires_idx" ON "openings_rounds" USING btree ("expires_at");
+ALTER TABLE "agent_invites" ADD COLUMN IF NOT EXISTS "round_id" text;--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_pages" ADD CONSTRAINT "openings_pages_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_pages" ADD CONSTRAINT "openings_pages_host_user_id_user_id_fk" FOREIGN KEY ("host_user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_pages" ADD CONSTRAINT "openings_pages_agent_fk" FOREIGN KEY ("tenant_id","agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_requests" ADD CONSTRAINT "openings_requests_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_requests" ADD CONSTRAINT "openings_requests_reviewed_by_user_id_user_id_fk" FOREIGN KEY ("reviewed_by_user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_requests" ADD CONSTRAINT "openings_requests_page_fk" FOREIGN KEY ("tenant_id","page_id") REFERENCES "public"."openings_pages"("tenant_id","id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_round_fk" FOREIGN KEY ("tenant_id","round_id") REFERENCES "public"."openings_rounds"("tenant_id","id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_agent_fk" FOREIGN KEY ("tenant_id","agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_round_parties" ADD CONSTRAINT "openings_round_parties_invite_fk" FOREIGN KEY ("tenant_id","invite_id") REFERENCES "public"."agent_invites"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_rounds" ADD CONSTRAINT "openings_rounds_tenant_id_organization_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+DO $$ BEGIN
+ ALTER TABLE "openings_rounds" ADD CONSTRAINT "openings_rounds_host_fk" FOREIGN KEY ("tenant_id","host_agent_id") REFERENCES "public"."agents"("tenant_id","id") ON DELETE no action ON UPDATE no action;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "openings_pages_tenant_idx" ON "openings_pages" USING btree ("tenant_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "openings_requests_page_idx" ON "openings_requests" USING btree ("tenant_id","page_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "openings_requests_updated_idx" ON "openings_requests" USING btree ("updated_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "openings_rounds_tenant_idx" ON "openings_rounds" USING btree ("tenant_id","created_at" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "openings_rounds_expires_idx" ON "openings_rounds" USING btree ("expires_at");
