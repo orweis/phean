@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { addDays, instantOf, weekdayOf } from "../src/lib/openings";
 import { newWorkspace } from "./support/accounts";
 import { asAgent, issueToken } from "./support/agents";
+import { expectAccessible } from "./support/checks";
 import { DEMO_SESSION } from "./support/env";
 import { mailTo } from "./support/mail";
 import { popover } from "./support/locators";
@@ -170,6 +171,39 @@ test.describe("in the workspace", () => {
 });
 
 test.describe("the scheduling agent", () => {
+  test("that shares its parent's key is given its own, then limited", async ({ page }) => {
+    const { slug } = await newWorkspace(page, "Aviato");
+    await page.goto(`/w/${slug}/agents`);
+    const hub = await issueToken(page, "Hub");
+    await asAgent(hub, (agent) => agent.call("whoami", { actingAs: "Scheduler" }));
+
+    await page.goto(`/w/${slug}/openings`);
+    const choose = popover(page, "Choose agent");
+    await choose.locator("summary").click();
+    await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Scheduler" });
+    await expect(choose.getByRole("status")).toContainText("connects with Hub's key");
+    await expect(choose.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expectAccessible(page);
+    await choose.getByRole("link", { name: "Give Scheduler its own key" }).click();
+
+    await page.getByRole("button", { name: "Give own key to Scheduler" }).click();
+    const dialog = page.getByRole("dialog", { name: "Give Scheduler its own key" });
+    await dialog.getByRole("button", { name: "Issue key" }).click();
+    const key = dialog.locator("code").filter({ hasText: /^phn_/ });
+    await expect(key).toBeVisible();
+    await expectAccessible(page);
+    const token = (await key.textContent())!.trim();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("button", { name: "Give own key to Scheduler" })).toHaveCount(0);
+
+    await page.goto(`/w/${slug}/openings`);
+    await choose.locator("summary").click();
+    await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Scheduler" });
+    await choose.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator("[data-scheduling-agent]").getByText("It can use nothing else in Phean.")).toBeVisible();
+    await asAgent(token, (agent) => expect(agent.call("list_tasks", {})).rejects.toThrow(/limited to scheduling/));
+  });
+
   test("is chosen in the app, held to scheduling, and asks its person on the page", async ({ page }) => {
     const { slug } = await newWorkspace(page, "Pied Piper");
     await page.goto(`/w/${slug}/agents`);

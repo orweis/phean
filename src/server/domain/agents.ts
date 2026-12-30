@@ -39,6 +39,7 @@ export {
   findReconnectableAgent,
   findRenewableAgent,
   generateAgentToken,
+  issueOwnKey,
   type ListedAgent,
   listAgents,
   listMemberNames,

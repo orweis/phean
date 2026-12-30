@@ -5,7 +5,7 @@ import { DAY, defaultRules, HOUR, instantOf, matchingTimes, offeredTimes, roundC
 import type { Db } from "@/server/db/client";
 import { agentGuests, agentInvites, events, openingsPages, openingsRequests, openingsRounds, webhooks } from "@/server/db/schema";
 import { joinAsGuest, joinWithAgent, previewInvite, saveMessagingSettings } from "@/server/domain/agent-messaging";
-import { agentContext, authenticateAgentToken, createSubagent } from "@/server/domain/agents";
+import { agentContext, authenticateAgentToken, createSubagent, issueOwnKey, resolveNamedSubagent } from "@/server/domain/agents";
 import type { Ctx } from "@/server/domain/context";
 import { acceptRoundTimes, callOffRound, getRound, listRounds, offerRoundTimes, startRound, sweepRounds } from "@/server/domain/opening-rounds";
 import {
@@ -24,7 +24,7 @@ import {
   sweepOpenings,
   updateOpeningsPage,
 } from "@/server/domain/openings";
-import { getSchedulingAgent, setSchedulingAgent } from "@/server/domain/scheduling-agent";
+import { getSchedulingAgent, schedulingDuty, setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { registerWebhook } from "@/server/domain/webhooks";
 import { checkVisitorCode, readVisitorPass, visitorPass } from "@/server/domain/visitor-email";
 import type { Email } from "@/server/digest/email";
@@ -532,6 +532,19 @@ describe("a person's scheduling agent", () => {
     await expect(setSchedulingAgent(scout.ctx, { agent: "Closer", onlyScheduling: false })).rejects.toThrow(/Only a person lifts/);
     expect(await setSchedulingAgent(human, { agent: "Closer", onlyScheduling: false })).toMatchObject({ onlyScheduling: false });
     await expect(setSchedulingAgent(human, { agent: "Nobody", onlyScheduling: true })).rejects.toThrow(/No connected agent/);
+  });
+
+  test("is limited only with a key of its own, which a detected sub-agent can be given", async () => {
+    const parent = (await authenticateAgentToken(testDb.db, scout.token))!;
+    const sub = (await resolveNamedSubagent(testDb.db, parent, "Scheduler"))!;
+    await expect(setSchedulingAgent(human, { agent: "Scheduler", onlyScheduling: true })).rejects.toThrow(/its own key/);
+    const { token } = await issueOwnKey(human, { agentId: sub.agent.id });
+    expect(await setSchedulingAgent(human, { agent: "Scheduler", onlyScheduling: true })).toMatchObject({ agentId: sub.agent.id, onlyScheduling: true });
+    // Held on its own key, and when its parent speaks for it; the parent itself is not.
+    const own = (await authenticateAgentToken(testDb.db, token))!;
+    const named = (await resolveNamedSubagent(testDb.db, parent, "Scheduler"))!;
+    for (const principal of [own, named]) expect(await schedulingDuty(agentContext(testDb.db, principal))).toMatchObject({ onlyScheduling: true });
+    expect(await schedulingDuty(scout.ctx)).toBeNull();
   });
 
   test("one person can't limit another's agent, nor an agent choose it", async () => {

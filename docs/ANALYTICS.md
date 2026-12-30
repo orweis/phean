@@ -151,7 +151,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `agent_connect_deny` | A person denies an agent | | | |
 | `agent_extend` | A person gives an agent more time on the Agents page | `lifetime_days`, `was_expired` | | |
 | `agent_revoke` | An agent is revoked | `is_subagent` | | |
-| `agent_key_issue` | A fixed key is issued | | | |
+| `agent_key_issue` | A fixed key is issued, to a new agent or to a sub-agent that shared its parent's | | | |
 
 ### App: decisions
 

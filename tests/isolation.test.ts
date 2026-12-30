@@ -287,10 +287,11 @@ describe("tenant isolation", () => {
   });
 
   it("keeps sub-agents and memory edits inside their workspace", async () => {
-    const { createAgent, revokeAgent } = await import("@/server/domain/agents");
+    const { createAgent, issueOwnKey, revokeAgent } = await import("@/server/domain/agents");
     const { updateMemory } = await import("@/server/domain/memory");
     await expect(createAgent(globexOwner, { name: "Sneaky", parentAgentId: acme.scout.agentId })).rejects.toMatchObject({ code: "not_found" });
     await expect(revokeAgent(globexOwner, { agentId: acme.scout.agentId })).rejects.toMatchObject({ code: "not_found" });
+    await expect(issueOwnKey(globexOwner, { agentId: acme.scout.agentId })).rejects.toMatchObject({ code: "not_found" });
     const { archiveAgent, archiveRevokedAgents, listAgents } = await import("@/server/domain/agents");
     await revokeAgent(acmeOwner, { agentId: acme.closer.agentId });
     await expect(archiveAgent(globexOwner, { agentId: acme.closer.agentId })).rejects.toMatchObject({ code: "not_found" });
