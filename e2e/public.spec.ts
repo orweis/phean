@@ -24,7 +24,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "Software factories" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Coding agents in parallel");
-  await expect(page.getByRole("list", { name: "A sample morning for software factories" })).toContainText("cursor or offset pagination");
+  await expect(page.getByRole("list", { name: "A sample morning for software factories" })).toContainText("release to everyone, or a few first");
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Founders & chiefs of staff" })).toBeFocused();
   await page.keyboard.press("Home");

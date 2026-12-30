@@ -488,8 +488,8 @@
     --pic: calc(var(--wide) * 0.5581);
 
     @media (width < 64rem) {
-      --wide: 215vw;
-      background-image: linear-gradient(transparent calc(100% - 14rem), var(--hillside) calc(100% - 14rem));
+      --wide: 195vw;
+      background-image: linear-gradient(transparent calc(100% - 17rem), var(--hillside) calc(100% - 17rem));
     }
 
     @media (width >= 64rem) {
@@ -507,7 +507,7 @@
     mask-image: linear-gradient(transparent, black 28%);
 
     @media (width < 64rem) {
-      margin-top: -5rem;
+      margin-top: -7.5rem;
     }
 
     @media (width >= 64rem) {
@@ -616,16 +616,20 @@
     }
 
     @media (width >= 40rem) {
-      width: 22rem;
+      width: 24rem;
       margin-left: auto;
       margin-right: 3rem;
     }
 
     @media (width >= 64rem) {
       position: absolute;
-      right: max(1.5rem, 3.5vw);
+      right: 3rem;
       bottom: calc(var(--pic) * 0.68 + min(0px, (100svh - 4rem - var(--pic)) * 0.5));
       margin: 0;
+    }
+
+    @media (width >= 100rem) {
+      right: 11vw;
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -640,9 +644,96 @@
     }
   }
 
-  /* Over a night band the bar keeps its own colour, so what passes behind it never muddies its links. */
+  /* Over a night band the bar goes to night with it; its menus too. */
+  .glass-bar[data-over-night] {
+    --color-paper: oklch(20.5% 0.092 285);
+    --color-panel: oklch(25% 0.09 286);
+    --color-raised: oklch(29% 0.09 286);
+    --color-fill: oklch(32% 0.09 286);
+    --color-ink: oklch(96% 0.01 80);
+    --color-ink-2: oklch(86% 0.03 300);
+    --color-muted: oklch(78% 0.04 300);
+    --color-rule: oklch(100% 0 0 / 0.16);
+    --color-accent-tint: oklch(34% 0.1 286);
+    --color-accent-ink: oklch(86% 0.07 285);
+    --color-glass-rim: oklch(100% 0 0 / 0.08);
+  }
+
+  /* What passes behind the bar never shows through as words. */
+  .glass-bar {
+    --color-glass: color-mix(in oklab, var(--color-paper) 97%, transparent);
+  }
+
   .glass-bar::before {
-    background-color: color-mix(in oklab, var(--color-paper) 92%, transparent);
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+
+  .glass-bar::after {
+    display: none;
+  }
+
+  /* The footer's groups fold on a phone; from 40rem they all stand open. */
+  .footer-group {
+    @media (width < 40rem) {
+      border-bottom: 1px solid var(--color-rule);
+    }
+
+    & > summary {
+      align-items: center;
+      justify-content: space-between;
+      min-height: 3rem;
+      cursor: pointer;
+      list-style: none;
+
+      @media (width < 40rem) {
+        display: flex;
+      }
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    &[open] > summary > svg {
+      rotate: 180deg;
+    }
+
+    @media (width >= 40rem) {
+      &::details-content {
+        display: block;
+        content-visibility: visible;
+        block-size: auto;
+        height: auto;
+        opacity: 1;
+      }
+    }
+  }
+
+  /* The app itself, held up as a pane. */
+  .screen-frame {
+    overflow: hidden;
+    border-radius: clamp(1rem, 1.6vw, 1.5rem);
+    box-shadow:
+      0 0 0 1px var(--color-rule),
+      0 2px 6px oklch(14% 0.07 287 / 0.08),
+      0 40px 70px -36px oklch(20% 0.09 287 / 0.5);
+  }
+
+  /* A step's figure, on a small night of its own. */
+  .step-tile {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    height: clamp(7rem, 18vw, 15rem);
+    border-radius: clamp(1.25rem, 2.4vw, 2rem);
+    background:
+      radial-gradient(120% 90% at 50% 112%, oklch(52% 0.13 292) 42%, transparent 43%),
+      linear-gradient(oklch(24% 0.1 286), oklch(38% 0.12 292));
+
+    & .art {
+      margin-bottom: 7%;
+    }
   }
 
   .line-stations {
@@ -734,7 +825,7 @@
   /* Daylight pictures in a dark room: turned down further on this page, where they are large. */
   .art-window .art[data-ground="light"] {
     @variant dark {
-      --art-dim: brightness(0.62) saturate(1.1) contrast(1.05);
+      --art-dim: brightness(0.7) saturate(1.45) hue-rotate(-8deg) contrast(1.08);
     }
   }
 

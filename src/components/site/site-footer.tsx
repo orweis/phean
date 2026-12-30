@@ -1,42 +1,47 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 
 import { ConsentLink } from "@/components/analytics";
 import { AppearancePicker } from "@/components/appearance-picker";
 import { LogoMark } from "@/components/logo";
 import { ThemePicker } from "@/components/theme-picker";
+import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
 import { loadPosts } from "@/server/blog";
 import { getAppearance, getTheme } from "@/server/web";
 
 import { AGENT_LINKS, DEVELOPER_LINKS, GITHUB_URL, PRODUCT, RESOURCE_LINKS, USE_CASE_LINKS, type SiteGroup } from "./site-links";
 
+/** One group of the site map. On a phone it folds under its title; from 640px it is an open column. */
 function FooterColumn({ group }: { group: SiteGroup }) {
-  const id = `footer-${group.title.toLowerCase().replace(/\s+/g, "-")}`;
   return (
-    <nav aria-labelledby={id} className="min-w-0">
-      <h2 id={id} className="text-sm font-semibold text-ink">
-        {group.title}
-      </h2>
-      <ul className="mt-3 text-sm lg:space-y-2.5">
-        {group.links.map((link) => (
-          <li key={link.href}>
-            <Link
-              href={link.href}
-              {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="inline-flex items-center gap-1 text-ink-2 max-lg:min-h-11 hover:text-ink hover:underline"
-            >
-              {link.label}
-              {link.external && (
-                <>
-                  <ArrowUpRight aria-hidden className="size-3.5 text-muted" />
-                  <span className="sr-only">(opens in a new tab)</span>
-                </>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <nav aria-label={group.title} className="min-w-0">
+      <h2 className="text-sm font-semibold text-ink max-sm:hidden">{group.title}</h2>
+      <details className="footer-group">
+        <summary className="text-md font-semibold text-ink sm:hidden">
+          {group.title}
+          <ChevronDown aria-hidden className="size-4 text-muted" />
+        </summary>
+        <ul className="text-sm max-sm:pb-4 sm:mt-3 lg:space-y-2.5">
+          {group.links.map((link) => (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className="inline-flex items-center gap-1 text-ink-2 max-lg:min-h-11 max-lg:py-2 hover:text-ink hover:underline"
+              >
+                {link.label}
+                {link.external && (
+                  <>
+                    <ArrowUpRight aria-hidden className="size-3.5 text-muted" />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </details>
     </nav>
   );
 }
@@ -44,15 +49,15 @@ function FooterColumn({ group }: { group: SiteGroup }) {
 /**
  * The marketing site's footer: the whole site map in columns (product, use cases, agents, developers,
  * resources with the newest stories), then the brand line, the theme and appearance pickers, and the
- * licence. Under 640px the columns pair up, two across.
+ * licence. Under 640px each column folds under its title.
  */
-export async function SiteFooter() {
+export async function SiteFooter({ roomy = false }: { roomy?: boolean }) {
   const [posts, theme, appearance] = await Promise.all([loadPosts(), getTheme(), getAppearance()]);
   const latest: SiteGroup = { title: "From the blog", links: posts.slice(0, 3).map((post) => ({ href: routes.blog(post.slug), label: post.title })) };
 
   return (
     <footer className="border-t border-rule bg-fill/40">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+      <div className={cx("mx-auto max-w-7xl px-4 py-14 sm:px-6", roomy && "lg:px-12")}>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
           <div>
             <Link href={routes.home()} className="inline-flex items-center gap-2 font-display text-lg font-bold text-ink">
@@ -71,12 +76,12 @@ export async function SiteFooter() {
               </a>
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 xl:grid-cols-5">
+          <div className="grid gap-x-6 sm:grid-cols-3 sm:gap-y-10 xl:grid-cols-5">
             <FooterColumn group={PRODUCT} />
             <FooterColumn group={USE_CASE_LINKS} />
             <FooterColumn group={AGENT_LINKS} />
             <FooterColumn group={DEVELOPER_LINKS} />
-            <div className="col-span-2 grid grid-cols-2 gap-x-6 gap-y-10 sm:col-span-1 sm:grid-cols-1">
+            <div className="grid gap-x-6 sm:gap-y-10">
               <FooterColumn group={RESOURCE_LINKS} />
               {latest.links.length > 0 && <FooterColumn group={latest} />}
             </div>

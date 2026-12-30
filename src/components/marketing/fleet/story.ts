@@ -18,7 +18,7 @@ export const STAGES: Stage[] = [
   { key: "captured", label: "Captured", time: "10:05", who: "Triage agent", line: "Filed from issue 482, with the link." },
   { key: "queued", label: "Queued", time: "10:06", who: "Planner agent", line: "Put next in the API queue." },
   { key: "claimed", label: "Claimed", time: "10:11", who: "Builder agent", line: "Took it. A second builder got the next task instead." },
-  { key: "decided", label: "Your call", time: "11:52", who: "You", line: "Picked cursors when the builder asked." },
+  { key: "decided", label: "Your call", time: "11:52", who: "You", line: "Chose a few customers first." },
   { key: "handed", label: "Handed on", time: "12:10", who: "Builder agent", line: "To the review agent: “Check empty pages.”" },
   { key: "done", label: "Done", time: "12:30", who: "Review agent", line: "Checks pass. Pull request linked." },
 ];
@@ -34,12 +34,12 @@ export interface Call {
 
 export const CALLS: Call[] = [
   {
-    key: "pagination",
+    key: "release",
     agent: "Builder agent",
     task: TASK,
-    question: "Cursor or offset pagination?",
-    options: [{ label: "Cursor", recommended: true }, { label: "Offset" }],
-    reason: "New events arrive while people page. Offsets would skip some.",
+    question: "Release to everyone, or a few first?",
+    options: [{ label: "A few first", recommended: true }, { label: "Everyone" }],
+    reason: "It shows what breaks before everyone sees it.",
   },
   {
     key: "renewal",
@@ -59,6 +59,9 @@ export const CALLS: Call[] = [
   },
 ];
 
+/** The questions in the decision inbox. The hero asked the first one already, so it comes last here. */
+export const QUEUE = [CALLS[1]!, CALLS[2]!, CALLS[0]!];
+
 export type PlanState = "On track" | "Runs out early" | "Nearly spent";
 
 export interface FleetRow {
@@ -75,7 +78,7 @@ export interface FleetRow {
 
 export const FLEET: FleetRow[] = [
   { agent: "Planner agent", runs: "Claude Code", work: "Setting up a second builder", state: "working", access: "Admin", lifetime: "for 7 more days", used: 34, plan: "On track" },
-  { agent: "Builder agent", runs: "Claude Code", work: "Asks: cursor or offset pagination?", state: "waiting", access: "Write", lifetime: "for 30 more days", used: 71, plan: "Runs out early" },
+  { agent: "Builder agent", runs: "Claude Code", work: "Asks: everyone, or a few first?", state: "waiting", access: "Write", lifetime: "for 30 more days", used: 71, plan: "Runs out early" },
   { agent: "Second builder", runs: "Cursor", work: "Rate limits for the public API", state: "working", access: "Write", lifetime: "for 12 more days", used: 48, plan: "On track" },
   { agent: "Report agent", runs: "Claude", work: "Weekly summary, sent", state: "idle", access: "Read", lifetime: "for a year", used: 22, plan: "On track" },
   { agent: "Finance clerk", runs: "ChatGPT", work: "Reconcile November invoices", state: "working", access: "Write", lifetime: "for 30 more days", used: 88, plan: "Nearly spent" },

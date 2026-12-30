@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cx } from "@/lib/cx";
 
-import { CALLS } from "./story";
+import { QUEUE } from "./story";
 
 /**
  * The desk, for real: three questions wait, the visitor answers each, and the agent that asked goes
@@ -16,8 +16,8 @@ export function DeskCalls() {
   const [answers, setAnswers] = useState<string[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  const call = CALLS[answers.length];
-  const last = CALLS[answers.length - 1];
+  const call = QUEUE[answers.length];
+  const last = QUEUE[answers.length - 1];
 
   // The answered question leaves with the button that had the focus, so the next one's heading takes it.
   useEffect(() => {
@@ -28,14 +28,14 @@ export function DeskCalls() {
     moved.current = true;
     setAnswers((given) => [...given, label]);
   };
-  const waiting = CALLS.length - answers.length;
+  const waiting = QUEUE.length - answers.length;
 
   return (
     <div className="desk-card" data-desk>
       <div className="flex items-center justify-between gap-4 px-5 pt-4 sm:px-7 sm:pt-5">
         <p className="text-sm font-semibold text-ink-2">{waiting > 0 ? `${waiting} waiting on you` : "Nothing waiting on you"}</p>
         <span aria-hidden className="flex gap-2">
-          {CALLS.map(({ key }, index) => (
+          {QUEUE.map(({ key }, index) => (
             <span key={key} className={cx("desk-lamp", index >= answers.length && "desk-lamp-lit")} />
           ))}
         </span>
@@ -70,7 +70,7 @@ export function DeskCalls() {
               Your desk is clear.
             </h3>
             <ul className="mt-4 space-y-2.5">
-              {CALLS.map(({ key, agent, question }, index) => (
+              {QUEUE.map(({ key, agent, question }, index) => (
                 <li key={key} className="flex gap-2.5 text-md text-ink-2">
                   <Check aria-hidden className="mt-1 size-4 shrink-0 text-arrive-ink" />
                   <span>

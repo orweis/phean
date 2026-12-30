@@ -20,7 +20,7 @@ export function HeroAsk() {
           <span className="font-semibold text-ink">{call.agent}</span> asks
         </span>
       </p>
-      <p id="hero-ask" className="mt-1.5 font-display text-xl leading-tight font-bold tracking-title text-ink">
+      <p id="hero-ask" className="mt-1.5 font-display text-[1.0625rem] leading-tight sm:text-lg sm:whitespace-nowrap font-bold tracking-title text-ink">
         {call.question}
       </p>
       <div role="group" aria-labelledby="hero-ask" className="mt-3.5 grid grid-cols-2 gap-2.5">
@@ -32,7 +32,7 @@ export function HeroAsk() {
         ))}
       </div>
       <p role="status" className="mt-3 text-sm text-ink-2">
-        {answer ? `${call.agent} is back at work.` : `It recommends ${call.options[0]!.label}.`}
+        {answer ? `${call.agent} is back at work.` : `Its advice: ${call.options[0]!.label.toLowerCase()}.`}
       </p>
     </div>
   );

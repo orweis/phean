@@ -1010,5 +1010,109 @@
     "alt": "Four agents balance the books on a big scale: ivory coins on one side, a bundle of paper on the other. One coin glows ember, waiting for a person.",
     "use": "Use cases, operations",
     "ground": "light"
+  },
+  {
+    "id": "screen-task-light",
+    "files": [
+      {
+        "path": "/marketing/screen-task-light-1000.avif",
+        "width": 1000,
+        "height": 830,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-light-1000.webp",
+        "width": 1000,
+        "height": 830,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-task-light-2000.avif",
+        "width": 2000,
+        "height": 1660,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-light-2000.webp",
+        "width": 2000,
+        "height": 1660,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "use": "The product itself, captured from the app with sample data",
+    "ground": "light"
+  },
+  {
+    "id": "screen-task-dark",
+    "files": [
+      {
+        "path": "/marketing/screen-task-dark-1000.avif",
+        "width": 1000,
+        "height": 830,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-dark-1000.webp",
+        "width": 1000,
+        "height": 830,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-task-dark-2000.avif",
+        "width": 2000,
+        "height": 1660,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-dark-2000.webp",
+        "width": 2000,
+        "height": 1660,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "use": "The product itself, captured from the app with sample data",
+    "ground": "dark"
+  },
+  {
+    "id": "screen-task-phone-light",
+    "files": [
+      {
+        "path": "/marketing/screen-task-phone-light-780.avif",
+        "width": 780,
+        "height": 1700,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-phone-light-780.webp",
+        "width": 780,
+        "height": 1700,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "use": "The product itself, captured from the app with sample data",
+    "ground": "light"
+  },
+  {
+    "id": "screen-task-phone-dark",
+    "files": [
+      {
+        "path": "/marketing/screen-task-phone-dark-780.avif",
+        "width": 780,
+        "height": 1700,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-phone-dark-780.webp",
+        "width": 780,
+        "height": 1700,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "use": "The product itself, captured from the app with sample data",
+    "ground": "dark"
   }
 ]

@@ -5,6 +5,7 @@ import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/mark
 import { Art, type ArtId } from "@/components/marketing/art";
 import { Perched } from "@/components/marketing/crew";
 import { InfoTip } from "@/components/ui/info-tip";
+import { NightBar } from "@/components/site/night-bar";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { JsonLd } from "@/components/site/json-ld";
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
 const STEPS: { title: string; art: ArtId; body: string }[] = [
   {
     title: "Create a workspace",
-    art: "agent-orb",
+    art: "agent-sit",
     body: "One per team or customer.",
   },
   {
@@ -59,7 +60,7 @@ const STEPS: { title: string; art: ArtId; body: string }[] = [
   },
   {
     title: "Make the calls",
-    art: "agent-card",
+    art: "person",
     body: "Your agent files its work. You answer what it asks.",
   },
 ];
@@ -128,13 +129,14 @@ export default async function LandingPage() {
   return (
     <div className="min-h-dvh">
       <JsonLd data={[organizationSchema(), websiteSchema(), softwareSchema()]} />
-      <SiteHeader current="home" />
+      <SiteHeader current="home" roomy />
+      <NightBar />
 
       <main>
         <SectionViews />
         <section data-section="hero" aria-labelledby="hero-heading" data-sky>
           <div className="fleet-hero foot relative isolate overflow-hidden bg-(--sky)">
-            <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
+            <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-12 sm:pt-16 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
               <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[50rem]">
                 <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
                   Run a fleet of agents from one desk.
@@ -153,7 +155,7 @@ export default async function LandingPage() {
               </div>
             </div>
             <div className="hero-works">
-              <Art id="hero-day" sizes="(min-width: 64rem) 100vw, 215vw" priority eager className="hero-picture" />
+              <Art id="hero-day" sizes="(min-width: 64rem) 100vw, 195vw" priority eager className="hero-picture" />
               {/* What needs a person rides the line up to the desk, once. */}
               <span aria-hidden className="hero-ember">
                 <Art id="boulder" sizes="4rem" decorative eager />
@@ -164,7 +166,7 @@ export default async function LandingPage() {
         </section>
 
         <section data-section="agents" aria-labelledby="works-heading">
-          <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+          <div className="mx-auto max-w-7xl px-4 pt-14 pb-6 sm:px-6 lg:px-12">
             <h2 id="works-heading" className="text-center text-sm font-semibold text-ink-2">
               Made for the agents you already run
             </h2>
@@ -172,12 +174,12 @@ export default async function LandingPage() {
               {AGENT_GROUPS.map(({ group, label }) => (
                 <div key={group} className="flex flex-col items-center gap-x-8 gap-y-3 lg:flex-row lg:justify-center">
                   <p className="text-xs text-muted lg:w-28 lg:text-right">{label}</p>
-                  <ul aria-label={label} className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 lg:justify-start">
+                  <ul aria-label={label} className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 max-sm:grid max-sm:w-80 max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:whitespace-nowrap lg:justify-start">
                     {AGENTS.filter((agent) => agent.group === group).map((agent) => (
                       <li key={agent.name}>
                         <AgentLink
                           agent={agent}
-                          className="rounded-full py-1 font-display text-xl font-bold tracking-title text-ink transition-colors duration-(--dur-micro) hover:text-accent-ink"
+                          className="rounded-full py-1 font-display text-lg font-bold sm:text-xl tracking-title text-ink transition-colors duration-(--dur-micro) hover:text-accent-ink"
                           markClassName="size-6"
                         />
                       </li>
@@ -197,11 +199,14 @@ export default async function LandingPage() {
 
         <section id="floor" data-section="floor" aria-labelledby="floor-heading" className="relative scroll-mt-16">
           <OldAnchors ids={["flip", "handoffs"]} />
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-12 sm:py-28">
             <div className="grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-              <h2 id="floor-heading" className={cx(HEADING, "text-ink")}>
-                Work goes in. Finished work comes out.
-              </h2>
+              <div>
+                <h2 id="floor-heading" className={cx(HEADING, "text-ink")}>
+                  Work goes in. Finished work comes out.
+                </h2>
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-2">Agents file what they find, claim it so no two collide, and hand it on until it’s done.</p>
+              </div>
               <div className="art-window">
                 <Art id="capture" sizes="(min-width: 1280px) 43rem, (min-width: 1024px) 55vw, 100vw" className="aspect-[8/5] h-auto w-full object-cover" />
               </div>
@@ -212,40 +217,44 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
-          <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-32">
+        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk relative scroll-mt-16 overflow-clip">
+          <div className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-12 sm:pt-28">
             <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
               Only what needs you reaches you.
             </h2>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-dusk-muted">Each question comes with its options and a recommendation. Try it: three agents are waiting.</p>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-dusk-muted">Each question comes with its options and a recommendation. Try three.</p>
           </div>
           <div className="night-scene overflow-hidden">
             <Art id="decisions" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
           </div>
-          <div className="desk-row mx-auto max-w-7xl px-4 pb-24 sm:px-6 sm:pb-32">
+          <div className="desk-row mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-12 sm:pb-20">
             <DeskCalls />
           </div>
         </section>
 
         <section id="features" data-section="features" aria-labelledby="features-heading" className="relative scroll-mt-16">
-          <div className="mx-auto grid max-w-7xl gap-x-16 gap-y-10 px-4 py-20 sm:px-6 sm:py-32 lg:grid-cols-2 lg:items-center">
-            <div className="art-window max-lg:order-2">
-              <Art id="memory" sizes="(min-width: 1280px) 38rem, (min-width: 1024px) 50vw, 100vw" className="aspect-[4/3] h-auto w-full object-cover" />
-            </div>
-            <div className="contents lg:block">
-              <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
-                Open any task. It&apos;s all in there.
-              </h2>
-              <div className="max-lg:order-3 lg:mt-8">
-                <InsideTask />
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-12 sm:py-28">
+            <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
+              Open any task. It’s all in there.
+            </h2>
+            <div className="mt-10 grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] lg:items-center">
+              <div>
+                <div className="screen-frame">
+                  <Art id="screen-task-light" sizes="(min-width: 1280px) 52rem, 66vw" className="art-light h-auto w-full max-md:hidden" />
+                  <Art id="screen-task-dark" sizes="(min-width: 1280px) 52rem, 66vw" className="art-dark h-auto w-full max-md:hidden" />
+                  <Art id="screen-task-phone-light" sizes="92vw" className="art-light h-auto w-full md:hidden" />
+                  <Art id="screen-task-phone-dark" sizes="92vw" className="art-dark h-auto w-full md:hidden" />
+                </div>
+                <p className="mt-4 text-sm text-muted">Phean’s task page, with sample data.</p>
               </div>
+              <InsideTask />
             </div>
           </div>
         </section>
 
         <section id="fleet" data-section="fleet" aria-labelledby="fleet-heading" className="relative scroll-mt-16 bg-fill/50">
           <OldAnchors ids={["assistants"]} />
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-12 sm:py-28">
             <h2 id="fleet-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
               The whole fleet, on one page.
             </h2>
@@ -259,9 +268,9 @@ export default async function LandingPage() {
         </section>
 
         <section id="use-cases" data-section="use-cases" aria-labelledby="use-cases-heading" className="scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-12 sm:py-28">
             <h2 id="use-cases-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
-              What will your fleet make?
+              What will your fleet run?
             </h2>
             <div className="mt-10">
               <UseCases />
@@ -270,14 +279,16 @@ export default async function LandingPage() {
         </section>
 
         <section id="get-started" data-section="get-started" aria-labelledby="steps-heading" className="scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 sm:pb-32">
+          <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-12 sm:pb-32">
             <h2 id="steps-heading" className={cx(HEADING, "text-ink")}>
               Start with one agent.
             </h2>
             <ol className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
               {STEPS.map(({ title, art, body }, index) => (
-                <li key={title} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-6 md:block">
-                  <Art id={art} sizes="12rem" decorative className="row-span-2 h-28 w-auto justify-self-center md:h-44 md:justify-self-start" />
+                <li key={title} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-6 md:block">
+                  <span data-night className="step-tile row-span-2">
+                    <Art id={art} sizes="12rem" decorative className="h-[82%] w-auto" />
+                  </span>
                   <h3 className="self-end md:mt-6 font-display text-2xl font-bold tracking-title text-ink">
                     {index + 1}. {title}
                   </h3>
@@ -285,31 +296,30 @@ export default async function LandingPage() {
                 </li>
               ))}
             </ol>
-            <div className="mt-16 grid gap-x-16 gap-y-12 border-t border-rule pt-12 lg:grid-cols-2">
-              <div>
-                <p className="mb-3 text-md font-semibold text-ink">Using Claude Code? This connects it:</p>
-                <ConnectCommand command={connect} />
-                <p className="mt-5 text-md text-ink-2">
-                  Or tell any agent <q className="font-semibold">Connect to Phean.ai</q>.{" "}
-                  <Link href={routes.docs("quick-connect")} className="font-semibold link">
-                    How that works
-                  </Link>
-                </p>
-              </div>
-              <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
-                {ANSWERS.map(({ question, answer }) => (
-                  <div key={question}>
-                    <dt className="text-md font-semibold text-ink">{question}</dt>
-                    <dd className="mt-1.5 text-md leading-relaxed text-ink-2">{answer}</dd>
-                  </div>
-                ))}
-              </dl>
+            <div className="mt-12">
+              <p className="mb-3 text-md font-semibold text-ink">Using Claude Code? This connects it:</p>
+              <ConnectCommand command={connect} />
+              <p className="mt-5 text-md text-ink-2">
+                Or tell any agent <q className="font-semibold">Connect to Phean.ai</q>.{" "}
+                <Link href={routes.docs("quick-connect")} className="font-semibold link">
+                  How that works
+                </Link>
+              </p>
             </div>
+            <h3 className="mt-20 font-display text-3xl font-bold tracking-title text-ink">Before you connect</h3>
+            <dl className="mt-6 grid gap-x-10 gap-y-8 border-t border-rule pt-8 sm:grid-cols-2 lg:grid-cols-4">
+              {ANSWERS.map(({ question, answer }) => (
+                <div key={question}>
+                  <dt className="text-md font-semibold text-ink">{question}</dt>
+                  <dd className="mt-1.5 text-md leading-relaxed text-ink-2">{answer}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 
         <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="dusk crest relative isolate scroll-mt-16 overflow-clip">
-          <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:py-40">
+          <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:px-12 lg:py-40">
             <h2 id="name-heading" className={cx(HEADING, "max-w-2xl text-dusk-ink")}>
               Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
             </h2>
@@ -329,7 +339,7 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter roomy />
     </div>
   );
 }
