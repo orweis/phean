@@ -968,106 +968,106 @@
     "ground": "light"
   },
   {
-    "id": "screen-task-light",
+    "id": "screen-desk-light",
     "files": [
       {
-        "path": "/marketing/screen-task-light-1200.avif",
+        "path": "/marketing/screen-desk-light-1200.avif",
         "width": 1200,
-        "height": 583,
+        "height": 918,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-light-1200.webp",
+        "path": "/marketing/screen-desk-light-1200.webp",
         "width": 1200,
-        "height": 583,
+        "height": 918,
         "format": "webp"
       },
       {
-        "path": "/marketing/screen-task-light-2250.avif",
+        "path": "/marketing/screen-desk-light-2250.avif",
         "width": 2250,
-        "height": 1093,
+        "height": 1720,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-light-2250.webp",
+        "path": "/marketing/screen-desk-light-2250.webp",
         "width": 2250,
-        "height": 1093,
+        "height": 1720,
         "format": "webp"
       }
     ],
-    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
     "use": "The product itself, captured from the app with sample data",
     "ground": "light"
   },
   {
-    "id": "screen-task-dark",
+    "id": "screen-desk-dark",
     "files": [
       {
-        "path": "/marketing/screen-task-dark-1200.avif",
+        "path": "/marketing/screen-desk-dark-1200.avif",
         "width": 1200,
-        "height": 583,
+        "height": 918,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-dark-1200.webp",
+        "path": "/marketing/screen-desk-dark-1200.webp",
         "width": 1200,
-        "height": 583,
+        "height": 918,
         "format": "webp"
       },
       {
-        "path": "/marketing/screen-task-dark-2250.avif",
+        "path": "/marketing/screen-desk-dark-2250.avif",
         "width": 2250,
-        "height": 1093,
+        "height": 1720,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-dark-2250.webp",
+        "path": "/marketing/screen-desk-dark-2250.webp",
         "width": 2250,
-        "height": 1093,
+        "height": 1720,
         "format": "webp"
       }
     ],
-    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
     "use": "The product itself, captured from the app with sample data",
     "ground": "dark"
   },
   {
-    "id": "screen-task-phone-light",
+    "id": "screen-desk-phone-light",
     "files": [
       {
-        "path": "/marketing/screen-task-phone-light-1170.avif",
+        "path": "/marketing/screen-desk-phone-light-1170.avif",
         "width": 1170,
-        "height": 2049,
+        "height": 4023,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-phone-light-1170.webp",
+        "path": "/marketing/screen-desk-phone-light-1170.webp",
         "width": 1170,
-        "height": 2049,
+        "height": 4023,
         "format": "webp"
       }
     ],
-    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
     "use": "The product itself, captured from the app with sample data",
     "ground": "light"
   },
   {
-    "id": "screen-task-phone-dark",
+    "id": "screen-desk-phone-dark",
     "files": [
       {
-        "path": "/marketing/screen-task-phone-dark-1170.avif",
+        "path": "/marketing/screen-desk-phone-dark-1170.avif",
         "width": 1170,
-        "height": 2049,
+        "height": 4023,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-phone-dark-1170.webp",
+        "path": "/marketing/screen-desk-phone-dark-1170.webp",
         "width": 1170,
-        "height": 2049,
+        "height": 4023,
         "format": "webp"
       }
     ],
-    "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
+    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
     "use": "The product itself, captured from the app with sample data",
     "ground": "dark"
   },

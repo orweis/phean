@@ -59,15 +59,56 @@ export const CALLS: Call[] = [
   },
 ];
 
-/** The one that rides up to the desk in the hero. */
-export const SHIP: Call = {
-  key: "ship",
-  agent: "Release agent",
-  task: "Version 2.4",
-  question: "Every check passed. Ship it tonight?",
-  options: [{ label: "Ship it", recommended: true }, { label: "Wait for morning" }],
-  reason: "Few people are on at night.",
-};
+export interface HeroCall {
+  agent: string;
+  question: string;
+  /** The first is the one the agent recommends. Each has what the agent says back. */
+  options: [{ label: string; reply: string }, { label: string; reply: string }];
+}
+
+/** What rides up to the desk in the hero, one after the other: each answer brings the next. */
+export const HERO_CALLS: HeroCall[] = [
+  {
+    agent: "Release agent",
+    question: "Every check passed. Ship it tonight?",
+    options: [
+      { label: "Ship it", reply: "Shipping it now." },
+      { label: "Wait for morning", reply: "Holding it until 9:00." },
+    ],
+  },
+  {
+    agent: "Support agent",
+    question: "A customer paid twice. Refund one?",
+    options: [
+      { label: "Refund it", reply: "Refunded, and they know." },
+      { label: "Check first", reply: "Checking both charges." },
+    ],
+  },
+  {
+    agent: "Calendar agent",
+    question: "Two meetings clash at 3. Move which?",
+    options: [
+      { label: "The standup", reply: "Standup moved to 4." },
+      { label: "The review", reply: "Review moved to 4." },
+    ],
+  },
+  {
+    agent: "Builder agent",
+    question: "Two ways to fix this. Which one?",
+    options: [
+      { label: "The small fix", reply: "On it. Small fix first." },
+      { label: "The rewrite", reply: "On it. Rewriting it." },
+    ],
+  },
+  {
+    agent: "Launch agent",
+    question: "The email is ready. Send it now?",
+    options: [
+      { label: "Send it", reply: "Sent." },
+      { label: "Show me first", reply: "The draft is on your desk." },
+    ],
+  },
+];
 
 /** The questions in the decision inbox, each from another corner of the fleet. */
 export const QUEUE = [CALLS[1]!, CALLS[2]!, CALLS[0]!];

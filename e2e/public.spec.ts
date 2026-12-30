@@ -24,7 +24,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   await page.keyboard.press("Home");
   await expect(tabs.getByRole("tab", { name: "Software factories" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Coding agents in parallel");
-  await expect(page.getByRole("list", { name: "A sample morning for software factories" })).toContainText("release to everyone, or a few first");
+  await expect(page.getByRole("list", { name: "A sample morning for software factories" })).toContainText("ship the migration tonight, or after the freeze");
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Founders & chiefs of staff" })).toBeFocused();
   await page.keyboard.press("Home");
@@ -41,7 +41,7 @@ test("the landing page leads with the value, shows the product at work, and the 
 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
-  for (const id of ["hero-day", "capture", "decisions", "screen-task-light", "blog-fleets"]) {
+  for (const id of ["hero-day", "capture", "decisions", "screen-desk-light", "blog-fleets"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);
@@ -94,13 +94,22 @@ test("a visitor answers the desk's questions, and each agent goes back to work",
   await expect(desk).toContainText("3 waiting on you");
 });
 
-test("the hero's question waits at the desk, and answering it settles the ember", async ({ page }) => {
+test("answering the hero's question closes it, and the next one comes up", async ({ page }) => {
   await page.goto("/");
   const ask = page.locator(".hero-ask");
   await ask.getByRole("button", { name: "Ship it" }).click();
-  await expect(ask.getByRole("status")).toHaveText("Release agent is back at work.");
-  await expect(ask.getByRole("button", { name: "Ship it" })).toHaveAttribute("aria-pressed", "true");
-  await expect(ask).toHaveAttribute("data-answered", "");
+  await expect(ask).toBeHidden();
+  await expect(page.locator(".hero-reply")).toHaveText("Release agent: Shipping it now.");
+  await expect(ask.getByRole("button", { name: "Refund it" })).toBeVisible({ timeout: 15_000 });
+});
+
+test("with reduced motion the hero's next question is simply there", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const ask = page.locator(".hero-ask");
+  await ask.getByRole("button", { name: "Wait for morning" }).click();
+  await expect(page.locator(".hero-reply")).toHaveText("Release agent: Holding it until 9:00.");
+  await expect(ask).toContainText("A customer paid twice. Refund one?");
 });
 
 test("the task crosses the floor once, when it is seen, and then stands finished", async ({ page }) => {

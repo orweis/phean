@@ -21,7 +21,7 @@ export function NightBar() {
         },
         { rootMargin: `-${line}px 0px -${Math.max(0, innerHeight - line - 1)}px 0px` },
       );
-      for (const band of document.querySelectorAll("section[data-night]")) observer.observe(band);
+      for (const band of document.querySelectorAll("section[data-night], footer[data-night]")) observer.observe(band);
     };
     watch();
     addEventListener("resize", watch);

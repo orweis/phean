@@ -570,17 +570,133 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: hero-ember-ride 4.2s 0.5s both;
+      animation: hero-ember-ride var(--ride, 4.2s) var(--set-off, 0.5s) both;
 
       & .art {
-        animation: hero-ember-roll 4.2s 0.5s both;
+        animation: hero-ember-roll var(--ride, 4.2s) var(--set-off, 0.5s) both;
       }
     }
   }
 
-  /* Answered: it stops glowing and is ordinary work again. */
-  .fleet-hero:has([data-answered]) .hero-ember {
+  /* The next ones set off sooner: by now it is known where they go. */
+  .hero-works[data-again] .hero-ember {
+    --ride: 2.6s;
+    --set-off: 0.1s;
+  }
+
+  /* Answered: it stops glowing, is ordinary work again, and goes back down the line. */
+  .hero-works[data-closing] .hero-ember {
     filter: saturate(0.18) brightness(1.5);
+    animation: hero-ember-ride 1.9s 0.15s reverse both;
+
+    & .art {
+      animation: hero-ember-roll 1.9s 0.15s reverse both;
+    }
+  }
+
+  /*
+   * A figure that the answer passes: its cheering self from the picture's twin, laid over it where it
+   * stands. The two pictures match in colour everywhere else, so the soft edge of the patch is not seen.
+   */
+  .hero-cheer {
+    position: absolute;
+    left: calc(var(--x) * 1cqw);
+    top: calc(var(--y) * 1cqw);
+    width: calc(var(--w) * 1cqw);
+    height: calc(var(--h) * 1cqw);
+    background: var(--cheer) calc(var(--x) * -1cqw) calc(var(--y) * -1cqw) / 100cqw auto no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 7%, black 93%, transparent), linear-gradient(transparent, black 6%, black 95%, transparent);
+    mask-composite: intersect;
+    transform-origin: 50% 94%;
+    animation: hero-cheer 1.45s calc(0.35s + (var(--from, 86) - var(--x)) * var(--pace, 0.0185s)) both;
+
+    @media (width < 48rem) {
+      --from: 67.5;
+      --pace: 0.0218s;
+    }
+  }
+
+  @keyframes hero-cheer {
+    0% {
+      opacity: 0;
+      transform: scale(1.02, 0.96);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+    }
+
+    4% {
+      opacity: 1;
+    }
+
+    18% {
+      transform: translateY(-2.5%) scale(0.99, 1.05);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+    }
+
+    34% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+    }
+
+    50% {
+      transform: translateY(-1.5%) scale(1, 1.03);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4);
+    }
+
+    64%,
+    100% {
+      transform: none;
+    }
+
+    93% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* What the one who asked says back, over its head at the foot of the line. */
+  .hero-reply {
+    position: absolute;
+    left: 4cqw;
+    top: 38.8cqw;
+    z-index: 2;
+    padding: 0.5rem 0.875rem;
+    border-radius: 1.125rem 1.125rem 1.125rem 0.25rem;
+    background: var(--color-panel);
+    color: var(--color-ink);
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 16px 32px -14px oklch(16% 0.09 287 / 0.55);
+    transform: translateY(-100%);
+    transform-origin: 0 100%;
+
+    @media (width < 48rem) {
+      left: 8cqw;
+      top: 86cqw;
+    }
+
+    &:not([data-said]) {
+      visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      opacity: 0;
+      transition: opacity var(--dur-short) var(--ease-out);
+
+      .hero-works[data-closing] & {
+        opacity: 1;
+        transition: none;
+        animation: hero-reply 0.35s 1.9s var(--ease-out) backwards;
+      }
+    }
+  }
+
+  @keyframes hero-reply {
+    from {
+      scale: 0;
+    }
   }
 
   @keyframes hero-ember-ride {
@@ -614,7 +730,7 @@
   .hero-ask {
     position: relative;
     z-index: 1;
-    margin: -10.75rem 1rem 1.75rem;
+    margin: -9.5rem 1rem 1.5rem;
     padding: 1.125rem 1.25rem;
     border-radius: 1.25rem;
     background: var(--color-panel);
@@ -646,6 +762,21 @@
 
     @media (prefers-reduced-motion: no-preference) {
       animation: hero-ask-open 0.5s 4.6s var(--ease-out) both;
+
+      &[data-again] {
+        animation-delay: 2.6s;
+      }
+
+      &[data-closing] {
+        animation: hero-ask-close 0.28s var(--ease-in, ease-in) both;
+      }
+    }
+  }
+
+  @keyframes hero-ask-close {
+    to {
+      visibility: hidden;
+      scale: 0;
     }
   }
 
@@ -657,6 +788,7 @@
   }
 
   /* Over a night band the bar goes to night with it; its menus too. */
+  .night-surface,
   .glass-bar[data-over-night] {
     --color-paper: oklch(20.5% 0.092 285);
     --color-panel: oklch(25% 0.09 286);
@@ -669,6 +801,28 @@
     --color-accent-tint: oklch(34% 0.1 286);
     --color-accent-ink: oklch(86% 0.07 285);
     --color-glass-rim: oklch(100% 0 0 / 0.08);
+  }
+
+  .night-surface {
+    color: var(--color-ink);
+  }
+
+  /* The closing hill darkens into the footer's own night, so the one runs on into the other. */
+  .into-footer {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: clamp(5rem, 16vw, 18rem);
+    background: linear-gradient(transparent, oklch(20.5% 0.092 285));
+  }
+
+  /* The ground the hero stands on: a light ledge that ends in a curve. */
+  .ledge {
+    background: oklch(91.5% 0.034 300);
+
+    @variant dark {
+      background: oklch(20.5% 0.075 286);
+    }
   }
 
   /* What passes behind the bar never shows through as words. */
@@ -792,7 +946,7 @@
   }
 
   [data-scene="playing"] .line-lamp {
-    animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 650ms) backwards;
+    animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 420ms) backwards;
   }
 
   /* The desk stands under the picture of the queue, its top edge up in it. */

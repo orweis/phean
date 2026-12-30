@@ -43,14 +43,14 @@ function FooterColumn({ group }: { group: SiteGroup }) {
 /**
  * The marketing site's footer: the whole site map in columns (product, use cases, agents, developers,
  * resources with the newest stories), then the brand line, the theme and appearance pickers, and the
- * licence. Under 640px each column folds under its title.
+ * licence. Under 640px each column folds under its title. `night` goes on from a night band above it, with no edge.
  */
-export async function SiteFooter({ roomy = false }: { roomy?: boolean }) {
+export async function SiteFooter({ roomy = false, night = false }: { roomy?: boolean; night?: boolean }) {
   const [posts, theme, appearance] = await Promise.all([loadPosts(), getTheme(), getAppearance()]);
   const latest: SiteGroup = { title: "From the blog", links: posts.slice(0, 3).map((post) => ({ href: routes.blog(post.slug), label: post.title })) };
 
   return (
-    <footer className="border-t border-rule bg-fill/40">
+    <footer data-night={night || undefined} className={night ? "night-surface bg-paper" : "border-t border-rule bg-fill/40"}>
       <div className={cx("mx-auto max-w-7xl px-4 py-14 sm:px-6", roomy && "lg:px-12")}>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
           <div>

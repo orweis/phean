@@ -14,7 +14,7 @@ import { SectionViews } from "@/components/site/site-analytics";
 import { DeskCalls } from "@/components/marketing/fleet/desk-calls";
 import { FleetBoard } from "@/components/marketing/fleet/fleet-board";
 import { FloorLine } from "@/components/marketing/fleet/floor-line";
-import { HeroAsk } from "@/components/marketing/fleet/hero-ask";
+import { HeroStage } from "@/components/marketing/fleet/hero-stage";
 import { InsideTask } from "@/components/marketing/fleet/inside-task";
 import { UseCases } from "@/components/marketing/use-cases";
 import { ButtonLink } from "@/components/ui/button";
@@ -126,7 +126,7 @@ export default async function LandingPage() {
       <main>
         <SectionViews />
         <section data-section="hero" aria-labelledby="hero-heading" data-sky>
-          <div className="fleet-hero foot relative isolate overflow-hidden bg-(--sky)">
+          <div className="fleet-hero relative isolate overflow-hidden bg-(--sky)">
             <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-16 lg:px-12 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
               <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[50rem]">
                 <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
@@ -145,22 +145,17 @@ export default async function LandingPage() {
                 </div>
               </div>
             </div>
-            <div className="hero-works">
+            <HeroStage ember={<Art id="boulder" sizes="4rem" decorative eager />}>
               <Art id="hero-day" sizes="(min-width: 64rem) 100vw, 130vw" priority className="hero-picture art-light max-md:hidden" />
               <Art id="hero-night" sizes="(min-width: 64rem) 100vw, 130vw" priority className="hero-picture art-dark max-md:hidden" />
               <Art id="hero-phone-day" sizes="100vw" priority className="hero-picture art-light md:hidden" />
               <Art id="hero-phone-night" sizes="100vw" priority className="hero-picture art-dark md:hidden" />
-              {/* What needs a person rides the line up to the desk, once. */}
-              <span aria-hidden className="hero-ember">
-                <Art id="boulder" sizes="4rem" decorative eager />
-              </span>
-            </div>
-            <HeroAsk />
+            </HeroStage>
           </div>
         </section>
 
-        <section data-section="agents" aria-labelledby="works-heading">
-          <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pt-14 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
+        <section data-section="agents" aria-labelledby="works-heading" className="ledge foot">
+          <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pt-14 pb-20 sm:px-6 lg:pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
             <div>
               <h2 id="works-heading" className="font-display text-3xl leading-tight font-bold tracking-title text-ink">
                 Made for the agents you already run
@@ -239,21 +234,24 @@ export default async function LandingPage() {
         <section id="features" data-section="features" aria-labelledby="features-heading" className="relative scroll-mt-16">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12">
             <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
-              Open any task. It’s all in there.
+              This is the desk.
             </h2>
             <div className="mt-10 grid gap-y-8">
               <div>
                 <div className="screen-stage">
                   <div className="screen-frame">
-                  <Art id="screen-task-light" sizes="(min-width: 1280px) 66rem, 86vw" className="art-light h-auto w-full max-md:hidden" />
-                  <Art id="screen-task-dark" sizes="(min-width: 1280px) 66rem, 86vw" className="art-dark h-auto w-full max-md:hidden" />
-                  <Art id="screen-task-phone-light" sizes="86vw" className="art-light h-auto w-full md:hidden" />
-                  <Art id="screen-task-phone-dark" sizes="86vw" className="art-dark h-auto w-full md:hidden" />
+                    <Art id="screen-desk-light" sizes="(min-width: 1280px) 66rem, 86vw" className="art-light h-auto w-full max-md:hidden" />
+                    <Art id="screen-desk-dark" sizes="(min-width: 1280px) 66rem, 86vw" className="art-dark h-auto w-full max-md:hidden" />
+                    <Art id="screen-desk-phone-light" sizes="86vw" className="art-light aspect-[39/74] h-auto w-full object-cover object-top md:hidden" />
+                    <Art id="screen-desk-phone-dark" sizes="86vw" className="art-dark aspect-[39/74] h-auto w-full object-cover object-top md:hidden" />
                   </div>
                 </div>
-                <p className="mt-4 text-sm text-muted">Phean’s task page at 11:50, with sample data.</p>
+                <p className="mt-4 text-sm text-muted">Phean at 11:50, with sample data.</p>
               </div>
-              <InsideTask />
+              <div>
+                <h3 className="mb-6 mt-4 font-display text-2xl font-bold tracking-title text-ink sm:text-3xl">Open one, and it’s all there.</h3>
+                <InsideTask />
+              </div>
             </div>
           </div>
         </section>
@@ -286,11 +284,25 @@ export default async function LandingPage() {
 
         <section id="get-started" data-section="get-started" aria-labelledby="steps-heading" className="scroll-mt-16">
           <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-12 sm:pb-32">
-            <h2 id="steps-heading" className={cx(HEADING, "text-ink")}>
-              Start with one agent.
-            </h2>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">Phean.ai is free to use today.</p>
-            <ol className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
+            <div className="lg:grid lg:grid-cols-2 lg:items-end lg:gap-x-10">
+              <div>
+                <h2 id="steps-heading" className={cx(HEADING, "text-ink")}>
+                  Start with one agent.
+                </h2>
+                <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">Phean.ai is free to use today.</p>
+              </div>
+              <div className="max-lg:mt-10">
+                <p className="mb-3 text-md font-semibold text-ink">Using Claude Code? This connects it:</p>
+                <ConnectCommand command={connect} />
+                <p className="mt-5 text-md text-ink-2">
+                  Or tell any agent <q className="font-semibold">Connect to Phean.ai</q>.{" "}
+                  <Link href={routes.docs("quick-connect")} className="font-semibold underline underline-offset-4 link">
+                    How that works
+                  </Link>
+                </p>
+              </div>
+            </div>
+            <ol className="mt-14 grid gap-x-10 gap-y-8 md:grid-cols-3">
               {STEPS.map(({ title, art, body }, index) => (
                 <li key={title} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-6 md:block">
                   <span data-night className="step-tile row-span-2">
@@ -303,16 +315,6 @@ export default async function LandingPage() {
                 </li>
               ))}
             </ol>
-            <div className="mt-12">
-              <p className="mb-3 text-md font-semibold text-ink">Using Claude Code? This connects it:</p>
-              <ConnectCommand command={connect} />
-              <p className="mt-5 text-md text-ink-2">
-                Or tell any agent <q className="font-semibold">Connect to Phean.ai</q>.{" "}
-                <Link href={routes.docs("quick-connect")} className="font-semibold underline underline-offset-4 link">
-                  How that works
-                </Link>
-              </p>
-            </div>
             <h3 className="mt-20 font-display text-3xl font-bold tracking-title text-ink">Before you connect</h3>
             <dl className="mt-6 grid gap-x-10 gap-y-8 border-t border-rule pt-8 sm:grid-cols-2 lg:grid-cols-3">
               {ANSWERS.map(({ question, answer }) => (
@@ -348,10 +350,11 @@ export default async function LandingPage() {
           <div className="relative -z-10 h-72 sm:h-96 lg:absolute lg:inset-0 lg:h-auto">
             <Art id="cta-band" decorative sizes="(min-width: 64rem) 100vw, 220vw" className="night-edge size-full object-cover object-[86%_100%]" />
           </div>
+          <span aria-hidden className="into-footer" />
         </section>
       </main>
 
-      <SiteFooter roomy />
+      <SiteFooter roomy night />
     </div>
   );
 }
