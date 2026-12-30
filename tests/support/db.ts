@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
+import { migratePgliteClient } from "@byo/core/db";
 
 import { slugify, type MemberRole } from "@/lib/domain";
 import { createPgliteDb, type Db } from "@/server/db/client";
-import { migratePgliteClient } from "@/server/db/migrate";
 import { member, organization, user } from "@/server/db/schema";
 import { agentContext, authenticateAgentToken, createAgent } from "@/server/domain/agents";
 import type { Ctx, Tenant, UserRole } from "@/server/domain/context";

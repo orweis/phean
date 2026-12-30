@@ -1,11 +1,11 @@
 import { and, asc, count, eq, gt, lt, lte, max, notInArray, sql } from "drizzle-orm";
+import { liveAgent } from "@byo/core/domain";
 
 import { WEBHOOK_TOPICS, type WebhookTopic } from "@/lib/domain";
 
 import type { Db } from "../db/client";
 import { newId } from "../db/ids";
 import { agents, events, realtimeStreams } from "../db/schema";
-import { liveAgent } from "../domain/agent-liveness";
 import type { AgentPrincipal } from "../domain/agents";
 import { eventUrl } from "../webhooks/dispatch";
 import { isRoutable, loadFollows, routeEvent, type ForAgent, type Listener, type RoutedEvent } from "../webhooks/routing";

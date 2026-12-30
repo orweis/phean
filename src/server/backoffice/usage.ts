@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { queryRows } from "@byo/core/db";
 
 import { ADOPTION_FEATURES, REPORT_DAYS, type AdoptionFeature } from "@/lib/backoffice";
 import { addDays, dayOf, isoDate, todayIso } from "@/lib/dates";
 
-import { queryRows } from "../db/raw";
 import { usageSource } from "./rollup";
 import { platformService } from "./service";
 

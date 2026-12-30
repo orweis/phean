@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryRows } from "@byo/core/db";
 
 import { todayIso } from "@/lib/dates";
 import { agents, backofficeAudit, events } from "@/server/db/schema";
-import { queryRows } from "@/server/db/raw";
 import {
   exportWorkspaces,
   getActivation,

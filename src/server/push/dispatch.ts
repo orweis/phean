@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { generateRequestDetails } from "web-push";
+import { queryRows } from "@byo/core/db";
 
 import { isOpenTaskStatus, toMemberRole } from "@/lib/domain";
 import { QUEUE_STALL_LABEL } from "@/lib/queues";
 
 import { vapidConfig, type VapidConfig } from "../config";
 import type { Db } from "../db/client";
-import { queryRows } from "../db/raw";
 import { events, member, organization, pushDeliveries, pushDevices, pushMutes, queues, tasks } from "../db/schema";
 import { inTenant, tenantRow, type Ctx } from "../domain/context";
 import { backoffSeconds, REQUEST_TIMEOUT_MS } from "../webhooks/dispatch";

@@ -1,8 +1,8 @@
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import { is, sql } from "drizzle-orm";
+import { queryRows } from "@byo/core/db";
 
 import type { Db } from "@/server/db/client";
-import { queryRows } from "@/server/db/raw";
 import * as schema from "@/server/db/schema";
 import type { DeletionProof, Reauth } from "@/server/domain/workspace-deletion";
 

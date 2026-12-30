@@ -4,12 +4,12 @@ import { and, desc, eq, ne, sql } from "drizzle-orm";
 
 import { renderConfirmationEmail } from "../agent-email/render";
 import { appUrl, smtpConfig } from "../config";
-import { publicColumns } from "../db/columns";
+import { publicColumns } from "@byo/core/db";
 import type { Db } from "../db/client";
 import { newId } from "../db/ids";
 import { agentEmails, agents, emailDeliveries, events, organization, type AgentEmailRow } from "../db/schema";
 import { sendEmail } from "../digest/email";
-import { withinRateLimit } from "../rate-limit";
+import { withinRateLimit } from "@byo/core/domain";
 import { inTenant, inTransaction, type Ctx } from "./context";
 import { invalid, notFound } from "./errors";
 import { recordEvent } from "./events";

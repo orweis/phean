@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, max, ne, or, sql, type Column, type SQL } from "drizzle-orm";
+import { countWhere } from "@byo/core/db";
 
 import {
   GOAL_STATUSES,
@@ -14,7 +15,6 @@ import { stageOf, type Stage } from "@/lib/workflow";
 import { buildJourneys, fitWindow, TIMELINE_AHEAD_DAYS, timeWindow, type Journey, type TimeWindow } from "@/lib/timeline";
 
 import type { Db } from "../db/client";
-import { countWhere } from "../db/raw";
 import { agents, events, goals, tasks } from "../db/schema";
 import { listAgents, type ListedAgent } from "./agents";
 import { inTenant, type Ctx, type Tenant } from "./context";

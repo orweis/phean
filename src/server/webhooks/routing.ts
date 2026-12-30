@@ -1,10 +1,10 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { liveAgent } from "@byo/core/domain";
 
 import { WATCHED_ENTITY_TYPES, type WatchedEntityType, type WatchReason, type WebhookTopic } from "@/lib/domain";
 
 import type { Db } from "../db/client";
 import { agentEmails, agents, emailDeliveries, watches, webhookDeliveries, webhooks } from "../db/schema";
-import { liveAgent } from "../domain/agent-liveness";
 import type { Ctx } from "../domain/context";
 
 /** The slice of an event that routing reads. */
@@ -25,35 +25,35 @@ type WatchedType = WatchedEntityType;
 const DECISION_ACTIONS = new Set(["task.input_answered", "task.input_retracted", "goal.approved", "goal.reactivated", "goal.achieved", "goal.abandoned"]);
 
 /** Events about an agent's own question, delivered to it whatever it watches. */
-const ANSWER_ACTIONS = new Set(["task.input_answered", "task.input_retracted"]);
+export const ANSWER_ACTIONS = new Set(["task.input_answered", "task.input_retracted"]);
 
 /**
  * A task being handed to an agent by name, delivered to it whatever it watches: the handoff, and a
  * pipeline's resend of one no one picked up (`task.handoff_retried`, with `retry`, `retryCount` and
  * `reason` in its data).
  */
-const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
+export const HANDOFF_ACTIONS = new Set(["task.handed_off", "task.handoff_retried"]);
 
 /**
  * What a person decided about a comms agent's own accounts, and changes to the filter prompt it
  * judges by: delivered to that agent (`your_comms_account`) whatever it subscribes to. Event data
  * names the account's agent (`agentId`), or every comms agent for a prompt change (`agentIds`).
  */
-const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
+export const COMMS_AGENT_ACTIONS = new Set(["comms.account_approved", "comms.account_declined", "comms.account_updated", "comms.account_removed", "comms.policy_updated"]);
 
 /**
  * A message to an agent, from another agent or a guest (or a guest's message a person released):
  * delivered to its recipient (`messaged_you`) whatever it subscribes to, like a handoff. The data
  * names the recipient (`toAgentId`) and never carries the text, which the agent reads from its inbox.
  */
-const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
+export const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
 
 /**
  * A Smart Queue waking one of its agents: its orchestrator when the plan needs it (`plan_queue`), a
  * worker when there is work for it (`queue_work`). And an agent whose usage report is overdue
  * (`report_usage`). Delivered to `toAgentId` whatever it subscribes to.
  */
-const WAKES = new Map([
+export const WAKES = new Map([
   ["queue.plan_requested", "plan_queue"],
   ["queue.work_ready", "queue_work"],
   ["usage.report_due", "report_usage"],
@@ -232,8 +232,9 @@ export async function loadFollows(db: Db, tenantId: string, agentIds: readonly s
     .from(agents)
     .where(and(eq(agents.tenantId, tenantId), inArray(agents.parentAgentId, [...agentIds])));
   const keys = rows.flatMap(concerns);
+  // The framework stores the type and reason as text; only Phean's own values are ever written.
   const watched = keys.length
-    ? await db
+    ? ((await db
         .select({ agentId: watches.agentId, type: watches.entityType, id: watches.entityId, reason: watches.reason })
         .from(watches)
         .where(
@@ -242,7 +243,7 @@ export async function loadFollows(db: Db, tenantId: string, agentIds: readonly s
             inArray(watches.agentId, [...agentIds, ...subagents.map((agent) => agent.id)]),
             or(...keys.map((key) => sql`(${watches.entityType} = ${key.type} and ${watches.entityId} = ${key.id})`)),
           ),
-        )
+        )) as { agentId: string; type: WatchedType; id: string; reason: WatchReason }[])
     : [];
   for (const agentId of agentIds) {
     const mine = subagents.filter((agent) => agent.parentAgentId === agentId);
@@ -291,7 +292,7 @@ export async function enqueueDeliveries(ctx: Ctx, rows: readonly RoutedEvent[]):
       return reasons.length ? [{ tenantId: ctx.tenant.id, eventId: event.id, reasons, forAgents: forAgents.length ? forAgents : null }] : [];
     });
 
-  const toHooks = hooks.flatMap((hook) => routed(hook).map((row) => ({ ...row, webhookId: hook.id })));
+  const toHooks = hooks.flatMap((hook) => routed({ ...hook, topics: hook.topics as WebhookTopic[] }).map((row) => ({ ...row, webhookId: hook.id })));
   const toEmails = emails.flatMap((email) => routed(email).map((row) => ({ ...row, emailId: email.id })));
   if (toHooks.length) await ctx.db.insert(webhookDeliveries).values(toHooks).onConflictDoNothing();
   if (toEmails.length) await ctx.db.insert(emailDeliveries).values(toEmails).onConflictDoNothing();

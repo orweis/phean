@@ -3,17 +3,18 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
+import { publicColumns } from "@byo/core/db";
+import { liveAgent } from "@byo/core/domain";
 
 import { clientHint } from "@/lib/analytics";
 import { addDays, DAY_MS, todayIso } from "@/lib/dates";
-import { ACCESS_LEVEL_META, AGENT_TOKEN_PREFIX, agentAccessEnds, grantableLevels, highestGrantableLevel, LIMITS, lowerLevel, OPEN_TASK_STATUSES, toMemberRole, type AgentAccessLevel } from "@/lib/domain";
+import { ACCESS_LEVEL_META, AGENT_TOKEN_PREFIX, agentAccessEnds, grantableLevels, highestGrantableLevel, LIMITS, lowerLevel, toMemberRole, type AgentAccessLevel } from "@/lib/domain";
 
 import type { Db } from "../db/client";
-import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { serverAnalyticsActive } from "../analytics";
-import { agents, member, oauthClient, oauthRefreshToken, organization, tasks, user, verification, type AgentRow } from "../db/schema";
-import { liveAgent } from "./agent-liveness";
+import { agents, member, oauthClient, oauthRefreshToken, organization, user, verification, type AgentRow } from "../db/schema";
+import { openClaims } from "./agent-work";
 import { trackAfterCommit, type DomainEvent } from "./analytics";
 import { agentRole, inTenant, inTransaction, tenantRow, type Actor, type Ctx, type Tenant } from "./context";
 import { conflict, forbidden, invalid, notFound } from "./errors";
@@ -212,13 +213,7 @@ export async function listOwnAgents(ctx: Ctx): Promise<OwnAgent[]> {
     .from(agents)
     .where(and(inTenant(ctx, agents), inArray(agents.parentAgentId, ids), isNull(agents.revokedAt)))
     .orderBy(asc(agents.createdAt));
-  const root = sql<string>`coalesce(${agents.parentAgentId}, ${agents.id})`;
-  const claims = await ctx.db
-    .select({ root, open: count() })
-    .from(tasks)
-    .innerJoin(agents, and(eq(agents.tenantId, tasks.tenantId), eq(agents.id, tasks.claimedByAgentId)))
-    .where(and(inTenant(ctx, tasks), inArray(tasks.status, [...OPEN_TASK_STATUSES]), or(inArray(agents.id, ids), inArray(agents.parentAgentId, ids))))
-    .groupBy(root);
+  const claims = await openClaims(ctx, ids);
   const now = Date.now();
   return rows.map((row) => ({
     id: row.id,
@@ -226,7 +221,7 @@ export async function listOwnAgents(ctx: Ctx): Promise<OwnAgent[]> {
     oauthClientId: row.oauthClientId,
     expired: row.accessExpiresAt !== null && row.accessExpiresAt.getTime() <= now,
     subagents: subagents.filter((sub) => sub.parentAgentId === row.id).map((sub) => sub.name),
-    openClaims: Number(claims.find((claim) => claim.root === row.id)?.open ?? 0),
+    openClaims: claims.get(row.id) ?? 0,
   }));
 }
 

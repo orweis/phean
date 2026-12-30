@@ -2,8 +2,7 @@ import { spawnSync } from "node:child_process";
 
 import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-
-import { queryRows } from "@/server/db/raw";
+import { queryRows } from "@byo/core/db";
 
 import { seedSampleCustomers } from "../scripts/sample-customers";
 import { createTestDb } from "./support/db";
