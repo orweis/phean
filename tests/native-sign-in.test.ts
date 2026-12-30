@@ -8,7 +8,7 @@ import nextConfig from "../next.config";
 import { routes } from "@/lib/routes";
 import { createAuth, type Auth } from "@/server/auth/auth";
 import { decideNativeRequest, findNativeRequest, isLoopbackCallback, NATIVE_CODE_SECONDS, NATIVE_EXCHANGE_LIMIT, NATIVE_REQUEST_SECONDS, NATIVE_START_LIMIT, nativeConfirmRoute } from "@/server/auth/native";
-import { reauthWith } from "@/server/auth/reauth";
+import { reauthWith } from "@byo/core/auth";
 import { account as accountTable, session as sessionTable } from "@/server/db/schema/auth";
 import { deleteWorkspace } from "@/server/domain/workspace-deletion";
 

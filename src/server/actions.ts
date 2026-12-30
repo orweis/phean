@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isAPIError } from "better-auth/api";
+import { type Attempt, attempt, expectedErrorMessage, type TenantActionOptions as FrameworkActionOptions } from "@byo/core/next";
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import type { z } from "zod";
@@ -8,38 +8,13 @@ import type { z } from "zod";
 import type { ActionState } from "@/lib/action-state";
 import { routes } from "@/lib/routes";
 
-import { getViewer, requireWorkspace } from "./auth/session";
-import { getDb } from "./db/client";
-import { personContext, type Ctx } from "./domain/context";
-import { isDomainError } from "./domain/errors";
+import { requireWorkspace, web } from "./auth/session";
 import type { PersonServiceFn, ServiceFn } from "./domain/service";
 import { formToInput } from "./forms";
 
-/** A user-facing message for expected failures; anything else propagates to the error boundary. */
-export function expectedErrorMessage(error: unknown): string | null {
-  if (isDomainError(error)) return error.message;
-  if (isAPIError(error)) return error.body?.message ?? error.message;
-  return null;
-}
+export { type Attempt, attempt, expectedErrorMessage };
 
-export type Attempt<T> = { ok: true; value: T } | { ok: false; state: ActionState };
-
-/** Runs `fn`, turning expected failures into a form error state; anything else (including redirects) is rethrown. */
-export async function attempt<T>(fn: () => Promise<T>): Promise<Attempt<T>> {
-  try {
-    return { ok: true, value: await fn() };
-  } catch (error) {
-    const message = expectedErrorMessage(error);
-    if (message === null) throw error;
-    return { ok: false, state: { status: "error", message, ...(isDomainError(error) && { code: error.code }), at: Date.now() } };
-  }
-}
-
-interface TenantActionOptions<O> {
-  success?: string | ((output: O) => string);
-  /** Values handed back to the form, e.g. a token that is shown exactly once. */
-  data?: (output: O) => Record<string, unknown>;
-  redirectTo?: (output: O, ctx: Ctx) => string;
+interface TenantActionOptions<O> extends FrameworkActionOptions<O> {
   /** Whether that page takes the form's place in the history, so Back does not return to a form already saved. */
   replace?: boolean;
 }
@@ -71,12 +46,5 @@ export function tenantAction<S extends z.ZodObject, O>(service: ServiceFn<S, O>,
  * the person comes from the session, the fields from the form, and the Account page is refreshed.
  */
 export function personAction<S extends z.ZodObject, O>(service: PersonServiceFn<S, O>, options: { success?: string | ((output: O) => string) } = {}) {
-  return async (_previous: ActionState, formData: FormData): Promise<ActionState> => {
-    const { user } = await getViewer();
-    const result = await attempt(() => service(personContext(getDb(), user), formToInput(formData, service.schema) as z.input<S>));
-    if (!result.ok) return result.state;
-    revalidatePath(routes.account());
-    const message = typeof options.success === "function" ? options.success(result.value) : options.success;
-    return { status: "success", message, at: Date.now() };
-  };
+  return web.personAction(service, { path: routes.account(), ...options });
 }

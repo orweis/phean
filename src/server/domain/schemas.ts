@@ -18,7 +18,6 @@ import {
   RUN_STATUSES,
   STOP_KINDS,
   GOAL_STATUSES,
-  INVITABLE_ROLES,
   LIMITS,
   MEMORY_KINDS,
   PRIORITIES,
@@ -577,28 +576,6 @@ export const CreateWorkspaceInput = z.object({
     .trim()
     .toLowerCase()
     .regex(new RegExp(`^${WORKSPACE_SLUG_PATTERN}$`), `Use lowercase letters, numbers, and dashes (max ${LIMITS.slug}).`),
-});
-
-export const InviteMemberInput = z.object({
-  email: z.email().trim().toLowerCase(),
-  role: z.enum(INVITABLE_ROLES).default("member"),
-});
-export const InvitationRefInput = z.object({ invitationId: z.string().trim().min(1) });
-export const MemberRefInput = z.object({ memberId: z.string().trim().min(1) });
-
-/**
- * Deleting a workspace: its exact name or slug, typed by the owner, and the proofs their account
- * asks for (`deleteWorkspace` checks each). Blank fields read as missing, never as a match.
- */
-export const DeleteWorkspaceInput = z.object({
-  confirm: z.string().trim().max(LIMITS.name),
-  password: z.string().max(LIMITS.passwordMax).optional().transform((value) => value || undefined),
-  code: z
-    .string()
-    .trim()
-    .max(16)
-    .optional()
-    .transform((value) => value?.replace(/\s+/g, "") || undefined),
 });
 
 // Webhooks and watches

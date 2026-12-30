@@ -1,8 +1,10 @@
+import "@/byo";
+
+import { withUrls } from "@byo/core/mcp";
 import { describe, expect, it } from "vitest";
 
 import { isLinkableId, linkKindOf, linkKindOfPath, pathOf } from "@/lib/links";
 import { routes } from "@/lib/routes";
-import { withUrls } from "@/server/mcp/links";
 
 describe("links to things in Phean", () => {
   it("maps each kind of id to the page that shows it", () => {

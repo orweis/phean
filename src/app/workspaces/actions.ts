@@ -1,5 +1,6 @@
 "use server";
 
+import { InvitationRefInput } from "@byo/core/next";
 import { redirect } from "next/navigation";
 
 import type { ActionState } from "@/lib/action-state";
@@ -8,7 +9,7 @@ import { attempt } from "@/server/actions";
 import { queueAnalyticsSignal } from "@/server/auth/analytics";
 import { ownMemberships, requireUser } from "@/server/auth/session";
 import { acceptInvitation, createWorkspace } from "@/server/auth/workspaces";
-import { CreateWorkspaceInput, InvitationRefInput } from "@/server/domain/schemas";
+import { CreateWorkspaceInput } from "@/server/domain/schemas";
 import { formToInput } from "@/server/forms";
 
 export async function createWorkspaceAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
