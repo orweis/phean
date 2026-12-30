@@ -961,7 +961,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "update_openings",
     title: "Change a scheduling page",
     description:
-      "Change the page you run: its words, lengths, days and hours, buffers, notice, how many times a day it offers, how far ahead, how often you report; or pause it (status paused). Only a person puts it live, changes its agent or address, or lets Phean confirm by itself.",
+      "Change the page you run: its words, lengths, places (locations; with several, the visitor picks), days and hours, buffers, notice, how many times a day it offers, how far ahead, how often you report; or pause it (status paused). Only a person puts it live, changes its agent or address, or lets Phean confirm by itself.",
     input: updateOpeningsPage.schema,
     run: async (ctx, input) => ({ page: withBooking(ctx, await updateOpeningsPage(ctx, input)) }),
   }),

@@ -17,7 +17,8 @@ import { getWorkspaceOverviews, findInvitation, type InvitationView, type Worksp
 import { createPheanMcpHandler } from "./mcp/handler";
 import { createGuestMcpHandler } from "./mcp/guest";
 import { inviteHost, previewInvite, purgeExpiredMessages, type InviteHost, type InvitePreview } from "./domain/agent-messaging";
-import { answerAsVisitor, publicPage, requestByToken, submitRequest, sweepOpenings } from "./domain/openings";
+import { answerAsVisitor, pageFreshness, publicPage, refreshForVisit, requestByToken, submitRequest, sweepOpenings } from "./domain/openings";
+import { logoByHandle } from "./domain/openings-brand";
 import { sweepRounds } from "./domain/opening-rounds";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
 import { sweepUsageReports } from "./domain/agent-usage";
@@ -154,6 +155,12 @@ export async function rollUpUsageIfDue(now = new Date()): Promise<{ ran: boolean
 
 /** A live scheduling page as strangers see it, by its address; null when there is none. */
 export const openingsPageByHandle = (handle: string): ReturnType<typeof publicPage> => publicPage(getDb(), handle);
+
+/** The host's logo on a scheduling page, as a PNG. */
+export const openingsLogo = (handle: string): ReturnType<typeof logoByHandle> => logoByHandle(getDb(), handle);
+/** Someone opened a scheduling page: asks its agent for fresh times if they are old, and says how fresh they are. */
+export const refreshOpenings = (handle: string, headers: Headers): ReturnType<typeof refreshForVisit> => refreshForVisit(getDb(), handle, clientAddressOf(headers));
+export const openingsFreshness = (handle: string): ReturnType<typeof pageFreshness> => pageFreshness(getDb(), handle);
 
 /** A stranger's request on a scheduling page, from the page itself. */
 export const requestOpening = (input: unknown, headers: Headers, verified: string[]): ReturnType<typeof submitRequest> => submitRequest(getDb(), input, { address: clientAddressOf(headers), source: "page", verified });

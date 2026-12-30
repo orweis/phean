@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { callOffRoundAction } from "@/app/w/[slug]/actions";
+import { BrandForm } from "@/components/openings/brand-form";
 import { ChooseSchedulingAgent } from "@/components/openings/choose-agent";
 import { NewOpeningsPage } from "@/components/openings/new-page";
 import { RequestList } from "@/components/openings/request-list";
@@ -20,6 +21,7 @@ import { requireWorkspace } from "@/server/auth/session";
 import { listAgents } from "@/server/domain/agents";
 import { listRounds, type ListedRound } from "@/server/domain/opening-rounds";
 import { listOpenings, listSchedulingRequests, type ListedPage } from "@/server/domain/openings";
+import { getOpeningsBrand } from "@/server/domain/openings-brand";
 import { can } from "@/server/domain/policy";
 import { getSchedulingAgent } from "@/server/domain/scheduling-agent";
 
@@ -99,12 +101,13 @@ export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/open
   const { slug } = await params;
   const { ctx } = await requireWorkspace(slug);
   const canWrite = can(ctx.actor, "openings:write");
-  const [pages, rounds, agents, open, scheduler] = await Promise.all([
+  const [pages, rounds, agents, open, scheduler, brand] = await Promise.all([
     listOpenings(ctx, {}),
     listRounds(ctx, {}),
     canWrite ? listAgents(ctx, {}) : [],
     canWrite ? listSchedulingRequests(ctx, { show: "open" }) : { requests: [], held: 0 },
     canWrite ? getSchedulingAgent(ctx, {}) : null,
+    can(ctx.actor, "openings:manage") ? getOpeningsBrand(ctx, {}) : null,
   ]);
   const choices = queueAgents(agents);
   const connected = choices.some((agent) => agent.id === scheduler?.agentId);
@@ -166,6 +169,14 @@ export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/open
             </ul>
           )}
         </Card>
+        {brand && pages.length > 0 && (
+          <Card data-branding>
+            <CardHeader title="Branding" description="Your logo and color on every public scheduling page of this workspace, and on the page a visitor follows their request on." />
+            <CardBody>
+              <BrandForm slug={slug} brand={brand} />
+            </CardBody>
+          </Card>
+        )}
         <Card>
           <CardHeader
             title="Rounds between agents"

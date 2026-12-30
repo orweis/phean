@@ -351,6 +351,15 @@
   }
 }
 
+/* A host's logo on their scheduling page. Most are drawn for a light ground, so on a dark one it gets a light plate. */
+@utility logo-plate {
+  @variant dark {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-dusk-ink);
+  }
+}
+
 /*
  * A card that can be picked up or opened (a board card): under a pointer its shadow lengthens, as if it
  * lifted, in light; in dark its edge does the work. The box itself never moves, so the pointer never

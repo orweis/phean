@@ -44,6 +44,7 @@ import { definePipeline, startRun } from "@/server/domain/pipelines";
 import { reportUsage } from "@/server/domain/agent-usage";
 import { startRound } from "@/server/domain/opening-rounds";
 import { setSchedulingAgent } from "@/server/domain/scheduling-agent";
+import { setOpeningsBrand } from "@/server/domain/openings-brand";
 import { createOpeningsPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { addToQueue, defineQueue, editQueue, planQueue } from "@/server/domain/queues";
 import { answerInput, captureTasks, requestInput, updateTask } from "@/server/domain/tasks";
@@ -189,6 +190,7 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   const page = await createOpeningsPage(owner, { title: `${name} call`, timeZone: "UTC", agent: scout.agentId });
   await reportAvailability(scout.ctx, { pageId: page.id, to: new Date(Date.now() + 9 * 86_400_000).toISOString(), busy: [] });
   await updateOpeningsPage(owner, { pageId: page.id, status: "live" });
+  await setOpeningsBrand(owner, { name });
   const free = { start: new Date(Date.now() + 86_400_000).toISOString(), end: new Date(Date.now() + 2 * 86_400_000).toISOString() };
   await submitRequest(db, { page: page.handle, name: "Max", email: "max@example.com", windows: [free] }, { address: tenant.id, source: "page", verified: ["max@example.com"] });
   await startRound(scout.ctx, { title: `${name} sync`, agents: ["Closer"], windows: [free] });

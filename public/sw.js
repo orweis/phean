@@ -333,6 +333,8 @@ exports.routes = {
     openingsPage: (slug, id) => `/w/${slug}/openings/${id}`,
     bookRoot: "/book",
     book: (handle) => `/book/${handle}`,
+    bookLogo: (handle) => `/book/${handle}/logo`,
+    bookFreshness: (handle) => `/book/${handle}/freshness`,
     bookRequest: (handle, token) => `/book/${handle}/${token}`,
     mcpGuest: "/mcp/guest",
     mcpJoin: (token) => `/mcp/join/${token}`,

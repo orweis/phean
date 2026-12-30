@@ -9,6 +9,7 @@ import { mailTo } from "./support/mail";
 import { popover } from "./support/locators";
 
 const BOOK = "/book/globex-renewals";
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48"><rect width="48" height="48" rx="12" fill="#0f7b4d"/><circle cx="24" cy="24" r="10" fill="#fff"/><text x="60" y="34" font-family="sans-serif" font-size="30" font-weight="700" fill="#0f7b4d">Hooli</text></svg>`;
 
 test.describe("the public scheduling page", () => {
   test.use({ timezoneId: "America/New_York" });
@@ -19,12 +20,14 @@ test.describe("the public scheduling page", () => {
     // Times are in the visitor's own zone.
     await expect(page.getByLabel("Times shown in")).toHaveValue("America/New_York");
     await page.getByRole("button", { name: "60 min" }).click();
+    await page.getByRole("radio", { name: "Phone, you get a call" }).check();
     await page.getByRole("button", { name: /, \d+ open$/ }).last().click();
     await page.locator("[data-slot]").first().click();
     await page.getByLabel("Your name").fill("Kim Lane");
     await page.getByLabel("Email").fill("kim@example.com");
     await page.getByRole("button", { name: "Book it" }).click();
     await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
+    await expect(page.getByText("Phone, you get a call")).toBeVisible();
     const file = await page.request.get(`${page.url()}/calendar.ics`);
     expect(await file.text()).toContain("SUMMARY:Renewal call with");
     page.on("dialog", (dialog) => dialog.accept());
@@ -167,6 +170,64 @@ test.describe("in the workspace", () => {
     // The words that came with the offer are done with.
     await expect(visitor.getByText("That hour doesn't work")).toHaveCount(0);
     await visitor.context().close();
+  });
+});
+
+test.describe("a page of one's own", () => {
+  test("wears the host's brand, offers their places, and shows a visitor the agent's fresh times arriving", async ({ page, browser }) => {
+    const { slug } = await newWorkspace(page, "Hooli");
+    await page.goto(`/w/${slug}/agents`);
+    const token = await issueToken(page, "Planner");
+    await page.goto(`/w/${slug}/openings`);
+    const make = popover(page, "New page");
+    await make.locator("summary").click();
+    await make.getByLabel("What is the meeting?").fill("Intro call");
+    await make.getByLabel("Scheduling agent").selectOption({ label: "Planner" });
+    await make.getByRole("button", { name: "Create" }).click();
+    await page.getByLabel("Where", { exact: true }).fill("Google Meet\nOur office, 5 Main Street");
+    await page.getByLabel("Notice (hours)").fill("0");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.").first()).toBeVisible();
+    await page.getByRole("button", { name: "Put live" }).click();
+    const link = page.getByRole("link", { name: "Open it" });
+    await expect(link).toBeVisible();
+    const book = (await link.getAttribute("href"))!;
+
+    await page.goto(`/w/${slug}/openings`);
+    const branding = page.locator("[data-branding]");
+    await branding.getByLabel("Website").fill("hooli.example");
+    await branding.getByLabel("Color", { exact: true }).fill("#0f7b4d");
+    await branding.getByLabel("Name").fill("Hooli");
+    await branding.getByLabel("Logo file").setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from(LOGO) });
+    await expect(branding.locator("[data-brand-preview] img")).toBeVisible();
+    await expectAccessible(page);
+    await branding.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved. Your pages show it now.")).toBeVisible();
+
+    const visitor = await browser.newContext({ timezoneId: "Europe/Berlin", storageState: { cookies: [], origins: [] } });
+    const booking = await visitor.newPage();
+    await booking.goto(book);
+    const logo = booking.getByRole("link", { name: "Hooli" }).getByRole("img", { name: "Hooli" });
+    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(booking.getByRole("link", { name: "Hooli" })).toHaveAttribute("href", "https://hooli.example");
+    // The agent was asked when the page was made, and has not answered yet.
+    const times = booking.locator("[data-times]");
+    await expect(times).toContainText("Getting the latest times");
+    await expectAccessible(booking);
+    await asAgent(token, (agent) => agent.call("report_availability", { to: new Date(Date.now() + 25 * 86_400_000).toISOString(), busy: [] }));
+    await expect(times).toContainText("Times are up to date", { timeout: 15_000 });
+    await expect(booking.getByRole("button", { name: /, \d+ open$/ }).first()).toBeVisible();
+    await expectAccessible(booking);
+
+    await booking.getByRole("radio", { name: "Our office, 5 Main Street" }).check();
+    await booking.locator("[data-slot]").first().click();
+    await booking.getByLabel("Your name").fill("Kim Lane");
+    await booking.getByLabel("Email").fill("kim@example.com");
+    await booking.getByRole("button", { name: "Book it" }).click();
+    await expect(booking.getByRole("heading", { name: "You're booked" })).toBeVisible();
+    await expect(booking.getByText("Our office, 5 Main Street")).toBeVisible();
+    await expect(booking.getByRole("img", { name: "Hooli" })).toBeVisible();
+    await visitor.close();
   });
 });
 

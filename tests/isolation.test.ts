@@ -102,7 +102,8 @@ import {
 } from "@/server/domain/queues";
 import { callOffRound, getRound, listRounds, startRound } from "@/server/domain/opening-rounds";
 import { getSchedulingAgent, setSchedulingAgent } from "@/server/domain/scheduling-agent";
-import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
+import { getOpeningsBrand, setOpeningsBrand } from "@/server/domain/openings-brand";
+import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, publicPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { pulseWorkspace } from "@/server/domain/queue-engine";
 import { pipelineRuns } from "@/server/db/schema";
 import { answerFromNotification, muteWorkspace, openDecisions, undoFromNotification } from "@/server/domain/notifications";
@@ -450,6 +451,10 @@ describe("tenant isolation", () => {
       expect(await listRounds(ctx, {})).toEqual([]);
       expect(await listSchedulingRequests(ctx, { show: "all" })).toEqual({ requests: [], held: 0 });
     }
+    await setOpeningsBrand(globexOwner, { name: "Globex" });
+    await setOpeningsBrand(acmeOwner, { name: "Acme" });
+    expect((await getOpeningsBrand(globexOwner, {})).name).toBe("Globex");
+    expect((await publicPage(testDb.db, page.handle))!.brand!.name).toBe("Acme");
     await expect(getRound(globexAgent, { roundId: round.id })).rejects.toMatchObject({ code: "not_found" });
     await expect(startRound(globexAgent, { title: "Mine", agents: ["Closer"], pageId: page.id })).rejects.toMatchObject({ code: "not_found" });
   });

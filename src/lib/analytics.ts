@@ -168,6 +168,7 @@ export const EVENTS = {
 
   // Openings: scheduling pages (the request events are the public page's)
   openings_agent_save: { params: { only_scheduling: BOOL } },
+  openings_brand_save: { params: { has_logo: BOOL, has_color: BOOL } },
   openings_page_create: { params: { has_agent: BOOL } },
   openings_page_save: { params: {} },
   openings_page_status: { params: { status: ["live", "paused"] } },

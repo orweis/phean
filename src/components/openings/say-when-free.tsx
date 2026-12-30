@@ -19,7 +19,7 @@ interface Free {
 }
 
 /** The visitor tells the host's agent when they are free, in their own words; exact times are an extra. */
-export function SayWhenFree({ page, zone, minutes, visitor, contact, onContact }: { page: PublicPage; zone: string; minutes: number; visitor: Visitor; contact: Contact; onContact: (contact: Contact) => void }) {
+export function SayWhenFree({ page, zone, minutes, location, visitor, contact, onContact }: { page: PublicPage; zone: string; minutes: number; location?: string; visitor: Visitor; contact: Contact; onContact: (contact: Contact) => void }) {
   const [words, setWords] = useState("");
   const [rows, setRows] = useState<Free[]>([]);
   const draft = `book-${page.handle}`;
@@ -37,7 +37,7 @@ export function SayWhenFree({ page, zone, minutes, visitor, contact, onContact }
     .map((row) => ({ start: new Date(instantOf(row.day, row.from, zone)).toISOString(), end: new Date(instantOf(row.day, row.to, zone)).toISOString() }));
 
   return (
-    <RequestForm page={page} zone={zone} minutes={minutes} visitor={visitor} contact={contact} onContact={onContact} windows={windows} submit="Send" onSent={() => keepDraft(draft, null)}>
+    <RequestForm page={page} zone={zone} minutes={minutes} location={location} visitor={visitor} contact={contact} onContact={onContact} windows={windows} submit="Send" onSent={() => keepDraft(draft, null)}>
       <Field
         label="When are you free, and what is it about?"
         htmlFor="book-words"

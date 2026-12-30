@@ -11,6 +11,7 @@ import {
   commentOn,
   DAY,
   defaultRules,
+  freshnessOf,
   HOUR,
   isFresh,
   matchingTimes,
@@ -20,7 +21,10 @@ import {
   OPENINGS_LIMITS,
   REQUEST_TOKEN_PREFIX,
   RESERVING_STATES,
+  VISIT_REFRESH_LIMITS,
+  VISIT_REFRESH_MS,
   withComment,
+  type Freshness,
   type OpeningRules,
   type RequestState,
   type Slot,
@@ -35,6 +39,7 @@ import { newId } from "../db/ids";
 import { agents, member, openingsAgents, openingsPages, openingsRequests, organization, user, type OpeningsPageRow, type OpeningsRequestRow } from "../db/schema";
 import { sendEmail, type SendEmail } from "../digest/email";
 import { familyOf, findAgents } from "./agent-messaging";
+import { brandOf, type Brand } from "./openings-brand";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx, type Tenant } from "./context";
 import { conflict, DomainError, forbidden, invalid, notFound } from "./errors";
 import { recordEvent } from "./events";
@@ -58,16 +63,16 @@ import { checkVisitorCode, sameEmail, sendVisitorCode } from "./visitor-email";
 /**
  * Scheduling pages: a person's public page of times, kept by the agent that reads their calendar.
  *
- * What a stranger can reach is `publicPage`, `submitRequest`, `requestByToken` and `answerAsVisitor`,
+ * What a stranger can reach is `publicPage`, `refreshForVisit`, `submitRequest`, `requestByToken` and `answerAsVisitor`,
  * which take a bare database and never build a person's or an agent's `Ctx`. They see offered times and their own
  * request, never the report behind them. A visitor's words follow a guest message's path: classified,
  * then delivered, held for a person or refused, and read by the agent under `SCHEDULING_GUARDIAN`.
  */
 
-export type OpeningsPage = Omit<OpeningsPageRow, "tenantId">;
+export type OpeningsPage = Omit<OpeningsPageRow, "tenantId" | "location">;
 export type SchedulingRequest = Omit<OpeningsRequestRow, "tenantId" | "tokenHash">;
 
-const pageColumns = publicColumns(openingsPages, ["tenantId"]);
+const pageColumns = publicColumns(openingsPages, ["tenantId", "location"]);
 const requestColumns = publicColumns(openingsRequests, ["tenantId", "tokenHash"]);
 
 export const isoOf = (value: string | number | Date) => new Date(value).toISOString();
@@ -268,6 +273,7 @@ export async function askForAvailability(ctx: Ctx, page: Pick<OpeningsPage, "id"
   await ctx.db.update(openingsPages).set({ remindedAt: now }).where(tenantRow(ctx, openingsPages, page.id));
 }
 
+const placesOf = ({ location, locations }: { location?: string; locations?: string[] }) => locations ?? (location === undefined ? undefined : location ? [location] : []);
 const uniqueSorted = (values: readonly number[]) => [...new Set(values)].sort((a, b) => a - b);
 
 async function assertHandleFree(ctx: Ctx, handle: string): Promise<void> {
@@ -302,7 +308,7 @@ export const createOpeningsPage = service(CreateOpeningsPageInput, async (ctx, i
         hostUserId,
         agentId,
         durations: uniqueSorted(input.durations),
-        location: input.location,
+        locations: placesOf(input) ?? [],
         rules: defaultRules(input.timeZone),
         ...createdByFields(tx.actor),
       })
@@ -314,7 +320,8 @@ export const createOpeningsPage = service(CreateOpeningsPageInput, async (ctx, i
 });
 
 export const updateOpeningsPage = service(UpdateOpeningsPageInput, async (ctx, input): Promise<OpeningsPage & { path: string }> => {
-  const { pageId, title, handle, description, durations, location, status, confirm, agent, ...rulePatch } = input;
+  const { pageId, title, handle, description, durations, location, locations: places, status, confirm, agent, ...rulePatch } = input;
+  const locations = placesOf({ location, locations: places });
   return inTransaction(ctx, async (tx) => {
     const page = await pageToRun(tx, pageId, { lock: true });
     if (tx.actor.type === "agent") {
@@ -327,7 +334,7 @@ export const updateOpeningsPage = service(UpdateOpeningsPageInput, async (ctx, i
     const rules: OpeningRules = { ...page.rules, ...patchOf(rulePatch) };
     rules.days = uniqueSorted(rules.days);
     if (rules.from >= rules.to) throw invalid("The day has to end after it starts.");
-    const next = patchOf({ title, handle, description, location, status, confirm, agentId, durations: durations && uniqueSorted(durations), rules });
+    const next = patchOf({ title, handle, description, locations, status, confirm, agentId, durations: durations && uniqueSorted(durations), rules });
     const changed = (Object.keys(next) as (keyof typeof next)[]).filter((key) => JSON.stringify(next[key]) !== JSON.stringify(page[key as keyof OpeningsPage]));
     if (changed.length === 0) throw invalid("Nothing to change.");
     if ((status ?? page.status) === "live" && !(agentId === undefined ? page.agentId : agentId)) throw invalid("Pick a scheduling agent before putting the page live: without one there is no availability to show.");
@@ -585,7 +592,8 @@ export interface PublicPage {
   title: string;
   description: string;
   hostName: string;
-  location: string;
+  /** Where it may happen. With several, the visitor picks. */
+  locations: string[];
   timeZone: string;
   /** Offered times by length in minutes. */
   openings: Record<string, Slot[]>;
@@ -594,6 +602,8 @@ export interface PublicPage {
   instant: boolean;
   /** False while too many requests wait. */
   accepting: boolean;
+  freshness: Freshness;
+  brand: Brand | null;
 }
 
 interface LivePage {
@@ -628,19 +638,48 @@ export async function publicPage(db: Db, handle: string): Promise<PublicPage | n
   if (!live) return null;
   const { page, tenant, hostName } = live;
   const now = new Date();
-  const [booked, waiting] = await Promise.all([reservedTimes(db, tenant.id, page.id), waitingOn(db, tenant.id, page.id)]);
+  const [booked, waiting, brand] = await Promise.all([reservedTimes(db, tenant.id, page.id), waitingOn(db, tenant.id, page.id), brandOf(db, tenant.id, page.handle)]);
   return {
     handle: page.handle,
     title: page.title,
     description: page.description,
     hostName,
-    location: page.location,
+    locations: page.locations,
     timeZone: page.rules.timeZone,
     openings: Object.fromEntries(page.durations.map((minutes) => [String(minutes), offeredTimes(timesOf(page, minutes, booked, now))])),
     durations: page.durations,
     instant: page.confirm === "instant" && isFresh(page.reportedAt, page.rules, now),
     accepting: waiting < OPENINGS_LIMITS.openPerPage,
+    freshness: freshnessOf(page, now),
+    brand,
   };
+}
+
+/** How true a live page's times are, for a visitor's page that waits for news. */
+export async function pageFreshness(db: Db, handle: string): Promise<Freshness | null> {
+  const live = await livePage(db, handle);
+  return live && freshnessOf(live.page);
+}
+
+/**
+ * Someone has started scheduling: asks the page's agent to read the calendar again, unless it did or
+ * was asked within `VISIT_REFRESH_MS`. However many people come, one of them asks.
+ */
+export async function refreshForVisit(db: Db, handle: string, address: string, now = new Date()): Promise<Freshness | null> {
+  const live = await livePage(db, handle);
+  if (!live) return null;
+  const recentlyAsked = (page: OpeningsPage) => Boolean(page.remindedAt && now.getTime() - page.remindedAt.getTime() < VISIT_REFRESH_MS);
+  const freshness = freshnessOf(live.page, now);
+  if (freshness.state !== "old" || recentlyAsked(live.page)) return freshness;
+  if (!(await withinRateLimit(db, `openings-visit:${address}`, { window: 3600, max: VISIT_REFRESH_LIMITS.perCallerPerHour }))) return freshness;
+  if (!(await withinRateLimit(db, `openings-refresh:${live.page.id}`, { window: 86_400, max: VISIT_REFRESH_LIMITS.perPagePerDay }))) return freshness;
+  return inTransaction(systemContext(db, live.tenant), async (tx) => {
+    const page = await findPage(tx, live.page.id, { lock: true });
+    const latest = freshnessOf(page, now);
+    if (latest.state !== "old" || recentlyAsked(page)) return latest;
+    await askForAvailability(tx, page, now);
+    return freshnessOf({ ...page, remindedAt: now }, now);
+  });
 }
 
 /** The topics a note may be on: anything but the sensitive ones. What a meeting is about is not off-topic. */
@@ -707,6 +746,7 @@ export async function submitRequest(db: Db, raw: unknown, from: Asker): Promise<
     const tx = await pipelineContext(outer, "Phean");
     const page = await findPage(tx, live.page.id, { lock: true });
     if (page.status !== "live") throw new DomainError("not_found", "That scheduling page is not taking requests.");
+    if (input.location && !page.locations.includes(input.location)) throw invalid(page.locations.length ? `Pick one of the places offered: ${page.locations.join("; ")}.` : "This page offers no choice of place.");
     if ((await waitingOn(tx.db, tx.tenant.id, page.id)) >= OPENINGS_LIMITS.openPerPage) throw forbidden("This page has too many requests waiting. Try again later.");
     if ((await waitingOn(tx.db, tx.tenant.id, page.id, input.email)) >= OPENINGS_LIMITS.openPerEmail) throw forbidden("You already have requests waiting here. Wait for an answer first.");
     let time: Span | null = null;
@@ -736,7 +776,7 @@ export async function submitRequest(db: Db, raw: unknown, from: Asker): Promise<
         windows,
         state,
         classification,
-        location: page.location,
+        location: input.location || page.locations[0] || "",
       })
       .returning(requestColumns))[0]!;
     if (state === "held") await tellAgent(tx, "openings.request_held", page, saved, `held a request on “${page.title}” for a person to review`);
@@ -771,6 +811,7 @@ export interface VisitorRequest {
   sentAt: string;
   /** Whether the scheduling agent has read it. */
   seen: boolean;
+  brand: Brand | null;
 }
 
 async function requestWithToken(db: Db, token: string) {
@@ -788,7 +829,7 @@ async function requestWithToken(db: Db, token: string) {
 export async function requestByToken(db: Db, token: string): Promise<VisitorRequest | null> {
   const row = await requestWithToken(db, token);
   if (!row) return null;
-  const { request, page, hostName } = row;
+  const { request, page, tenant, hostName } = row;
   const time = request.startsAt && request.endsAt && { start: isoOf(request.startsAt), end: isoOf(request.endsAt) };
   return {
     id: request.id,
@@ -807,6 +848,7 @@ export async function requestByToken(db: Db, token: string): Promise<VisitorRequ
     location: request.location,
     sentAt: isoOf(request.createdAt),
     seen: request.seenAt !== null,
+    brand: await brandOf(db, tenant.id, page.handle),
   };
 }
 
@@ -894,6 +936,6 @@ export async function keepRoundTime(ctx: Ctx, page: OpeningsPage, round: { title
     startsAt: new Date(time.start),
     endsAt: new Date(time.end),
     state: "confirmed",
-    location: page.location,
+    location: page.locations[0] ?? "",
   });
 }

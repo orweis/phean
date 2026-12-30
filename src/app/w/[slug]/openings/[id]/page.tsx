@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarX } from "lucide-react";
+import { ArrowLeft, CalendarX, LoaderCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,7 +19,7 @@ import { EmptyState } from "@/components/ui/stat";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { cx } from "@/lib/cx";
 import { timeAgo } from "@/lib/format";
-import { CONFIRM_META, CONFIRM_MODES, dayIn, OPENINGS_LIMITS, PAGE_STATUS_META, WEEKDAYS, type Slot } from "@/lib/openings";
+import { CONFIRM_META, CONFIRM_MODES, dayIn, freshnessOf, OPENINGS_LIMITS, PAGE_STATUS_META, WEEKDAYS, type Slot } from "@/lib/openings";
 import { routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
 import { listAgents } from "@/server/domain/agents";
@@ -59,6 +59,7 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
   // The page's own agent stays on the list even when it is disconnected, so saving does not drop it.
   const offeredAgents = page.agentId && !choices.some((agent) => agent.id === page.agentId) ? [{ id: page.agentId, name: `${agentName ?? "Agent"} (not connected)` }, ...choices] : choices;
   const live = page.status === "live";
+  const checking = page.reportedAt && freshnessOf(page).state === "checking";
   const time = (at: string) => new Intl.DateTimeFormat("en-US", { timeZone: rules.timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(at));
   const number = (name: keyof typeof rules, label: string, min: number, max: number) => (
     <Field label={label} htmlFor={`op-${name}`}>
@@ -104,6 +105,12 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
                     ? `${agentName} read the calendar ${timeAgo(page.reportedAt)}.${fresh ? "" : " That is too old to confirm anything by itself, so it checks each request first."}`
                     : `Phean asked ${agentName} to read the calendar. Times show here once it has.`}
               </p>
+              {checking && (
+                <p className="flex items-center gap-1.5 text-xs text-ink-2">
+                  <LoaderCircle aria-hidden className="size-3.5 text-accent-ink motion-safe:animate-spin" />
+                  Asked for fresh times {timeAgo(page.remindedAt)}. They show here once it reports.
+                </p>
+              )}
             </CardBody>
           </Card>
           {open.requests.length > 0 && (
@@ -160,8 +167,8 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
               <Field label="About the meeting" htmlFor="op-description" hint="Public.">
                 <Textarea id="op-description" name="description" rows={2} maxLength={OPENINGS_LIMITS.description} defaultValue={page.description} />
               </Field>
-              <Field label="Where" htmlFor="op-location" hint="Public.">
-                <Input id="op-location" name="location" maxLength={OPENINGS_LIMITS.location} defaultValue={page.location} placeholder="Video call, the link comes with the invite" />
+              <Field label="Where" htmlFor="op-locations" hint={`Public. One place on each line, up to ${OPENINGS_LIMITS.locations}. With several, the visitor picks one.`}>
+                <Textarea id="op-locations" name="locations" rows={Math.max(3, page.locations.length + 1)} defaultValue={page.locations.join("\n")} placeholder={"Google Meet, the link comes with the invite\nPhone\nOur office, 5 Main Street"} />
               </Field>
               <Field label="Scheduling agent" htmlFor="op-agent" hint={`Reads ${hostName}'s calendar.`}>
                 <Select id="op-agent" name="agent" defaultValue={page.agentId ?? ""}>

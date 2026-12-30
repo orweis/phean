@@ -20,6 +20,12 @@ export const OPENINGS_LIMITS = {
   description: 500,
   handle: 40,
   location: 200,
+  /** Places one page may offer. */
+  locations: 8,
+  brandName: 60,
+  brandUrl: 200,
+  /** A logo as stored, a PNG in base64. The form scales one down to `LOGO_PX` first. */
+  logo: 300_000,
   visitorName: 80,
   email: 200,
   note: 1000,
@@ -139,6 +145,26 @@ export const STALE_AFTER_REFRESHES = 3;
 
 export function isFresh(reportedAt: Date | null, rules: Pick<OpeningRules, "refreshHours">, now = new Date()): boolean {
   return Boolean(reportedAt && now.getTime() - reportedAt.getTime() <= rules.refreshHours * STALE_AFTER_REFRESHES * HOUR);
+}
+
+/** A visit asks the agent for its calendar again only when the last report, and the last time it was asked, are both older than this. */
+export const VISIT_REFRESH_MS = 15 * MINUTE;
+/** How long visitors are told that the agent is looking. After that it counts as not answering. */
+export const REFRESH_WAIT_MS = 5 * MINUTE;
+/** Times a day visits may wake one page's agent, and pages one client address may wake an hour. */
+export const VISIT_REFRESH_LIMITS = { perPagePerDay: 40, perCallerPerHour: 20 } as const;
+
+/** How true the times on a page are. `checking`: the agent was asked and has not reported yet. */
+export interface Freshness {
+  state: "checking" | "current" | "old";
+  /** When the agent last read the calendar. */
+  readAt: string | null;
+}
+
+export function freshnessOf({ reportedAt, remindedAt }: { reportedAt: Date | null; remindedAt: Date | null }, now = new Date()): Freshness {
+  const since = (at: Date) => now.getTime() - at.getTime();
+  const waiting = remindedAt && (!reportedAt || remindedAt > reportedAt) && since(remindedAt) < REFRESH_WAIT_MS;
+  return { state: waiting ? "checking" : reportedAt && since(reportedAt) < VISIT_REFRESH_MS ? "current" : "old", readAt: reportedAt?.toISOString() ?? null };
 }
 
 // Availability, as the agent reports it

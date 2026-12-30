@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { answerOpeningAction } from "@/app/book/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { BrandFrame } from "@/components/openings/brand-frame";
 import { RequestProgress } from "@/components/openings/request-progress";
 import { SlotTime } from "@/components/openings/slot-time";
 import { TimeComment } from "@/components/openings/time-comment";
@@ -36,6 +37,7 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
   const { state, hostName, start, end } = request;
   const over = ["declined", "cancelled", "expired", "blocked"].includes(state);
   return (
+    <BrandFrame brand={request.brand}>
     <Card className="mx-auto w-full max-w-lg" data-request-state={state}>
       <CardBody className="space-y-4 py-6">
         <div>
@@ -61,7 +63,7 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
               ))}
             </ul>
           )}
-          {state === "confirmed" && request.location && <p className="wrap-anywhere text-ink-2">{request.location}</p>}
+          {!over && request.location && <p className="wrap-anywhere text-ink-2">{request.location}</p>}
         </div>
         {(state === "pending" || state === "held") && <RequestProgress hostName={hostName} held={state === "held"} seen={request.seen} sent={timeAgo(request.sentAt)} />}
         {request.reply && (
@@ -110,5 +112,6 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
         {(state === "pending" || state === "held") && <AutoRefresh seconds={8} />}
       </CardBody>
     </Card>
+    </BrandFrame>
   );
 }
