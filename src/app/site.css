@@ -29,10 +29,6 @@
     border-radius: 50% 50% 0 0 / clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem) 0 0;
   }
 
-  .foot {
-    border-radius: 0 0 50% 50% / 0 0 clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem);
-  }
-
   /* A picture held up on the page, as round as its agents. */
   .art-window {
     overflow: hidden;
@@ -816,12 +812,14 @@
     background: linear-gradient(transparent, oklch(20.5% 0.092 285));
   }
 
-  /* The ground the hero stands on: a light ledge that ends in a curve. */
+  /* The hero's own light, going out over the section below it. */
   .ledge {
-    background: oklch(91.5% 0.034 300);
+    --ledge: oklch(91.5% 0.034 300);
+
+    background: linear-gradient(var(--ledge), var(--color-paper));
 
     @variant dark {
-      background: oklch(20.5% 0.075 286);
+      --ledge: oklch(20.5% 0.075 286);
     }
   }
 

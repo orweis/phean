@@ -154,7 +154,7 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section data-section="agents" aria-labelledby="works-heading" className="ledge foot">
+        <section data-section="agents" aria-labelledby="works-heading" className="ledge">
           <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pt-14 pb-20 sm:px-6 lg:pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
             <div>
               <h2 id="works-heading" className="font-display text-3xl leading-tight font-bold tracking-title text-ink">
@@ -216,8 +216,8 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk relative scroll-mt-16 overflow-clip">
-          <div className="relative z-10 mx-auto max-w-7xl px-4 pt-20 sm:px-6 sm:pt-28 lg:px-12">
+        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
+          <div className="relative z-10 mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-32 lg:px-12">
             <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
               Only what needs you reaches you.
             </h2>
