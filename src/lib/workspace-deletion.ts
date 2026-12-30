@@ -29,23 +29,7 @@ export function countLabel(kind: DeletionCount, count: number): string {
   return pluralize(count, singular, plural);
 }
 
-/**
- * Someone who signs in only with GitHub or Google has no password to type again, so their session
- * must be this recent instead: they sign out and in, then delete.
- */
-export const RECENT_SIGN_IN_MINUTES = 15;
-
-/** Whether a session made at `signedInAt` is recent enough to stand in for a password. */
-export function isRecentSignIn(signedInAt: Date, now: Date): boolean {
-  const age = now.getTime() - signedInAt.getTime();
-  return age <= RECENT_SIGN_IN_MINUTES * 60_000;
-}
-
-/** Whether what the owner typed names the workspace: its exact name or its exact slug. Blank never does. */
-export function confirmsWorkspace(typed: string, workspace: { name: string; slug: string }): boolean {
-  const value = typed.trim();
-  return value.length > 0 && (value === workspace.name.trim() || value === workspace.slug);
-}
+export { confirmsTenant as confirmsWorkspace, isRecentSignIn, RECENT_SIGN_IN_MINUTES } from "@byo/core/lib";
 
 /** The notice `/workspaces` shows once after a deletion, carried there in a short-lived cookie. */
 export const DELETED_NOTICE_COOKIE = "phean-deleted-workspace";
