@@ -1,4 +1,5 @@
 import { approveAgentThen as approveThen, noteToolCall as noteCall, type Agent } from "@byo/core/domain";
+import type { ToolCallReport } from "@byo/core/mcp";
 import { setDispatchScheduler } from "@byo/core/webhooks";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
@@ -100,13 +101,17 @@ async function trackApproval(ctx: Ctx, agent: Agent, renewed: boolean, facts: Ap
   });
 }
 
-/**
- * Notes an agent's MCP tool call, for analytics: its first of the UTC day sends `agent_active_day`,
- * and an approved OAuth agent's first ever sends `agent_first_call` too. The framework decides which
- * call is the first, so exactly one sends each. Never throws: analytics never fails a tool call.
- */
+/** Notes an agent's MCP tool call and sends the analytics it calls for (`trackMilestone`). */
 export async function noteToolCall(ctx: Ctx): Promise<void> {
-  const first = await noteCall(ctx);
+  await trackMilestone(ctx, await noteCall(ctx));
+}
+
+/**
+ * Analytics for an agent's tool calls: its first of the UTC day sends `agent_active_day`, and an
+ * approved OAuth agent's first ever sends `agent_first_call` too. The framework decides which call
+ * is the first, so exactly one sends each. Never throws: analytics never fails a tool call.
+ */
+export async function trackMilestone(ctx: Ctx, first: ToolCallReport["milestone"]): Promise<void> {
   if (!first) return;
   try {
     const events: DomainEvent[] = [{ name: "agent_active_day" }];
