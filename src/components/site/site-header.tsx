@@ -136,7 +136,7 @@ export async function SiteHeader({ current, wide = true }: { current: SiteSectio
               Sign in
             </ButtonLink>
           )}
-          <ButtonLink href={start.href} variant="primary" data-cta={start.cta} data-cta-location="nav">
+          <ButtonLink href={start.href} variant="primary" glass data-cta={start.cta} data-cta-location="nav">
             {start.label}
           </ButtonLink>
         </nav>

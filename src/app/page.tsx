@@ -1,29 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
 
-import { TimetableLegend } from "@/components/charts/timetable";
 import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/marketing/agent-logo";
 import { InfoTip } from "@/components/ui/info-tip";
-import { Art, type ArtId } from "@/components/marketing/art";
-import { AssistantInbox } from "@/components/marketing/assistant-inbox";
-import { Hill, Perched } from "@/components/marketing/crew";
-import { DecisionHub } from "@/components/marketing/decision-hub";
-import { FeatureGrid } from "@/components/marketing/feature-grid";
-import { FlipDemo } from "@/components/marketing/flip-demo";
-import { HandoffRelay } from "@/components/marketing/handoff-relay";
-import { HeroDemo } from "@/components/marketing/hero-demo";
-import { MotionToggle } from "@/components/marketing/motion-toggle";
-import { NameClimb } from "@/components/marketing/name-climb";
-import { ASSISTANTS } from "@/components/marketing/content";
-import { ProductFrame } from "@/components/marketing/product-frame";
-import { SiteClose } from "@/components/site/site-close";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { JsonLd } from "@/components/site/json-ld";
 import { SectionViews } from "@/components/site/site-analytics";
+import { DeskCalls } from "@/components/marketing/fleet/desk-calls";
+import { FleetBoard } from "@/components/marketing/fleet/fleet-board";
+import { FloorLine } from "@/components/marketing/fleet/floor-line";
+import { InsideTask } from "@/components/marketing/fleet/inside-task";
 import { UseCases } from "@/components/marketing/use-cases";
-import { SampleTimetable } from "@/components/sample-timetable";
 import { ButtonLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { cx } from "@/lib/cx";
@@ -33,9 +21,9 @@ import { hasSessionCookie } from "@/server/auth/session";
 import { appUrl, mcpResourceUrl } from "@/server/config";
 import { organizationSchema, softwareSchema, websiteSchema } from "@/server/site-schema";
 
-const TITLE = "Phean: your agents run the tasks, you make the calls";
+const TITLE = "Phean: run a fleet of agents from one desk";
 const DESCRIPTION =
-  "Phean flips task management: AI agents and personal assistants capture, track and finish the work, and every decision that needs a person lands in one place. The decision center for a fleet of agents.";
+  "Your AI agents pick up the work, pass it on and finish it. You see the whole fleet on one page and answer only the questions that need a person.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
@@ -45,10 +33,10 @@ export const metadata: Metadata = {
   ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: "/", image: BRAND_IMAGE }),
 };
 
-const STEPS: { title: string; art: ArtId; body: string }[] = [
-  { title: "Create a workspace", art: "agent-orb", body: "One per team or customer. Invite the people who make the calls." },
-  { title: "Connect your agents", art: "agent-carry", body: "Add Phean's MCP address to Claude Code, Cursor, VS Code or any MCP client, and approve each agent in your browser. No key to copy." },
-  { title: "Make the calls", art: "agent-card", body: "Agents capture, claim and finish the work. You answer what they ask, approve the goals they propose, and read the morning digest." },
+const STEPS = [
+  { title: "Create a workspace", body: "One per team or customer." },
+  { title: "Connect an agent", body: "Add Phean's address, then approve the agent in your browser." },
+  { title: "Make the calls", body: "It starts filing work. You answer what it asks." },
 ];
 
 /** The strip's two rows: the coding agents the docs set up, and the assistants Phean is most useful to. */
@@ -57,43 +45,11 @@ const AGENT_GROUPS: { group: AgentGroup; label: string }[] = [
   { group: "assistant", label: "Assistants" },
 ];
 
-/** The personal assistants the copy names, in its order, each with its mark and a link to its page. */
-function AssistantNames() {
-  return ASSISTANTS.map((name, index) => {
-    const agent = AGENTS.find((candidate) => candidate.name === name)!;
-    return (
-      <Fragment key={name}>
-        {index > 0 && ", "}
-        <AgentLink agent={agent} className="text-ink link" markClassName="size-[1em]" />
-      </Fragment>
-    );
-  });
-}
+const HEADING = "display text-[clamp(2.25rem,4.6vw,4rem)]";
 
-const ASSISTANT_POINTS = [
-  ["One inbox for every “should I?”", "Flights, invitations, purchases and replies wait on one page. Answer from your phone."],
-  ["Told once, known by all", "The seat you prefer, told to one assistant, is recalled by the next."],
-  ["Errands that wait for your say", "A price, or a reply in your name: the assistant asks, and carries on the moment you answer."],
-  ["Their night, in one digest", "What they finished, what is late, and what waits on you, every morning."],
-] as const;
-
-const DECISION_POINTS = [
-  ["Decide in one click", "Pick an option, tick several, or write your own answer. Number keys pick; J and K move."],
-  ["Back into the session", "Every request links to the agent's conversation, so the full context is there."],
-  ["Answers that arrive", "Webhooks and a realtime stream wake the agent that asked, once per answer."],
-  ["A record of every call", "What was asked, what was picked, and whether the agent has it."],
-] as const;
-
-/** A section's heading block: the display headline and a lede. */
-function SectionIntro({ id, title, lede, tone = "light", className }: { id: string; title: string; lede: ReactNode; tone?: "light" | "dusk"; className?: string }) {
-  return (
-    <div className={cx("max-w-3xl", className)}>
-      <h2 id={id} className={cx("display text-[clamp(2.125rem,4.2vw,3.5rem)]", tone === "dusk" ? "text-dusk-ink" : "text-ink")}>
-        {title}
-      </h2>
-      <p className={cx("mt-5 max-w-2xl text-lg leading-relaxed", tone === "dusk" ? "text-dusk-muted" : "text-ink-2")}>{lede}</p>
-    </div>
-  );
+/** Where an older link to a section of the earlier page lands now. */
+function OldAnchors({ ids }: { ids: string[] }) {
+  return ids.map((id) => <span key={id} id={id} aria-hidden className="absolute top-0 scroll-mt-16" />);
 }
 
 /** The command that connects Claude Code to this deployment, with its Copy button. */
@@ -102,7 +58,7 @@ function ConnectCommand({ command }: { command: string }) {
     <div className="flex w-full max-w-xl items-center gap-2.5 rounded-full bg-panel py-1 pr-1 pl-4 shadow-raised">
       <AgentMark mark="claude-code" name="Claude Code" className="size-4 text-ink-2" />
       <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{command}</code>
-      <span data-cta="hero_connect_agent" data-cta-location="hero" className="contents">
+      <span data-cta="connect_agent" data-cta-location="section:get-started" className="contents">
         <CopyButton value={command} subject="the Claude Code command" />
       </span>
     </div>
@@ -123,43 +79,20 @@ export default async function LandingPage() {
 
       <main>
         <SectionViews />
-        <section data-section="hero" aria-labelledby="hero-heading" data-sky>
-          {/* The hour: the promise on an empty dusk sky, and the crew climbing the hill under it. */}
-          <div className="relative isolate overflow-hidden bg-(--sky) lg:h-[min(56.25vw,42vw+12.8rem)]">
-            <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
-              <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[42rem]">
-                <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
-                  AI agents do the tasks. <span className="text-accent-ink">You make the calls.</span>
-                </h1>
-                <p className="mt-5 max-w-[26rem] text-lg leading-relaxed text-ink">Every question your agents have waits in one place, with the facts and a recommendation.</p>
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <ButtonLink href={start.href} variant="primary" size="lg" data-cta={`hero_${start.cta}`} data-cta-location="hero">
-                    {start.label}
-                  </ButtonLink>
-                  <ButtonLink href="#decisions" variant="secondary" size="lg" data-cta="hero_see_decisions" data-cta-location="hero">
-                    See a decision
-                  </ButtonLink>
-                </div>
-              </div>
-            </div>
-            <div className="hero-hill">
-              <Hill climb="scroll" priority label="Three fluffy lavender agents push a big glowing ember boulder up a violet hill at dusk, higher as the page scrolls." />
-            </div>
-          </div>
-          <div data-night className="foot bg-(--hillside) pb-20 sm:pb-28">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-                <div className="min-w-0 max-sm:w-full sm:flex-1">
-                  <p className="mb-2 text-sm font-semibold text-dusk-ink">Connect Claude Code now, and approve it in your browser:</p>
-                  <ConnectCommand command={connect} />
-                </div>
-                <div className="rounded-full bg-panel shadow-raised motion-reduce:hidden">
-                  <MotionToggle />
-                </div>
-              </div>
-              <div className="relative mx-auto mt-28 max-w-4xl lg:mt-36 xl:mb-36">
-                <Perched as="peek" className="left-[8%] w-40 sm:w-60" decorative={false} />
-                <HeroDemo />
+        <section data-section="hero" aria-labelledby="hero-heading" data-sky className="fleet-hero">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+            <div className="fleet-hero-copy">
+              <h1 id="hero-heading" className="display text-[clamp(2.625rem,5.4vw,5rem)] text-ink">
+                Run a fleet of agents from one desk.
+              </h1>
+              <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">They pick up the work, pass it on and finish it. You make the calls.</p>
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <ButtonLink href={start.href} variant="primary" size="lg" data-cta={`hero_${start.cta}`} data-cta-location="hero">
+                  {start.label}
+                </ButtonLink>
+                <ButtonLink href="#decisions" variant="secondary" size="lg" data-cta="hero_see_decisions" data-cta-location="hero">
+                  Make a call
+                </ButtonLink>
               </div>
             </div>
           </div>
@@ -197,190 +130,108 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="dusk crest scroll-mt-16 overflow-clip">
-          <NameClimb />
-          <p className="display mx-auto max-w-5xl px-4 pt-24 pb-28 text-center text-[clamp(1.875rem,4vw,3.25rem)] text-dusk-ink sm:px-6 lg:pb-36">
-            Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
-          </p>
-        </section>
-
-        <section id="flip" data-section="flip" aria-labelledby="flip-heading" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6 sm:py-32">
-          <div className="grid grid-cols-1 items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-            <SectionIntro
-              id="flip-heading"
-              title="Task management, flipped."
-              lede="Trackers were built for people to type in work for other people to read. Your agents already read the email, the thread and the issue first. In Phean they write the tasks, keep them current and close them."
-            />
-            <div className="art-window">
-              <Art id="capture" sizes="(min-width: 1280px) 40rem, (min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />
-            </div>
-          </div>
-          <div className="mt-14">
-            <FlipDemo />
-          </div>
-        </section>
-
-        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-32">
-            <SectionIntro
-              id="decisions-heading"
-              tone="dusk"
-              title="A fleet of agents needs one place to ask."
-              lede="Ten agents in ten chat windows means ten places a question can wait unseen. In Phean they all ask on the same page. You answer once, and the agent that asked gets back to work."
-            />
-          </div>
-          <div className="night-scene overflow-hidden">
-            <Art id="decisions" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
-          </div>
-          <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 sm:pb-32">
-            <div className="relative">
-              <DecisionHub />
-            </div>
-            <ul className="mt-16 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-              {DECISION_POINTS.map(([title, body]) => (
-                <li key={title}>
-                  <h3 className="font-display text-xl font-bold tracking-title text-dusk-ink">{title}</h3>
-                  <p className="mt-1.5 text-md text-dusk-muted">{body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="handoffs" data-section="handoffs" aria-labelledby="handoffs-heading" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-24 sm:px-6 sm:py-32">
-          <SectionIntro
-            id="handoffs-heading"
-            title="Agents pass the work along. You see the whole picture."
-            lede="One agent drafts, another researches, the first one sends. Each handoff carries a note and wakes the agent it is for, and the task shows who holds it at every step."
-          />
-          <div className="mt-10">
-            <HandoffRelay />
-          </div>
-          <p className="mt-6 text-xs text-muted">Illustrative: a sample task – Grok Bot follows up with Dana at Acme after a pricing call, with research from Claude.</p>
-        </section>
-
-        <section id="assistants" data-section="assistants" aria-labelledby="assistants-heading" className="scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 sm:pb-32">
-            <div className="art-window">
-              <Art id="assistants" sizes="(min-width: 1280px) 78rem, 100vw" className="aspect-[3/2] h-auto w-full object-cover sm:aspect-[2/1]" />
-            </div>
-            <div className="mt-16 grid grid-cols-1 items-start gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-              <div>
-                <SectionIntro
-                  id="assistants-heading"
-                  title="Built for personal assistants."
-                  lede={
-                    <>
-                      <AssistantNames />: the assistants that book, buy, reply and plan for you each ask in their own app. Phean gives them one page to ask on.
-                    </>
-                  }
-                />
-                <ul className="mt-12 grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2">
-                  {ASSISTANT_POINTS.map(([title, body]) => (
-                    <li key={title}>
-                      <h3 className="font-display text-xl font-bold tracking-title text-ink">{title}</h3>
-                      <p className="mt-1.5 text-md text-ink-2">{body}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="relative max-lg:mt-24 lg:mt-20">
-                <Perched as="sit" className="right-[14%] w-28 sm:w-32" />
-                <AssistantInbox />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="use-cases" data-section="use-cases" aria-labelledby="use-cases-heading" className="scroll-mt-16 border-t border-rule">
-          <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
-            <SectionIntro
-              id="use-cases-heading"
-              title="For every team that runs agents."
-              lede="The agents differ, and the shape is the same: they do the work, and the calls come to one place."
-            />
+        <section id="floor" data-section="floor" aria-labelledby="floor-heading" className="relative scroll-mt-16">
+          <OldAnchors ids={["flip", "handoffs"]} />
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+            <h2 id="floor-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
+              Work goes in. Finished work comes out.
+            </h2>
             <div className="mt-12">
+              <FloorLine />
+            </div>
+          </div>
+        </section>
+
+        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
+          <div className="mx-auto grid max-w-7xl items-center gap-x-16 gap-y-10 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+            <div>
+              <h2 id="decisions-heading" className={cx(HEADING, "text-dusk-ink")}>
+                Only what needs you reaches you.
+              </h2>
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Each question comes with its options and a recommendation. Try it: three agents are waiting.</p>
+            </div>
+            <DeskCalls />
+          </div>
+        </section>
+
+        <section id="features" data-section="features" aria-labelledby="features-heading" className="relative scroll-mt-16">
+          <div className="mx-auto grid max-w-7xl gap-x-16 gap-y-10 px-4 py-20 sm:px-6 sm:py-32 lg:grid-cols-2">
+            <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
+              Open any task. It&apos;s all in there.
+            </h2>
+            <InsideTask />
+          </div>
+        </section>
+
+        <section id="fleet" data-section="fleet" aria-labelledby="fleet-heading" className="relative scroll-mt-16 bg-fill/50">
+          <OldAnchors ids={["assistants"]} />
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+            <h2 id="fleet-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
+              The whole fleet, on one page.
+            </h2>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">Who holds what, how far each agent&apos;s access goes, and whose plan is running out.</p>
+            <div className="mt-10">
+              <FleetBoard />
+            </div>
+            <p className="mt-4 text-sm text-muted">A sample fleet. Your agents run where they run today; Phean keeps track of them.</p>
+          </div>
+        </section>
+
+        <section id="use-cases" data-section="use-cases" aria-labelledby="use-cases-heading" className="scroll-mt-16">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
+            <h2 id="use-cases-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
+              What will your fleet make?
+            </h2>
+            <div className="mt-10">
               <UseCases />
             </div>
           </div>
         </section>
 
-        <section data-section="timeline" aria-labelledby="line-heading" className="border-y border-rule bg-fill/50">
-          <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
-            <SectionIntro
-              id="line-heading"
-              title="Every task on one line."
-              lede="Each task is a track from the day an agent captured it, against a red line for now. Late work is loud, and finished work arrives with a dot."
-            />
-            <div className="relative mt-24">
-              <Perched as="sleep" className="right-[7%] w-36 sm:w-52" />
-              <ProductFrame active="Timeline" label="The timetable: each task a track across its stages, against a red line for now. Sample data.">
-                <div className="p-5">
-                  <TimetableLegend className="mb-4" />
-                  <SampleTimetable />
-                </div>
-              </ProductFrame>
-            </div>
-          </div>
-        </section>
-
-        <section id="features" data-section="features" aria-labelledby="features-heading" className="scroll-mt-16 mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32">
-          <SectionIntro
-            id="features-heading"
-            title="Built for agents first, readable by people."
-            lede="Agents get MCP tools that teach the loop: capture, claim, ask, complete, remember. People get the views, the digest and the controls."
-          />
-          <div className="mt-12">
-            <FeatureGrid />
-          </div>
-        </section>
-
         <section id="get-started" data-section="get-started" aria-labelledby="steps-heading" className="scroll-mt-16">
           <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 sm:pb-32">
-            <h2 id="steps-heading" className="display max-w-4xl text-[clamp(2.125rem,4.2vw,3.5rem)] text-ink">
-              Connect your first agent in three steps.
+            <h2 id="steps-heading" className={cx(HEADING, "text-ink")}>
+              Start with one agent.
             </h2>
-            <ol className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-              {STEPS.map(({ title, art, body }, index) => (
-                <li key={title} className="step-card flex flex-col bg-accent-tint p-7">
-                  <Art id={art} sizes="12rem" decorative className="mx-auto h-44 w-auto" />
-                  <h3 className="mt-7 font-display text-2xl font-bold tracking-title text-ink">
+            <ol className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
+              {STEPS.map(({ title, body }, index) => (
+                <li key={title}>
+                  <h3 className="font-display text-2xl font-bold tracking-title text-ink">
                     {index + 1}. {title}
                   </h3>
                   <p className="mt-2 text-md text-ink-2">{body}</p>
                 </li>
               ))}
             </ol>
-            <div className="mt-14 grid gap-x-10 gap-y-4 text-md text-ink-2 md:grid-cols-3">
-              <p className="md:col-span-2 md:max-w-2xl">
-                Or tell your agent <q className="font-semibold">Connect to Phean.ai</q>. It adds Phean, walks you through signing up and approving it, and starts.{" "}
+            <div className="mt-12">
+              <p className="mb-3 text-md font-semibold text-ink">Using Claude Code? This connects it:</p>
+              <ConnectCommand command={connect} />
+              <p className="mt-5 text-md text-ink-2">
+                Or tell any agent <q className="font-semibold">Connect to Phean.ai</q>.{" "}
                 <Link href={routes.docs("quick-connect")} className="font-semibold link">
-                  Connect in one prompt
-                </Link>{" "}
-                (agents read{" "}
-                <a href={routes.connect()} className="link">
-                  {routes.connect()}
-                </a>
-                )
-              </p>
-              <p>
-                An agent only ever sees the workspace it was approved for.{" "}
-                <Link href={routes.docs("security")} className="font-semibold link">
-                  How access works
+                  How that works
                 </Link>
               </p>
             </div>
           </div>
         </section>
 
-        <SiteClose
-          id="close-heading"
-          data-section="close"
-          lede="Connect your first agent in a minute. It will have work in your ledger before you finish reading the docs."
-          start={{ href: start.href, label: start.label, cta: `section_close_${start.cta}` }}
-          docsCta="section_close_read_docs"
-          location="section:close"
-        />
+        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
+          <div className="mx-auto max-w-7xl px-4 py-28 sm:px-6 sm:py-40">
+            <h2 id="name-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
+              Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
+            </h2>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Phean is short for Sisyphean. The boulder is your agents&apos; to push now.</p>
+            <div data-section="close" className="mt-9 flex flex-wrap gap-3">
+              <ButtonLink href={start.href} variant="signal" size="lg" data-cta={`section_close_${start.cta}`} data-cta-location="section:close">
+                {start.label}
+              </ButtonLink>
+              <ButtonLink href={routes.docs()} variant="dusk" size="lg" data-cta="section_close_read_docs" data-cta-location="section:close">
+                Read the docs
+              </ButtonLink>
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />

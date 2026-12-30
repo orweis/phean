@@ -44,7 +44,17 @@ const SIZES: Record<ButtonSize, string> = {
   answer: "min-h-11 w-full justify-center gap-2 rounded-[1.375rem] px-4 py-2 text-center text-sm text-pretty wrap-anywhere [&_svg]:size-4 [&_svg]:shrink-0",
 };
 
-export function buttonClasses(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string) {
+/** The variants the site cuts from glass (`keys.css`): the marketing size always, any other size with `glass`. */
+const KEYS: Partial<Record<ButtonVariant, string>> = {
+  primary: "key text-on-accent",
+  secondary: "key key-clear text-ink",
+  signal: "key key-signal text-on-signal",
+  dusk: "key key-night text-dusk-ink",
+};
+
+export function buttonClasses(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string, glass = size === "lg") {
+  const key = glass ? KEYS[variant] : undefined;
+  if (key) return cx("inline-flex shrink-0 items-center font-semibold whitespace-nowrap", key, SIZES[size], className);
   return cx(
     "inline-flex shrink-0 items-center font-semibold transition-[color,background-color,box-shadow,scale] duration-(--dur-micro) ease-out",
     size !== "choice" && size !== "answer" && "whitespace-nowrap",
@@ -60,6 +70,8 @@ export function buttonClasses(variant: ButtonVariant = "secondary", size: Button
 interface ButtonStyleProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** A pane of glass in a metal bezel (`keys.css`); size `lg` always is. */
+  glass?: boolean;
 }
 
 interface ButtonProps extends ComponentProps<"button">, ButtonStyleProps {
@@ -69,11 +81,11 @@ interface ButtonProps extends ComponentProps<"button">, ButtonStyleProps {
   pendingIcon?: ReactNode;
 }
 
-export function Button({ variant, size, className, type = "button", pending = false, pendingIcon, disabled, children, ...props }: ButtonProps) {
+export function Button({ variant, size, glass, className, type = "button", pending = false, pendingIcon, disabled, children, ...props }: ButtonProps) {
   return (
     <button
       type={type}
-      className={buttonClasses(variant, size, className)}
+      className={buttonClasses(variant, size, className, glass)}
       disabled={pending || disabled}
       aria-busy={pending || undefined}
       {...props}
@@ -84,6 +96,6 @@ export function Button({ variant, size, className, type = "button", pending = fa
   );
 }
 
-export function ButtonLink({ variant, size, className, ...props }: ComponentProps<typeof Link> & ButtonStyleProps) {
-  return <Link className={buttonClasses(variant, size, className)} {...props} />;
+export function ButtonLink({ variant, size, glass, className, ...props }: ComponentProps<typeof Link> & ButtonStyleProps) {
+  return <Link className={buttonClasses(variant, size, className, glass)} {...props} />;
 }

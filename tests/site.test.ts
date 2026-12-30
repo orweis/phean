@@ -12,7 +12,7 @@ import { CONTENT_SIGNAL, PRIVATE_PATHS, ROBOTS_GROUPS, robotsTxt } from "@/serve
 import { isDocSlug } from "@/server/docs";
 
 const GROUPS = [PRODUCT, USE_CASE_LINKS, AGENT_LINKS, DEVELOPER_LINKS, RESOURCE_LINKS];
-const LANDING_ANCHORS = ["flip", "decisions", "handoffs", "assistants", "features", "get-started", "name", ...USE_CASES.map((useCase) => anchorForUseCase(useCase.key))];
+const LANDING_ANCHORS = ["floor", "decisions", "features", "fleet", "get-started", "name", ...USE_CASES.map((useCase) => anchorForUseCase(useCase.key))];
 
 describe("the site's navigation", () => {
   it("links only to pages and landing-page anchors that exist", () => {

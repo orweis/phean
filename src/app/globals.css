@@ -30,6 +30,7 @@
 /* Every theme's colours and shadows, light and dark, written from src/lib/theme-tokens.ts by `pnpm themes`. */
 @import "./themes.css";
 @import "./site.css";
+@import "./keys.css";
 
 /*
  * Dark is the person's choice (data-appearance on <html>, from the appearance cookie), or the device's
