@@ -5,9 +5,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { CALLS } from "./story";
-
-const call = CALLS[0]!;
+import { SHIP as call } from "./story";
 
 /** What the ember brings to the desk: one question, answered right there. Answering it cools the ember. */
 export function HeroAsk() {

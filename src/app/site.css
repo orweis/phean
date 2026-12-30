@@ -49,7 +49,7 @@
     margin-block: -1rem 2rem;
 
     @media (width >= 64rem) {
-      margin-top: -8.5rem;
+      margin-top: -5.5rem;
     }
 
     mask-image: linear-gradient(transparent, black 24%, black 78%, transparent);
@@ -519,8 +519,8 @@
     mask-image: linear-gradient(transparent, black 28%);
 
     @media (width < 64rem) {
-      margin-top: -6rem;
-      mask-image: linear-gradient(transparent, black 28%, black 84%, transparent);
+      margin-top: -5.75rem;
+      mask-image: linear-gradient(transparent, black 22%, black 84%, transparent);
     }
 
     @media (width >= 64rem) {
@@ -614,7 +614,7 @@
   .hero-ask {
     position: relative;
     z-index: 1;
-    margin: -6.5rem 1rem 3rem;
+    margin: -10.75rem 1rem 1.75rem;
     padding: 1.125rem 1.25rem;
     border-radius: 1.25rem;
     background: var(--color-panel);
@@ -682,6 +682,15 @@
 
   .glass-bar::after {
     display: none;
+  }
+
+  /* The app's own screen, on a hill at night, so it reads as a thing held up and not as more page. */
+  .screen-stage {
+    padding: clamp(0.75rem, 4.5vw, 3.75rem);
+    border-radius: clamp(1.5rem, 3vw, 2.75rem);
+    background:
+      radial-gradient(90% 60% at 62% 118%, oklch(50% 0.13 292) 60%, transparent 60.4%),
+      linear-gradient(oklch(24% 0.1 286), oklch(36% 0.12 292));
   }
 
   /* The app itself, held up as a pane. */
@@ -840,6 +849,11 @@
 
   .fleet-row[data-state="waiting"] {
     background: color-mix(in oklab, var(--color-signal) 9%, transparent);
+
+    @variant dark {
+      background: none;
+      box-shadow: inset 3px 0 0 var(--color-signal);
+    }
   }
 }
 

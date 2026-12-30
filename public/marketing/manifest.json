@@ -973,25 +973,25 @@
       {
         "path": "/marketing/screen-task-light-1200.avif",
         "width": 1200,
-        "height": 780,
+        "height": 583,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-light-1200.webp",
         "width": 1200,
-        "height": 780,
+        "height": 583,
         "format": "webp"
       },
       {
-        "path": "/marketing/screen-task-light-2400.avif",
-        "width": 2400,
-        "height": 1560,
+        "path": "/marketing/screen-task-light-2250.avif",
+        "width": 2250,
+        "height": 1093,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-light-2400.webp",
-        "width": 2400,
-        "height": 1560,
+        "path": "/marketing/screen-task-light-2250.webp",
+        "width": 2250,
+        "height": 1093,
         "format": "webp"
       }
     ],
@@ -1005,25 +1005,25 @@
       {
         "path": "/marketing/screen-task-dark-1200.avif",
         "width": 1200,
-        "height": 780,
+        "height": 583,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-dark-1200.webp",
         "width": 1200,
-        "height": 780,
+        "height": 583,
         "format": "webp"
       },
       {
-        "path": "/marketing/screen-task-dark-2400.avif",
-        "width": 2400,
-        "height": 1560,
+        "path": "/marketing/screen-task-dark-2250.avif",
+        "width": 2250,
+        "height": 1093,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-dark-2400.webp",
-        "width": 2400,
-        "height": 1560,
+        "path": "/marketing/screen-task-dark-2250.webp",
+        "width": 2250,
+        "height": 1093,
         "format": "webp"
       }
     ],
@@ -1037,13 +1037,13 @@
       {
         "path": "/marketing/screen-task-phone-light-1170.avif",
         "width": 1170,
-        "height": 2352,
+        "height": 2049,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-phone-light-1170.webp",
         "width": 1170,
-        "height": 2352,
+        "height": 2049,
         "format": "webp"
       }
     ],
@@ -1057,13 +1057,13 @@
       {
         "path": "/marketing/screen-task-phone-dark-1170.avif",
         "width": 1170,
-        "height": 2352,
+        "height": 2049,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-phone-dark-1170.webp",
         "width": 1170,
-        "height": 2352,
+        "height": 2049,
         "format": "webp"
       }
     ],

@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { useChipRail } from "@/components/ui/chip-rail";
 import { segment, SEGMENTED } from "@/components/ui/segmented";
 import { cx } from "@/lib/cx";
 
 import { anchorForUseCase } from "@/components/site/site-links";
 
 import { ActivityLog } from "./activity-log";
+
 import { Art, DayNightArt, type ArtId, type NightArtId } from "./art";
 import { USE_CASES } from "./content";
 
@@ -26,6 +28,8 @@ const SCENE: Record<string, { day: ArtId; night?: NightArtId }> = {
  */
 export function UseCases() {
   const [selected, setSelected] = useState(0);
+  const rail = useRef<HTMLDivElement>(null);
+  useChipRail(rail, selected);
   const id = useId();
   const current = USE_CASES[selected]!;
   const scene = SCENE[current.key]!;
@@ -60,7 +64,7 @@ export function UseCases() {
       {USE_CASES.map((useCase) => (
         <span key={useCase.key} id={anchorForUseCase(useCase.key)} aria-hidden className="absolute -top-24" />
       ))}
-      <div role="tablist" aria-label="Who runs a fleet of agents" onKeyDown={onKeyDown} className={cx(SEGMENTED, "chip-rail w-fit max-w-full *:min-h-11 *:shrink-0 *:px-4.5! *:text-sm!")}>
+      <div ref={rail} role="tablist" aria-label="Who runs a fleet of agents" onKeyDown={onKeyDown} className={cx(SEGMENTED, "chip-rail w-fit max-w-full *:min-h-11 *:shrink-0 *:px-4.5! *:text-sm!")}>
         {USE_CASES.map((useCase, index) => (
           <button
             key={useCase.key}

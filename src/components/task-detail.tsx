@@ -114,13 +114,14 @@ export async function TaskDetail({ slug, taskId, headingLevel = 1 }: { slug: str
         </p>
         <HandoverNote task={task} />
         {line && <TaskLineStrip line={line} slug={slug} />}
-        <TaskActionRow task={task} slug={slug} canWrite={canWrite} goals={goals} className="pt-1" />
-        {canWrite && isOpenTaskStatus(task.status) && (
-          <div className="flex flex-wrap items-center gap-x-3">
-            <HandOffPopover task={task} slug={slug} targets={targets} />
-            <QueuePlace slug={slug} place={queue} item={{ taskId: task.id }} canAdd={can(ctx.actor, "queue:write") && !line} />
-          </div>
-        )}
+        <TaskActionRow task={task} slug={slug} canWrite={canWrite} goals={goals} className="pt-1">
+          {canWrite && isOpenTaskStatus(task.status) && (
+            <>
+              <HandOffPopover task={task} slug={slug} targets={targets} />
+              <QueuePlace slug={slug} place={queue} item={{ taskId: task.id }} canAdd={can(ctx.actor, "queue:write") && !line} />
+            </>
+          )}
+        </TaskActionRow>
       </header>
 
       {task.inputRequest && (

@@ -12,11 +12,11 @@ export const PARTS = [
 /** One task, opened: each part of it with its label, in the order they come apart. */
 export function InsideTask() {
   return (
-    <dl aria-label={`Inside “${TASK}”`} className="grid gap-x-8 sm:grid-cols-3 lg:grid-cols-5">
+    <dl aria-label={`Inside “${TASK}”`} className="grid grid-cols-2 gap-x-6 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-5">
       {PARTS.map(({ key, label, value }) => (
         <div key={key} data-part={key} className="border-t border-rule py-4 lg:border-t-2">
           <dt className="text-sm text-ink-2">{label}</dt>
-          <dd className="mt-0.5 font-display text-lg leading-snug font-bold tracking-title text-ink">{value}</dd>
+          <dd className="mt-0.5 font-display text-md leading-snug sm:text-lg font-bold tracking-title text-ink">{value}</dd>
         </div>
       ))}
     </dl>

@@ -31,7 +31,7 @@ function Plan({ used, plan }: Pick<FleetRow, "used" | "plan">) {
           {used}%<span className="md:sr-only"> of its token plan</span>
         </span>
       </p>
-      <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-fill">
+      <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-rule">
         <span className={cx("fleet-bar block h-full rounded-full", plan === "On track" ? "bg-accent" : "bg-wait")} style={{ width: `${used}%` }} />
       </span>
     </div>

@@ -52,7 +52,7 @@ export async function SiteFooter({ roomy = false }: { roomy?: boolean }) {
   return (
     <footer className="border-t border-rule bg-fill/40">
       <div className={cx("mx-auto max-w-7xl px-4 py-14 sm:px-6", roomy && "lg:px-12")}>
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
           <div>
             <Link href={routes.home()} className="inline-flex items-center gap-2 font-display text-lg font-bold text-ink">
               <LogoMark className="size-6" />
@@ -69,6 +69,10 @@ export async function SiteFooter({ roomy = false }: { roomy?: boolean }) {
                 Star on GitHub<span className="sr-only"> (opens in a new tab)</span>
               </a>
             </p>
+            <div className="mt-8 grid gap-4 max-lg:max-w-80">
+              <ThemePicker initial={theme} compact />
+              <AppearancePicker initial={appearance} />
+            </div>
           </div>
           <div className="grid gap-x-6 sm:grid-cols-3 sm:gap-y-10 xl:grid-cols-5">
             <FooterColumn group={PRODUCT} />
@@ -82,15 +86,11 @@ export async function SiteFooter({ roomy = false }: { roomy?: boolean }) {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-6 border-t border-rule pt-8 md:flex-row md:items-end md:justify-between">
+        <div className="mt-12 border-t border-rule pt-8">
           <p className="text-sm text-muted">
             Phean is open source under the MIT license. Names and marks of agents are their makers&apos; trademarks.{" "}
             <ConsentLink className="link text-ink-2 hover:text-ink" />
           </p>
-          <div className="grid w-full gap-4 sm:w-80">
-            <ThemePicker initial={theme} compact />
-            <AppearancePicker initial={appearance} />
-          </div>
         </div>
       </div>
     </footer>

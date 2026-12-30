@@ -21,13 +21,14 @@ test("the landing page leads with the value, shows the product at work, and the 
     await tabs.getByRole("tab", { name: "Marketing teams" }).click();
     await expect(tabs.getByRole("tab", { name: "Marketing teams" })).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
   }).toPass();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Home");
   await expect(tabs.getByRole("tab", { name: "Software factories" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Coding agents in parallel");
   await expect(page.getByRole("list", { name: "A sample morning for software factories" })).toContainText("release to everyone, or a few first");
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Founders & chiefs of staff" })).toBeFocused();
   await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "Personal assistants" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("list", { name: "A sample morning for personal assistants" })).toContainText("aisle seat");
 
@@ -40,7 +41,7 @@ test("the landing page leads with the value, shows the product at work, and the 
 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
-  for (const id of ["hero-day", "capture", "decisions", "screen-task-light", "assistants"]) {
+  for (const id of ["hero-day", "capture", "decisions", "screen-task-light", "blog-fleets"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);
@@ -96,9 +97,9 @@ test("a visitor answers the desk's questions, and each agent goes back to work",
 test("the hero's question waits at the desk, and answering it settles the ember", async ({ page }) => {
   await page.goto("/");
   const ask = page.locator(".hero-ask");
-  await ask.getByRole("button", { name: "A few first" }).click();
-  await expect(ask.getByRole("status")).toHaveText("Builder agent is back at work.");
-  await expect(ask.getByRole("button", { name: "A few first" })).toHaveAttribute("aria-pressed", "true");
+  await ask.getByRole("button", { name: "Ship it" }).click();
+  await expect(ask.getByRole("status")).toHaveText("Release agent is back at work.");
+  await expect(ask.getByRole("button", { name: "Ship it" })).toHaveAttribute("aria-pressed", "true");
   await expect(ask).toHaveAttribute("data-answered", "");
 });
 

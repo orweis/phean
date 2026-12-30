@@ -1,7 +1,7 @@
 import type { ActivityEntry } from "./activity-log";
 
 /**
- * The marketing site's words that come in sets: the teams Phean is for and a sample day for each.
+ * The marketing site’s words that come in sets: the teams Phean is for and a sample day for each.
  * Every story is illustrative (no customer, figure or result is claimed), and the page says so.
  */
 
@@ -20,15 +20,38 @@ export interface UseCase {
 
 export const USE_CASES: UseCase[] = [
   {
+    key: "software",
+    label: "Software factories",
+    headline: "Coding agents in parallel, without stepping on each other.",
+    pitch:
+      "Agents pick up issues, open pull requests and fix what CI finds. Claims keep two agents off the same task, and the calls a human must make (an API change, a migration, a release) wait for you in one queue instead of fifty chat windows.",
+    agents: ["Turn issues and failing builds into tasks", "Claim work so no two agents collide", "Leave the PR and the session one click away"],
+    decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release goal"],
+    story: [
+      { time: "10:05", who: "Triage agent", type: "agent", station: "inbox", text: "Captured 9 tasks from new issues; skipped 2 the review agent already had." },
+      { time: "10:11", who: "Builder agent", type: "agent", station: "move", text: "Claimed “Paginate the events API”. A second builder was refused the same task and took the next." },
+      {
+        time: "11:40",
+        who: "Builder agent",
+        type: "agent",
+        station: "wait",
+        text: "Asked: release to everyone, or a few first? It recommends a few; the PR and its session are linked.",
+        options: [{ label: "A few first", picked: true }, { label: "Everyone" }],
+      },
+      { time: "11:52", who: "You", type: "user", station: "move", text: "Chose a few first, then resumed the agent’s session to add one note." },
+      { time: "12:30", who: "Builder agent", type: "agent", station: "done", text: "Finished the change; CI is green and the task links the merged PR." },
+    ],
+  },
+  {
     key: "assistants",
     label: "Personal assistants",
     headline: "Every assistant you run, one inbox for “should I?”",
     pitch:
       "One assistant books the travel, one answers the email, one shops, one plans the week. Each asks you in its own app. With Phean they all report to one ledger and ask on one page, and what you told one of them, the others can recall.",
     agents: ["Turn promises in email and chat into tasks", "Book, buy, reply and schedule on their own", "Share what they learn about you in memory"],
-    decisions: ["The 7:40 flight or the 11:15?", "Accept Dana's dinner on Thursday?", "Which gifts for Mom? Pick any"],
+    decisions: ["The 7:40 flight or the 11:15?", "Accept Dana’s dinner on Thursday?", "Which gifts for Mom? Pick any"],
     story: [
-      { time: "06:40", who: "Inbox assistant", type: "agent", station: "inbox", text: "Captured 3 things you promised in last night's email: the deck for Sam, the school form, the dentist." },
+      { time: "06:40", who: "Inbox assistant", type: "agent", station: "inbox", text: "Captured 3 things you promised in last night’s email: the deck for Sam, the school form, the dentist." },
       {
         time: "07:05",
         who: "Travel assistant",
@@ -49,9 +72,9 @@ export const USE_CASES: UseCase[] = [
     pitch:
       "Agents draft the posts, size the audiences and schedule the sends. The brand calls, the budget and anything that goes out under your name come to you, with the drafts attached.",
     agents: ["Turn briefs and Slack threads into tasks", "Draft copy and variants, attached as documents", "Run tests and report what won"],
-    decisions: ["Which headline goes live?", "Approve this week's paid budget", "Which channels announce the launch? Pick any"],
+    decisions: ["Which headline goes live?", "Approve this week’s paid budget", "Which channels announce the launch? Pick any"],
     story: [
-      { time: "08:02", who: "Brief reader", type: "agent", station: "inbox", text: "Captured 5 tasks from Monday's campaign brief, each linked to its line in the doc." },
+      { time: "08:02", who: "Brief reader", type: "agent", station: "inbox", text: "Captured 5 tasks from Monday’s campaign brief, each linked to its line in the doc." },
       { time: "08:30", who: "Copywriter agent", type: "agent", station: "move", text: "Claimed “Launch email” and attached three drafts." },
       {
         time: "09:14",
@@ -63,29 +86,6 @@ export const USE_CASES: UseCase[] = [
       },
       { time: "09:16", who: "You", type: "user", station: "move", text: "Picked B from the Decisions page, between two meetings." },
       { time: "09:17", who: "Copywriter agent", type: "agent", station: "done", text: "Heard the answer over its webhook, scheduled the send, and closed the task." },
-    ],
-  },
-  {
-    key: "software",
-    label: "Software factories",
-    headline: "Coding agents in parallel, without stepping on each other.",
-    pitch:
-      "Agents pick up issues, open pull requests and fix what CI finds. Claims keep two agents off the same task, and the calls a human must make (an API change, a migration, a release) wait for you in one queue instead of fifty chat windows.",
-    agents: ["Turn issues and failing builds into tasks", "Claim work so no two agents collide", "Leave the PR and the session one click away"],
-    decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release goal"],
-    story: [
-      { time: "10:05", who: "Triage agent", type: "agent", station: "inbox", text: "Captured 9 tasks from new issues; skipped 2 the review agent already had." },
-      { time: "10:11", who: "Builder agent", type: "agent", station: "move", text: "Claimed “Paginate the events API”. A second builder was refused the same task and took the next." },
-      {
-        time: "11:40",
-        who: "Builder agent",
-        type: "agent",
-        station: "wait",
-        text: "Asked: release to everyone, or a few first? It recommends a few; the PR and its session are linked.",
-        options: [{ label: "A few first", picked: true }, { label: "Everyone" }],
-      },
-      { time: "11:52", who: "You", type: "user", station: "move", text: "Picked Cursor, then resumed the agent's session to add one note." },
-      { time: "12:30", who: "Builder agent", type: "agent", station: "done", text: "Finished the change; CI is green and the task links the merged PR." },
     ],
   },
   {
@@ -108,7 +108,7 @@ export const USE_CASES: UseCase[] = [
         options: [{ label: "Company card", picked: true }, { label: "Team card" }],
       },
       { time: "09:20", who: "You", type: "user", station: "move", text: "Picked “Company card”; the morning digest had it at the top." },
-      { time: "10:04", who: "Finance clerk", type: "agent", station: "done", text: "Completed the reconciliation and saved the vendor's billing terms to memory." },
+      { time: "10:04", who: "Finance clerk", type: "agent", station: "done", text: "Completed the reconciliation and saved the vendor’s billing terms to memory." },
     ],
   },
   {
@@ -149,6 +149,6 @@ export const ASSISTANTS = ["Grok", "Dots", "Instinct", "Muse"];
 /** What a morning of personal assistants asks you, as the Decisions page shows it. Illustrative. */
 export const ASSISTANT_REQUESTS = [
   { agent: "Travel assistant", ask: "The 7:40 to Boston or the 11:15?", options: ["7:40", "11:15"], note: "Recommends 11:15: your 8:30 call stays put." },
-  { agent: "Calendar assistant", ask: "Accept Dana's dinner on Thursday?", options: ["Accept", "Suggest Friday"], note: "You're free after 7." },
+  { agent: "Calendar assistant", ask: "Accept Dana’s dinner on Thursday?", options: ["Accept", "Suggest Friday"], note: "You’re free after 7." },
   { agent: "Shopping assistant", ask: "Which gifts for Mom? Pick any", options: ["Scarf", "Cookbook", "Spa day"], note: "All arrive before Sunday." },
 ] as const;

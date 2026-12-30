@@ -59,7 +59,17 @@ export const CALLS: Call[] = [
   },
 ];
 
-/** The questions in the decision inbox. The hero asked the first one already, so it comes last here. */
+/** The one that rides up to the desk in the hero. */
+export const SHIP: Call = {
+  key: "ship",
+  agent: "Release agent",
+  task: "Version 2.4",
+  question: "Every check passed. Ship it tonight?",
+  options: [{ label: "Ship it", recommended: true }, { label: "Wait for morning" }],
+  reason: "Few people are on at night.",
+};
+
+/** The questions in the decision inbox, each from another corner of the fleet. */
 export const QUEUE = [CALLS[1]!, CALLS[2]!, CALLS[0]!];
 
 export type PlanState = "On track" | "Runs out early" | "Nearly spent";
