@@ -35,7 +35,7 @@
     "@better-auth/cimd": "1.7.29",
     "@better-auth/mcp": "1.7.29",
     "@better-auth/oauth-provider": "1.7.29",
-    "@byo/core": "github:orweis/byo#f67611a8b6e9add3754d99f8329497600d1de241&path:/packages/core",
+    "@byo/core": "github:orweis/byo#3f32b67ef464c5891a538e6c11dcae7c5b1bfad2&path:/packages/core",
     "@electric-sql/pglite": "~0.6.1",
     "@fontsource-variable/bricolage-grotesque": "5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
