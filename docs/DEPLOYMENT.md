@@ -41,7 +41,7 @@ The Vercel GitHub app is installed on `orweis` with access to selected repositor
 
 Project → Storage → Create Database → **Neon** (Vercel Marketplace), free plan. Leave Neon Auth off; Phean has its own login. Connect it to the `phean` project for Production and Preview, and tick **Create database branch for deployment → Preview** so previews never touch production data. Leave Development unticked so `vercel env pull` never hands out the production database.
 
-Set the custom prefix to `DATABASE`. That yields `DATABASE_URL` (pooled), which is what Phean reads (falling back to `POSTGRES_URL`), plus `DATABASE_URL_UNPOOLED` and other `DATABASE_*` variables. Pick the Neon region closest to the project's function region (default `iad1`, Washington, D.C.).
+Set the custom prefix to `DATABASE`. That yields `DATABASE_URL` (pooled), which is what Phean reads (falling back to `POSTGRES_URL`), plus `DATABASE_URL_UNPOOLED` and other `DATABASE_*` variables. Migrations run on every deploy over the direct address, which Phean works out from `DATABASE_URL` by taking the pooler out. Pick the Neon region closest to the project's function region (default `iad1`, Washington, D.C.).
 
 Why Neon: goals form a hierarchy (recursive CTEs), memory and tasks need full-text search (`tsvector` with GIN indexes), every row is tenant-scoped with foreign keys, the activity log uses JSONB, and `pgvector` is available for semantic memory later. See [ARCHITECTURE.md](ARCHITECTURE.md#storage).
 

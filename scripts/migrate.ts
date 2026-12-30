@@ -2,7 +2,9 @@ import "./env";
 
 import { migrateDatabase, resolveDatabaseUrl } from "@byo/core/db";
 
-const url = resolveDatabaseUrl();
+import { directDatabaseUrl } from "../src/server/db/direct-url";
+
+const url = directDatabaseUrl(resolveDatabaseUrl());
 const target = url.startsWith("pglite:") ? url : url.replace(/\/\/[^@]*@/, "//***@");
 
 console.log(`Applying migrations to ${target}`);

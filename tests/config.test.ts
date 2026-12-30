@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCAL_DATABASE_URL, isPostgresUrl, pgliteDataDir, postgresConnectionString, resolveDatabaseUrl } from "@byo/core/db";
 
 import { appUrl, mcpResourceTarget, mcpResourceUrl, oauthProviders, oauthRegisterLimit, platformAdminEmails, trustedOrigins } from "@/server/config";
+import { directDatabaseUrl } from "@/server/db/direct-url";
 
 const DEPLOYMENT_ENV = [
   "BETTER_AUTH_URL",
@@ -92,6 +93,15 @@ describe("database URL", () => {
     expect(isPostgresUrl(DEFAULT_LOCAL_DATABASE_URL)).toBe(false);
     expect(pgliteDataDir(DEFAULT_LOCAL_DATABASE_URL)).toBe("./.data/pglite");
     expect(pgliteDataDir("pglite:memory")).toBeUndefined();
+  });
+
+  it("takes Neon's pooler out of the address for migrations, and leaves other databases alone", () => {
+    expect(directDatabaseUrl("postgresql://u:p%40ss@ep-cool-darkness-123456-pooler.us-east-2.aws.neon.tech/db?sslmode=require")).toBe(
+      "postgresql://u:p%40ss@ep-cool-darkness-123456.us-east-2.aws.neon.tech/db?sslmode=require",
+    );
+    for (const url of ["postgresql://u:p@ep-cool-darkness-123456.us-east-2.aws.neon.tech/db", "postgres://u:p@my-pooler.example.com/db", DEFAULT_LOCAL_DATABASE_URL, "pglite:memory"]) {
+      expect(directDatabaseUrl(url)).toBe(url);
+    }
   });
 
   it("pins certificate verification without touching other parameters", () => {
