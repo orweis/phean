@@ -7,6 +7,7 @@ import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { memorySkillFiles } from "@modelcontextprotocol/server/ext/skills";
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { dispatchDue } from "@byo/core/webhooks";
 
 import { COMMS_ENABLED, SKILLS_OFF } from "@/lib/features";
 import { isoDayFromToday } from "@/lib/dates";
@@ -23,7 +24,6 @@ import { setToolCountScheduler } from "@/server/domain/usage";
 import { toolAllowed } from "@/server/mcp/tool";
 import { loadSkills, SKILLS_DIR } from "@/server/mcp/skills";
 import { TOOLS } from "@/server/mcp/tools";
-import { dispatchDue } from "@/server/webhooks/dispatch";
 
 import { createTestDb, seedWorkspace, type TestDb, type Workspace } from "./support/db";
 import { connectMcpClient as connectOver, CURRENT_PROTOCOL, dataOf, MCP_URL, mcpRequest, openingRequest, PROTOCOLS, TEST_ORIGIN, textOf, type Protocol } from "./support/mcp";

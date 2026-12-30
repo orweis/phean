@@ -1,20 +1,15 @@
 import { and, desc, eq, gte, inArray, notInArray, or, sql } from "drizzle-orm";
-import { publicColumns } from "@byo/core/db";
+import { activityColumns, recordEvents as record, type Activity } from "@byo/core/domain";
 
 import { WAKE_ACTIONS, type EventAction } from "@/lib/activity";
 
-import { events, type EventRow } from "../db/schema";
-import { enqueuePushes } from "../push/routing";
-import { schedulePushes } from "../push/trigger";
-import { signalQueues } from "../queues/trigger";
-import { enqueueDeliveries, trackActorWatches } from "../webhooks/routing";
-import { scheduleDispatch } from "../webhooks/trigger";
-import { inTenant, onCommit, type Ctx } from "./context";
+import { events } from "../db/schema";
+import { inTenant, type Ctx } from "./context";
 import { assertCan } from "./policy";
 import { ActivityInput } from "./schemas";
 import { service } from "./service";
 
-export type { EventAction };
+export type { Activity, EventAction };
 export type EntityType = "goal" | "task" | "memory" | "document" | "agent" | "member" | "workspace" | "pipeline" | "pipeline_run" | "queue" | "comms_account" | "conversation" | "agent_message" | "agent_guest" | "agent_invite";
 
 export interface EventInput {
@@ -25,36 +20,13 @@ export interface EventInput {
   data?: Record<string, unknown>;
 }
 
-export type Activity = Omit<EventRow, "tenantId">;
-
-const activityColumns = publicColumns(events, ["tenantId"]);
-
 /**
- * Appends to the activity log, which is also the source of every webhook. In the same transaction
- * as the change, it records what the acting agent now follows, queues a delivery for every other
- * agent the change concerns, and queues Decision notifications for people's devices; once the
- * transaction commits, the dispatchers are woken and the workspace's Smart Queues take a look.
+ * Appends to the activity log, which is also the source of every webhook: the framework's
+ * `recordEvents`, held to Phean's own actions. In the same transaction as the change it records what
+ * the acting agent now follows and queues the deliveries, then Phean's `onRecorded` (src/byo.ts)
+ * queues Decision notifications and lets the workspace's Smart Queues take a look.
  */
-export async function recordEvents(ctx: Ctx, inputs: readonly EventInput[]): Promise<void> {
-  if (inputs.length === 0) return;
-  const rows = await ctx.db
-    .insert(events)
-    .values(
-      inputs.map((event) => ({
-        tenantId: ctx.tenant.id,
-        actorType: ctx.actor.type,
-        actorId: ctx.actor.id,
-        actorName: ctx.actor.name,
-        ...event,
-        data: event.data ?? {},
-      })),
-    )
-    .returning({ id: events.id, action: events.action, entityType: events.entityType, entityId: events.entityId, data: events.data });
-  await trackActorWatches(ctx, rows);
-  if (await enqueueDeliveries(ctx, rows)) onCommit(ctx, scheduleDispatch);
-  if (await enqueuePushes(ctx, rows)) onCommit(ctx, schedulePushes);
-  signalQueues(ctx, rows);
-}
+export const recordEvents: (ctx: Ctx, inputs: readonly EventInput[]) => Promise<void> = record;
 
 export const recordEvent = (ctx: Ctx, input: EventInput) => recordEvents(ctx, [input]);
 

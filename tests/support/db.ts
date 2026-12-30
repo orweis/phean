@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
 import { migratePgliteClient } from "@byo/core/db";
+import { setDispatchScheduler } from "@byo/core/webhooks";
 
 import { slugify, type MemberRole } from "@/lib/domain";
 import { createPgliteDb, type Db } from "@/server/db/client";
@@ -10,7 +11,6 @@ import { agentContext, authenticateAgentToken, createAgent } from "@/server/doma
 import type { Ctx, Tenant, UserRole } from "@/server/domain/context";
 import { setPushScheduler } from "@/server/push/trigger";
 import { setQueueScheduler } from "@/server/queues/trigger";
-import { setDispatchScheduler } from "@/server/webhooks/trigger";
 
 export interface TestDb {
   db: Db;

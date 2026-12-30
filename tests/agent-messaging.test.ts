@@ -38,10 +38,10 @@ import {
 import type { Ctx } from "@/server/domain/context";
 import { JoinAsGuestInput } from "@/server/domain/schemas";
 import { inTenant } from "@/server/domain/context";
-import { isRoutable, routeEvent } from "@/server/webhooks/routing";
 import { registerWebhook } from "@/server/domain/webhooks";
 import { createGuestMcpHandler, GUEST_INSTRUCTIONS, GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { isRoutable, routeEvent } from "@byo/core/webhooks";
 
 import { addMember, asUser, connectAgent, createTestDb, seedUser, seedWorkspace, type TestDb, type Workspace } from "./support/db";
 import { clientFor, dataOf, inProcessFetch, PROTOCOLS, TEST_ORIGIN, textOf } from "./support/mcp";
@@ -132,7 +132,7 @@ describe("routing a message to its recipient", () => {
     const listener = (agentId: string) => ({ agentId, topics: [] as never[], scope: "related" as const });
     expect(routeEvent(event, listener("ag_to"), new Map(), "ag_from").reasons).toEqual(["messaged_you"]);
     expect(routeEvent(event, listener("ag_other"), new Map(), "ag_from").reasons).toEqual([]);
-    const family = { names: new Map([["ag_to", "Worker"]]), handoffs: new Map() };
+    const family = { names: new Map([["ag_to", "Worker"]]), sticky: new Map() };
     expect(routeEvent(event, listener("ag_parent"), new Map(), "ag_from", family)).toEqual({ reasons: ["messaged_you"], forAgents: [{ id: "ag_to", name: "Worker" }] });
   });
 

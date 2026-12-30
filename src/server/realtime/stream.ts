@@ -1,5 +1,6 @@
 import { and, asc, count, eq, gt, lt, lte, max, notInArray, sql } from "drizzle-orm";
 import { liveAgent } from "@byo/core/domain";
+import { eventUrl, type ForAgent, isRoutable, type Listener, loadFollows, type RoutedEvent, routeEvent } from "@byo/core/webhooks";
 
 import { WEBHOOK_TOPICS, type WebhookTopic } from "@/lib/domain";
 
@@ -7,8 +8,6 @@ import type { Db } from "../db/client";
 import { newId } from "../db/ids";
 import { agents, events, realtimeStreams } from "../db/schema";
 import type { AgentPrincipal } from "../domain/agents";
-import { eventUrl } from "../webhooks/dispatch";
-import { isRoutable, loadFollows, routeEvent, type ForAgent, type Listener, type RoutedEvent } from "../webhooks/routing";
 
 /**
  * The realtime event stream an agent opens over a WebSocket (`/api/events`): the same events, for
@@ -401,7 +400,7 @@ async function route(db: Db, tenantId: string, listener: Listener, rows: (typeof
         createdAt: row.createdAt.toISOString(),
         reasons,
         ...(forAgents.length ? { forAgents } : {}),
-        url: eventUrl(origin, slug, row.entityType, row.entityId, row.action),
+        url: eventUrl(origin, slug, row),
       },
     ];
   });

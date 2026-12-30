@@ -1,9 +1,9 @@
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 
+import { verifySignature } from "@byo/core/webhooks";
 import { expect, test } from "@playwright/test";
 
-import { SIGNATURE_HEADER, verifySignature } from "../src/server/webhooks/signing";
 import { newWorkspace } from "./support/accounts";
 import { asAgent, issueToken } from "./support/agents";
 import { card } from "./support/locators";
@@ -73,7 +73,7 @@ test("a bot's webhook is called as soon as a person decides", async ({ page }) =
 
     const [ping] = receiver.deliveries;
     expect(ping!.payload).toMatchObject({ type: "phean.ping", events: [] });
-    expect(verifySignature(secret, ping!.body, String(ping!.headers[SIGNATURE_HEADER.toLowerCase()]))).toBe(true);
+    expect(verifySignature(secret, ping!.body, String(ping!.headers["Phean-Signature".toLowerCase()]))).toBe(true);
 
     await test.step("the person decides on the Decisions page", async () => {
       await page.goto(`/w/${slug}/decisions`);
@@ -90,7 +90,7 @@ test("a bot's webhook is called as soon as a person decides", async ({ page }) =
       await expect.poll(() => Boolean(decided()), { timeout: 10_000, intervals: [100, 250, 500] }).toBe(true);
       const delivery = decided()!;
       expect(delivery.headers.authorization).toBe(ENDPOINT_KEY);
-      expect(verifySignature(secret, delivery.body, String(delivery.headers[SIGNATURE_HEADER.toLowerCase()]))).toBe(true);
+      expect(verifySignature(secret, delivery.body, String(delivery.headers["Phean-Signature".toLowerCase()]))).toBe(true);
       expect(delivery.payload.events).toEqual([
         expect.objectContaining({ action: "task.input_answered", entityId: taskId, reasons: expect.arrayContaining(["asked_by_you"]), data: expect.objectContaining({ answer: "Opsgenie" }) }),
       ]);
@@ -170,7 +170,7 @@ test("a person completes a webhook with the key the bot does not hold", async ({
       const [delivery] = receiver.deliveries;
       expect(delivery!.headers.authorization).toBe(ENDPOINT_KEY);
       // The bot's own secret still verifies: completing the webhook did not rotate it.
-      expect(verifySignature(secret, delivery!.body, String(delivery!.headers[SIGNATURE_HEADER.toLowerCase()]))).toBe(true);
+      expect(verifySignature(secret, delivery!.body, String(delivery!.headers["Phean-Signature".toLowerCase()]))).toBe(true);
       expect(delivery!.payload.events).toEqual([expect.objectContaining({ action: "task.input_answered", entityId: taskId })]);
     });
 
@@ -212,7 +212,7 @@ test("a person adds a webhook for an agent, and sees the secret Phean made once"
     await expect(page.getByText("It answered 204")).toBeVisible();
     const [ping] = receiver.deliveries;
     expect(ping!.payload.type).toBe("phean.ping");
-    expect(verifySignature(secret, ping!.body, String(ping!.headers[SIGNATURE_HEADER.toLowerCase()]))).toBe(true);
+    expect(verifySignature(secret, ping!.body, String(ping!.headers["Phean-Signature".toLowerCase()]))).toBe(true);
 
     await page.reload();
     expect(await page.content()).not.toContain(secret);

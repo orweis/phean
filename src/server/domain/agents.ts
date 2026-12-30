@@ -1,6 +1,5 @@
 import { approveAgentThen as approveThen, noteToolCall as noteCall, type Agent } from "@byo/core/domain";
 import type { ToolCallReport } from "@byo/core/mcp";
-import { setDispatchScheduler } from "@byo/core/webhooks";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -11,14 +10,10 @@ import type { AgentAccessLevel } from "@/lib/domain";
 import { PHEAN } from "../../byo";
 import { serverAnalyticsActive } from "../analytics";
 import { agents, oauthClient } from "../db/schema";
-import { scheduleDispatch } from "../webhooks/trigger";
 import { trackAfterCommit, type DomainEvent } from "./analytics";
 import { tenantRow, type Ctx } from "./context";
 import { ApproveAgentInput, type ReconnectAgentInput } from "./schemas";
 import { service } from "./service";
-
-// The framework records agents' events now; Phean's dispatcher sends them, like every other, until webhooks move.
-setDispatchScheduler(scheduleDispatch);
 
 /**
  * Agents: the framework's, with Phean's analytics around approving one and around its first calls.

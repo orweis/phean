@@ -6,6 +6,7 @@ import { subtreeIds } from "@/lib/goal-tree";
 import { guestInviteMessage } from "@/lib/guest-invite";
 import { routes } from "@/lib/routes";
 
+import { PHEAN } from "../../byo";
 import { listActivity } from "../domain/events";
 import { createGoal, listGoals, updateGoal } from "../domain/goals";
 import { forget, recall, remember, updateMemory } from "../domain/memory";
@@ -34,7 +35,6 @@ import {
   waitForAnswers,
 } from "../domain/tasks";
 import { deleteWebhook, getWebhook, listWatches, pingWebhook, registerWebhook, unwatch, watch } from "../domain/webhooks";
-import { SIGNATURE_HEADER } from "../webhooks/signing";
 import { planningScaffold } from "./guidance";
 import { defineTool, type PheanTool, serviceTool, type ToolContext } from "./tool";
 import { getCommsPolicy, getConversation, linkMessage, listCommsAccounts, listConversations, registerCommsAccount, reportMessages, updateConversation } from "../domain/comms";
@@ -597,7 +597,7 @@ export const TOOLS: readonly PheanTool[] = [
           setupUrl,
           waiting: `Deliveries wait until a person fills in ${webhook.missingHeaderNames.join(", ")}. Send them setupUrl (or ask with request_input and put it in links); get_webhook shows when nothing is missing.`,
         }),
-        verify: `Each request is a POST with JSON {type: "phean.events", events: [...]} and a ${SIGNATURE_HEADER} header "t=<unix seconds>,v1=<hex>": v1 = HMAC-SHA256(secret, "<t>.<raw body>"). Reject it if v1 differs or t is over 5 minutes old. Use the whole secret string as the HMAC key and the raw body bytes (verify before parsing JSON); compare in constant time. Answer 2xx quickly; Phean retries failures with backoff, so de-duplicate by eventId. The phean-webhooks skill has ready-made Node and Python verifiers. Events say what changed and why you got them; call get_task, collect_answers or get_goal for the current state.`,
+        verify: `Each request is a POST with JSON {type: "phean.events", events: [...]} and a ${PHEAN.signatureHeader} header "t=<unix seconds>,v1=<hex>": v1 = HMAC-SHA256(secret, "<t>.<raw body>"). Reject it if v1 differs or t is over 5 minutes old. Use the whole secret string as the HMAC key and the raw body bytes (verify before parsing JSON); compare in constant time. Answer 2xx quickly; Phean retries failures with backoff, so de-duplicate by eventId. The phean-webhooks skill has ready-made Node and Python verifiers. Events say what changed and why you got them; call get_task, collect_answers or get_goal for the current state.`,
         next: "Call ping_webhook to check your endpoint now.",
       };
     },

@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 
 import { count, eq } from "drizzle-orm";
+import { encryptSecret, newWebhookSecret } from "@byo/core/webhooks";
 
 import type { AgentSession, TaskLink } from "../src/lib/agent-sessions";
 import { addDays, isoDayFromToday, startOfUtcDay } from "../src/lib/dates";
@@ -19,7 +20,6 @@ import { appUrl } from "../src/server/config";
 import { agents, documents, events, goals, memories, tasks, webhooks } from "../src/server/db/schema";
 import { blobStore, documentKey } from "../src/server/storage/blobs";
 import { generateAgentToken } from "../src/server/domain/agents";
-import { encryptSecret, newWebhookSecret } from "../src/server/webhooks/signing";
 import type { Tenant } from "../src/server/domain/context";
 
 type AgentKey = "sweeper" | "planner" | "clerk";

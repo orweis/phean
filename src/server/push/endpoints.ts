@@ -1,4 +1,4 @@
-import { assertWebhookUrlSafe, resolveHost, UnsafeWebhookUrl, type Resolver } from "../webhooks/url-safety";
+import { assertWebhookUrlSafe, resolveHost, type Resolver, UnsafeWebhookUrl } from "@byo/core/webhooks";
 
 /**
  * The push services browsers subscribe through: Chrome and Android (FCM), Firefox (Mozilla's
