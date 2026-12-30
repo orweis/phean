@@ -8,7 +8,11 @@ import { cx } from "@/lib/cx";
 import { anchorForUseCase } from "@/components/site/site-links";
 
 import { ActivityLog } from "./activity-log";
+import { Art, type ArtId } from "./art";
 import { USE_CASES } from "./content";
+
+/** Each team's picture of its fleet at work. */
+const SCENE: Record<string, ArtId> = { assistants: "assistants", marketing: "hearback", software: "blog-fleets", operations: "memory", founders: "blog-assistants" };
 
 /**
  * The teams Phean is for, as tabs (the WAI-ARIA tabs pattern: arrow keys move between them): what
@@ -68,7 +72,12 @@ export function UseCases() {
       </div>
 
       <div id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-tab-${selected}`} className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <h3 className="display text-[clamp(1.75rem,3.2vw,2.75rem)] text-ink">{current.headline}</h3>
+        <div>
+          <h3 className="display text-[clamp(1.75rem,3.2vw,2.75rem)] text-ink">{current.headline}</h3>
+          <div className="art-window mt-8">
+            <Art key={current.key} id={SCENE[current.key]!} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
+          </div>
+        </div>
         <div className="product-frame p-5">
           <p className="mb-2 flex items-center justify-between gap-3 text-xs">
             <span className="text-sm font-semibold text-ink">A sample morning</span>

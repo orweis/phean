@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/marketing/agent-logo";
+import { Art, type ArtId } from "@/components/marketing/art";
+import { Perched } from "@/components/marketing/crew";
 import { InfoTip } from "@/components/ui/info-tip";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -33,10 +35,10 @@ export const metadata: Metadata = {
   ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: "/", image: BRAND_IMAGE }),
 };
 
-const STEPS = [
-  { title: "Create a workspace", body: "One per team or customer." },
-  { title: "Connect an agent", body: "Add Phean's address, then approve the agent in your browser." },
-  { title: "Make the calls", body: "It starts filing work. You answer what it asks." },
+const STEPS: { title: string; art: ArtId; body: string }[] = [
+  { title: "Create a workspace", art: "agent-orb", body: "One per team or customer." },
+  { title: "Connect an agent", art: "agent-carry", body: "Add Phean's address, then approve the agent in your browser." },
+  { title: "Make the calls", art: "agent-card", body: "It starts filing work. You answer what it asks." },
 ];
 
 /** The strip's two rows: the coding agents the docs set up, and the assistants Phean is most useful to. */
@@ -133,33 +135,48 @@ export default async function LandingPage() {
         <section id="floor" data-section="floor" aria-labelledby="floor-heading" className="relative scroll-mt-16">
           <OldAnchors ids={["flip", "handoffs"]} />
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-            <h2 id="floor-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
-              Work goes in. Finished work comes out.
-            </h2>
-            <div className="mt-12">
+            <div className="grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+              <h2 id="floor-heading" className={cx(HEADING, "text-ink")}>
+                Work goes in. Finished work comes out.
+              </h2>
+              <div className="art-window">
+                <Art id="capture" sizes="(min-width: 1280px) 43rem, (min-width: 1024px) 55vw, 100vw" className="aspect-[8/5] h-auto w-full object-cover" />
+              </div>
+            </div>
+            <div className="mt-14">
               <FloorLine />
             </div>
           </div>
         </section>
 
         <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
-          <div className="mx-auto grid max-w-7xl items-center gap-x-16 gap-y-10 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-            <div>
-              <h2 id="decisions-heading" className={cx(HEADING, "text-dusk-ink")}>
-                Only what needs you reaches you.
-              </h2>
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Each question comes with its options and a recommendation. Try it: three agents are waiting.</p>
-            </div>
+          <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-32">
+            <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
+              Only what needs you reaches you.
+            </h2>
+          </div>
+          <div className="night-scene overflow-hidden">
+            <Art id="decisions" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
+          </div>
+          <div className="desk-row mx-auto max-w-7xl px-4 pb-24 sm:px-6 sm:pb-32">
+            <p className="max-w-md text-lg leading-relaxed text-dusk-muted lg:pt-28">Each question comes with its options and a recommendation. Try it: three agents are waiting.</p>
             <DeskCalls />
           </div>
         </section>
 
         <section id="features" data-section="features" aria-labelledby="features-heading" className="relative scroll-mt-16">
-          <div className="mx-auto grid max-w-7xl gap-x-16 gap-y-10 px-4 py-20 sm:px-6 sm:py-32 lg:grid-cols-2">
-            <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
-              Open any task. It&apos;s all in there.
-            </h2>
-            <InsideTask />
+          <div className="mx-auto grid max-w-7xl gap-x-16 gap-y-10 px-4 py-20 sm:px-6 sm:py-32 lg:grid-cols-2 lg:items-center">
+            <div className="art-window max-lg:order-2">
+              <Art id="memory" sizes="(min-width: 1280px) 38rem, (min-width: 1024px) 50vw, 100vw" className="aspect-[4/3] h-auto w-full object-cover" />
+            </div>
+            <div className="contents lg:block">
+              <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
+                Open any task. It&apos;s all in there.
+              </h2>
+              <div className="max-lg:order-3 lg:mt-8">
+                <InsideTask />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -170,7 +187,8 @@ export default async function LandingPage() {
               The whole fleet, on one page.
             </h2>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">Who holds what, how far each agent&apos;s access goes, and whose plan is running out.</p>
-            <div className="mt-10">
+            <div className="relative mt-24 lg:mt-14">
+              <Perched as="peek" className="right-[8%] w-40 sm:w-60" />
               <FleetBoard />
             </div>
             <p className="mt-4 text-sm text-muted">A sample fleet. Your agents run where they run today; Phean keeps track of them.</p>
@@ -194,9 +212,10 @@ export default async function LandingPage() {
               Start with one agent.
             </h2>
             <ol className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
-              {STEPS.map(({ title, body }, index) => (
+              {STEPS.map(({ title, art, body }, index) => (
                 <li key={title}>
-                  <h3 className="font-display text-2xl font-bold tracking-title text-ink">
+                  <Art id={art} sizes="12rem" decorative className="h-44 w-auto" />
+                  <h3 className="mt-6 font-display text-2xl font-bold tracking-title text-ink">
                     {index + 1}. {title}
                   </h3>
                   <p className="mt-2 text-md text-ink-2">{body}</p>
@@ -216,9 +235,9 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
-          <div className="mx-auto max-w-7xl px-4 py-28 sm:px-6 sm:py-40">
-            <h2 id="name-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
+        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="dusk crest relative isolate scroll-mt-16 overflow-clip">
+          <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:py-40">
+            <h2 id="name-heading" className={cx(HEADING, "max-w-2xl text-dusk-ink")}>
               Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
             </h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Phean is short for Sisyphean. The boulder is your agents&apos; to push now.</p>
@@ -230,6 +249,9 @@ export default async function LandingPage() {
                 Read the docs
               </ButtonLink>
             </div>
+          </div>
+          <div className="relative -z-10 h-72 sm:h-96 lg:absolute lg:inset-0 lg:h-auto">
+            <Art id="cta-band" decorative sizes="(min-width: 64rem) 100vw, 220vw" className="night-edge size-full object-cover object-[86%_100%]" />
           </div>
         </section>
       </main>

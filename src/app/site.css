@@ -563,6 +563,21 @@
     animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 900ms) backwards;
   }
 
+  /* The desk stands under the person the agents queue for, its top edge up in the picture. */
+  .desk-row {
+    display: grid;
+    gap: 2rem;
+
+    @media (width >= 64rem) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: 4rem;
+
+      & > .desk-card {
+        margin-top: -4.5rem;
+      }
+    }
+  }
+
   /* The desk: one pane on the night, big enough to be the thing you do here. */
   .desk-card {
     overflow: clip;
