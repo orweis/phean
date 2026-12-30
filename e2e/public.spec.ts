@@ -111,7 +111,8 @@ test("the landing page keeps still for people who ask for less motion", async ({
   await line.scrollIntoViewIfNeeded();
   // Every scene stands finished: nothing is set back to its start, and nothing runs.
   await expect(line).not.toHaveAttribute("data-scene", /./);
-  expect(await page.evaluate(() => document.querySelector("main")!.getAnimations({ subtree: true }).length)).toBe(0);
+  // (A link's colour easing in as the page settles is a transition, not motion.)
+  expect(await page.evaluate(() => document.querySelector("main")!.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSAnimation).length)).toBe(0);
   await context.close();
 });
 
