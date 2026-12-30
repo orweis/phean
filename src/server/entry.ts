@@ -1,4 +1,4 @@
-import { pingDatabase } from "@byo/core/db";
+import { healthRoute } from "@byo/core/next";
 import { clientAddressOf } from "@byo/core/domain";
 
 import "server-only";
@@ -33,8 +33,8 @@ import { rollUpUsage, rolledUpThrough, type RollupReport } from "./backoffice/ro
  * take it as a parameter so tests can hand them their own.
  */
 
-/** Whether the database answers, for the health check. */
-export const databaseReachable = (): Promise<boolean> => pingDatabase(getDb());
+/** The health check: liveness plus a database round trip. */
+export const health = healthRoute(getDb);
 
 /** The overview row of every workspace the viewer can open. */
 export async function workspaceOverviews(viewer: Viewer): Promise<WorkspaceOverview[]> {

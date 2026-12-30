@@ -401,7 +401,7 @@ Styling is Tailwind 4 with the default palette switched off (`--color-*: initial
 
 ## Testing
 
-Vitest, with a fresh in-memory PGlite database per suite and the real migrations applied. Database-backed tests call `seedWorkspace(db)` (`tests/support/db.ts`) in `beforeEach`: a new workspace with an owner, Dana, and two agents, Scout and Closer, connected through real tokens. Each test seeds what it asserts on, so the suites pass in any order (`pnpm exec vitest run --sequence.shuffle`).
+Vitest, with a fresh in-memory PGlite database per suite and the real migrations applied. Database-backed tests call `seedWorkspace(db)` (`tests/support/db.ts`, the framework's `@byo/core/testing` on Phean's schema) in `beforeEach`: a new workspace with an owner, Dana, and two agents, Scout and Closer, connected through real tokens. Each test seeds what it asserts on, so the suites pass in any order (`pnpm exec vitest run --sequence.shuffle`).
 
 - `domain`: goals (hierarchy, depth, cycles, roll-up progress, the status decision log), tasks (capture dedupe, manual add, claims, idempotent completion, clearing fields, no-op edits), agent sessions and questions (one session per agent, asking, answering, who may close a question, clearing on complete and release), memory and search, read models (status summary, multi-workspace stats, goal detail, board, timeline, journeys, workload).
 - `policy`: the full role-by-action matrix, including agents being unable to decide goals.

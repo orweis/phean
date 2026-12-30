@@ -6,4 +6,4 @@ import * as schema from "./schema";
 
 export type { Db };
 
-export const { createDb, createPgliteDb, getDb, lazyDb } = createDatabase(schema, { cacheKey: "__pheanDb" });
+export const { createDb, getDb, lazyDb } = createDatabase(schema, { cacheKey: "__pheanDb" });
