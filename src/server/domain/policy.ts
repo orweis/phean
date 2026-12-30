@@ -5,7 +5,7 @@ import { forbidden } from "./errors";
 
 export { ACTIONS, type Action };
 
-const DENIAL_MESSAGES: Partial<Record<Action, string>> = {
+export const DENIAL_MESSAGES: Partial<Record<Action, string>> = {
   "goal:decide": "Only a human can approve, complete, or abandon a goal. Ask them to review it in the Phean web app.",
   "agent:manage": "Only workspace owners and admins, and agents with Admin access, can manage agents they did not connect themselves.",
   "agent:issue_key": "Only workspace owners and admins can issue agent keys. Connect the agent with OAuth instead.",
