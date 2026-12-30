@@ -129,7 +129,7 @@ export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/open
             <CardHeader
               title="Scheduling agent"
               description="The agent that reads your calendar, keeps your pages and answers requests. Limit it to scheduling so that what strangers write to it can't reach your other work here."
-              action={choices.length > 0 && <ChooseSchedulingAgent key={`${scheduler?.agentId}-${scheduler?.onlyScheduling}`} slug={slug} agents={choices} chosen={scheduler} />}
+              action={choices.length > 0 && <ChooseSchedulingAgent key={`${scheduler?.agentId}-${scheduler?.onlyScheduling}`} slug={slug} agents={choices} chosen={scheduler} canIssueKey={can(ctx.actor, "agent:issue_key")} />}
             />
             <CardBody className="space-y-1">
               {scheduler && (

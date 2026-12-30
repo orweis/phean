@@ -21,7 +21,7 @@ import { workspaceDeletionProof } from "@/server/entry";
 import { deleteWorkspace } from "@/server/domain/workspace-deletion";
 import { formToInput } from "@/server/forms";
 import { cancelInvitation, inviteMember, removeMember } from "@/server/auth/workspaces";
-import { archiveAgent, archiveRevokedAgents, createAgent, extendAgent, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
+import { archiveAgent, archiveRevokedAgents, createAgent, extendAgent, issueOwnKey, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
 import { decideCommsAccount, saveCommsPrompt, updateCommsAccount, updateConversation } from "@/server/domain/comms";
 import {
   archiveGuest,
@@ -195,6 +195,9 @@ export const deleteDocumentAction = tenantAction(deleteDocument, { redirectTo: (
 
 // Agents
 export const createAgentAction = tenantAction(createAgent, {
+  data: ({ agent, token }) => ({ token, agentName: agent.name }),
+});
+export const issueOwnKeyAction = tenantAction(issueOwnKey, {
   data: ({ agent, token }) => ({ token, agentName: agent.name }),
 });
 export const extendAgentAction = tenantAction(extendAgent, {

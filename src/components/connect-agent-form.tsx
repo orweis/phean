@@ -68,7 +68,7 @@ function ClientSnippets({ setups, pick, children }: { setups: McpClientSetup[]; 
           <p className="text-xs text-ink-2">{setup.where}</p>
           <CopyButton value={setup.code} variant="ghost" />
         </div>
-        <pre className="overflow-x-auto rounded-md bg-dusk p-3 font-mono text-xs leading-relaxed text-dusk-ink">{setup.code}</pre>
+        <pre tabIndex={0} className="overflow-x-auto rounded-md bg-dusk p-3 font-mono text-xs leading-relaxed text-dusk-ink">{setup.code}</pre>
         {children}
       </div>
     </div>
@@ -120,8 +120,8 @@ export function ConnectAgentForm({ slug, mcpUrl, parents = [] }: { slug: string;
   );
 }
 
-/** Shown once per key (it is keyed by the token), which is when the key was issued. */
-function TokenReveal({ token, agentName, slug, mcpUrl }: { token: string; agentName: string; slug: string; mcpUrl: string }) {
+/** Shown once per key (it is keyed by the token), which is when the key was issued. A `subagent` runs none of its own. */
+export function TokenReveal({ token, agentName, slug, mcpUrl, subagent = false }: { token: string; agentName: string; slug: string; mcpUrl: string; subagent?: boolean }) {
   useEffect(() => track("agent_key_issue"), []);
   return (
     <div className="mt-4 space-y-4 rounded-lg border border-arrive/40 bg-arrive-tint p-4">
@@ -140,10 +140,12 @@ function TokenReveal({ token, agentName, slug, mcpUrl }: { token: string; agentN
       </div>
 
       <ClientSnippets setups={mcpClientSetups({ url: mcpUrl, token, workspace: slug })}>
-        <p className="mt-2 text-xs text-muted">
-          Sub-agents can share this key: give each a <code className="font-mono">Phean-Agent-Name</code> header (or{" "}
-          <code className="font-mono">?agent=Name</code> on the URL) and Phean lists it under {agentName} by that name.
-        </p>
+        {!subagent && (
+          <p className="mt-2 text-xs text-muted">
+            Sub-agents can share this key: give each a <code className="font-mono">Phean-Agent-Name</code> header (or{" "}
+            <code className="font-mono">?agent=Name</code> on the URL) and Phean lists it under {agentName} by that name.
+          </p>
+        )}
       </ClientSnippets>
     </div>
   );

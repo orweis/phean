@@ -20,7 +20,7 @@ You can ask an agent to set this for you. It can only choose among the agents yo
 
 The limit covers what the agent does in Phean. Its calendar and email are its own connections, so give those only the access scheduling needs. The [phean-scheduling-agent skill](/docs/skills#phean-scheduling-agent) tells it how to use them: look at the calendar, send the invite, email the visitor about that meeting, and nothing more.
 
-If the agent uses a webhook, set it up before you limit it, or add it yourself on the agent's webhook page. A sub-agent that shares its parent's connection can't be limited, so connect the scheduling agent on its own.
+If the agent uses a webhook, set it up before you limit it, or add it yourself on the agent's webhook page. A sub-agent that shares its parent's key can't be limited, because it could act as its parent; having its own webhook doesn't change that. An owner or admin can [give it its own key](/docs/sub-agents#sub-agents-with-their-own-token) first.
 
 ## Make a page
 

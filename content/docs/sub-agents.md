@@ -31,6 +31,8 @@ To give a sub-agent a token of its own, one you can revoke without touching the 
 
 Owners and admins can also issue a fixed key as a sub-agent of an existing agent, from **Key for a bot** on the Agents page.
 
+A detected sub-agent can move to a key of its own. On the Agents page, an owner or admin clicks **Give own key** under its name and puts the key, shown once, in that sub-agent's MCP connection. It stays the same agent, with its history, tasks and webhook. Do this before you limit a sub-agent (say, to [scheduling only](/docs/openings)): one that shares its parent's key could act as the parent.
+
 ## How the asker is shown
 
 When a sub-agent asks a person something with `request_input`, the request records the parent it asked through. People read it as "Grok research (via Grok Bot)". The Decisions page names the app the question was asked in only when that is not just the asker's own name, so `session.app` should name where the person reaches the conversation (Slack, Claude, Cursor), never the bot itself.

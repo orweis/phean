@@ -81,7 +81,7 @@ export const setSchedulingAgent = service(SetSchedulingAgentInput, async (ctx, i
       if (before?.onlyScheduling && !onlyScheduling) throw forbidden("Only a person lifts the limit to scheduling, on the Openings page.");
     }
     if (onlyScheduling && !theirs && !can(tx.actor, "agent:manage")) throw forbidden(`${agent.name} was connected by someone else, so only they, or an owner or admin, can limit it to scheduling.`);
-    if (onlyScheduling && agent.sharesParentKey) throw invalid(`${agent.name} uses its parent agent's connection, so Phean can't limit it. Connect the scheduling agent on its own.`);
+    if (onlyScheduling && agent.sharesParentKey) throw invalid(`${agent.name} connects with its parent agent's key, so it could act as the parent and get round the limit. An owner or admin can give it its own key on the Agents page (Give own key); a webhook doesn't change this.`);
     await tx.db
       .insert(openingsAgents)
       .values({ tenantId: tx.tenant.id, userId: person, agentId: agent.id, onlyScheduling })

@@ -14,6 +14,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Popover } from "@/components/ui/popover";
 import { ExtendAccess } from "@/components/extend-access";
+import { OwnKey } from "@/components/own-key";
 import { FocusOnLoad } from "@/components/ui/focus-on-load";
 import { ScrollX } from "@/components/ui/scroll-x";
 import { EmptyState } from "@/components/ui/stat";
@@ -311,6 +312,9 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                                   {agent.tokenPrefix}…
                                 </p>
                               )
+                            )}
+                            {canIssueKey && parent && !agent.revokedAt && (
+                              <OwnKey slug={slug} mcpUrl={keyUrl} agent={{ id: agent.id, name: agent.name }} parentName={parent.name} shares={agent.sharesParentKey} />
                             )}
                             <p className="text-xs whitespace-nowrap text-muted sm:hidden">{agent.lastSeenAt ? `Seen ${timeAgo(agent.lastSeenAt)}` : "Never seen"}</p>
                           </div>
