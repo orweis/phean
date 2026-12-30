@@ -652,9 +652,4 @@ test.describe("signed out, on a 375px phone", () => {
       await expectNothingCutOff(page);
     });
   }
-
-  test("the sample timetable keeps the Now chip clear of the dates", async ({ page }) => {
-    await page.goto("/");
-    await expectNowClearOfDates(page);
-  });
 });

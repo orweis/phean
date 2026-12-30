@@ -479,22 +479,6 @@
  * (use-play-once.ts) sets it back to its first frame and plays it once, so nothing here loops.
  */
 @layer components {
-  /* Real type set over the hero's own sky; the picture fills the band behind it. */
-  .fleet-hero {
-    position: relative;
-    isolation: isolate;
-    overflow: clip;
-    display: flex;
-    align-items: center;
-    min-height: clamp(34rem, 52vw, 52rem);
-    background: var(--sky);
-  }
-
-  .fleet-hero-copy {
-    padding-block: 3.5rem;
-    max-width: 40rem;
-  }
-
   .line-stations {
     display: grid;
     gap: 1.75rem;

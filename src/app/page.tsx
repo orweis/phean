@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/marketing/agent-logo";
 import { Art, type ArtId } from "@/components/marketing/art";
-import { Perched } from "@/components/marketing/crew";
+import { Hill, Perched } from "@/components/marketing/crew";
 import { InfoTip } from "@/components/ui/info-tip";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -81,21 +81,26 @@ export default async function LandingPage() {
 
       <main>
         <SectionViews />
-        <section data-section="hero" aria-labelledby="hero-heading" data-sky className="fleet-hero">
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-            <div className="fleet-hero-copy">
-              <h1 id="hero-heading" className="display text-[clamp(2.625rem,5.4vw,5rem)] text-ink">
-                Run a fleet of agents from one desk.
-              </h1>
-              <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">They pick up the work, pass it on and finish it. You make the calls.</p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <ButtonLink href={start.href} variant="primary" size="lg" data-cta={`hero_${start.cta}`} data-cta-location="hero">
-                  {start.label}
-                </ButtonLink>
-                <ButtonLink href="#decisions" variant="secondary" size="lg" data-cta="hero_see_decisions" data-cta-location="hero">
-                  Make a call
-                </ButtonLink>
+        <section data-section="hero" aria-labelledby="hero-heading" data-sky>
+          <div className="foot relative isolate overflow-hidden bg-(--sky) lg:h-[min(56.25vw,42vw+12.8rem)]">
+            <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
+              <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[42rem]">
+                <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
+                  Run a fleet of agents from one desk.
+                </h1>
+                <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">They pick up the work, pass it on and finish it. You make the calls.</p>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <ButtonLink href={start.href} variant="primary" size="lg" data-cta={`hero_${start.cta}`} data-cta-location="hero">
+                    {start.label}
+                  </ButtonLink>
+                  <ButtonLink href="#decisions" variant="secondary" size="lg" data-cta="hero_see_decisions" data-cta-location="hero">
+                    Make a call
+                  </ButtonLink>
+                </div>
               </div>
+            </div>
+            <div className="hero-hill">
+              <Hill climb="scroll" priority label="Three fluffy lavender agents push a big glowing ember boulder up a violet hill at dusk, higher as the page scrolls." />
             </div>
           </div>
         </section>
