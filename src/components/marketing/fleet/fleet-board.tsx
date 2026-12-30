@@ -27,7 +27,9 @@ function Plan({ used, plan }: Pick<FleetRow, "used" | "plan">) {
     <div className="w-full min-w-0">
       <p className="flex justify-between gap-3 text-sm">
         <span className={cx("font-semibold", plan === "On track" ? "text-ink" : "text-wait-ink")}>{plan}</span>
-        <span className="figure text-ink-2">{used}%</span>
+        <span className="figure text-ink-2">
+          {used}%<span className="md:sr-only"> of its token plan</span>
+        </span>
       </p>
       <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-fill">
         <span className={cx("fleet-bar block h-full rounded-full", plan === "On track" ? "bg-accent" : "bg-wait")} style={{ width: `${used}%` }} />
@@ -44,7 +46,7 @@ export function FleetBoard() {
         <caption className="sr-only">A sample fleet of five agents: what each works on, its access and how much of its plan it has used</caption>
         <thead className="max-md:sr-only">
           <tr className="text-sm text-ink-2">
-            {["Agent", "Working on", "Access", "Plan this week"].map((head) => (
+            {["Agent", "Working on", "Access", "Token plan this week"].map((head) => (
               <th key={head} scope="col" className="px-6 pt-5 pb-3 font-semibold">
                 {head}
               </th>

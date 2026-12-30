@@ -485,7 +485,7 @@
     margin-top: 2rem;
 
     @media (width >= 64rem) {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 1.5rem;
     }
   }
@@ -538,27 +538,37 @@
     background: var(--color-arrive);
   }
 
-  [data-scene="ready"] .line-lamp,
-  [data-scene="ready"] .line-station > :not(.line-lamp) {
-    opacity: 0.35;
+  /* The one stop that needs a person burns. */
+  .line-lamp-you {
+    background: var(--color-signal);
+    box-shadow: 0 0 0.875rem color-mix(in oklch, var(--color-signal) 70%, transparent);
   }
 
-  [data-scene="playing"] .line-station > * {
-    animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 900ms) backwards;
+  /* The words stay readable throughout; only the lamps light, one after the other. */
+  [data-scene="ready"] .line-lamp {
+    background: var(--color-rule);
+    box-shadow: none;
   }
 
-  /* The desk stands under the person the agents queue for, its top edge up in the picture. */
-  .desk-row {
-    display: grid;
-    gap: 2rem;
+  [data-scene="playing"] .line-lamp {
+    animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 650ms) backwards;
+  }
+
+  /* The desk stands under the picture of the queue, its top edge up in it. */
+  .desk-row > .desk-card {
+    position: relative;
+    max-width: 48rem;
+    margin-inline: auto;
 
     @media (width >= 64rem) {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-      gap: 4rem;
+      margin-top: -5rem;
+    }
+  }
 
-      & > .desk-card {
-        margin-top: -4.5rem;
-      }
+  /* Daylight pictures in a dark room: turned down further on this page, where they are large. */
+  .art-window .art[data-ground="light"] {
+    @variant dark {
+      --art-dim: brightness(0.62) saturate(1.1) contrast(1.05);
     }
   }
 
@@ -616,6 +626,8 @@
 
 @keyframes line-arrive {
   from {
-    opacity: 0.35;
+    scale: 0.7;
+    background: var(--color-rule);
+    box-shadow: none;
   }
 }

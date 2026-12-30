@@ -21,7 +21,7 @@ export function FloorLine() {
       <ol aria-label={`What happens to “${TASK}”`} className="line-stations">
         {STAGES.map(({ key, label, time, who, line }, index) => (
           <li key={key} data-stage={key} style={{ "--i": index } as CSSProperties} className="line-station">
-            <span aria-hidden className={cx("line-lamp", key === "done" && "line-lamp-done")} />
+            <span aria-hidden className={cx("line-lamp", key === "done" && "line-lamp-done", key === "decided" && "line-lamp-you")} />
             <h3 className="font-display text-xl font-bold tracking-title text-ink">{label}</h3>
             <p className="mt-1.5 text-sm text-ink-2">
               <time className="figure">{time}</time> {who}

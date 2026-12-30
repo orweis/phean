@@ -7,7 +7,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run a fleet of agents from one desk.");
 
   // One task crosses the floor, told by its own log.
-  await expect(page.getByRole("list", { name: "What happens to “Paginate the events API”" }).getByRole("heading", { level: 3 })).toHaveText(["Captured", "Queued", "Claimed", "Handed on", "Done"]);
+  await expect(page.getByRole("list", { name: "What happens to “Paginate the events API”" }).getByRole("heading", { level: 3 })).toHaveText(["Captured", "Queued", "Claimed", "Your call", "Handed on", "Done"]);
 
   // The fleet: five agents, and the one that waits for a person says so.
   const fleet = page.getByRole("region", { name: "The whole fleet, on one page." });

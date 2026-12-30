@@ -38,7 +38,7 @@ export const metadata: Metadata = {
 const STEPS: { title: string; art: ArtId; body: string }[] = [
   { title: "Create a workspace", art: "agent-orb", body: "One per team or customer." },
   { title: "Connect an agent", art: "agent-carry", body: "Add Phean's address, then approve the agent in your browser." },
-  { title: "Make the calls", art: "agent-card", body: "It starts filing work. You answer what it asks." },
+  { title: "Make the calls", art: "agent-card", body: "Your agent files its work. You answer what it asks." },
 ];
 
 /** The strip's two rows: the coding agents the docs set up, and the assistants Phean is most useful to. */
@@ -57,9 +57,9 @@ function OldAnchors({ ids }: { ids: string[] }) {
 /** The command that connects Claude Code to this deployment, with its Copy button. */
 function ConnectCommand({ command }: { command: string }) {
   return (
-    <div className="flex w-full max-w-xl items-center gap-2.5 rounded-full bg-panel py-1 pr-1 pl-4 shadow-raised">
+    <div className="flex w-full max-w-2xl items-center gap-2.5 rounded-xl bg-panel py-1.5 pr-1.5 pl-4 shadow-raised">
       <AgentMark mark="claude-code" name="Claude Code" className="size-4 text-ink-2" />
-      <code className="min-w-0 flex-1 truncate font-mono text-xs text-ink">{command}</code>
+      <code className="min-w-0 flex-1 py-1 font-mono text-xs leading-relaxed wrap-anywhere text-ink">{command}</code>
       <span data-cta="connect_agent" data-cta-location="section:get-started" className="contents">
         <CopyButton value={command} subject="the Claude Code command" />
       </span>
@@ -88,13 +88,13 @@ export default async function LandingPage() {
                 <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
                   Run a fleet of agents from one desk.
                 </h1>
-                <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">They pick up the work, pass it on and finish it. You make the calls.</p>
+                <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">One task list and one decision inbox for the AI agents you already run. They do the work. You make the calls.</p>
                 <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <ButtonLink href={start.href} variant="primary" size="lg" data-cta={`hero_${start.cta}`} data-cta-location="hero">
+                  <ButtonLink href={start.href} variant="primary" size="lg" className="max-sm:px-5" data-cta={`hero_${start.cta}`} data-cta-location="hero">
                     {start.label}
                   </ButtonLink>
-                  <ButtonLink href="#decisions" variant="secondary" size="lg" data-cta="hero_see_decisions" data-cta-location="hero">
-                    Make a call
+                  <ButtonLink href="#decisions" variant="secondary" size="lg" className="max-sm:px-5" data-cta="hero_see_decisions" data-cta-location="hero">
+                    Try a decision
                   </ButtonLink>
                 </div>
               </div>
@@ -128,7 +128,7 @@ export default async function LandingPage() {
                 </div>
               ))}
             </div>
-            <div className="mx-auto mt-8 max-w-2xl text-center text-xs text-muted">
+            <div className="mx-auto mt-8 max-w-2xl text-center text-sm text-ink-2">
               Phean speaks MCP: any agent or assistant that can reach an MCP server connects, approved in your browser. Each name opens its page in the docs.{" "}
               <InfoTip about="the names and marks" className="align-middle">
                 Names and marks are their makers&apos; trademarks, and no partnership is implied. The VS Code mark is from Microsoft&apos;s Codicons (CC BY 4.0).
@@ -159,12 +159,12 @@ export default async function LandingPage() {
             <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
               Only what needs you reaches you.
             </h2>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-dusk-muted">Each question comes with its options and a recommendation. Try it: three agents are waiting.</p>
           </div>
           <div className="night-scene overflow-hidden">
             <Art id="decisions" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
           </div>
           <div className="desk-row mx-auto max-w-7xl px-4 pb-24 sm:px-6 sm:pb-32">
-            <p className="max-w-md text-lg leading-relaxed text-dusk-muted lg:pt-28">Each question comes with its options and a recommendation. Try it: three agents are waiting.</p>
             <DeskCalls />
           </div>
         </section>
@@ -218,12 +218,12 @@ export default async function LandingPage() {
             </h2>
             <ol className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-3">
               {STEPS.map(({ title, art, body }, index) => (
-                <li key={title}>
-                  <Art id={art} sizes="12rem" decorative className="h-44 w-auto" />
-                  <h3 className="mt-6 font-display text-2xl font-bold tracking-title text-ink">
+                <li key={title} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-6 md:block">
+                  <Art id={art} sizes="12rem" decorative className="row-span-2 h-28 w-auto justify-self-center md:h-44 md:justify-self-start" />
+                  <h3 className="self-end md:mt-6 font-display text-2xl font-bold tracking-title text-ink">
                     {index + 1}. {title}
                   </h3>
-                  <p className="mt-2 text-md text-ink-2">{body}</p>
+                  <p className="mt-2 self-start text-md text-ink-2">{body}</p>
                 </li>
               ))}
             </ol>
