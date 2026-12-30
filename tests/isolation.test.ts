@@ -13,6 +13,7 @@ import {
   findRenewableAgent,
   listOwnAgents,
   noteToolCall,
+  extendAgent,
   resolveNamedSubagent,
   resolveOAuthAgent,
   revokeAgent,
@@ -357,6 +358,11 @@ describe("tenant isolation", () => {
     await expect(handOffTask(globexAgent, { taskId: open.id, handBack: true })).rejects.toMatchObject({ code: "not_found" });
     expect(await handOffTask(acme.scout.ctx, { taskId: open.id, handBack: true })).toMatchObject({ delegateToUserId: acmeOwner.actor.id });
     expect((await getTask(globexOwner, { taskId: open.id }).catch((error: unknown) => error)) as object).toMatchObject({ code: "not_found" });
+  });
+
+  it("never extends another workspace's agent", async () => {
+    const { agent } = await approveAgent(acmeOwner, { name: "Laptop", level: "write", lifetimeDays: 7, oauthClientId: "client_1" });
+    await expect(extendAgent(globexOwner, { agentId: agent.id, lifetimeDays: 90 })).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("streams only the agent's own workspace's events over the realtime socket", async () => {

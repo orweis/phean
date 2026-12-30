@@ -13,26 +13,30 @@ import { Badge, MetaBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Popover } from "@/components/ui/popover";
+import { ExtendAccess } from "@/components/extend-access";
 import { FocusOnLoad } from "@/components/ui/focus-on-load";
 import { ScrollX } from "@/components/ui/scroll-x";
 import { EmptyState } from "@/components/ui/stat";
 import { PINNED_CELL, TH } from "@/components/ui/table";
 import { cx } from "@/lib/cx";
+import { addDays } from "@/lib/dates";
 import {
   ACCESS_LEVEL_META,
   AGENT_CONNECTION_META,
   AGENT_STATUS_META,
   agentConnection,
   agentStatus,
+  longerLifetimes,
+  SUBAGENTS_SHOWN,
   WEBHOOK_STATE_META,
   webhookState,
   type AgentStatus,
 } from "@/lib/domain";
-import { formatDay, pluralize, timeAgo } from "@/lib/format";
+import { formatDay, formatLongDay, pluralize, timeAgo } from "@/lib/format";
 import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
 import { mcpResourceUrl } from "@/server/config";
-import { canRevoke, listAgents, type ListedAgent } from "@/server/domain/agents";
+import { canExtend, canRevoke, listAgents, type ListedAgent } from "@/server/domain/agents";
 import { getAgentWorkload } from "@/server/domain/overview";
 import { can } from "@/server/domain/policy";
 import { listHeldMessages } from "@/server/domain/agent-messaging";
@@ -95,12 +99,24 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
   const revokedListed = listed.filter((agent) => agent.revokedAt).length;
   const children = new Map<string, ListedAgent[]>();
   for (const agent of listed) if (agent.parentAgentId) children.set(agent.parentAgentId, [...(children.get(agent.parentAgentId) ?? []), agent]);
+  // An agent may run hundreds: its page-long list folds to the ones at work now, unless a person asks for all of them.
+  const wholeFamily = queryParam(query.family);
+  const shownOf = (parentId: string) => {
+    const all = children.get(parentId) ?? [];
+    if (all.length <= SUBAGENTS_SHOWN || wholeFamily === parentId) return all;
+    const first = new Set(
+      [...all].sort((a, b) => Number(b.live) - Number(a.live) || (b.lastSeenAt?.getTime() ?? 0) - (a.lastSeenAt?.getTime() ?? 0)).slice(0, SUBAGENTS_SHOWN),
+    );
+    // What a link pointed at, and what holds work, always shows.
+    return all.filter((agent) => first.has(agent) || agent.id === focused?.id || (loadById.get(agent.id)?.claimed ?? 0) > 0);
+  };
   // A sub-agent whose parent is not in this view stands on its own row.
   const ordered = listed
     .filter((agent) => !agent.parentAgentId || !listedIds.has(agent.parentAgentId))
-    .flatMap((agent) => [agent, ...(agent.parentAgentId ? [] : (children.get(agent.id) ?? []))]);
+    .flatMap((agent) => [agent, ...(agent.parentAgentId ? [] : shownOf(agent.id))]);
   const parents = agents.filter((agent) => !agent.parentAgentId && !agent.revokedAt).map(({ id, name }) => ({ id, name }));
 
+  const now = new Date();
   // The server's standing: a sub-agent lapses with its parent and never has more access than it, and an
   // approver who left or was demoted shows here exactly as every request is told.
   const rows = ordered.map((agent) => {
@@ -116,6 +132,8 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
       status,
       // Drawn under its parent only when the parent is in this view too.
       nested: !!parent && listedIds.has(parent.id),
+      // By the rule extending is held to; nothing is offered to one whose approver left, or already at the longest.
+      extensions: status !== "approver_left" && canExtend(ctx.actor, agent) ? longerLifetimes(agent.accessExpiresAt, now.getTime()).map((days) => ({ days, endsOn: formatLongDay(addDays(now, days)) })) : [],
       // By the rule the revoke itself is held to; revoking a parent takes its sub-agents with it.
       revocable: status !== "revoked" && canRevoke(ctx.actor, agent, parent),
       // Only revoked agents are archived, and back again.
@@ -235,10 +253,12 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule">
-                {rows.map(({ agent, parent, nested, endsAt, endsWithParent, level, status, revocable, archivable, unarchivable }) => {
+                {rows.map(({ agent, parent, nested, endsAt, endsWithParent, level, status, extensions, revocable, archivable, unarchivable }) => {
                   const load = loadById.get(agent.id);
                   const holding = load?.claimed ?? 0;
                   const running = (children.get(agent.id) ?? []).filter((child) => !child.revokedAt).length;
+                  const family = children.get(agent.id)?.length ?? 0;
+                  const shown = family ? shownOf(agent.id).length : 0;
                   const hook = hookByAgent.get(agent.id);
                   return (
                     <tr
@@ -269,6 +289,19 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                               </p>
                             )}
                             {running > 0 && <p className="text-xs text-muted">Runs {pluralize(running, "sub-agent")}</p>}
+                            {family > SUBAGENTS_SHOWN && (shown < family || wholeFamily === agent.id) && (
+                              <p className="text-xs whitespace-nowrap text-muted">
+                                {shown < family && `Showing ${shown} of ${family} · `}
+                                <Link
+                                  href={routes.agents(slug, { archived: showArchived ? "1" : undefined, family: shown < family ? agent.id : undefined })}
+                                  scroll={false}
+                                  className="font-semibold text-accent-ink link"
+                                >
+                                  {shown < family ? "Show all" : "Show fewer"}
+                                  <span className="sr-only"> sub-agents of {agent.name}</span>
+                                </Link>
+                              </p>
+                            )}
                             {agent.sharesParentKey ? (
                               // Detected: it connects with its agent's credential and names itself, so it has none of its own.
                               <p className="text-xs whitespace-nowrap text-muted">Detected · shares {parent?.name}&apos;s key</p>
@@ -293,6 +326,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                       <td className={TD}>
                         <AccessEnds endsAt={endsAt} revokedAt={agent.revokedAt} status={status} />
                         {endsWithParent && parent && <span className="block">with {parent.name}</span>}
+                        {extensions.length > 0 && <ExtendAccess slug={slug} agent={{ id: agent.id, name: agent.name }} ended={status === "expired"} subagents={running} choices={extensions} />}
                       </td>
                       <td className="px-3 py-3 text-right font-semibold text-ink">{holding}</td>
                       <td className="px-3 py-3 text-right font-semibold text-ink">{load?.completedLast7Days ?? 0}</td>

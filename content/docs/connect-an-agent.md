@@ -87,7 +87,15 @@ Any member can connect an agent up to Write. Only owners and admins can grant Ad
 
 Access tokens last an hour and the client refreshes them on its own until the lifetime you chose runs out. `whoami` returns `accessEndsAt`, and the Agents page shows when each agent's access ends.
 
-To renew an agent, or to change its level, connect it again and choose it under **Connect as** in the same workspace. The dialog lists your own agents there, each with its sub-agents and how many tasks it has claimed, and picks the one you last approved this client as. That renews the same agent: its history, watches, sub-agents and claims stay. Typing a new name that one of your agents already has does the same, and the dialog says so first; a name one of your sub-agents goes by gets a warning too, since a new agent of that name is a different agent from the sub-agent (to act as the sub-agent, connect as its parent and pass `actingAs`). Renewing cuts off the old connection's tokens, but only once the new approval succeeds, so a renewal that fails leaves the old connection working.
+### Extending access
+
+To give an agent more time, click **Extend** beside its end date on the Agents page and choose how long access lasts from today: 1, 7, 30 or 90 days, or 1 year. Only choices that add time are offered. The agent stays connected at the same level, its sub-agents' access moves with it, and nobody signs in again. You can extend the agents you approved; owners and admins can extend any agent. An agent cannot extend itself or another agent.
+
+You can extend an agent whose access already ended, too. It works again as soon as its app next connects. Some apps drop their sign-in once access ends; then connect the agent again, as below.
+
+### Renewing, or changing the level
+
+To renew an agent by connecting it, or to change its level, connect it again and choose it under **Connect as** in the same workspace. The dialog lists your own agents there, each with its sub-agents and how many tasks it has claimed, and picks the one you last approved this client as. That renews the same agent: its history, watches, sub-agents and claims stay. Typing a new name that one of your agents already has does the same, and the dialog says so first; a name one of your sub-agents goes by gets a warning too, since a new agent of that name is a different agent from the sub-agent (to act as the sub-agent, connect as its parent and pass `actingAs`). Renewing cuts off the old connection's tokens, but only once the new approval succeeds, so a renewal that fails leaves the old connection working.
 
 If work was claimed under the wrong agent (say a client reconnected as "Claude" when you meant "Content agent"), connect as the agent that should have it and tick it under **Take over the work of**. Every open task the other agent and its sub-agents claimed moves to this one, with any open question on it, whose answer then reaches the new agent. The other agent stays connected unless you also tick **Also revoke**. Only the person who approved both agents, or a workspace owner or admin, can move one's work to the other.
 

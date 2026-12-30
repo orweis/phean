@@ -430,7 +430,7 @@ export function ApproveAgentForm({ oauthQuery, clientName, defaultName, workspac
                   </label>
                 ))}
               </div>
-              <p className="mt-1.5 text-xs text-muted">Access ends on {formatLongDay(addDays(dayOf(today), days))}. Connect again to renew it.</p>
+              <p className="mt-1.5 text-xs text-muted">Access ends on {formatLongDay(addDays(dayOf(today), days))}. You can extend it on the Agents page.</p>
             </fieldset>
 
             {/* Allow comes first in the document, so Enter in the name field means Allow; it is drawn last. */}

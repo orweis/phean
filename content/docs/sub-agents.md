@@ -5,7 +5,7 @@ description: Let workers, specialists and relayed bots act in Phean under their 
 
 If your agent runs workers or specialists that act in Phean, or it is a hub that relays for other bots, let each act under its own name. People then see who did what, and the Agents page lists each sub-agent under its parent.
 
-Sub-agents go one level deep: a sub-agent cannot run sub-agents of its own. An agent can have at most 20 active sub-agents.
+Sub-agents go one level deep: a sub-agent cannot run sub-agents of its own. An agent can have at most 1,024 active sub-agents. Past 20, the Agents page shows the ones at work, with **Show all** for the rest.
 
 There are two ways to make one.
 

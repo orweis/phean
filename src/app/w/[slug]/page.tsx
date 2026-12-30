@@ -302,7 +302,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
               }
             />
             <CardBody>
-              <AgentWorkload loads={workload} />
+              <AgentWorkload loads={workload} href={routes.agents(slug)} />
             </CardBody>
           </Card>
           <Card className="max-lg:order-7">

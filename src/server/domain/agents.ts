@@ -17,7 +17,7 @@ import { service } from "./service";
 
 /**
  * Agents: the framework's, with Phean's analytics around approving one and around its first calls.
- * Turning a credential into an agent, renewal, sub-agents, revoking and handing work over are all in
+ * Turning a credential into an agent, renewal, extending its access, sub-agents, revoking and handing work over are all in
  * `@byo/core/domain`.
  */
 export {
@@ -29,10 +29,12 @@ export {
   archiveRevokedAgents,
   assertCanTransferClaims,
   authenticateAgentToken,
+  canExtend,
   canRevoke,
   canTransferClaims,
   createAgent,
   createSubagent,
+  extendAgent,
   findLastApprovedAgent,
   findReconnectableAgent,
   findRenewableAgent,
@@ -41,7 +43,6 @@ export {
   listAgents,
   listMemberNames,
   listOwnAgents,
-  MAX_SUBAGENTS,
   type OAuthTokenFacts,
   type OwnAgent,
   resolveNamedSubagent,

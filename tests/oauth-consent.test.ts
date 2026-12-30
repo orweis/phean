@@ -346,5 +346,7 @@ describe("the agents a typed name runs into", () => {
     expect(consentAgentDetails(claude)).toBe("Sub-agent: Deck writer · 0 open claims · last connected from another client");
     expect(consentAgentDetails(agent("Bare", [], { openClaims: 1, sameClient: true, expired: true }))).toBe("No sub-agents · 1 open claim · last connected from this client · access ended");
     expect(consentAgentDetails(content)).toContain("Sub-agents: deck  WRITER, Researcher");
+    const many = Array.from({ length: 1024 }, (_, i) => `w${i}`);
+    expect(consentAgentDetails(agent("Hub", many))).toContain("w8, w9 and 1014 more · ");
   });
 });
