@@ -442,8 +442,10 @@
   }
 
   html {
-    /* The glass header is sticky: focused items and anchors stop below it, never under it. */
-    scroll-padding-top: 7.5rem;
+    /* The sticky glass header's height: its bar and tab rail, and the open section's row of pages when there is one. */
+    --header-h: 6.5rem;
+    /* Focused items and anchors stop below it, never under it. */
+    scroll-padding-top: calc(var(--header-h) + 1rem);
     -webkit-tap-highlight-color: transparent;
 
     /*
@@ -455,9 +457,20 @@
     }
   }
 
+  html:has([data-section-pages]) {
+    --header-h: 8.75rem;
+  }
+
   html,
   body {
     overflow-x: clip;
+  }
+
+  /* On a phone the page holds still behind an open sheet or peek, so a swipe never moves the list underneath. */
+  @media (width < 40rem) {
+    html:has(details[open] > [data-scrim], details[open] > span > [data-scrim], dialog[data-peek][open]) {
+      overflow: hidden;
+    }
   }
 
   body {
@@ -625,6 +638,65 @@
     [data-selected] [data-card] [data-quiet-actions] > * {
       opacity: 1;
     }
+  }
+}
+
+/*
+ * Under a finger a board card opens its task wherever it is tapped, not only on the title's one line;
+ * its other links and buttons sit above that.
+ */
+@layer components {
+  @media (pointer: coarse) {
+    [data-card] {
+      position: relative;
+    }
+
+    [data-card] a[data-task-link]::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+
+    [data-card] :is(a:not([data-task-link]), button, summary) {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  /* A form in a phone's sheet keeps its Save and Cancel in view while its fields scroll. */
+  @media (width < 40rem) {
+    [data-sheet] :has(> [data-popover-cancel]) {
+      position: sticky;
+      /* Down over the sheet's own padding, so no field shows through beneath it. */
+      bottom: -1rem;
+      z-index: 1;
+      margin: 0 -1rem -1rem;
+      padding: 0.625rem 1rem 0.875rem;
+      border-top: 1px solid var(--color-rule);
+      background-color: var(--color-panel);
+    }
+
+    /* With a message under it. */
+    [data-sheet] :has(> [data-popover-cancel]):not(:last-child) {
+      margin-bottom: 0;
+    }
+  }
+
+  /* The way back up from a page: one small line of text, with a finger's height around it. */
+  @media (pointer: coarse) {
+    nav[aria-label="Breadcrumb"] a {
+      padding-block: 0.875rem;
+      margin-block: -0.875rem;
+    }
+  }
+}
+
+/* iOS zooms the page into a field smaller than 16px and leaves it there. Outside the layers, so it wins over a size utility. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: 1rem;
   }
 }
 

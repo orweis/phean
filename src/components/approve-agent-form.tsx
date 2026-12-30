@@ -424,7 +424,7 @@ export function ApproveAgentForm({ oauthQuery, clientName, defaultName, workspac
               <legend className="mb-1.5 text-xs font-semibold text-ink-2">Access lasts</legend>
               <div className={SEGMENTED}>
                 {AGENT_LIFETIME_DAYS.map((option) => (
-                  <label key={option} className={cx(RADIO_SEGMENT, "whitespace-nowrap")}>
+                  <label key={option} className={cx(RADIO_SEGMENT, "whitespace-nowrap max-[24rem]:px-1.5!")}>
                     <input type="radio" name="lifetimeDays" value={option} checked={days === option} onChange={() => setDays(option)} className="sr-only" />
                     {lifetimeLabel(option)}
                   </label>

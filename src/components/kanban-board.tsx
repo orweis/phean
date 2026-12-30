@@ -5,6 +5,7 @@ import { archiveDoneTasksAction } from "@/app/w/[slug]/actions";
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
 import { SWIMLANE_META, SWIMLANES, swimlaneOf, type BoardRows, type Swimlane } from "@/lib/swimlanes";
+import { carriedFilters, type TaskQuery } from "@/lib/task-views";
 import type { Stage } from "@/lib/workflow";
 import type { Board } from "@/server/domain/overview";
 import type { TaskView } from "@/server/domain/tasks";
@@ -108,14 +109,14 @@ export function phoneLane(board: Board, asked: string | undefined): string {
  * a time, held in the URL so a refresh keeps it, with the chosen lane's chip scrolled to the middle
  * of the picker. Each card's ⋯ menu moves it to any stage.
  */
-function LanePicker({ board, slug, goalId, shown }: { board: Board; slug: string; goalId?: string; shown: string }) {
+function LanePicker({ board, slug, query, shown }: { board: Board; slug: string; query: TaskQuery; shown: string }) {
   return (
-    <ChipRail label="Lane" selected={shown} className="sticky top-[6.75rem] z-20 -mx-1 mb-4 px-1 py-1 md:hidden">
+    <ChipRail label="Lane" selected={shown} className="sticky top-(--header-h) z-20 -mx-1 mb-4 px-1 py-1 md:hidden">
       <div className={cx(SEGMENTED, "w-max min-w-full")}>
         {board.columns.map(({ stage, tasks }) => (
           <Link
             key={stage.key}
-            href={routes.board(slug, { goal: goalId, lane: stage.key })}
+            href={routes.board(slug, { ...carriedFilters(query), lane: stage.key })}
             scroll={false}
             replace
             aria-current={stage.key === shown ? "page" : undefined}
@@ -134,10 +135,8 @@ interface KanbanBoardProps {
   slug: string;
   canWrite: boolean;
   goals?: readonly GoalOption[];
-  /** The goal filter, kept when the phone's lane picker switches lanes. */
-  goalId?: string;
-  /** The `?lane=` a phone asked for. */
-  lane?: string;
+  /** The page's query: the `?lane=` a phone asked for, and the filters its lane picker keeps. */
+  query?: TaskQuery;
   /** Split each lane into the People and Agents rows (the default), or show it as one list. */
   rows?: BoardRows;
 }
@@ -149,13 +148,13 @@ interface KanbanBoardProps {
  * link to the next, so keyboard users need not tab through every card. More than four lanes
  * scroll sideways on a wide screen rather than squeeze.
  */
-export function KanbanBoard({ board, slug, canWrite, goals = [], goalId, lane, rows = "split" }: KanbanBoardProps) {
+export function KanbanBoard({ board, slug, canWrite, goals = [], query = {}, rows = "split" }: KanbanBoardProps) {
   const split = rows === "split";
-  const shownOnPhone = phoneLane(board, lane);
+  const shownOnPhone = phoneLane(board, query.lane);
   const many = board.columns.length > 4;
   return (
     <>
-      <LanePicker board={board} slug={slug} goalId={goalId} shown={shownOnPhone} />
+      <LanePicker board={board} slug={slug} query={query} shown={shownOnPhone} />
       <div
         data-lanes={board.columns.length}
         className={cx(
@@ -199,14 +198,14 @@ export function KanbanBoard({ board, slug, canWrite, goals = [], goalId, lane, r
               */}
               <header
                 className={cx(
-                  "z-10 bg-paper pb-2.5 md:sticky md:top-[6.75rem]",
+                  "z-10 bg-paper pb-2.5 md:sticky md:top-[calc(var(--header-h)+0.25rem)]",
                   many && "xl:top-0",
                   split && "xl:col-start-1 xl:row-span-3 xl:row-start-1 xl:self-start",
                 )}
               >
                 <span aria-hidden className={`block h-1 rounded-full ${STATION_STYLE[stage.kind].fill}`} />
                 <div className="mt-2.5 flex h-8 items-center gap-2 px-1">
-                  <h2 id={`lane-${stage.key}`} tabIndex={-1} className="min-w-0 scroll-mt-32 truncate text-sm font-bold text-ink outline-none" title={stage.label}>
+                  <h2 id={`lane-${stage.key}`} tabIndex={-1} className="min-w-0 scroll-mt-2 truncate text-sm font-bold text-ink outline-none" title={stage.label}>
                     {stage.label}
                   </h2>
                   <span data-count className="figure inline-flex h-5 shrink-0 items-center rounded-full bg-fill px-2 text-xs font-semibold text-ink-2">

@@ -31,8 +31,8 @@ test("the overview leads with status, the line and the goal map", async ({ page 
   // A task with an open question is answered in the card above, so its controls show only there.
   await expect(card(page, "Next actions").locator("li[data-task]")).not.toHaveCount(0);
   await expect(card(page, "Next actions")).not.toContainText("Chase three overdue invoices");
-  // Each track's title leads to its goal.
-  await expect(onLine("Chase three overdue invoices").getByRole("link", { name: "Chase three overdue invoices" })).toHaveAttribute("href", /\/w\/globex\/goals\//);
+  // Each track's title opens its task.
+  await expect(onLine("Chase three overdue invoices").getByRole("link", { name: "Chase three overdue invoices" })).toHaveAttribute("href", /\/w\/globex\/tasks\//);
 
   const map = card(page, "Goal map");
   await expect(map.getByRole("link", { name: "Launch the partner portal" })).toBeVisible();

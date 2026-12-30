@@ -25,21 +25,21 @@ const dayLabel = (day: string) => dayOf(day).toLocaleDateString("en-US", { weekd
 function CalendarTask({ task, slug }: { task: TaskView; slug: string }) {
   const late = isLate(task);
   return (
-    <li className="flex min-w-0 items-start gap-1.5 text-xs leading-4">
-      <StationDot status={task.status} className="mt-1" />
-      <span className="min-w-0">
+    <li className="flex min-w-0 items-start gap-1.5 text-xs leading-4 max-sm:text-sm">
+      <StationDot status={task.status} className="mt-1 max-sm:mt-3.5" />
+      <span className="min-w-0 max-sm:flex-1">
         <TaskPeekLink
           slug={slug}
           taskId={task.id}
           className={cx(
-            "break-words hover:underline data-selected:rounded-xs data-selected:bg-accent-tint data-selected:outline-2 data-selected:outline-accent",
+            "break-words hover:underline max-sm:block max-sm:py-2.5 data-selected:rounded-xs data-selected:bg-accent-tint data-selected:outline-2 data-selected:outline-accent",
             late ? "font-semibold text-late-ink" : task.status === "done" ? "text-muted line-through" : "text-ink",
           )}
         >
           {task.title}
           {late && <span className="sr-only"> (late)</span>}
         </TaskPeekLink>
-        {task.inputRequest && <WaitingNote kind={task.inputRequest.kind} className="block" />}
+        {task.inputRequest && <WaitingNote kind={task.inputRequest.kind} className="block max-sm:-mt-1.5 max-sm:pb-2" />}
       </span>
     </li>
   );
@@ -50,18 +50,18 @@ function DayTasks({ tasks, slug }: { tasks: readonly TaskView[]; slug: string })
   const more = tasks.slice(PER_DAY);
   return (
     <>
-      <ul className="space-y-1">
+      <ul className="space-y-1 max-sm:space-y-0">
         {shown.map((task) => (
           <CalendarTask key={task.id} task={task} slug={slug} />
         ))}
       </ul>
       {more.length > 0 && (
         <details className="group/more mt-1">
-          <summary className="cursor-pointer list-none text-xs font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+          <summary className="cursor-pointer list-none text-xs font-semibold text-ink-2 max-sm:py-2.5 hover:text-ink [&::-webkit-details-marker]:hidden">
             <span className="group-open/more:hidden">{more.length} more</span>
             <span className="hidden group-open/more:inline">Fewer</span>
           </summary>
-          <ul className="mt-1 space-y-1">
+          <ul className="mt-1 space-y-1 max-sm:space-y-0">
             {more.map((task) => (
               <CalendarTask key={task.id} task={task} slug={slug} />
             ))}

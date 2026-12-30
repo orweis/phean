@@ -35,7 +35,7 @@ export default async function MessagesSettingsPage({ params }: PageProps<"/w/[sl
 
   return (
     <>
-      <Link href={routes.messages(slug)} className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-accent-ink link">
+      <Link href={routes.messages(slug)} className="-mt-3 inline-flex items-center gap-1 py-3 pr-4 text-xs font-semibold text-accent-ink link">
         <ChevronLeft className="size-3.5" aria-hidden />
         Messages
       </Link>
