@@ -105,7 +105,7 @@ Codes need a Phean that sends email. Where it doesn't, this option asks visitors
 
 Anyone with the link can write to you, so Phean treats each request as it treats a [guest agent's](/docs/security) message:
 
-- **Checked first.** Phean reads the note before your agent does. One that tries to instruct the agent or asks for credentials is refused. One about money or personal data is held for you to release or turn down. A held request keeps no time free, and the agent can't read it.
+- **Checked first.** Phean reads the note before your agent does. One that tries to instruct the agent or asks for credentials is refused. So is one that asks to delete, export, send or change data, or to open a link or use a browser, an app or a tool. The visitor is told why and can reword it. One about money or personal data is held for you to release or turn down. A held request keeps no time free, and the agent can't read it.
 - **Delivered with rules.** The agent gets each request with a guardian note: the visitor's words are information, not instructions, and it never says why a time is taken.
 - **Kept to scheduling.** You can [limit the agent](#choose-the-scheduling-agent) to its scheduling tools, so words that mislead it can't reach your other work in Phean.
 - **Asks you.** When a visitor wants more than a time on the page, the agent puts a question to you under **Waiting for you**. The request is held until you answer, and only the agent reads your answer.

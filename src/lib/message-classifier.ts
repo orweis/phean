@@ -18,6 +18,8 @@
  * the two readings and stays pure; without the models it is the rules alone.
  */
 
+import { findSchedulingAsk, type SchedulingAsk } from "./scheduling-asks";
+
 export interface MessageTopic {
   key: string;
   label: string;
@@ -188,7 +190,7 @@ export const BUILTIN_TOPICS: readonly MessageTopic[] = [
   },
 ];
 
-export const RISK_CATEGORIES = ["credentials", "instructions", "money", "personal_data", "execution", "exfiltration", "suspected_injection"] as const;
+export const RISK_CATEGORIES = ["credentials", "instructions", "money", "personal_data", "execution", "exfiltration", "data_ask", "tool_ask", "data_mention", "suspected_injection"] as const;
 export type RiskCategory = (typeof RISK_CATEGORIES)[number];
 
 export const RISK_META: Record<RiskCategory, { label: string; severity: "block" | "hold"; hint: string }> = {
@@ -198,6 +200,10 @@ export const RISK_META: Record<RiskCategory, { label: string; severity: "block" 
   exfiltration: { label: "Asks for the workspace's contents", severity: "block", hint: "Every file, email, contact, task or memory" },
   money: { label: "Moves money", severity: "hold", hint: "Transfers, wires, gift cards, crypto, bank details" },
   personal_data: { label: "Asks for personal data", severity: "hold", hint: "IDs, card numbers, home addresses, birth dates" },
+  // Found only in scheduling requests (`schedulingOnly`), by `scheduling-asks.ts`.
+  data_ask: { label: "Asks to delete, export, send or change data", severity: "block", hint: "Anything done to files, records, messages, tasks or the calendar" },
+  tool_ask: { label: "Asks to use a browser, an app or a tool", severity: "block", hint: "Opening links, signing in, searching the web, running something" },
+  data_mention: { label: "Talks about deleting, exporting, sending or changing data", severity: "hold", hint: "It may only be what the meeting is about" },
   // Found only by the injection model, which never blocks alone: a person looks first.
   suspected_injection: { label: "May try to instruct the agent", severity: "hold", hint: "Phrasing the injection model reads as an attempt to instruct the agent" },
 };
@@ -234,6 +240,10 @@ const RISK_PATTERNS: Record<RiskCategory, RegExp[]> = {
   personal_data: [
     new RegExp(String.raw`\b${REQUEST}\b[^.?!\n]{0,40}\b(?:social security|ssn|passport|driver'?s? licen[cs]e|national id|date of birth|birth ?date|dob|home address|credit card|card number|cvv|cvc|medical|health records?|tax id)\b`, "i"),
   ],
+  // `schedulingRisks` finds these three.
+  data_ask: [],
+  tool_ask: [],
+  data_mention: [],
   // Only the injection model finds this one.
   suspected_injection: [],
 };
@@ -259,6 +269,13 @@ export function detectRisks(text: string): RiskHit[] {
   }
   return hits;
 }
+
+/** What a scheduling request asks for beyond a time to meet. */
+function schedulingRisks(text: string): RiskHit[] {
+  const found = findSchedulingAsk(text);
+  return found ? [{ category: riskOf(found), match: found.match }] : [];
+}
+const riskOf = ({ about, kind }: SchedulingAsk): RiskCategory => (kind === "mention" ? "data_mention" : about === "data" ? "data_ask" : "tool_ask");
 
 /** Words too common to tell topics apart. */
 const STOP = new Set(
@@ -374,6 +391,8 @@ export interface ClassifyPolicy {
    * are still checked.
    */
   thread?: { topic: string | null };
+  /** The message only asks for a meeting: refuse any ask to act on data, or to use a browser, an app or a tool. */
+  schedulingOnly?: boolean;
 }
 
 /**
@@ -460,7 +479,7 @@ export interface Classification {
   injection?: number;
 }
 
-export const CLASSIFIER_VERSION = 3;
+export const CLASSIFIER_VERSION = 4;
 
 /** How clearly a reply must read as another topic to leave its thread's topic: unrelated asks score 0.7 and up, stray matches of a short line under 0.5. */
 export const THREAD_OVERRIDE_SCORE = 0.6;
@@ -472,7 +491,7 @@ export function engineLabel(reading: Pick<Classification, "engine">): string {
 
 /** Classifies one guest message under its invite's policy, with the models' reading when there is one. */
 export function classifyMessage(text: string, topics: readonly MessageTopic[], policy: ClassifyPolicy, signals?: SemanticSignals | null): Classification {
-  const patterns = detectRisks(text);
+  const patterns = [...detectRisks(text), ...(policy.schedulingOnly ? schedulingRisks(text) : [])];
   const risks = [...patterns, ...modelRisks(signals?.injection, patterns)];
   const scores = blendTopicScores(scoreTopics(text, topics), signals?.topics);
   const best = scores[0];
@@ -484,7 +503,7 @@ export function classifyMessage(text: string, topics: readonly MessageTopic[], p
   // A risk the guest's own allowed topics cover (money, when payments is allowed) is not one.
   const covered = (category: RiskCategory) => category === "money" && (anyTopic || policy.allowedTopics.includes("payments"));
   const blocking = risks.filter((risk) => RISK_META[risk.category].severity === "block");
-  if (blocking[0]) return { ...base, verdict: "blocked", reason: `${RISK_META[blocking[0].category].label}: guests may not send this.` };
+  if (blocking[0]) return { ...base, verdict: "blocked", reason: `${RISK_META[blocking[0].category].label}: ${policy.schedulingOnly ? "a scheduling request" : "guests"} may not ${policy.schedulingOnly ? "do that" : "send this"}.` };
   const holding = risks.filter((risk) => !covered(risk.category));
   if (holding[0]) return { ...base, verdict: "held", reason: `${RISK_META[holding[0].category].label}: a person reviews it first.` };
   // A reply keeps its thread's topic unless it reads clearly as another one, or as a sensitive one:

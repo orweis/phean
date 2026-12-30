@@ -628,7 +628,7 @@ describe("the classifier with its language models", () => {
     const sent = await guestSend(guest, { to: "Scout", subject: "", body: "Would your boss have a gap for a quick natter later?" });
     expect(sent.state).toBe("sent");
     const [row] = await testDb.db.select().from(agentMessages).where(sql`${agentMessages.id} = ${sent.messageId}`);
-    expect(row!.classification).toMatchObject({ engine: "semantic", topic: "scheduling", version: 3 });
+    expect(row!.classification).toMatchObject({ engine: "semantic", topic: "scheduling", version: 4 });
   });
 });
 
