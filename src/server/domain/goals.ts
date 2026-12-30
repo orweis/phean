@@ -1,11 +1,10 @@
 import { and, asc, count, inArray, isNotNull, sql } from "drizzle-orm";
+import { patchOf, publicColumns, queryRows } from "@byo/core/db";
 
 import { GOAL_MAX_DEPTH, GOAL_STATUS_META, type GoalStatus } from "@/lib/domain";
 import { EMPTY_COUNTS, tallyStatus, type TaskCounts, withProgress, type WithProgress } from "@/lib/goal-tree";
 
-import { patchOf, publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
-import { queryRows } from "../db/raw";
 import { goals, tasks, type GoalRow } from "../db/schema";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx } from "./context";
 import { conflict, invalid, notFound } from "./errors";

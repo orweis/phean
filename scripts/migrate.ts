@@ -1,7 +1,6 @@
 import "./env";
 
-import { migrateDatabase } from "../src/server/db/migrate";
-import { resolveDatabaseUrl } from "../src/server/db/url";
+import { migrateDatabase, resolveDatabaseUrl } from "@byo/core/db";
 
 const url = resolveDatabaseUrl();
 const target = url.startsWith("pglite:") ? url : url.replace(/\/\/[^@]*@/, "//***@");

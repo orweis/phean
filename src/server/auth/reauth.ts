@@ -3,12 +3,12 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { isAPIError } from "better-auth/api";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { and, eq, sql } from "drizzle-orm";
+import { withinRateLimit } from "@byo/core/domain";
 
 import type { Db } from "../db/client";
 import { account, rateLimit, twoFactor, user } from "../db/schema";
 import { forbidden } from "../domain/errors";
 import type { Reauth } from "../domain/workspace-deletion";
-import { withinRateLimit } from "../rate-limit";
 import type { Auth } from "./auth";
 
 /** Password attempts allowed per person in a window before re-authentication locks until the window ends. */

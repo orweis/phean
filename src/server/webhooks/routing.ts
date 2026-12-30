@@ -1,10 +1,10 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { liveAgent } from "@byo/core/domain";
 
 import { WATCHED_ENTITY_TYPES, type WatchedEntityType, type WatchReason, type WebhookTopic } from "@/lib/domain";
 
 import type { Db } from "../db/client";
 import { agents, watches, webhookDeliveries, webhooks } from "../db/schema";
-import { liveAgent } from "../domain/agent-liveness";
 import type { Ctx } from "../domain/context";
 
 /** The slice of an event that routing reads. */

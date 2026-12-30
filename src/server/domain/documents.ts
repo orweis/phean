@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 
 import { and, desc, eq } from "drizzle-orm";
+import { matchesTsQuery, prefixTsQuery, publicColumns } from "@byo/core/db";
 
 import { DOCUMENT_FORMAT_META, isTextFormat, type DocumentFormat } from "@/lib/documents";
 import { LIMITS } from "@/lib/domain";
 
-import { publicColumns } from "../db/columns";
-import { matchesTsQuery, prefixTsQuery } from "../db/fts";
 import { newId } from "../db/ids";
 import { documents, goals, tasks, type DocumentRow } from "../db/schema";
 import { blobStore, documentKey } from "../storage/blobs";

@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
+import { matchesTsQuery, prefixTsQuery, publicColumns, tsRank } from "@byo/core/db";
 
 import {
   channelInfo,
@@ -18,8 +19,6 @@ import {
 } from "@/lib/comms";
 import { truncate } from "@/lib/format";
 
-import { publicColumns } from "../db/columns";
-import { matchesTsQuery, prefixTsQuery, tsRank } from "../db/fts";
 import { newId } from "../db/ids";
 import {
   agents,

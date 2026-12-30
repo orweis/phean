@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { queryRows } from "@byo/core/db";
 
-import { queryRows } from "../db/raw";
 import { platformAdminEmails } from "../config";
 import { containsPattern, epochMs } from "./queries";
 import { platformService } from "./service";

@@ -1,8 +1,8 @@
 import { and, desc, eq, gte, inArray, notInArray, or, sql } from "drizzle-orm";
+import { publicColumns } from "@byo/core/db";
 
 import { WAKE_ACTIONS, type EventAction } from "@/lib/activity";
 
-import { publicColumns } from "../db/columns";
 import { events, type EventRow } from "../db/schema";
 import { enqueuePushes } from "../push/routing";
 import { schedulePushes } from "../push/trigger";

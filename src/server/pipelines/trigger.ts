@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { clientAddressOf, withinRateLimit } from "@byo/core/domain";
 
 import type { Db } from "../db/client";
 import { organization, pipelineTriggers } from "../db/schema";
@@ -9,7 +10,6 @@ import { isDomainError } from "../domain/errors";
 import { beginRun, systemContext } from "../domain/pipeline-engine";
 import { RunOptionsInput } from "../domain/schemas";
 import { parseInput } from "../domain/service";
-import { clientAddressOf, withinRateLimit } from "../rate-limit";
 
 export { withinRateLimit };
 

@@ -1,9 +1,11 @@
+import { pingDatabase } from "@byo/core/db";
+import { clientAddressOf } from "@byo/core/domain";
+
 import "server-only";
 
 import { appUrl, emailConfig } from "./config";
 import { auth, joinResourceMetadata, workspaceResourceMetadata } from "./auth/auth";
 import { reauthWith } from "./auth/reauth";
-import { clientAddressOf } from "./rate-limit";
 import { visibleWorkspaces, type Viewer } from "./auth/session";
 import { getDb } from "./db/client";
 import { sendEmail } from "./digest/email";
@@ -14,7 +16,6 @@ import { getWorkspaceOverviews, findInvitation, type InvitationView, type Worksp
 import { createPheanMcpHandler } from "./mcp/handler";
 import { createGuestMcpHandler } from "./mcp/guest";
 import { inviteHost, previewInvite, purgeExpiredMessages, type InviteHost, type InvitePreview } from "./domain/agent-messaging";
-import { pingDatabase } from "./db/health";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
 import { sweepUsageReports } from "./domain/agent-usage";
 import { sweepQueues } from "./domain/queue-engine";

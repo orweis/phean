@@ -1,10 +1,10 @@
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { publicColumns } from "@byo/core/db";
 
 import { WATCHED_ENTITY_TYPES, type WatchedEntityType, type WatchReason } from "@/lib/domain";
 import { routes } from "@/lib/routes";
 
 import { appUrl } from "../config";
-import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agents, events, goals, memories, tasks, watches, webhookDeliveries, webhooks, type WebhookRow } from "../db/schema";
 import { defaultDispatchDeps, postSigned, type DispatchDeps } from "../webhooks/dispatch";

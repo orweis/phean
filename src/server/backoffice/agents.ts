@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { queryRows } from "@byo/core/db";
 
 import { CLIENT_FAMILIES, clientFamily, distinctByWindow, REPORT_DAYS, TREND_WINDOWS, trailingWindows, WINDOW_DAYS, type ClientFamily, type DayWindow } from "@/lib/backoffice";
 import { addDays, dayOf, isoDate, todayIso } from "@/lib/dates";
 import type { AgentAccessLevel } from "@/lib/domain";
 
-import { queryRows } from "../db/raw";
 import { activeActors } from "./queries";
 import { platformService } from "./service";
 

@@ -1,10 +1,10 @@
 import { sql, type SQL } from "drizzle-orm";
+import { queryRows } from "@byo/core/db";
 
 import type { DayWindow } from "@/lib/backoffice";
 import { dayOf } from "@/lib/dates";
 
 import type { Db } from "../db/client";
-import { queryRows } from "../db/raw";
 import { usageSource } from "./rollup";
 
 /**

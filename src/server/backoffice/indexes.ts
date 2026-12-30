@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
+import { queryRows } from "@byo/core/db";
 
 import type { Db } from "../db/client";
-import { queryRows } from "../db/raw";
 
 /**
  * Indexes on busy tables the backoffice reads, built outside the migrations on purpose. Migrations

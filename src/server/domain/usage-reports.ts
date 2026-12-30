@@ -1,11 +1,11 @@
 import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
+import { publicColumns } from "@byo/core/db";
 
 import { DAY_MS } from "@/lib/dates";
 import { toMicros } from "@/lib/queues";
 import { sharedPlans, type SharedPlan } from "@/lib/usage";
 
-import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agents as agentRows, events, queueItems, usagePlans, usageReporters, usageReports, type UsageReportRow } from "../db/schema";
 import type { ListedAgent } from "./agents";

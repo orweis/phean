@@ -1,5 +1,6 @@
 import { and, desc, eq, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
+import { queryRows } from "@byo/core/db";
 
 import {
   BACKOFFICE_PAGE_SIZE,
@@ -25,7 +26,6 @@ import { addDays, dayOf, isoDate, todayIso } from "@/lib/dates";
 import { OPEN_TASK_STATUSES, type AgentAccessLevel, type TaskStatus } from "@/lib/domain";
 
 import type { Db } from "../db/client";
-import { queryRows } from "../db/raw";
 import { organization, tasks } from "../db/schema";
 import { DomainError, forbidden } from "../domain/errors";
 import { CONTENT_REVEAL, contentGrant } from "./audit";
