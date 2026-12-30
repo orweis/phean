@@ -48,7 +48,6 @@ import { listMemberships } from "@/server/domain/tenants";
 import { registerWebhook } from "@/server/domain/webhooks";
 import { saveWorkflow } from "@/server/domain/workflow";
 import {
-  AGENT_KEYED_TABLES,
   clearPendingWorkspaceBlobs,
   clearWorkspaceBlobs,
   DELETE_ATTEMPTS_PER_ADDRESS,
@@ -70,6 +69,11 @@ import { connectOAuthAgent, createOAuthServer, jsonPost, refresh, OAUTH_RESOURCE
 import { deviceFor } from "./support/push";
 
 const PASSWORD = "correct-horse-battery";
+
+/** The tenant tables the framework's deletion empties itself, around Phean's `WORKSPACE_TABLES`. */
+const FRAMEWORK_TABLES = ["webhook_deliveries", "webhooks", "watches", "realtime_streams", "document_blobs", "events", "agents", "invitation", "member"];
+/** Better Auth's rows it deletes by the agent they name. */
+const AGENT_KEYED_TABLES = ["oauth_access_token", "oauth_refresh_token", "oauth_consent"];
 
 let shared: TestDb;
 let server: OAuthServer;
@@ -283,7 +287,7 @@ describe("deleting a workspace", () => {
   });
 
   it("covers every table that names a workspace: a new tenant table must be added to the deletion", () => {
-    const covered = new Set(WORKSPACE_TABLES.map(({ table }) => getTableConfig(table).name));
+    const covered = new Set([...FRAMEWORK_TABLES, ...WORKSPACE_TABLES.map(({ table }) => getTableConfig(table).name)]);
     const kept = new Set(KEPT_AFTER_DELETION.map((table) => getTableConfig(table).name));
     for (const { name, column } of tablesWithWorkspaceColumn()) {
       expect(covered.has(name) || kept.has(name), `${name} has ${column} but is not in WORKSPACE_TABLES or KEPT_AFTER_DELETION`).toBe(true);
@@ -297,9 +301,9 @@ describe("deleting a workspace", () => {
 
   it("knows every table in the schema: a new table must say whether a workspace owns its rows", () => {
     const names = (tables: readonly PgTable[]) => new Set(tables.map((table) => getTableConfig(table).name));
-    const covered = names(WORKSPACE_TABLES.map(({ table }) => table));
+    const covered = new Set([...FRAMEWORK_TABLES, ...names(WORKSPACE_TABLES.map(({ table }) => table))]);
     const kept = names(KEPT_AFTER_DELETION);
-    const agentKeyed = names(AGENT_KEYED_TABLES);
+    const agentKeyed = new Set(AGENT_KEYED_TABLES);
     /**
      * Every other table, and why the lists above leave it out. A table that appears in the schema in none
      * of these lists fails here, whatever its columns are called.
