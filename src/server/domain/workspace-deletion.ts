@@ -6,6 +6,10 @@ import type { z } from "zod";
 import type { DeletionCounts } from "@/lib/workspace-deletion";
 
 import {
+  openingsPages,
+  openingsRequests,
+  openingsRoundParties,
+  openingsRounds,
   agentGuests,
   agentInvites,
   agentMessages,
@@ -79,6 +83,10 @@ export const WORKSPACE_TABLES: readonly TenantTable[] = [
   { table: pipelineTriggers, column: pipelineTriggers.tenantId },
   { table: pipelineVersions, column: pipelineVersions.tenantId },
   { table: pipelines, column: pipelines.tenantId },
+  { table: openingsRequests, column: openingsRequests.tenantId },
+  { table: openingsPages, column: openingsPages.tenantId },
+  { table: openingsRoundParties, column: openingsRoundParties.tenantId },
+  { table: openingsRounds, column: openingsRounds.tenantId },
   { table: agentMessages, column: agentMessages.tenantId },
   { table: agentGuests, column: agentGuests.tenantId },
   { table: agentInvites, column: agentInvites.tenantId },

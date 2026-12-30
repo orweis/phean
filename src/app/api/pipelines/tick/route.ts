@@ -1,11 +1,11 @@
 import { cronAuthorized, cronUnauthorized } from "@/server/cron";
-import { clearDeletedWorkspaceFilesNow, purgeExpiredMessagesNow, rollUpUsageIfDue, sweepPipelinesNow, sweepQueuesNow, sweepUsageReportsNow } from "@/server/entry";
+import { clearDeletedWorkspaceFilesNow, purgeExpiredMessagesNow, rollUpUsageIfDue, sweepOpeningsNow, sweepPipelinesNow, sweepQueuesNow, sweepUsageReportsNow } from "@/server/entry";
 
 /**
  * Vercel Cron calls this every minute: it applies pipelines' time limits (a person stop's reminder
  * half way, its default at the limit; an agent stop that ran out of time fails) and starts the runs
  * schedules call for. It looks at every running Smart Queue too, to ask its orchestrator for a plan
- * and wake its workers, and reminds agents whose usage report is overdue. Once an hour it also rolls usage up for the backoffice (`rollUpUsageIfDue`). It also retries deleting deleted workspaces' files from the blob store, and deletes agent messages past their workspace's retention. Authorized by `cronAuthorized` (`Authorization: Bearer $CRON_SECRET`).
+ * and wake its workers, and reminds agents whose usage report is overdue. For Openings it asks for availability that is due, and closes requests and rounds past their time. Once an hour it also rolls usage up for the backoffice (`rollUpUsageIfDue`). It also retries deleting deleted workspaces' files from the blob store, and deletes agent messages past their workspace's retention. Authorized by `cronAuthorized` (`Authorization: Bearer $CRON_SECRET`).
  */
 export const maxDuration = 60;
 
@@ -26,8 +26,9 @@ export async function GET(request: Request): Promise<Response> {
   const sweep = await part("pipelines", sweepPipelinesNow, failed);
   const queues = await part("queues", sweepQueuesNow, failed);
   const usageReports = await part("usage reports", sweepUsageReportsNow, failed);
+  const openings = await part("openings", sweepOpeningsNow, failed);
   const rollup = await part("rollup", rollUpUsageIfDue, failed);
   const deletedWorkspaceFiles = await part("workspace files", clearDeletedWorkspaceFilesNow, failed);
   const expiredMessages = await part("messages", purgeExpiredMessagesNow, failed);
-  return Response.json({ ...sweep, queues, usageReports, rollup, deletedWorkspaceFiles, expiredMessages, ...(failed.length && { failed }) }, { status: failed.length ? 500 : 200 });
+  return Response.json({ ...sweep, queues, usageReports, openings, rollup, deletedWorkspaceFiles, expiredMessages, ...(failed.length && { failed }) }, { status: failed.length ? 500 : 200 });
 }

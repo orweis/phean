@@ -34,6 +34,8 @@ import {
   saveMessagingTopic,
   testClassifier,
 } from "@/server/domain/agent-messaging";
+import { callOffRound } from "@/server/domain/opening-rounds";
+import { answerSchedulingRequest, createOpeningsPage, deleteOpeningsPage, reviewSchedulingRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { saveDigestSubscription, stopDigestSubscription } from "@/server/domain/digest";
 import { attachDocument, deleteDocument, updateDocument } from "@/server/domain/documents";
 import { createGoal, setGoalStatus, updateGoal } from "@/server/domain/goals";
@@ -155,6 +157,15 @@ export const saveUsageReportingAction = tenantAction(saveUsageReporting, { succe
 export const defineQueueAction = tenantAction(defineQueue, { redirectTo: (queue, ctx) => routes.queue(ctx.tenant.slug, queue.id, { view: "settings" }) });
 export const updateQueueAction = tenantAction(updateQueue, { success: "Saved. The orchestrator plans by it from its next pass." });
 export const setQueueStatusAction = tenantAction(setQueueStatus, { success: (queue) => `“${queue.name}” is now ${QUEUE_STATUS_META[queue.status].label.toLowerCase()}.` });
+// Openings
+export const createOpeningsPageAction = tenantAction(createOpeningsPage, { redirectTo: (page, ctx) => routes.openingsPage(ctx.tenant.slug, page.id) });
+export const updateOpeningsPageAction = tenantAction(updateOpeningsPage, { success: "Saved." });
+export const setOpeningsStatusAction = tenantAction(updateOpeningsPage, { success: (page) => (page.status === "live" ? "Live." : "Paused.") });
+export const deleteOpeningsPageAction = tenantAction(deleteOpeningsPage, { redirectTo: (_page, ctx) => routes.openings(ctx.tenant.slug) });
+export const answerSchedulingRequestAction = tenantAction(answerSchedulingRequest, { success: "Answered." });
+export const reviewSchedulingRequestAction = tenantAction(reviewSchedulingRequest, { success: ({ state }) => (state === "declined" ? "Turned down." : "Passed to the scheduling agent.") });
+export const callOffRoundAction = tenantAction(callOffRound, { success: "Called off." });
+
 export const saveQueueWorkerAction = tenantAction(saveQueueWorker, { success: "Saved." });
 export const removeQueueWorkerAction = tenantAction(removeQueueWorker, { success: "Taken off the queue." });
 export const addQueueTaskAction = tenantAction(addQueueTask, { success: "On the queue." });

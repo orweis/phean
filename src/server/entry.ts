@@ -17,6 +17,8 @@ import { getWorkspaceOverviews, findInvitation, type InvitationView, type Worksp
 import { createPheanMcpHandler } from "./mcp/handler";
 import { createGuestMcpHandler } from "./mcp/guest";
 import { inviteHost, previewInvite, purgeExpiredMessages, type InviteHost, type InvitePreview } from "./domain/agent-messaging";
+import { answerAsVisitor, publicPage, requestByToken, submitRequest, sweepOpenings } from "./domain/openings";
+import { sweepRounds } from "./domain/opening-rounds";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
 import { sweepUsageReports } from "./domain/agent-usage";
 import { sweepQueues } from "./domain/queue-engine";
@@ -149,3 +151,18 @@ export async function rollUpUsageIfDue(now = new Date()): Promise<{ ran: boolean
     return { ran: false };
   }
 }
+
+/** A live scheduling page as strangers see it, by its address; null when there is none. */
+export const openingsPageByHandle = (handle: string): ReturnType<typeof publicPage> => publicPage(getDb(), handle);
+
+/** A stranger's request on a scheduling page, from the page itself. */
+export const requestOpening = (input: unknown, headers: Headers, verified: string[]): ReturnType<typeof submitRequest> => submitRequest(getDb(), input, { address: clientAddressOf(headers), source: "page", verified });
+/** Whether visitors can verify their email address here, or only sign in. */
+export const sendsVisitorCodes = (): boolean => emailConfig() !== null;
+
+/** One request, for the visitor holding its token. */
+export const openingRequestByToken = (token: string): ReturnType<typeof requestByToken> => requestByToken(getDb(), token);
+export const answerOpeningAsVisitor = (token: string, answer: { accept?: string; cancel?: boolean }): ReturnType<typeof answerAsVisitor> => answerAsVisitor(getDb(), token, answer);
+
+/** The cron run that asks for overdue availability, expires and deletes old requests, and closes rounds past their end (from the pipelines tick). */
+export const sweepOpeningsNow = async (): Promise<Awaited<ReturnType<typeof sweepOpenings>> & Awaited<ReturnType<typeof sweepRounds>>> => ({ ...(await sweepOpenings(getDb())), ...(await sweepRounds(getDb())) });

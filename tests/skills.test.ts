@@ -62,6 +62,7 @@ const SKILLS = {
   "phean-onboarding": read("phean-onboarding"),
   "phean-comms": read("phean-comms"),
   "phean-agent-messaging": read("phean-agent-messaging"),
+  "phean-openings": read("phean-openings"),
 };
 /** Every skill folder in the repository that is on: what the MCP server must serve. */
 const SKILL_FOLDERS = readdirSync(SKILLS_DIR).filter((name) => !SKILLS_OFF.includes(name)).sort();
@@ -90,6 +91,10 @@ const VALUES = [
   ...OFF_TOPIC_ACTIONS,
   // The guest endpoint's own tools, which the agent messaging skill teaches the guest side of.
   ...GUEST_TOOL_NAMES,
+  // Openings' delivery reasons.
+  "refresh_openings",
+  "scheduling_request",
+  "scheduling_round",
   // Smart Queues: their delivery reasons, item states and why a pass is wanted.
   "queue_work",
   "plan_queue",

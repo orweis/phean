@@ -39,7 +39,7 @@ import type { Ctx } from "@/server/domain/context";
 import { JoinAsGuestInput } from "@/server/domain/schemas";
 import { inTenant } from "@/server/domain/context";
 import { registerWebhook } from "@/server/domain/webhooks";
-import { createGuestMcpHandler, GUEST_INSTRUCTIONS, GUEST_TOOL_NAMES } from "@/server/mcp/guest";
+import { createGuestMcpHandler, GUEST_INSTRUCTIONS, GUEST_MESSAGING_TOOL_NAMES, GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { isRoutable, routeEvent } from "@byo/core/webhooks";
 
@@ -212,7 +212,7 @@ describe("guest invites and the handshake", () => {
     expect(guide).toContain(`"inviteToken": "${token}"`);
     expect(guide).toContain("**Scout**");
     expect(guide).toContain("Mornings only");
-    for (const tool of GUEST_TOOL_NAMES) expect(guide).toContain(tool);
+    for (const tool of GUEST_MESSAGING_TOOL_NAMES) expect(guide).toContain(tool);
     const fields = Object.keys(JoinAsGuestInput.shape).filter((field) => field !== "inviteToken");
     for (const field of fields) expect(guide).toContain(`"${field}"`);
     expect(guide).toContain("## Safety");

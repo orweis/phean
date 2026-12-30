@@ -365,6 +365,16 @@ Any agent, on a queue or not and at any access level, reports with `report_usage
 - **Reminders**: the pipelines tick runs `sweepUsageReports`. An agent asked for reports at an interval, that worked since its last one and is past it, gets `usage.report_due` (reason `report_usage`), once per interval. Sub-agents are not reminded.
 - **Page**: `app/w/[slug]/agents/usage`, with `components/usage`; a queue's Usage tab uses the same parts.
 
+## Openings: scheduling run by an agent
+
+- **Model** (`db/schema/openings.ts`): `openings_pages` (the host, the agent, the rules and the agent's last report), `openings_requests` (a visitor's request, found by the hash of its token), `openings_rounds` and `openings_round_parties` (each party's windows and answers). `agent_invites.round_id` marks an invite to a round.
+- **Which times** (`lib/openings.ts`): `workableTimes` lists every start that fits the hours, buffers, notice and daily limit, scored by the day around it; `offeredTimes` keeps the best few a day. Both are pure. Agents report busy time without titles, so there are none to leak.
+- **Freshness**: the pipelines tick runs `sweepOpenings`, which asks an agent whose report is older than the page's interval (`openings.refresh_due`, reason `refresh_openings`), once per interval. After three intervals Phean no longer confirms by itself.
+- **Strangers** (`/book/<handle>`, and `get_openings`, `request_time`, `get_request`, `answer_request` on `/mcp/guest`): one path, `submitRequest`, with limits by address, page and email. The note goes through the guest classifier before any lock is taken; held and blocked requests reserve nothing. The page row is locked while a time is taken, so two people never get one.
+- **Rounds**: parties offer windows, Phean intersects them (`roundCandidates`), everyone sees the same few candidates, and the first that all accept is agreed. Guests join by one-time invite with their own key; the round's end revokes them. `sweepRounds` closes rounds past their time.
+- **Email**: a request that picks no time (the visitor's own words, or exact stretches) takes an address known to be theirs: a signed-in account's, or one checked with a code (`domain/visitor-email.ts`), over the page and MCP alike. The code is a keyed hash of the address and the quarter hour, so nothing is stored; tries and sends are limited per address. The email carries no page's or host's words, so a page cannot be used to send someone a message, and it is the only mail visitors get. The browser keeps a signed `phean-visitor` pass for 7 days. Without email set up (`emailConfig`), only signing in works. The agent sends the calendar invite.
+- **Waiting**: `seen_at` is set when the scheduling agent first lists a request, and the visitor's page shows it.
+
 ## Push notifications: telling people an agent asked
 
 People mostly answer the Decisions agents wait on, so Phean tells them the moment an agent asks: Web Push to a browser or the Android app (the service worker), and an inbox feed the desktop app polls. The native apps plan (§2 of `docs/PLAN.md` in orweis/phean-apps) says why; [docs/apps/CONTRACTS.md](apps/CONTRACTS.md) fixes the wire formats.

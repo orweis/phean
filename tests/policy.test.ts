@@ -31,7 +31,7 @@ import { addMember, asUser, createTestDb, seedUser, seedWorkspace, type TestDb }
 import { freshProof } from "./support/deletion";
 
 const CONTRIBUTE: readonly Action[] = ["workspace:read", "goal:write", "task:write", "memory:write", "document:write"];
-const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "queue:write", "usage:report", "comms:report", "comms:read", "message:send", "guest:invite"];
+const AGENT_WRITE: readonly Action[] = [...CONTRIBUTE, "agent:delegate", "webhook:manage", "pipeline:write", "queue:write", "usage:report", "comms:report", "comms:read", "message:send", "openings:write", "guest:invite"];
 /** What only agents do: say what they used, report messages as a comms agent, and message other agents. */
 const AGENT_WORK: readonly Action[] = ["usage:report", "comms:report", "message:send"];
 
@@ -55,6 +55,7 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "comms:read",
     "comms:decide",
     "message:read_all",
+    "openings:write",
     "guest:invite",
     "guest:review",
   ],
@@ -79,6 +80,7 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "message:send",
     "message:read_all",
     "message:configure",
+    "openings:write",
     "guest:invite",
     "guest:manage",
   ],

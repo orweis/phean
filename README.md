@@ -131,6 +131,7 @@ Use `.claude/skills/` inside a project instead to share them with everyone worki
 | Webhooks | `register_webhook`, `get_webhook`, `ping_webhook`, `delete_webhook`, `watch`, `unwatch`, `list_watches` |
 | Memory | `remember`, `recall`, `update_memory`, `forget` |
 | Documents | `attach_document`, `get_document`, `list_documents`, `update_document`, `delete_document` |
+| Openings | `list_openings`, `set_up_openings`, `update_openings`, `report_availability`, `check_scheduling_requests`, `answer_scheduling_request`, `start_scheduling_round`, `get_scheduling_round`, `offer_round_times`, `accept_round_times`, `call_off_scheduling_round` |
 | Sub-agents | `create_subagent`, `revoke_subagent` |
 | Admin agents only | `list_agents`, `revoke_agent`, `list_members` |
 | Search and planning | `search`, `plan_goal` |
@@ -153,6 +154,8 @@ Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one
 | `/w/:slug/memory` | Shared long-term memory, by kind and text |
 | `/w/:slug/search` | Full-text search across goals, tasks, and memory |
 | `/w/:slug/agents` | Every agent with its level, how it connects, and when its access ends; keyless MCP client setup, fixed keys for bots, and revoking |
+| `/w/:slug/openings` | Scheduling pages with the agent that keeps each, held and open requests, and rounds between agents; a page opens its settings and what it offers now |
+| `/book/:handle` | A public scheduling page: pick a time or say when you are free, with no account |
 | `/w/:slug/members` | Members, roles, and invitations |
 
 Each agent that works on a task can leave its session on it: a link that opens its conversation or message (`https://`, or an app link such as `cursor://` or `slack://`), its session and message ids, a resume command such as `claude --resume <id>`, and a one-line brief. **Resume** on the task lists them, with the link one click away and the ids ready to copy. When an agent asks a question, **Resume in Claude** (or the agent's app) leads its entry on the overview and the Decisions page, beside **Answer here** for a short reply, or one button per option for a decision. Agents also leave **links** on tasks and questions (`{ url, title, kind }`, where kind is `conversation`, `source`, `doc`, or `other`); they are clickable wherever the task shows.

@@ -42,6 +42,8 @@ import { muteWorkspace } from "@/server/domain/notifications";
 import { sweepPipelines } from "@/server/domain/pipeline-engine";
 import { definePipeline, startRun } from "@/server/domain/pipelines";
 import { reportUsage } from "@/server/domain/agent-usage";
+import { startRound } from "@/server/domain/opening-rounds";
+import { createOpeningsPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { addToQueue, defineQueue, editQueue, planQueue } from "@/server/domain/queues";
 import { answerInput, captureTasks, requestInput, updateTask } from "@/server/domain/tasks";
 import { listMemberships } from "@/server/domain/tenants";
@@ -180,6 +182,14 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   await reportUsage(scout.ctx, { taskId: vendor.id, usage: { tokens: 10 }, plans: [{ name: "Claude Max", limits: [{ name: "Weekly", usedPercent: 40 }] }] });
   await planQueue(scout.ctx, { queueId: queue.id, summary: "Looks right." });
   await editQueue(scout.ctx, { queueId: queue.id, reason: "Clearer", purpose: "What is left before launch" });
+
+  // A scheduling page with a request on it, and a round waiting on another agent.
+  const page = await createOpeningsPage(owner, { title: `${name} call`, timeZone: "UTC", agent: scout.agentId });
+  await reportAvailability(scout.ctx, { pageId: page.id, to: new Date(Date.now() + 9 * 86_400_000).toISOString(), busy: [] });
+  await updateOpeningsPage(owner, { pageId: page.id, status: "live" });
+  const free = { start: new Date(Date.now() + 86_400_000).toISOString(), end: new Date(Date.now() + 2 * 86_400_000).toISOString() };
+  await submitRequest(db, { page: page.handle, name: "Max", email: "max@example.com", windows: [free] }, { address: tenant.id, source: "page", verified: ["max@example.com"] });
+  await startRound(scout.ctx, { title: `${name} sync`, agents: ["Closer"], windows: [free] });
 
   await db.insert(invitation).values({ id: randomUUID(), organizationId: tenant.id, email: `new-${tenant.slug}@example.com`, role: "member", status: "pending", expiresAt: new Date(Date.now() + 86_400_000), inviterId: owner.actor.id });
   await db.insert(realtimeStreams).values({ id: randomUUID(), tenantId: tenant.id, rootAgentId: scout.agentId });

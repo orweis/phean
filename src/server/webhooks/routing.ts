@@ -41,12 +41,20 @@ const MESSAGE_ACTIONS = new Set(["agent_message.sent"]);
 /**
  * A Smart Queue waking one of its agents: its orchestrator when the plan needs it (`plan_queue`), a
  * worker when there is work for it (`queue_work`). And an agent whose usage report is overdue
- * (`report_usage`). Delivered to `toAgentId` whatever it subscribes to.
+ * (`report_usage`). And Openings: a page whose availability is due (`refresh_openings`), a meeting
+ * request to answer (`scheduling_request`), a round that needs its party (`scheduling_round`). Delivered to `toAgentId` whatever it subscribes to.
  */
 const WAKES = new Map([
   ["queue.plan_requested", "plan_queue"],
   ["queue.work_ready", "queue_work"],
   ["usage.report_due", "report_usage"],
+  ["openings.refresh_due", "refresh_openings"],
+  ["openings.requested", "scheduling_request"],
+  ["openings.request_changed", "scheduling_request"],
+  ["openings.request_held", "scheduling_request"],
+  ["openings.round_started", "scheduling_round"],
+  ["openings.round_moved", "scheduling_round"],
+  ["openings.round_ended", "scheduling_round"],
 ]);
 
 /** Which topics an event belongs to; an agent gets it if its webhook subscribes to any of them. */

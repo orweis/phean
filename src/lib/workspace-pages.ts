@@ -17,6 +17,7 @@ const ALL_PAGES = [
   { key: "queues", label: "Queues", href: routes.queues, words: ["smart queue", "orchestrator", "backlog", "up next", "usage", "workers"] },
   { key: "goals", label: "Goals", href: routes.goals, words: ["outcomes", "progress", "objectives"] },
   { key: "timeline", label: "Timeline", href: routes.timeline, words: ["timetable", "gantt", "history", "flow"] },
+  { key: "openings", label: "Openings", href: routes.openings, words: ["scheduling", "calendar", "booking", "availability", "meetings", "calendly"] },
   { key: "pipelines", label: "Pipelines", href: routes.pipelines, words: ["lines", "workflows", "runs", "automations"] },
   { key: "memory", label: "Memory", href: routes.memory, words: ["facts", "notes", "preferences", "choices"] },
   { key: "documents", label: "Documents", href: routes.documents, words: ["knowledge", "library", "files", "drafts", "docs"] },
@@ -38,7 +39,7 @@ export type WorkspacePageKey = (typeof WORKSPACE_PAGES)[number]["key"];
 const ALL_SECTIONS = [
   { key: "overview", label: "Overview", pages: ["overview"] },
   { key: "decisions", label: "Decisions", pages: ["decisions"] },
-  { key: "work", label: "Work", pages: ["tasks", "queues", "goals", "timeline"] },
+  { key: "work", label: "Work", pages: ["tasks", "queues", "goals", "timeline", "openings"] },
   { key: "messages", label: "Messages", pages: ["messages"] },
   { key: "knowledge", label: "Knowledge", pages: ["documents", "memory"] },
   { key: "agents", label: "Agents", pages: ["agents", "pipelines"] },

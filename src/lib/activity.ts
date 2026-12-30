@@ -100,6 +100,16 @@ const ACTION_BATCH_PHRASES = {
   "queue.work_ready": ["sent word of work on", "queue"],
   "usage.reporting_updated": ["changed usage reporting", "time"],
   "usage.report_due": ["asked for usage reports", "time"],
+  "openings.page_created": ["set up", "scheduling page"],
+  "openings.page_updated": ["changed", "scheduling page"],
+  "openings.page_deleted": ["deleted", "scheduling page"],
+  "openings.refresh_due": ["asked for fresh availability", "time"],
+  "openings.requested": ["passed on", "meeting request"],
+  "openings.request_changed": ["updated", "meeting request"],
+  "openings.request_held": ["held", "meeting request"],
+  "openings.round_started": ["started", "scheduling round"],
+  "openings.round_moved": ["moved", "scheduling round"],
+  "openings.round_ended": ["ended", "scheduling round"],
   "workspace.messaging_updated": ["changed agent messaging", "time"],
 } as const satisfies Record<string, readonly [verb: string, noun: string]>;
 
@@ -108,8 +118,8 @@ export type EventAction = keyof typeof ACTION_BATCH_PHRASES;
 /** Every action the log can hold. */
 export const EVENT_ACTIONS = Object.keys(ACTION_BATCH_PHRASES) as readonly EventAction[];
 
-/** Wake-ups Phean sends agents: a queue's, and a usage report's. They travel as events but are mail, not news, so no activity feed shows them. */
-export const WAKE_ACTIONS = ["queue.plan_requested", "queue.work_ready", "usage.report_due"] as const satisfies readonly EventAction[];
+/** Wake-ups Phean sends agents: a queue's, a usage report's, and Openings asking for fresh availability or moving a round on. They travel as events but are mail, not news, so no activity feed shows them. */
+export const WAKE_ACTIONS = ["queue.plan_requested", "queue.work_ready", "usage.report_due", "openings.refresh_due", "openings.round_moved"] as const satisfies readonly EventAction[];
 
 export interface ActivityLike {
   id: number;

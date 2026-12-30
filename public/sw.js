@@ -31,10 +31,11 @@ const LINKS = {
     sq: (slug, id) => routes_1.routes.queue(slug, id),
     cv: (slug, id) => routes_1.routes.conversation(slug, id),
     ms: (slug, id) => routes_1.routes.conversation(slug, id),
+    op: (slug, id) => routes_1.routes.openingsPage(slug, id),
 };
-const LINKABLE_ID = /^(t|g|d|m|q|p|r|sq|cv|ms)_[A-Za-z0-9]+$/;
+const LINKABLE_ID = /^(t|g|d|m|q|p|r|sq|cv|ms|op)_[A-Za-z0-9]+$/;
 const prefixOf = (id) => id.slice(0, id.indexOf("_"));
-exports.LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run", sq: "queue", cv: "conversation", ms: "message" };
+exports.LINK_KINDS = { t: "task", g: "goal", d: "document", m: "memory", q: "request", p: "pipeline", r: "run", sq: "queue", cv: "conversation", ms: "message", op: "openings" };
 function isLinkableId(id) {
     return typeof id === "string" && LINKABLE_ID.test(id);
 }
@@ -328,6 +329,11 @@ exports.routes = {
     agentGuests: (slug, query) => withQuery(`/w/${slug}/agents/guests`, query),
     meet: (token) => `/meet/${token}`,
     meetMarkdown: (token) => `/meet/${token}/agent.md`,
+    openings: (slug) => `/w/${slug}/openings`,
+    openingsPage: (slug, id) => `/w/${slug}/openings/${id}`,
+    bookRoot: "/book",
+    book: (handle) => `/book/${handle}`,
+    bookRequest: (handle, token) => `/book/${handle}/${token}`,
     mcpGuest: "/mcp/guest",
     mcpJoin: (token) => `/mcp/join/${token}`,
     mcp: (slug) => (slug === undefined ? "/mcp" : `/mcp/w/${slug}`),

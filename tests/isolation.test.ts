@@ -99,6 +99,8 @@ import {
   setQueueStatus,
   updateQueue,
 } from "@/server/domain/queues";
+import { callOffRound, getRound, listRounds, startRound } from "@/server/domain/opening-rounds";
+import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { pulseWorkspace } from "@/server/domain/queue-engine";
 import { pipelineRuns } from "@/server/db/schema";
 import { answerFromNotification, muteWorkspace, openDecisions, undoFromNotification } from "@/server/domain/notifications";
@@ -418,6 +420,27 @@ describe("tenant isolation", () => {
     await expect(
       testDb.db.insert(pipelineRuns).values({ id: "r_crosstenant", tenantId: globexOwner.tenant.id, pipelineId: pipeline.id, version: 1, number: 9, trigger: "manual", triggeredByType: "user", triggeredByName: "x" }),
     ).rejects.toThrow();
+  });
+
+  it("keeps scheduling pages, their requests and rounds inside their workspace", async () => {
+    const page = await createOpeningsPage(acmeOwner, { title: "Merger call", timeZone: "UTC", agent: "Scout" });
+    const day = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
+    await reportAvailability(acme.scout.ctx, { pageId: page.id, to: day(9), busy: [{ start: day(3), end: day(4) }] });
+    await updateOpeningsPage(acmeOwner, { pageId: page.id, status: "live" });
+    await submitRequest(testDb.db, { page: page.handle, name: "Max", email: "max@example.com", windows: [{ start: day(1), end: day(2) }] }, { address: "192.0.2.7", source: "page", verified: ["max@example.com"] });
+    const requestId = (await listSchedulingRequests(acmeOwner, {})).requests[0]!.id;
+    const { round } = await startRound(acme.scout.ctx, { title: "Merger sync", agents: ["Closer"], windows: [{ start: day(1), end: day(2) }] });
+    for (const ctx of [globexOwner, globexAgent]) {
+      await expect(getOpeningsPage(ctx, { pageId: page.id })).rejects.toMatchObject({ code: "not_found" });
+      await expect(updateOpeningsPage(ctx, { pageId: page.id, title: "Mine" })).rejects.toMatchObject({ code: "not_found" });
+      await expect(answerSchedulingRequest(ctx, { requestId, answer: "decline" })).rejects.toMatchObject({ code: "not_found" });
+      await expect(callOffRound(ctx, { roundId: round.id })).rejects.toMatchObject({ code: "not_found" });
+      expect(await listOpenings(ctx, {})).toEqual([]);
+      expect(await listRounds(ctx, {})).toEqual([]);
+      expect(await listSchedulingRequests(ctx, { show: "all" })).toEqual({ requests: [], held: 0 });
+    }
+    await expect(getRound(globexAgent, { roundId: round.id })).rejects.toMatchObject({ code: "not_found" });
+    await expect(startRound(globexAgent, { title: "Mine", agents: ["Closer"], pageId: page.id })).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("keeps queues, their work, their workers and their usage inside their workspace", async () => {
