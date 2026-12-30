@@ -128,7 +128,7 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
         {/* One keyboard selection across the pinned pipeline decisions and the rest: J and K move through both. */}
         <OpenRequests canAnswer={canAnswer}>
         {pinned.length > 0 && (
-          <Card id="pipelines" tone="wait" className="scroll-mt-32">
+          <Card id="pipelines" tone="wait" className="scroll-mt-2">
             <CardHeader
               tone="wait"
               title={`Pipelines: ${pluralize(pinned.length, "run")} waiting on you`}
@@ -171,7 +171,7 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
         ) : null}
         </OpenRequests>
         {proposed.length > 0 && (
-          <Card id="approvals" tone="wait" className="scroll-mt-32">
+          <Card id="approvals" tone="wait" className="scroll-mt-2">
             <CardHeader
               tone="wait"
               title={`${pluralize(proposed.length, "goal")} to approve`}
@@ -182,7 +182,7 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
             </CardBody>
           </Card>
         )}
-        <Card id="answered" className="scroll-mt-32">
+        <Card id="answered" className="scroll-mt-2">
           <CardHeader title="Answered" description="What was decided, newest first. Each is one line; open it for the full record, or open its task." />
           <CardBody className="py-1">
             {closed.length ? (

@@ -8,7 +8,7 @@ export default async function DocumentPeek({ params, searchParams }: PageProps<"
   const editing = queryParam((await searchParams).mode) === "edit";
   return (
     <Peek label="Document" layout="center" pageHref={routes.document(slug, id, editing ? "edit" : undefined)}>
-      <DocumentDetail slug={slug} documentId={id} editing={editing} headingLevel={2} />
+      <DocumentDetail slug={slug} documentId={id} editing={editing} inPeek />
     </Peek>
   );
 }

@@ -277,7 +277,7 @@ export const editQueue = service(EditQueueInput, async (ctx, { queueId, reason, 
 
     const updated = await queueNow(tx, queueId);
     if (changed.length) {
-      await recordEdit(tx, updated, { changed, reason, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed the ${describeParts(changed)} of the queue "${updated.name}"`);
+      await recordEdit(tx, updated, { changed, reason, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed ${describeParts(changed)} of the queue "${updated.name}"`);
     }
     return { queue: updated, changed };
   });

@@ -26,7 +26,7 @@ export function AgentsTabs({ slug, current, held = 0 }: { slug: string; current:
   return (
     <ChipRail label="Agents views" selected={current} glide className={cx(SEGMENTED, "mb-5 w-fit max-w-full")}>
       {TABS.map((tab) => (
-        <Link key={tab.key} href={tab.href(slug)} aria-current={tab.key === current ? "page" : undefined} data-selected={tab.key === current || undefined} className={segment(tab.key === current)}>
+        <Link key={tab.key} href={tab.href(slug)} aria-current={tab.key === current ? "page" : undefined} data-selected={tab.key === current || undefined} className={cx(segment(tab.key === current), "shrink-0")}>
           {tab.label}
           {tab.key === "guests" && held > 0 && (
             <span className="ml-1.5 rounded-full bg-signal px-1.5 text-xs text-on-signal tabular-nums" aria-label={`${held} waiting for review`}>

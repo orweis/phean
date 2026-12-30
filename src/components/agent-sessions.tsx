@@ -133,12 +133,12 @@ function linkLabel(link: TaskLink): string {
  * References an agent left: back to the conversation, to the source message, to docs. Each opens
  * outside Phean; the kind sets its icon so the way back to the conversation stands out.
  */
-export function TaskLinks({ links, className, size = "sm" }: { links: readonly TaskLink[]; className?: string; size?: "sm" | "touch" }) {
+export function TaskLinks({ links, className, size = "sm", rail = false }: { links: readonly TaskLink[]; className?: string; size?: "sm" | "touch"; /** One sideways row, where height is dear. */ rail?: boolean }) {
   if (links.length === 0) return null;
   return (
-    <ul aria-label="Links" className={cx("flex flex-wrap", size === "touch" ? "gap-2" : "gap-1.5", className)}>
+    <ul aria-label="Links" className={cx("flex", rail ? "chip-rail" : "flex-wrap", size === "touch" ? "gap-2" : "gap-1.5", className)}>
       {links.map((link) => (
-        <li key={`${link.kind}:${link.url}`} className="min-w-0 max-w-full">
+        <li key={`${link.kind}:${link.url}`} className={rail ? "max-w-64 shrink-0" : "max-w-full min-w-0"}>
           <OutsideLink
             href={link.url}
             className={cx(

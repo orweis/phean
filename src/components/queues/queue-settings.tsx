@@ -53,7 +53,7 @@ function SettingsForm({ slug, queueId, section, disabled, values, children }: Se
   return (
     <ActionForm action={updateQueueAction} workspace={slug} analytics={{ event: "queue_settings_save", params: { section } }}>
       <input type="hidden" name="queueId" value={queueId} />
-      <FollowStored values={values} disabled={disabled} className="space-y-4">
+      <FollowStored draft={`queue:${queueId}:${section}`} values={values} disabled={disabled} className="space-y-4">
         {children}
         {!disabled && (
           <SubmitButton size="sm" variant="secondary">
@@ -184,7 +184,7 @@ function ChangesCard({ edits, slug, queueId, guidance, canManage }: { edits: rea
         {edits.map((edit) => (
           <li key={edit.id} data-queue-edit={edit.id} className="space-y-1 px-5 py-3">
             <p className="text-sm wrap-anywhere text-ink-2">
-              <span className="font-semibold text-ink">{edit.createdByName}</span> changed the {describeParts(edit.changed)}
+              <span className="font-semibold text-ink">{edit.createdByName}</span> changed {describeParts(edit.changed)}
             </p>
             {edit.reason && <p className="text-sm wrap-anywhere text-ink-2">{edit.reason}</p>}
             <p className="text-xs text-muted">{timeAgo(edit.createdAt)}</p>
@@ -273,14 +273,14 @@ export function QueueSettings({ view, slug, agents, edits }: { view: QueueView; 
                   </Select>
                 </Field>
               </div>
-              <Field label="What the orchestrator may answer" htmlFor="queue-answers" hint="So a worker with a question can go on. A pipeline's approvals always come to people.">
+              <Field label="What the orchestrator may answer" htmlFor="queue-answers" hint="So a worker with a question can go on. The rest comes to people, and a pipeline's approvals always do.">
                 <Select id="queue-answers" name="answers" defaultValue={queue.answers}>
                   {enumOptions(QUEUE_ANSWERS, QUEUE_ANSWERS_META)}
                 </Select>
               </Field>
-              <Field label="Reacts to" htmlFor="queue-watch">
+              <Field label="Reacts to" htmlFor="queue-watch" hint="New tasks, goals and decisions there wake the orchestrator.">
                 <Select id="queue-watch" name="watchWorkspace" defaultValue={String(queue.watchWorkspace)}>
-                  <option value="true">New tasks, goals and decisions anywhere in the workspace</option>
+                  <option value="true">The whole workspace</option>
                   <option value="false">Only this queue&apos;s own work</option>
                 </Select>
               </Field>

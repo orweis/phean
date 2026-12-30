@@ -105,7 +105,7 @@ function AnsweredList({ records, slug, focus }: { records: readonly DecisionReco
             data-task={task.id}
             data-focused={request.id === focus ? focus : undefined}
             tabIndex={request.id === focus ? -1 : undefined}
-            className="scroll-mt-32 border-b border-rule outline-none last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-focused:bg-accent-tint/30"
+            className="scroll-mt-2 border-b border-rule outline-none last:border-b-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-focused:bg-accent-tint/30"
           >
             <details className="group/answer" open={request.id === focus || undefined}>
               <summary className="grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2 py-3 [&::-webkit-details-marker]:hidden">

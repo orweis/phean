@@ -17,7 +17,7 @@ export function CreateWorkspaceForm({ next }: { next?: string }) {
   const [slugEdited, setSlugEdited] = useState(false);
 
   return (
-    <ActionForm action={createWorkspaceAction} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <ActionForm action={createWorkspaceAction} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
       {next && <input type="hidden" name="next" value={next} />}
       <Field label="Workspace name" htmlFor="workspace-name">
         <Input
