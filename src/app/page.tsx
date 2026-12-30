@@ -6,6 +6,7 @@ import { Art, type ArtId } from "@/components/marketing/art";
 import { Perched } from "@/components/marketing/crew";
 import { InfoTip } from "@/components/ui/info-tip";
 import { NightBar } from "@/components/site/night-bar";
+import { GITHUB_URL } from "@/components/site/site-links";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { JsonLd } from "@/components/site/json-ld";
@@ -56,7 +57,7 @@ const STEPS: { title: string; art: ArtId; body: string }[] = [
   {
     title: "Connect an agent",
     art: "agent-carry",
-    body: "Add Phean's address, then approve the agent in your browser.",
+    body: "Add Phean’s address, then approve the agent in your browser.",
   },
   {
     title: "Make the calls",
@@ -83,11 +84,11 @@ const ANSWERS: { question: string; answer: string }[] = [
   },
   {
     question: "Where does it run?",
-    answer: "On phean.ai, or on your own Vercel and Neon. It's open source, under the MIT license.",
+    answer: "On phean.ai, or host it yourself for free. It’s open source, under the MIT license.",
   },
   {
     question: "Do I drop my issue tracker?",
-    answer: "No. Agents file its tickets here with a link back, and claim them so no two collide.",
+    answer: "No. Agents file its tickets here with a link back.",
   },
 ];
 
@@ -166,20 +167,35 @@ export default async function LandingPage() {
         </section>
 
         <section data-section="agents" aria-labelledby="works-heading">
-          <div className="mx-auto max-w-7xl px-4 pt-14 pb-6 sm:px-6 lg:px-12">
-            <h2 id="works-heading" className="text-center text-sm font-semibold text-ink-2">
-              Made for the agents you already run
-            </h2>
-            <div className="mt-7 grid gap-y-6">
+          <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pt-14 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
+            <div>
+              <h2 id="works-heading" className="font-display text-3xl leading-tight font-bold tracking-title text-ink">
+                Made for the agents you already run
+              </h2>
+              <div className="mt-3 max-w-sm text-md leading-relaxed text-ink-2">
+                Anything that speaks MCP connects, once you approve it.{" "}
+                <InfoTip about="the names and marks" className="align-middle">
+                  Names and marks are their makers’ trademarks, and no partnership is implied. The VS Code mark is from Microsoft’s Codicons (CC BY 4.0).
+                </InfoTip>
+              </div>
+              <p className="mt-3 max-w-sm text-md leading-relaxed text-ink-2">
+                Open source, and an independent project by{" "}
+                <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="font-semibold link">
+                  Or Weis<span className="sr-only"> on GitHub (opens in a new tab)</span>
+                </a>
+                .
+              </p>
+            </div>
+            <div className="grid content-center gap-y-6">
               {AGENT_GROUPS.map(({ group, label }) => (
-                <div key={group} className="flex flex-col items-center gap-x-8 gap-y-3 lg:flex-row lg:justify-center">
-                  <p className="text-xs text-muted lg:w-28 lg:text-right">{label}</p>
-                  <ul aria-label={label} className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 max-sm:grid max-sm:w-80 max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:whitespace-nowrap lg:justify-start">
+                <div key={group} className="grid gap-x-6 gap-y-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                  <p className="pt-2 text-sm text-ink-2">{label}</p>
+                  <ul aria-label={label} className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
                     {AGENTS.filter((agent) => agent.group === group).map((agent) => (
                       <li key={agent.name}>
                         <AgentLink
                           agent={agent}
-                          className="rounded-full py-1 font-display text-lg font-bold sm:text-xl tracking-title text-ink transition-colors duration-(--dur-micro) hover:text-accent-ink"
+                          className="rounded-full py-1.5 font-display text-lg font-bold tracking-title whitespace-nowrap text-ink transition-colors duration-(--dur-micro) hover:text-accent-ink sm:text-xl"
                           markClassName="size-6"
                         />
                       </li>
@@ -187,12 +203,6 @@ export default async function LandingPage() {
                   </ul>
                 </div>
               ))}
-            </div>
-            <div className="mx-auto mt-8 max-w-2xl text-center text-sm text-ink-2">
-              Phean is open source and speaks MCP: any agent or assistant that can reach an MCP server connects, approved in your browser. Each name opens its page in the docs.{" "}
-              <InfoTip about="the names and marks" className="align-middle">
-                Names and marks are their makers&apos; trademarks, and no partnership is implied. The VS Code mark is from Microsoft&apos;s Codicons (CC BY 4.0).
-              </InfoTip>
             </div>
           </div>
         </section>
@@ -218,7 +228,7 @@ export default async function LandingPage() {
         </section>
 
         <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk relative scroll-mt-16 overflow-clip">
-          <div className="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-12 sm:pt-28">
+          <div className="relative z-10 mx-auto max-w-7xl px-4 pt-20 sm:px-6 sm:pt-28 lg:px-12">
             <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
               Only what needs you reaches you.
             </h2>
@@ -237,11 +247,11 @@ export default async function LandingPage() {
             <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
               Open any task. It’s all in there.
             </h2>
-            <div className="mt-10 grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] lg:items-center">
+            <div className="mt-10 grid gap-y-8">
               <div>
                 <div className="screen-frame">
-                  <Art id="screen-task-light" sizes="(min-width: 1280px) 52rem, 66vw" className="art-light h-auto w-full max-md:hidden" />
-                  <Art id="screen-task-dark" sizes="(min-width: 1280px) 52rem, 66vw" className="art-dark h-auto w-full max-md:hidden" />
+                  <Art id="screen-task-light" sizes="(min-width: 1280px) 74rem, 94vw" className="art-light h-auto w-full max-md:hidden" />
+                  <Art id="screen-task-dark" sizes="(min-width: 1280px) 74rem, 94vw" className="art-dark h-auto w-full max-md:hidden" />
                   <Art id="screen-task-phone-light" sizes="92vw" className="art-light h-auto w-full md:hidden" />
                   <Art id="screen-task-phone-dark" sizes="92vw" className="art-dark h-auto w-full md:hidden" />
                 </div>
@@ -258,7 +268,7 @@ export default async function LandingPage() {
             <h2 id="fleet-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
               The whole fleet, on one page.
             </h2>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">Who holds what, how far each agent&apos;s access goes, and whose plan is running out.</p>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">Who holds what, how far each agent’s access goes, and whose plan is running out.</p>
             <div className="relative mt-24 lg:mt-14">
               <Perched as="peek" className="right-[8%] w-40 sm:w-60" />
               <FleetBoard />
@@ -323,7 +333,7 @@ export default async function LandingPage() {
             <h2 id="name-heading" className={cx(HEADING, "max-w-2xl text-dusk-ink")}>
               Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
             </h2>
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Phean is short for Sisyphean. The boulder is your agents&apos; to push now.</p>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Phean is short for Sisyphean. The boulder is your agents’ to push now.</p>
             <div data-section="close" className="mt-9 flex flex-wrap gap-3">
               <ButtonLink href={start.href} variant="signal" size="lg" data-cta={`section_close_${start.cta}`} data-cta-location="section:close">
                 {start.label}

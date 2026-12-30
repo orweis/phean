@@ -7,7 +7,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run a fleet of agents from one desk.");
 
   // One task crosses the floor, told by its own log.
-  await expect(page.getByRole("list", { name: "What happens to “Paginate the events API”" }).getByRole("heading", { level: 3 })).toHaveText(["Captured", "Queued", "Claimed", "Your call", "Handed on", "Done"]);
+  await expect(page.getByRole("list", { name: "What happens to “Paginate the events API”" }).getByRole("heading", { level: 3 })).toHaveText(["Captured", "Lined up", "Claimed", "Your call", "Handed on", "Done"]);
 
   // The fleet: five agents, and the one that waits for a person says so.
   const fleet = page.getByRole("region", { name: "The whole fleet, on one page." });
@@ -40,7 +40,7 @@ test("the landing page leads with the value, shows the product at work, and the 
 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
-  for (const id of ["capture", "decisions", "memory", "assistants"]) {
+  for (const id of ["hero-day", "capture", "decisions", "screen-task-light", "assistants"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);
@@ -78,19 +78,28 @@ test("a visitor answers the desk's questions, and each agent goes back to work",
   await expect(desk).toContainText("3 waiting on you");
   // Click until it is taken: a click that lands before the page hydrates does nothing.
   await expect(async () => {
-    await desk.getByRole("button", { name: "Cursor" }).click({ timeout: 1000 });
-    await expect(desk.getByRole("status")).toHaveText("Builder agent has your answer and is back at work.", { timeout: 1000 });
+    await desk.getByRole("button", { name: "Company card" }).click({ timeout: 1000 });
+    await expect(desk.getByRole("status")).toHaveText("Finance clerk has your answer and is back at work.", { timeout: 1000 });
   }).toPass();
   await expect(desk).toContainText("2 waiting on you");
   // The next question takes the focus, so the keyboard carries on from there.
-  await expect(desk.getByRole("heading", { name: "Which card does the renewal go on?" })).toBeFocused();
+  await expect(desk.getByRole("heading", { name: "Which subject line goes out?" })).toBeFocused();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
-  await desk.getByRole("button", { name: "The spring update" }).click();
+  await desk.getByRole("button", { name: "Everyone" }).click();
   await expect(desk).toContainText("Nothing waiting on you");
-  await expect(desk.getByRole("listitem")).toHaveText([/Cursor\./, /Company card\./, /The spring update\./]);
+  await expect(desk.getByRole("listitem")).toHaveText([/Company card\./, /The spring update\./, /Everyone\./]);
   await desk.getByRole("button", { name: "Ask me again" }).click();
   await expect(desk).toContainText("3 waiting on you");
+});
+
+test("the hero's question waits at the desk, and answering it settles the ember", async ({ page }) => {
+  await page.goto("/");
+  const ask = page.locator(".hero-ask");
+  await ask.getByRole("button", { name: "A few first" }).click();
+  await expect(ask.getByRole("status")).toHaveText("Builder agent is back at work.");
+  await expect(ask.getByRole("button", { name: "A few first" })).toHaveAttribute("aria-pressed", "true");
+  await expect(ask).toHaveAttribute("data-answered", "");
 });
 
 test("the task crosses the floor once, when it is seen, and then stands finished", async ({ page }) => {
@@ -108,7 +117,8 @@ test("the landing page keeps still for people who ask for less motion", async ({
   const page = await context.newPage();
   await page.goto("/");
   const line = page.locator(".line");
-  await line.scrollIntoViewIfNeeded();
+  // Again if the page swaps the section in as it streams.
+  await expect(() => line.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass();
   // Every scene stands finished: nothing is set back to its start, and nothing runs.
   await expect(line).not.toHaveAttribute("data-scene", /./);
   // (A link's colour easing in as the page settles is a transition, not motion.)

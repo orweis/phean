@@ -16,7 +16,7 @@ export interface Stage {
 
 export const STAGES: Stage[] = [
   { key: "captured", label: "Captured", time: "10:05", who: "Triage agent", line: "Filed from issue 482, with the link." },
-  { key: "queued", label: "Queued", time: "10:06", who: "Planner agent", line: "Put next in the API queue." },
+  { key: "queued", label: "Lined up", time: "10:06", who: "Planner agent", line: "Put next in the API queue." },
   { key: "claimed", label: "Claimed", time: "10:11", who: "Builder agent", line: "Took it. A second builder got the next task instead." },
   { key: "decided", label: "Your call", time: "11:52", who: "You", line: "Chose a few customers first." },
   { key: "handed", label: "Handed on", time: "12:10", who: "Builder agent", line: "To the review agent: “Check empty pages.”" },

@@ -55,7 +55,7 @@ export function FleetBoard() {
         </thead>
         <tbody className="max-md:block">
           {FLEET.map((row) => (
-            <tr key={row.agent} data-state={row.state} className="fleet-row border-t border-rule max-md:grid max-md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-md:gap-x-5 max-md:gap-y-3 max-md:px-5 max-md:py-5 max-md:first:border-t-0">
+            <tr key={row.agent} data-state={row.state} className="fleet-row max-md:nth-[n+4]:hidden border-t border-rule max-md:grid max-md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-md:gap-x-5 max-md:gap-y-3 max-md:px-5 max-md:py-5 max-md:first:border-t-0">
               <th scope="row" className="font-normal max-md:block md:px-6 md:py-4">
                 <span className="block font-display text-lg leading-tight font-bold tracking-title text-ink">{row.agent}</span>
                 <span className="mt-1 block">

@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { ConsentLink } from "@/components/analytics";
@@ -10,18 +10,13 @@ import { routes } from "@/lib/routes";
 import { loadPosts } from "@/server/blog";
 import { getAppearance, getTheme } from "@/server/web";
 
+import { FoldGroup } from "./fold-group";
 import { AGENT_LINKS, DEVELOPER_LINKS, GITHUB_URL, PRODUCT, RESOURCE_LINKS, USE_CASE_LINKS, type SiteGroup } from "./site-links";
 
 /** One group of the site map. On a phone it folds under its title; from 640px it is an open column. */
 function FooterColumn({ group }: { group: SiteGroup }) {
   return (
-    <nav aria-label={group.title} className="min-w-0">
-      <h2 className="text-sm font-semibold text-ink max-sm:hidden">{group.title}</h2>
-      <details className="footer-group">
-        <summary className="text-md font-semibold text-ink sm:hidden">
-          {group.title}
-          <ChevronDown aria-hidden className="size-4 text-muted" />
-        </summary>
+    <FoldGroup title={group.title}>
         <ul className="text-sm max-sm:pb-4 sm:mt-3 lg:space-y-2.5">
           {group.links.map((link) => (
             <li key={link.href}>
@@ -41,8 +36,7 @@ function FooterColumn({ group }: { group: SiteGroup }) {
             </li>
           ))}
         </ul>
-      </details>
-    </nav>
+    </FoldGroup>
   );
 }
 

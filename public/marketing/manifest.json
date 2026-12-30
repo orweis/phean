@@ -1015,27 +1015,27 @@
     "id": "screen-task-light",
     "files": [
       {
-        "path": "/marketing/screen-task-light-1000.avif",
-        "width": 1000,
-        "height": 830,
+        "path": "/marketing/screen-task-light-1200.avif",
+        "width": 1200,
+        "height": 780,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-light-1000.webp",
-        "width": 1000,
-        "height": 830,
+        "path": "/marketing/screen-task-light-1200.webp",
+        "width": 1200,
+        "height": 780,
         "format": "webp"
       },
       {
-        "path": "/marketing/screen-task-light-2000.avif",
-        "width": 2000,
-        "height": 1660,
+        "path": "/marketing/screen-task-light-2400.avif",
+        "width": 2400,
+        "height": 1560,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-light-2000.webp",
-        "width": 2000,
-        "height": 1660,
+        "path": "/marketing/screen-task-light-2400.webp",
+        "width": 2400,
+        "height": 1560,
         "format": "webp"
       }
     ],
@@ -1047,27 +1047,27 @@
     "id": "screen-task-dark",
     "files": [
       {
-        "path": "/marketing/screen-task-dark-1000.avif",
-        "width": 1000,
-        "height": 830,
+        "path": "/marketing/screen-task-dark-1200.avif",
+        "width": 1200,
+        "height": 780,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-dark-1000.webp",
-        "width": 1000,
-        "height": 830,
+        "path": "/marketing/screen-task-dark-1200.webp",
+        "width": 1200,
+        "height": 780,
         "format": "webp"
       },
       {
-        "path": "/marketing/screen-task-dark-2000.avif",
-        "width": 2000,
-        "height": 1660,
+        "path": "/marketing/screen-task-dark-2400.avif",
+        "width": 2400,
+        "height": 1560,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-dark-2000.webp",
-        "width": 2000,
-        "height": 1660,
+        "path": "/marketing/screen-task-dark-2400.webp",
+        "width": 2400,
+        "height": 1560,
         "format": "webp"
       }
     ],
@@ -1079,15 +1079,15 @@
     "id": "screen-task-phone-light",
     "files": [
       {
-        "path": "/marketing/screen-task-phone-light-780.avif",
-        "width": 780,
-        "height": 1700,
+        "path": "/marketing/screen-task-phone-light-1170.avif",
+        "width": 1170,
+        "height": 2352,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-phone-light-780.webp",
-        "width": 780,
-        "height": 1700,
+        "path": "/marketing/screen-task-phone-light-1170.webp",
+        "width": 1170,
+        "height": 2352,
         "format": "webp"
       }
     ],
@@ -1099,15 +1099,15 @@
     "id": "screen-task-phone-dark",
     "files": [
       {
-        "path": "/marketing/screen-task-phone-dark-780.avif",
-        "width": 780,
-        "height": 1700,
+        "path": "/marketing/screen-task-phone-dark-1170.avif",
+        "width": 1170,
+        "height": 2352,
         "format": "avif"
       },
       {
-        "path": "/marketing/screen-task-phone-dark-780.webp",
-        "width": 780,
-        "height": 1700,
+        "path": "/marketing/screen-task-phone-dark-1170.webp",
+        "width": 1170,
+        "height": 2352,
         "format": "webp"
       }
     ],
