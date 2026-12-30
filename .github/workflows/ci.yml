@@ -22,13 +22,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
-  # Split across machines, each with its own build, server and database. To change how many, edit the list.
+  # Split across machines, each with its own build, server and database.
+  # The two projects are in playwright.config.ts; together these entries must run all of both.
   ui:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        project: [flows, scans]
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -46,11 +48,11 @@ jobs:
             echo "::warning::Could not install Chromium's system packages in time; using the runner's own libraries"
             pnpm exec playwright install chromium
           fi
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - run: pnpm test:e2e --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
           path: |
             .data/e2e-report
             .data/e2e-results
