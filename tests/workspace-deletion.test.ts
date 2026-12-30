@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { totpCode } from "../e2e/support/totp";
 import { DEFAULT_WORKFLOW } from "@/lib/workflow";
 import { confirmsWorkspace, isRecentSignIn, RECENT_SIGN_IN_MINUTES } from "@/lib/workspace-deletion";
-import { reauthWith, REAUTH_MAX_FAILURES } from "@/server/auth/reauth";
+import { reauthWith, REAUTH_MAX_FAILURES } from "@byo/core/auth";
 import { rollUpUsage } from "@/server/backoffice/rollup";
 import { listAuditLog } from "@/server/backoffice";
 import type { Db } from "@/server/db/client";

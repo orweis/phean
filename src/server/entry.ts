@@ -5,7 +5,7 @@ import "server-only";
 
 import { appUrl, emailConfig } from "./config";
 import { auth, joinResourceMetadata, workspaceResourceMetadata } from "./auth/auth";
-import { reauthWith } from "./auth/reauth";
+import { reauthWith } from "@byo/core/auth";
 import { visibleWorkspaces, type Viewer } from "./auth/session";
 import { getDb } from "./db/client";
 import { sendEmail } from "./digest/email";

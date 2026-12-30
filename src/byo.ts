@@ -9,7 +9,11 @@ import { routes } from "@/lib/routes";
 import packageJson from "../package.json" with { type: "json" };
 import { INVITE_TOKEN_SHAPE } from "./server/config";
 import { openClaims, watchedTitles } from "./server/domain/agent-work";
+import { onCommit } from "./server/domain/context";
 import { isOpenInvite } from "./server/domain/invite-tokens";
+import { enqueuePushes } from "./server/push/routing";
+import { schedulePushes } from "./server/push/trigger";
+import { signalQueues } from "./server/queues/trigger";
 import { ANSWER_ACTIONS, COMMS_AGENT_ACTIONS, concerns, HANDOFF_ACTIONS, MESSAGE_ACTIONS, topicsOf, WAKES } from "./server/webhooks/routing";
 
 /**
@@ -67,6 +71,10 @@ export const PHEAN = defineProduct({
     quietActions: WAKE_ACTIONS,
     stickyWatchReasons: { handoff: "handed_off_by_you" },
     unwatchActions: ["memory.forgotten"],
+    onRecorded: async (ctx, rows) => {
+      if (await enqueuePushes(ctx, rows)) onCommit(ctx, schedulePushes);
+      signalQueues(ctx, rows);
+    },
     describeWatched: (ctx, type, ids) => watchedTitles(ctx, type as WatchedEntityType, ids),
     routineNote: ({ data, reasons }) => {
       if (data.retry !== true) return null;
