@@ -55,6 +55,8 @@ export const OPENINGS_LIMITS = {
   /** Codes emailed an hour, to one address and for one client address; and tries at a code in half an hour. */
   codesPerEmail: 3,
   codesPerCaller: 6,
+  /** How often a visitor may move one meeting. */
+  movesPerDay: 10,
   codeTries: 5,
   /** Reads of public pages and requests over MCP from one client address a minute. */
   readsPerMinute: 60,
@@ -494,8 +496,11 @@ export function formatSlot(start: Date | string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(start));
 }
 
+/** The lines a meeting's calendar invite carries, so whoever has it can move the meeting or call it off. */
+export const inviteText = ({ reschedule, cancel }: { reschedule: string; cancel: string }): string => `Need another time? Reschedule: ${reschedule}\nCan't make it? Cancel: ${cancel}`;
+
 /** A calendar file for one confirmed meeting. Text is escaped and folded nowhere: every line is short or tolerated long. */
-export function calendarFile({ id, title, start, end, location, now }: { id: string; title: string; start: Date; end: Date; location: string; now: Date }): string {
+export function calendarFile({ id, title, start, end, location, description = "", now }: { id: string; title: string; start: Date; end: Date; location: string; description?: string; now: Date }): string {
   const stamp = (date: Date) => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
   const text = (value: string) => value.replace(/[\\;,]/g, (mark) => `\\${mark}`).replace(/\r\n|\r|\n/g, "\\n");
   return [
@@ -509,6 +514,7 @@ export function calendarFile({ id, title, start, end, location, now }: { id: str
     `DTEND:${stamp(end)}`,
     `SUMMARY:${text(title)}`,
     ...(location ? [`LOCATION:${text(location)}`] : []),
+    ...(description ? [`DESCRIPTION:${text(description)}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",
     "",

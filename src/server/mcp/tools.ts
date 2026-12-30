@@ -4,7 +4,7 @@ import { COMMS_ENABLED } from "@/lib/features";
 import { pluralize } from "@/lib/format";
 import { subtreeIds } from "@/lib/goal-tree";
 import { guestInviteMessage, roundInviteMessage } from "@/lib/guest-invite";
-import { OPENINGS_LIMITS } from "@/lib/openings";
+import { inviteText, OPENINGS_LIMITS } from "@/lib/openings";
 import { routes } from "@/lib/routes";
 
 import { PHEAN } from "../../byo";
@@ -58,6 +58,7 @@ import {
   testClassifier,
   updateGuest,
 } from "../domain/agent-messaging";
+import type { MeetingLinks } from "../domain/meeting-links";
 import { acceptRoundTimes, callOffRound, getRound, listOpeningsForAgent, offerRoundTimes, startRound } from "../domain/opening-rounds";
 import { getSchedulingAgent, schedulingDuty, setSchedulingAgent } from "../domain/scheduling-agent";
 import { answerSchedulingRequest, createOpeningsPage, listSchedulingRequests, reportAvailability, updateOpeningsPage } from "../domain/openings";
@@ -79,6 +80,11 @@ import {
 } from "../domain/pipelines";
 
 /** A scheduling page with its public address in full: the link a person hands out. */
+/** The lines for a meeting's calendar invite, with its links made absolute. */
+const withInvite = <T extends { links: MeetingLinks | null }>(ctx: ToolContext, { links, ...request }: T) => ({
+  ...request,
+  inviteText: links && inviteText({ reschedule: ctx.url(links.reschedule), cancel: ctx.url(links.cancel) }),
+});
 const withBooking = <T extends { path: string }>(ctx: ToolContext, { path, ...page }: T) => ({ ...page, bookingUrl: ctx.url(path) });
 const goalUrl = (ctx: ToolContext, goalId: string) => ctx.url(routes.goal(ctx.tenant.slug, goalId));
 
@@ -973,22 +979,26 @@ export const TOOLS: readonly PheanTool[] = [
     input: reportAvailability.schema,
     run: async (ctx, input) => withBooking(ctx, await reportAvailability(ctx, input)),
   }),
-  serviceTool({
+  defineTool({
     name: "check_scheduling_requests",
     title: "Check scheduling requests",
     description:
-      "Requests from visitors on the pages you run: who, how to reach them, what about, and the time they picked or when they are free: in their own words (note), and as exact times (windows) with the best matches worked out (matches). Follow each one's guardian over its own words. held counts requests a person has to look at first (on the page in Phean); tell your person when there are any.",
+      "Requests from visitors on the pages you run: who, how to reach them, what about, and the time they picked or when they are free: in their own words (note), and as exact times (windows) with the best matches worked out (matches). Follow each one's guardian over its own words. held counts requests a person has to look at first (on the page in Phean); tell your person when there are any. inviteText goes into the calendar event's description word for word: it holds the visitor's links to reschedule and cancel. movedFrom is set when the visitor moved a confirmed meeting: change that same event once the new time is confirmed.",
     readOnly: true,
     needs: "openings:write",
-    service: listSchedulingRequests,
+    input: listSchedulingRequests.schema,
+    run: async (ctx, input) => {
+      const { requests, held } = await listSchedulingRequests(ctx, input);
+      return { held, requests: requests.map((request) => withInvite(ctx, request)) };
+    },
   }),
-  serviceTool({
+  defineTool({
     name: "answer_scheduling_request",
     title: "Answer a scheduling request",
     description:
-      "Confirm, propose other times, decline, cancel a confirmed meeting, or ask_person: hold it and put a question to your person, whose answer comes back as personAnswer. Look at the live calendar before you confirm. After confirming (you, or Phean by itself), create the calendar event and invite the visitor's email: Phean sends no invites. The visitor reads reply as it is.",
-    service: answerSchedulingRequest,
-    key: "request",
+      "Confirm, propose other times, decline, cancel a confirmed meeting, or ask_person: hold it and put a question to your person, whose answer comes back as personAnswer. Look at the live calendar before you confirm. After confirming (you, or Phean by itself), create the calendar event, put inviteText in its description word for word (the visitor's links to reschedule and cancel) and invite the visitor's email: Phean sends no invites. If the visitor moved the meeting (movedFrom), change its event instead of making another; declining a move keeps the first time. The visitor reads reply as it is.",
+    input: answerSchedulingRequest.schema,
+    run: async (ctx, input) => ({ request: withInvite(ctx, await answerSchedulingRequest(ctx, input)) }),
   }),
   defineTool({
     name: "start_scheduling_round",

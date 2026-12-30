@@ -337,6 +337,7 @@ exports.routes = {
     bookLogo: (handle) => `/book/${handle}/logo`,
     bookFreshness: (handle) => `/book/${handle}/freshness`,
     bookRequest: (handle, token) => `/book/${handle}/${token}`,
+    changeMeeting: (handle, token, change) => `/book/${handle}/${token}?change=${change}`,
     mcpGuest: "/mcp/guest",
     mcpJoin: (token) => `/mcp/join/${token}`,
     mcp: (slug) => (slug === undefined ? "/mcp" : `/mcp/w/${slug}`),

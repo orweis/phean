@@ -137,7 +137,7 @@ Scheduling pages the agent keeps up to date, requests for time, and rounds betwe
 | `set_up_openings` | Make a scheduling page for your person, as a draft. Only a person puts it live. |
 | `update_openings` | Change a page you run: its words, lengths, places, days, hours, buffers and limits, or pause it. |
 | `report_availability` | Say when your person is busy, as times only, with optional public comments beside some times. Replaces your last report, and returns the times now offered and any clashes. |
-| `check_scheduling_requests` | Read-only. Requests on the pages you run, each with `guardian` (how to treat it) and `matches` (what fits). |
+| `check_scheduling_requests` | Read-only. Requests on the pages you run, each with `guardian` (how to treat it), `matches` (what fits) and `inviteText` (the links to reschedule and cancel, for the calendar invite). |
 | `answer_scheduling_request` | Confirm, propose other times, decline, cancel a confirmed meeting, or put a question to your person (`ask_person`). |
 | `start_scheduling_round` | Find one time with other agents, in the workspace or invited by a one-time link. |
 | `get_scheduling_round` | Read-only. Where a round stands and what to do next; `waitSeconds` waits for your move. |
@@ -153,7 +153,7 @@ Scheduling pages the agent keeps up to date, requests for time, and rounds betwe
 | --- | --- |
 | `get_openings` | The times and places a public scheduling page offers, and how fresh the times are. No key. |
 | `request_time` | Ask for one of them, or say in your person's words when they are free. The second way emails your person a code to pass back in `code`. No key; limited by address. |
-| `get_request`, `answer_request` | Follow a request by its token, accept a time offered back, or cancel. |
+| `get_request`, `answer_request` | Follow a request by its token, accept a time offered back, move a confirmed meeting, or cancel. |
 | `get_scheduling_round`, `offer_times`, `accept_times` | Take part in the round your invite was for, with your guest key. |
 
 ## Sub-agents and agents

@@ -61,6 +61,7 @@ import {
   UpdateOpeningsPageInput,
 } from "./schemas";
 import { parseInput, service } from "./service";
+import { meetingLinks, requestOfInviteToken, type MeetingLinks } from "./meeting-links";
 import { checkVisitorCode, sameEmail, sendVisitorCode } from "./visitor-email";
 
 /**
@@ -136,22 +137,31 @@ async function agentOf(ctx: Ctx, nameOrId: string): Promise<string> {
 
 // Times
 
-/** What nobody else may take on a page: confirmed meetings, and picked times waiting for the agent. */
+/** The time a meeting still has while a move waits for an answer. */
+const standingTime = (request: Pick<SchedulingRequest, "state" | "movedFrom" | "minutes">): Span | null => (request.movedFrom && isWaiting(request.state) ? spanFrom(request.movedFrom, request.minutes) : null);
+const isWaiting = (state: RequestState) => OPEN_REQUEST_STATES.some((open) => open === state);
+
+/** What nobody else may take on a page: confirmed meetings, picked times waiting for the agent, and the first time of a meeting being moved. */
 async function reservedTimes(db: Db, tenantId: string, pageId: string, except?: string): Promise<Span[]> {
   const rows = await db
-    .select({ start: openingsRequests.startsAt, end: openingsRequests.endsAt })
+    .select({ state: openingsRequests.state, start: openingsRequests.startsAt, end: openingsRequests.endsAt, movedFrom: openingsRequests.movedFrom, minutes: openingsRequests.minutes })
     .from(openingsRequests)
     .where(
       and(
         eq(openingsRequests.tenantId, tenantId),
         eq(openingsRequests.pageId, pageId),
-        inArray(openingsRequests.state, [...RESERVING_STATES]),
-        isNotNull(openingsRequests.startsAt),
-        gt(openingsRequests.endsAt, new Date()),
+        or(
+          and(inArray(openingsRequests.state, [...RESERVING_STATES]), isNotNull(openingsRequests.startsAt), gt(openingsRequests.endsAt, new Date())),
+          and(inArray(openingsRequests.state, [...OPEN_REQUEST_STATES]), isNotNull(openingsRequests.movedFrom)),
+        ),
         except ? ne(openingsRequests.id, except) : undefined,
       ),
     );
-  return rows.map((row) => ({ start: isoOf(row.start!), end: isoOf(row.end!) }));
+  return rows.flatMap((row) => {
+    const standing = standingTime(row);
+    const picked = row.start && RESERVING_STATES.some((state) => state === row.state) ? [{ start: isoOf(row.start), end: isoOf(row.end!) }] : [];
+    return standing ? [...picked, standing] : picked;
+  });
 }
 
 const overlaps = (a: Span, b: Span) => Date.parse(a.start) < Date.parse(b.end) && Date.parse(a.end) > Date.parse(b.start);
@@ -163,9 +173,13 @@ const visitorTimes = (page: OpeningsPage, minutes: number, booked: readonly Span
 /** Whether Phean confirms a picked time by itself. A time nobody checked against the calendar waits for the agent. */
 const confirmsAtOnce = (page: OpeningsPage, now: Date) => page.confirm === "instant" && isFresh(page.reportedAt, page.rules, now) && coversAhead(page.availability, now.getTime());
 
+/** A page as it looks to a meeting being moved: its own calendar event is not in its way. */
+const withoutEvent = (page: OpeningsPage, own: Span | null): OpeningsPage =>
+  own && page.availability ? { ...page, availability: { ...page.availability, busy: page.availability.busy.filter((block) => block.start !== own.start || block.end !== own.end) } } : page;
+
 /** Whether a stretch is still free on a page: no reservation, and nothing in the agent's last report. */
-export async function stillFree(ctx: Ctx, page: OpeningsPage, time: Span, except?: string): Promise<boolean> {
-  const taken = [...(await reservedTimes(ctx.db, ctx.tenant.id, page.id, except)), ...(page.availability?.busy ?? [])];
+export async function stillFree(ctx: Ctx, page: OpeningsPage, time: Span, request?: SchedulingRequest): Promise<boolean> {
+  const taken = [...(await reservedTimes(ctx.db, ctx.tenant.id, page.id, request?.id)), ...(withoutEvent(page, request ? standingTime(request) : null).availability?.busy ?? [])];
   return !taken.some((other) => overlaps(time, other));
 }
 
@@ -453,12 +467,14 @@ export interface RequestForAgent extends SchedulingRequest {
   /** The host's own zone, to read the times in. */
   hostTimeZone: string;
   guardian: string;
+  /** For the meeting's calendar invite: where its visitor moves it or calls it off. Null for one agreed in a round. */
+  links: MeetingLinks | null;
   /** For a request that offered times: the ones that work for your person, best first in fit. */
   matches: Slot[];
 }
 
 /** A request as a person sees it in the app. */
-export type ShownRequest = Omit<RequestForAgent, "guardian">;
+export type ShownRequest = Omit<RequestForAgent, "guardian" | "links">;
 
 const isOpen = inArray(openingsRequests.state, ["pending", "proposed"]);
 
@@ -498,6 +514,7 @@ export const listSchedulingRequests = service(SchedulingRequestsInput, async (ct
         pageTitle: page.title,
         hostTimeZone: page.rules.timeZone,
         guardian: SCHEDULING_GUARDIAN,
+        links: meetingLinks(row, page.handle),
         matches: row.state === "pending" && row.windows.length ? matchingTimes(timesOf(page, row.minutes, booked.get(page.id)!, now), row.windows) : [],
       };
     }),
@@ -531,7 +548,14 @@ async function saveRequest(ctx: Ctx, id: string, set: Partial<OpeningsRequestRow
 
 const spanFrom = (start: string | Date, minutes: number): Span => ({ start: isoOf(start), end: isoOf(new Date(start).getTime() + minutes * MINUTE) });
 
-export const answerSchedulingRequest = service(AnswerSchedulingRequestInput, async (ctx, input): Promise<SchedulingRequest> => {
+/** What a move that came to nothing leaves: the meeting as it was, and a word on why. */
+const backToFirstTime = (request: SchedulingRequest, reply: string) => {
+  const { start, end } = spanFrom(request.movedFrom!, request.minutes);
+  return { state: "confirmed", startsAt: new Date(start), endsAt: new Date(end), movedFrom: null, proposed: [], windows: [], reply } satisfies Partial<OpeningsRequestRow>;
+};
+const MOVE_DECLINED = "That time doesn't work, so the meeting stays at its first time.";
+
+export const answerSchedulingRequest = service(AnswerSchedulingRequestInput, async (ctx, input): Promise<SchedulingRequest & { links: MeetingLinks | null }> => {
   assertCan(ctx, "openings:write");
   return inTransaction(ctx, async (tx) => {
     const { request, page } = await lockRequest(tx, tenantRow(tx, openingsRequests, input.requestId));
@@ -542,10 +566,10 @@ export const answerSchedulingRequest = service(AnswerSchedulingRequestInput, asy
     const done = async (set: Partial<OpeningsRequestRow>, summary: string) => {
       const saved = await saveRequest(tx, request.id, { ...said, ...set });
       await tellAgent(tx, "openings.request_changed", page, saved, `${summary} on “${page.title}”`);
-      return saved;
+      return { ...saved, links: meetingLinks(saved, page.handle) };
     };
     if (input.answer === "cancel") {
-      if (request.state !== "confirmed") throw conflict("Only a confirmed meeting can be cancelled.");
+      if (request.state !== "confirmed" && !standingTime(request)) throw conflict("Only a confirmed meeting can be cancelled.");
       return done({ state: "cancelled" }, "Cancelled a meeting");
     }
     if (request.state !== "pending" && request.state !== "proposed") throw conflict("That request is already settled.");
@@ -554,8 +578,9 @@ export const answerSchedulingRequest = service(AnswerSchedulingRequestInput, asy
       if (!input.question) throw invalid("Say what your person has to decide (question).");
       const saved = await saveRequest(tx, request.id, { state: "held", question: input.question, personAnswer: "" });
       await tellAgent(tx, "openings.request_held", page, saved, `asks a person about a request on “${page.title}”`);
-      return saved;
+      return { ...saved, links: meetingLinks(saved, page.handle) };
     }
+    if (input.answer === "decline" && request.movedFrom) return done(backToFirstTime(request, input.reply || MOVE_DECLINED), "Kept a meeting at its first time");
     if (input.answer === "decline") return done({ state: "declined" }, "Declined a meeting request");
     if (input.answer === "propose") {
       if (!input.times?.length) throw invalid("Say which times you offer.");
@@ -587,13 +612,13 @@ export const reviewSchedulingRequest = service(ReviewSchedulingRequestInput, asy
     if (request.state !== "held") throw conflict("That request is not waiting for review.");
     if (release && request.question && !answer) throw invalid("Answer your agent's question, so it knows what to do.");
     if (!release) {
-      const saved = await saveRequest(tx, requestId, { state: "declined", reviewedByUserId: reviewer });
+      const saved = await saveRequest(tx, requestId, { ...(request.movedFrom ? backToFirstTime(request, MOVE_DECLINED) : { state: "declined" }), reviewedByUserId: reviewer });
       await recordEvent(tx, { action: "openings.request_changed", entityType: "openings_request", entityId: requestId, summary: `Turned down a held request on “${page.title}”`, data: { requestId, pageId: page.id, state: saved.state } });
       return saved;
     }
     // It kept nothing while it was held. If its time went meanwhile, it becomes a wish the agent answers.
     const time = request.startsAt && { start: isoOf(request.startsAt), end: isoOf(request.endsAt!) };
-    const gone = time && !(await stillFree(tx, page, time, requestId));
+    const gone = time && !(await stillFree(tx, page, time, request));
     const saved = await saveRequest(tx, requestId, { state: "pending", reviewedByUserId: reviewer, personAnswer: answer, ...(gone && { startsAt: null, endsAt: null, windows: [time] }) });
     await tellAgent(tx, "openings.requested", page, saved, `Released a held request on “${page.title}”`);
     return saved;
@@ -820,6 +845,12 @@ export interface VisitorRequest {
   timeZone: string;
   start: string | null;
   end: string | null;
+  /** While a move waits for an answer: the time the meeting still has. */
+  stands: Span | null;
+  /** Whether the visitor may move it: confirmed and still ahead. */
+  movable: boolean;
+  /** Whether the meeting has begun or is past, which leaves nothing to change. */
+  begun: boolean;
   /** What the agent says about the meeting's time, while it is ahead. */
   comment: string | null;
   windows: Span[];
@@ -830,17 +861,21 @@ export interface VisitorRequest {
   /** Whether the scheduling agent has read it. */
   seen: boolean;
   brand: Brand | null;
+  links: MeetingLinks | null;
 }
+
+const hasBegun = (request: SchedulingRequest, now = new Date()) => request.state === "confirmed" && request.startsAt !== null && request.startsAt <= now;
 
 async function requestWithToken(db: Db, token: string) {
   if (!token.startsWith(REQUEST_TOKEN_PREFIX) || token.length > 120) return null;
+  const invited = requestOfInviteToken(token);
   const [row] = await db
     .select({ request: requestColumns, page: pageColumns, tenant: { id: organization.id, slug: organization.slug, name: organization.name }, hostName: user.name })
     .from(openingsRequests)
     .innerJoin(openingsPages, and(eq(openingsPages.tenantId, openingsRequests.tenantId), eq(openingsPages.id, openingsRequests.pageId)))
     .innerJoin(organization, eq(organization.id, openingsRequests.tenantId))
     .innerJoin(user, eq(user.id, openingsPages.hostUserId))
-    .where(eq(openingsRequests.tokenHash, hashSecret(token)));
+    .where(invited ? eq(openingsRequests.id, invited) : eq(openingsRequests.tokenHash, hashSecret(token)));
   return row ?? null;
 }
 
@@ -849,6 +884,7 @@ export async function requestByToken(db: Db, token: string): Promise<VisitorRequ
   if (!row) return null;
   const { request, page, tenant, hostName } = row;
   const time = request.startsAt && request.endsAt && { start: isoOf(request.startsAt), end: isoOf(request.endsAt) };
+  const begun = hasBegun(request);
   return {
     id: request.id,
     state: request.state,
@@ -859,6 +895,10 @@ export async function requestByToken(db: Db, token: string): Promise<VisitorRequ
     timeZone: request.timeZone,
     start: request.startsAt && isoOf(request.startsAt),
     end: request.endsAt && isoOf(request.endsAt),
+    stands: standingTime(request),
+    movable: request.state === "confirmed" && !begun && request.source !== "round",
+    begun,
+    links: meetingLinks(request, page.handle),
     comment: (time && request.state === "confirmed" && request.endsAt! > new Date() && commentOn(page.availability, time)) || null,
     windows: request.windows,
     proposed: request.proposed,
@@ -870,25 +910,91 @@ export async function requestByToken(db: Db, token: string): Promise<VisitorRequ
   };
 }
 
-/** The visitor takes one of the times offered back, or calls the whole thing off. */
-export async function answerAsVisitor(db: Db, token: string, answer: { accept?: string; cancel?: boolean }): Promise<VisitorRequest> {
-  if (Boolean(answer.accept) === Boolean(answer.cancel)) throw invalid("Accept one of the times, or cancel.");
+/** The times a meeting may move to: what its page offers now, as if the meeting were not in the calendar. */
+async function timesToMoveTo(db: Db, page: OpeningsPage, tenantId: string, request: SchedulingRequest, now: Date): Promise<Slot[]> {
+  const current = spanFrom(request.startsAt!, request.minutes);
+  const offered = offeredTimes(visitorTimes(withoutEvent(page, current), request.minutes, await reservedTimes(db, tenantId, page.id, request.id), now));
+  return offered.filter((slot) => slot.start !== current.start);
+}
+
+export interface NewTimes {
+  slots: Slot[];
+  instant: boolean;
+  checked: boolean;
+  freshness: Freshness;
+}
+
+/** What someone moving a meeting picks from, or null when it can't be moved, or its page takes no bookings now. */
+export async function newTimes(db: Db, token: string): Promise<NewTimes | null> {
+  const row = await requestWithToken(db, token);
+  if (!row || row.request.state !== "confirmed" || row.request.source === "round" || hasBegun(row.request)) return null;
+  const live = await livePage(db, row.page.handle);
+  if (!live) return null;
+  const now = new Date();
+  return { slots: await timesToMoveTo(db, live.page, live.tenant.id, row.request, now), instant: confirmsAtOnce(live.page, now), checked: coversAhead(live.page.availability, now.getTime()), freshness: freshnessOf(live.page, now) };
+}
+
+export interface VisitorAnswer {
+  accept?: string;
+  cancel?: boolean;
+  /** The new start of a confirmed meeting. */
+  move?: string;
+  /** Drops a move that waits for an answer. */
+  keep?: boolean;
+}
+
+/** The visitor takes one of the times offered back, moves the meeting, or calls the whole thing off. */
+export async function answerAsVisitor(db: Db, token: string, answer: VisitorAnswer): Promise<VisitorRequest> {
+  if ([answer.accept, answer.cancel, answer.move, answer.keep].filter(Boolean).length !== 1) throw invalid("Do one thing: accept one of the times, move the meeting, keep its first time, or cancel.");
   const row = await requestWithToken(db, token);
   if (!row) throw new DomainError("not_found", "No such request.");
+  if (answer.move) {
+    if (!(await livePage(db, row.page.handle))) throw conflict("This page is not taking bookings now, so the meeting can't be moved here. You can still cancel it.");
+    if (!(await withinRateLimit(db, `openings-move:${row.request.id}`, { window: 86_400, max: OPENINGS_LIMITS.movesPerDay }))) throw forbidden("This meeting was moved too often today. Try again tomorrow.");
+  }
   await inTransaction(systemContext(db, row.tenant), async (outer) => {
     const tx = await pipelineContext(outer, "Phean");
     const { request, page } = await lockRequest(tx, tenantRow(tx, openingsRequests, row.request.id));
     if (answer.cancel) {
       if (!["held", "pending", "proposed", "confirmed"].includes(request.state)) throw conflict("That request is already over.");
+      if (hasBegun(request)) throw conflict("That meeting has already begun.");
       const saved = await saveRequest(tx, request.id, { state: "cancelled" });
       await tellAgent(tx, "openings.request_changed", page, saved, `heard from a visitor who cancelled on “${page.title}”`);
+      return;
+    }
+    if (answer.keep) {
+      if (!standingTime(request)) throw conflict("That meeting is not being moved.");
+      const saved = await saveRequest(tx, request.id, backToFirstTime(request, ""));
+      await tellAgent(tx, "openings.request_changed", page, saved, `heard from a visitor who keeps a meeting's first time on “${page.title}”`);
+      return;
+    }
+    if (answer.move) {
+      if (request.state !== "confirmed" || request.source === "round") throw conflict("Only a confirmed meeting can be moved.");
+      if (hasBegun(request)) throw conflict("That meeting has already begun.");
+      const now = new Date();
+      const start = isoOf(answer.move);
+      const time = (await timesToMoveTo(tx.db, page, tx.tenant.id, request, now)).find((slot) => slot.start === start);
+      if (!time) throw conflict("That time is no longer open. Pick another.");
+      const saved = await saveRequest(tx, request.id, {
+        state: confirmsAtOnce(page, now) ? "confirmed" : "pending",
+        startsAt: new Date(time.start),
+        endsAt: new Date(time.end),
+        movedFrom: request.startsAt,
+        windows: [],
+        proposed: [],
+        reply: "",
+        question: "",
+        personAnswer: "",
+        seenAt: null,
+      });
+      await tellAgent(tx, "openings.request_changed", page, saved, saved.state === "confirmed" ? `heard from a visitor who moved a meeting on “${page.title}”` : `heard from a visitor who asks to move a meeting on “${page.title}”`);
       return;
     }
     if (request.state !== "proposed") throw conflict("There is no time to accept on that request.");
     const wanted = isoOf(answer.accept!);
     const time = request.proposed.find((slot) => slot.start === wanted);
     if (!time) throw invalid("That is not one of the times offered.");
-    if (Date.parse(time.start) <= Date.now() || !(await stillFree(tx, page, time, request.id))) throw conflict("That time has gone since. Pick another.");
+    if (Date.parse(time.start) <= Date.now() || !(await stillFree(tx, page, time, request))) throw conflict("That time has gone since. Pick another.");
     const saved = await saveRequest(tx, request.id, { state: "confirmed", startsAt: new Date(time.start), endsAt: new Date(time.end), proposed: [], reply: "" });
     await tellAgent(tx, "openings.request_changed", page, saved, `heard from a visitor who took a time on “${page.title}”`);
   });
@@ -926,11 +1032,21 @@ export async function sweepOpenings(db: Db, now = new Date()): Promise<{ asked: 
       console.error(`Asking for availability failed in workspace ${page.tenant.slug}`, error);
     }
   }
-  const expired = await db
+  const unanswered = and(inArray(openingsRequests.state, [...OPEN_REQUEST_STATES]), or(lt(openingsRequests.startsAt, now), lt(openingsRequests.updatedAt, new Date(now.getTime() - REQUEST_EXPIRES_MS))));
+  // A move nobody answered leaves the meeting where it was.
+  await db
     .update(openingsRequests)
-    .set({ state: "expired", updatedAt: now })
-    .where(and(inArray(openingsRequests.state, [...OPEN_REQUEST_STATES]), or(lt(openingsRequests.startsAt, now), lt(openingsRequests.updatedAt, new Date(now.getTime() - REQUEST_EXPIRES_MS)))))
-    .returning({ id: openingsRequests.id });
+    .set({
+      state: "confirmed",
+      startsAt: openingsRequests.movedFrom,
+      endsAt: sql`${openingsRequests.movedFrom} + make_interval(mins => ${openingsRequests.minutes})`,
+      movedFrom: null,
+      proposed: [],
+      reply: "Nobody confirmed the new time, so the meeting stays at its first time.",
+      updatedAt: now,
+    })
+    .where(and(unanswered, isNotNull(openingsRequests.movedFrom)));
+  const expired = await db.update(openingsRequests).set({ state: "expired", updatedAt: now }).where(and(unanswered, isNull(openingsRequests.movedFrom))).returning({ id: openingsRequests.id });
   const old = new Date(now.getTime() - OPENINGS_LIMITS.keepDays * DAY);
   const deleted = await db
     .delete(openingsRequests)

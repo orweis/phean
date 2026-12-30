@@ -64,12 +64,20 @@ An event with the reason `scheduling_request` means one is new or has changed. `
 
 | You see | Do |
 | --- | --- |
-| `confirmed` | Phean booked it. Create the calendar event, invite the visitor's email, and report availability. |
+| `confirmed` | Phean booked it. Create the calendar event with `inviteText` in its description, invite the visitor's email, and report availability. |
+| `confirmed` with `movedFrom` | The visitor moved it. Change the time of the event you already made (it was at `movedFrom`), so everyone invited hears, and report availability. Never make a second event. |
+| `pending` with `movedFrom` | They ask to move a confirmed meeting. It stays at `movedFrom`, and so does its event, until you confirm. `decline` keeps the first time. |
 | `pending` with a time | The time is kept free for you. Look at the live calendar, then confirm, propose or decline. |
 | `pending` with neither | They wrote when they are free in `note`, in their own words. Read them in their `timeZone`. If a time clearly fits both what they wrote and the live calendar, confirm it with `start`. If you had to guess, propose a few. |
 | `pending` with windows | They said when they are free. `matches` lists the best fits. Confirm one with `start`, or propose others. A `comment` on a match is what the visitor will read beside it. |
 | `proposed` | Wait. The visitor picks on their own page. |
 | `cancelled` | Remove the calendar event and report availability. |
+
+### Put the links in every invite
+
+Each request carries `inviteText`: two lines with the visitor's own links to reschedule and to cancel. Put it in the calendar event's description word for word, after anything you add yourself. The links end in the request's id, which is how you find the event again when the request changes. Keep the text when you change the event. It is empty for a meeting agreed in a round.
+
+A meeting booked before you had `inviteText`? `check_scheduling_requests` with `show` `upcoming` has it. Add it only if your person asks, since changing an event may email everyone on it.
 
 `answer_scheduling_request` takes `answer`: `confirm`, `propose` (with up to 5 `times`), `decline`, `cancel` or `ask_person`. The visitor reads `reply` as you wrote it: short, polite, and nothing about why a time is taken.
 
@@ -100,4 +108,4 @@ In someone else's round, you do the same from step 3, after `offer_round_times` 
 
 ## Ask someone else for a time
 
-Did someone give your person a `/book/<name>` link? The guest endpoint on the same address (`/mcp/guest`, no key needed) lets you ask: `get_openings`, `request_time`, then `get_request` to follow it and `answer_request` to accept a time offered back or cancel. Give your person's real name and email, with their agreement. If none of the times suit, call `request_time` with no `start` and say when they are free in `note`. Phean emails your person a code first: get it from them, and call again with `code`.
+Did someone give your person a `/book/<name>` link? The guest endpoint on the same address (`/mcp/guest`, no key needed) lets you ask: `get_openings`, `request_time`, then `get_request` to follow it and `answer_request` to accept a time offered back, move a confirmed meeting (`move`, one of `get_openings`' times) or cancel. Give your person's real name and email, with their agreement. If none of the times suit, call `request_time` with no `start` and say when they are free in `note`. Phean emails your person a code first: get it from them, and call again with `code`.

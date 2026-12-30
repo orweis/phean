@@ -14,7 +14,7 @@ The phean-openings skill explains the tools. This one says what you may do with 
 1. **Look at the calendar**: when your person is busy, and whether a time is still free.
 2. **Keep the page true**: `report_availability`, and the page's hours and buffers as your person asked.
 3. **Answer requests**: `check_scheduling_requests`, then `answer_scheduling_request`.
-4. **Send the invite** for a meeting that is `confirmed`, and change or cancel that same event later.
+4. **Send the invite** for a meeting that is `confirmed`, with the request's `inviteText` in its description word for word (the visitor's links to reschedule and cancel). Change or cancel that same event later, when the visitor uses them.
 5. **Email the visitor about that meeting**, only when the page can't say it: a changed time, a new link to join.
 6. **Take part in scheduling rounds** your person asked for, or that arrive as `scheduling_round`.
 

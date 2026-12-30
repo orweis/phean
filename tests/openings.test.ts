@@ -18,6 +18,7 @@ import {
   getOpeningsPage,
   listOpenings,
   listSchedulingRequests,
+  newTimes,
   pageFreshness,
   publicPage,
   refreshForVisit,
@@ -683,6 +684,113 @@ test("a page's agent shares it with its own sub-agents, and with no other agent"
   await reportAvailability(helper, { pageId: page.id, to: iso(Date.now() + DAY), busy: [] });
   const spare = await connectAgent(human, "Spare");
   await expect(getOpeningsPage(spare.ctx, { pageId: page.id })).rejects.toThrow(/Only the page's host/);
+});
+
+describe("the links in a calendar invite", () => {
+  const tokenIn = (path: string) => path.split("/")[3]!.split("?")[0]!;
+  const upcoming = async () => (await listSchedulingRequests(scout.ctx, { show: "upcoming" })).requests[0]!;
+  /** A confirmed meeting, and the token its invite carries. */
+  const booked = async (patch: Record<string, unknown> = {}) => {
+    const page = await livePage({ confirm: "instant", ...patch });
+    const made = await ask(page);
+    expect(made.state).toBe("confirmed");
+    const request = await upcoming();
+    return { page, made, request, token: tokenIn(request.links!.reschedule) };
+  };
+  const elsewhere = async (token: string) => (await newTimes(db, token))!.slots.at(-1)!;
+
+  test("reach the agent as text for the invite, open the visitor's meeting, and can't be made up", async () => {
+    const { page, made, request, token } = await booked();
+    expect(token).not.toBe(made.token);
+    expect(await requestByToken(db, token)).toMatchObject({ id: request.id, start: made.start, movable: true });
+    const forged = `${token.slice(0, 4)}${token[4] === "A" ? "B" : "A"}${token.slice(5)}`;
+    expect(await requestByToken(db, forged)).toBeNull();
+    expect(await requestByToken(db, token.slice(0, -1))).toBeNull();
+    const client = await connectMcpClient(createPheanMcpHandler({ getDb: () => db }), scout.token);
+    try {
+      const { requests } = dataOf<{ requests: { inviteText: string; links?: unknown }[] }>(await client.callTool({ name: "check_scheduling_requests", arguments: { show: "upcoming" } }));
+      expect(requests[0]!.inviteText).toMatch(new RegExp(`Reschedule: https?://[^/]+/book/${page.handle}/${token}\\?change=reschedule\nCan't make it\\? Cancel: https?://.+change=cancel$`));
+      expect(requests[0]!.links).toBeUndefined();
+    } finally {
+      await client.close();
+    }
+  });
+
+  test("cancel a meeting", async () => {
+    const { page, made, token } = await booked();
+    expect(await answerAsVisitor(db, token, { cancel: true })).toMatchObject({ state: "cancelled" });
+    expect((await publicPage(db, page.handle))!.openings["30"]!.some((slot) => slot.start === made.start)).toBe(true);
+    await expect(answerAsVisitor(db, token, { cancel: true })).rejects.toThrow(/already over/);
+  });
+
+  test("move a meeting at once when Phean confirms by itself, and tell the agent where it was", async () => {
+    const { page, made, request, token } = await booked();
+    const to = await elsewhere(token);
+    expect(await answerAsVisitor(db, token, { move: to.start })).toMatchObject({ state: "confirmed", start: to.start, stands: null });
+    expect((await upcoming()).movedFrom!.toISOString()).toBe(made.start);
+    const heard = await db.select().from(events).where(and(eq(events.tenantId, space.tenant.id), eq(events.action, "openings.request_changed"), eq(events.entityId, request.id)));
+    expect(heard.at(-1)!.data).toMatchObject({ toAgentId: scout.agentId, state: "confirmed" });
+    const open = (await publicPage(db, page.handle))!.openings["30"]!.map((slot) => slot.start);
+    expect(open).toContain(made.start);
+    expect(open).not.toContain(to.start);
+    await expect(answerAsVisitor(db, token, { move: iso(Date.now() + 5 * DAY + 7 * 60_000) })).rejects.toThrow(/no longer open/);
+  });
+
+  test("keep the first time until the agent confirms the new one", async () => {
+    const { page, made, request, token } = await booked();
+    await updateOpeningsPage(human, { pageId: page.id, confirm: "agent" });
+    const to = await elsewhere(token);
+    expect(await answerAsVisitor(db, token, { move: to.start })).toMatchObject({ state: "pending", start: to.start, stands: { start: made.start }, movable: false });
+    // Nobody else gets either time meanwhile.
+    const open = (await publicPage(db, page.handle))!.openings["30"]!.map((slot) => slot.start);
+    expect(open).not.toContain(made.start);
+    expect(open).not.toContain(to.start);
+    expect(await answerSchedulingRequest(scout.ctx, { requestId: request.id, answer: "confirm" })).toMatchObject({ state: "confirmed", startsAt: new Date(to.start), movedFrom: new Date(made.start!) });
+  });
+
+  test("leave the meeting where it was when the move is declined, dropped or never answered", async () => {
+    const { page, made, request, token } = await booked();
+    await updateOpeningsPage(human, { pageId: page.id, confirm: "agent" });
+    const move = async () => answerAsVisitor(db, token, { move: (await elsewhere(token)).start });
+    const back = { state: "confirmed", start: made.start, end: made.end, stands: null, movable: true };
+    await move();
+    await answerSchedulingRequest(scout.ctx, { requestId: request.id, answer: "decline" });
+    expect(await requestByToken(db, token)).toMatchObject({ ...back, reply: expect.stringContaining("stays at its first time") });
+    await move();
+    expect(await answerAsVisitor(db, token, { keep: true })).toMatchObject({ ...back, reply: "" });
+    await expect(answerAsVisitor(db, token, { keep: true })).rejects.toThrow(/not being moved/);
+    await move();
+    await answerSchedulingRequest(scout.ctx, { requestId: request.id, answer: "ask_person", question: "Move it?" });
+    expect((await publicPage(db, page.handle))!.openings["30"]!.some((slot) => slot.start === made.start)).toBe(false);
+    await reviewSchedulingRequest(human, { requestId: request.id, release: false });
+    expect(await requestByToken(db, token)).toMatchObject(back);
+    await move();
+    await db.update(openingsRequests).set({ updatedAt: new Date(Date.now() - 8 * DAY) }).where(eq(openingsRequests.id, request.id));
+    expect(await sweepOpenings(db)).toMatchObject({ expired: 0 });
+    expect(await requestByToken(db, token)).toMatchObject(back);
+  });
+
+  test("a time the agent offers instead may overlap the meeting's own event", async () => {
+    const { page, made, request, token } = await booked();
+    const own = { start: made.start!, end: made.end! };
+    await reportAvailability(scout.ctx, { pageId: page.id, to: iso(Date.now() + 30 * DAY), busy: [own] });
+    await updateOpeningsPage(human, { pageId: page.id, confirm: "agent" });
+    await answerAsVisitor(db, token, { move: (await elsewhere(token)).start });
+    const later = iso(Date.parse(own.start) + 15 * 60_000);
+    await answerSchedulingRequest(scout.ctx, { requestId: request.id, answer: "propose", times: [later] });
+    expect(await answerAsVisitor(db, token, { accept: later })).toMatchObject({ state: "confirmed", start: later });
+  });
+
+  test("do nothing once the meeting has begun, and can't move it while the page is paused", async () => {
+    const { page, request, token } = await booked();
+    const to = await elsewhere(token);
+    await updateOpeningsPage(human, { pageId: page.id, status: "paused" });
+    expect(await newTimes(db, token)).toBeNull();
+    await expect(answerAsVisitor(db, token, { move: to.start })).rejects.toThrow(/not taking bookings/);
+    await db.update(openingsRequests).set({ startsAt: new Date(Date.now() - 60_000), endsAt: new Date(Date.now() + HOUR) }).where(eq(openingsRequests.id, request.id));
+    expect(await requestByToken(db, token)).toMatchObject({ movable: false, begun: true });
+    await expect(answerAsVisitor(db, token, { cancel: true })).rejects.toThrow(/already begun/);
+  });
 });
 
 describe("a person's scheduling agent", () => {

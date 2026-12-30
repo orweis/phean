@@ -1540,6 +1540,8 @@ export const VisitorAnswerInput = z.object({
   token: requestToken,
   accept: instant.optional().describe("One of the times offered back"),
   cancel: z.boolean().optional().describe("true to call it off"),
+  move: instant.optional().describe("For a confirmed meeting: the new start, one of get_openings' times"),
+  keep: z.boolean().optional().describe("true to drop a move that is not confirmed yet: the meeting stays at its first time"),
 });
 
 export const StartRoundInput = z.object({

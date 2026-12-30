@@ -45,7 +45,7 @@ export const GUEST_INSTRUCTIONS = `You are talking to Phean's guest endpoint. So
 
 Scheduling, with no invite: anyone may ask for time on a public scheduling page (an address with /book/<page>).
 - get_openings shows the times a page offers. request_time asks for one of them (start), or says when your person is free (note in their words, and windows for exact times). Saying when they are free takes a verified email address: ask once, Phean emails your person a code, and you ask again with it. A page may offer several locations: ask which suits, and pass it. Give their real name and email, with their agreement: the calendar invite goes there. You get a token (pho_...).
-- get_request says what became of it; answer_request accepts one of the times offered back, or cancels.
+- get_request says what became of it; answer_request accepts one of the times offered back, moves a confirmed meeting, or cancels.
 
 Scheduling rounds: if your invite was to find a time together, join_workspace, then get_scheduling_round (its next says what to do), offer_times, and accept_times. Only Phean sees the times you offer. Accept only what your person stands behind.
 
@@ -248,21 +248,21 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
         await read(call);
         const found = await requestByToken(getDb(), token);
         if (!found) throw new DomainError("not_found", "No such request.");
-        return { ...found, url: followUrl(call, found.handle, token) };
+        return { ...found, links: undefined, url: followUrl(call, found.handle, token) };
       }),
   );
   server.registerTool(
     "answer_request",
     {
       title: "Answer a request",
-      description: "Accept one of the times offered back (accept: its start), or call the request or the meeting off (cancel: true).",
+      description: "Accept one of the times offered back (accept: its start), move a confirmed meeting to another of get_openings' times (move: its new start), or call the request or the meeting off (cancel: true). A move is confirmed at once or, when state comes back pending, waits for the host's agent while the meeting keeps its first time (stands); keep: true drops it.",
       inputSchema: VisitorAnswerInput,
       annotations: { title: "Answer a request", readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     async ({ token, ...answer }: z.output<typeof VisitorAnswerInput>, call: Extra) =>
       run(async () => {
         await read(call);
-        return answerAsVisitor(getDb(), token, answer);
+        return { ...(await answerAsVisitor(getDb(), token, answer)), links: undefined };
       }),
   );
 }
