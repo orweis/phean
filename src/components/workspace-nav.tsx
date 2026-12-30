@@ -3,7 +3,7 @@
 import { Bot, BookOpen, Brain, CalendarRange, FileText, KanbanSquare, LayoutDashboard, MessagesSquare, Scale, Target, Workflow, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { useChipRail } from "@/components/ui/chip-rail";
 import { GlideLight, useGlide } from "@/components/ui/glide";
@@ -69,6 +69,7 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
   const open = sectionOf(page?.key);
 
   useChipRail(rail, where);
+  const messagesOutOfSight = useOutOfSight(rail, "[data-needs-you]", counts.messages);
   const light = useGlide(rail, "a[aria-current]", where);
   const underline = useGlide(row, 'a[aria-current="page"]', `${open?.key}:${where}`);
 
@@ -95,14 +96,16 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
                 onClick={follow(target, section.key)}
                 aria-current={active ? (page?.key === section.pages[0] ? "page" : "true") : undefined}
                 className={cx(
-                  "relative my-1 flex h-9 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap transition-colors duration-(--dur-micro)",
+                  "relative my-1 flex h-9 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap max-sm:px-2.5 transition-colors duration-(--dur-micro)",
                   active ? "bg-accent-tint font-semibold text-accent-ink in-data-glide:bg-transparent" : "text-ink-2 hover:bg-fill hover:text-ink",
                 )}
               >
-                <Icon className="size-4" aria-hidden />
+                {/* A phone has room for the words or the icons, not both. */}
+                <Icon className="size-4 max-sm:hidden" aria-hidden />
                 {section.label}
                 {count > 0 && extra.count && (
                   <span
+                    data-needs-you={extra.count === "messages" || undefined}
                     className={cx(
                       "min-w-4.5 overflow-hidden rounded-full px-1.5 text-center text-xs leading-4.5 font-bold",
                       extra.quiet ? "bg-fill text-ink-2" : "bg-signal text-on-signal",
@@ -117,6 +120,8 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
             );
           })}
         </nav>
+        {/* Messages' count can sit past the rail's edge on a phone; a dot there says something waits. Its words are the tab's own. */}
+        {messagesOutOfSight && <span aria-hidden data-more-waits className="-ml-1.5 size-2 shrink-0 rounded-full bg-signal" />}
         {counts.decisions > 0 && (
           <Link
             href={routes.quickDecisions(slug, { from: "rail" })}
@@ -129,7 +134,7 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
         )}
       </div>
       {open && open.pages.length > 1 && (
-        <nav ref={row} aria-label={open.label} className="relative -mx-1 flex gap-1 overflow-x-auto pb-1">
+        <nav ref={row} data-section-pages aria-label={open.label} className="relative -mx-1 flex gap-1 overflow-x-auto pb-1">
           <GlideLight box={underline} bar={{ inset: 10, gap: 2, height: 2 }} className="bg-accent" />
           {open.pages.map((key) => {
             const sub = workspacePage(key);
@@ -157,6 +162,19 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
       )}
     </>
   );
+}
+
+/** Whether what `selector` finds in the rail is scrolled out of its view. `count` re-reads it when the count comes or goes. */
+function useOutOfSight(rail: RefObject<HTMLElement | null>, selector: string, count: number): boolean {
+  const [out, setOut] = useState(false);
+  useEffect(() => {
+    const mark = rail.current?.querySelector(selector);
+    if (!mark) return;
+    const observer = new IntersectionObserver(([entry]) => setOut(!entry!.isIntersecting), { root: rail.current, threshold: 0.9 });
+    observer.observe(mark);
+    return () => observer.disconnect();
+  }, [rail, selector, count]);
+  return out && count > 0;
 }
 
 /**

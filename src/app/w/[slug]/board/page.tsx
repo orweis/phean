@@ -54,7 +54,7 @@ async function Layout({ layout, ctx, slug, query, goals, canWrite, rows }: { lay
   const scope = { goalId: query.goal, heldBy: query.agent, status: parseStatusFilter(query.status), handoff: parseHandoffFilter(query.handoff) };
   if (layout === "board") {
     const board = await orNotFound(getBoard(ctx, { goalId: scope.goalId, heldBy: scope.heldBy, handoff: scope.handoff }));
-    return <KanbanBoard board={board} slug={slug} canWrite={canWrite} goals={goals} goalId={query.goal} lane={query.lane} rows={rows} />;
+    return <KanbanBoard board={board} slug={slug} canWrite={canWrite} goals={goals} query={query} rows={rows} />;
   }
   const grid = layout === "calendar" ? monthGrid(parseMonth(query.month)) : null;
   // The calendar asks only for the weeks it shows, and counts what it cannot place.

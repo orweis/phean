@@ -16,7 +16,7 @@ export function PipelineFilters() {
           </option>
         ))}
       </QueryFilter>
-      <QueryFilter name="status" label="Status" analytics={{ event: "filter_apply", params: { filter: "status" } }} description="Filter by status" className="w-40">
+      <QueryFilter name="status" label="Status" analytics={{ event: "filter_apply", params: { filter: "status" } }} description="Filter by status" className="w-40 pointer-coarse:w-58">
         <option value="">Active and paused</option>
         {PIPELINE_STATUSES.map((status) => (
           <option key={status} value={status}>

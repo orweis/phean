@@ -225,8 +225,8 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                   <th className={cx(TH, "text-left")}>Ends</th>
                   <th className={cx(TH, "text-right")}>Holding</th>
                   <th className={cx(TH, "text-right")}>Done</th>
-                  <th className={cx(TH, "text-left")}>Webhook</th>
-                  <th className={cx(TH, "text-left")}>Seen</th>
+                  <th className={cx(TH, "text-left max-sm:hidden")}>Webhook</th>
+                  <th className={cx(TH, "text-left max-sm:hidden")}>Seen</th>
                   {hasActions && (
                     <th className="px-5 py-2.5">
                       <span className="sr-only">Actions</span>
@@ -249,7 +249,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                       tabIndex={agent.id === focused?.id ? -1 : undefined}
                       aria-current={agent.id === focused?.id ? "true" : undefined}
                       className={cx(
-                        "scroll-mt-32 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus data-focused:bg-accent-tint/30",
+                        "scroll-mt-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus data-focused:bg-accent-tint/30",
                         status === "revoked" && "text-muted",
                         nested && "bg-fill/40",
                       )}
@@ -274,11 +274,12 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                               <p className="text-xs whitespace-nowrap text-muted">Detected · shares {parent?.name}&apos;s key</p>
                             ) : (
                               agent.tokenPrefix && (
-                                <p className="font-mono text-xs whitespace-nowrap text-muted" title={`Key starting ${agent.tokenPrefix}`}>
+                                <p className="font-mono text-xs whitespace-nowrap text-muted max-sm:hidden" title={`Key starting ${agent.tokenPrefix}`}>
                                   {agent.tokenPrefix}…
                                 </p>
                               )
                             )}
+                            <p className="text-xs whitespace-nowrap text-muted sm:hidden">{agent.lastSeenAt ? `Seen ${timeAgo(agent.lastSeenAt)}` : "Never seen"}</p>
                           </div>
                         </div>
                       </td>
@@ -295,10 +296,10 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
                       </td>
                       <td className="px-3 py-3 text-right font-semibold text-ink">{holding}</td>
                       <td className="px-3 py-3 text-right font-semibold text-ink">{load?.completedLast7Days ?? 0}</td>
-                      <td className="px-3 py-3 text-xs">
+                      <td className="px-3 py-3 text-xs max-sm:hidden">
                         <WebhookCell hook={hook} />
                       </td>
-                      <td className={TD}>
+                      <td className={cx(TD, "max-sm:hidden")}>
                         {agent.lastSeenAt ? `Seen ${timeAgo(agent.lastSeenAt)}` : "Never seen"}
                         <span className="block">connected {timeAgo(agent.createdAt)}</span>
                       </td>

@@ -4,6 +4,8 @@ import { layoutNetwork, RECENCY_META, type LayoutEdge, type LayoutNode, type Pla
 import { cx } from "@/lib/cx";
 import { pluralize } from "@/lib/format";
 
+import { ScrollX } from "../ui/scroll-x";
+
 interface NetworkDiagramProps {
   nodes: LayoutNode[];
   edges: LayoutEdge[];
@@ -68,6 +70,25 @@ function Node({ node }: { node: PlacedNode }) {
   );
 }
 
+/** The narrowest a large network is drawn; past that it scrolls. */
+const MIN_WIDTH = 544;
+const PADDING = 16;
+/** About how wide a label's letter is, enough to keep every name inside the drawing. */
+const LETTER = 7.5;
+
+/** The part of the drawing its nodes and their names take, so a small network fills a phone instead of scrolling past blank space. */
+function drawnBox(nodes: readonly PlacedNode[], whole: { width: number; height: number }) {
+  if (!nodes.length) return { x: 0, y: 0, ...whole };
+  const spans = nodes.map((node) => {
+    const label = Math.min(node.name.length, 22) * LETTER;
+    const from = node.anchor === "start" ? node.labelX : node.anchor === "end" ? node.labelX - label : node.labelX - label / 2;
+    return { left: Math.min(node.x - node.r, from), right: Math.max(node.x + node.r, from + label), top: Math.min(node.y - node.r, node.labelY - 12), bottom: Math.max(node.y + node.r, node.labelY + 18) };
+  });
+  const x = Math.min(...spans.map((span) => span.left)) - PADDING;
+  const y = Math.min(...spans.map((span) => span.top)) - PADDING;
+  return { x, y, width: Math.max(...spans.map((span) => span.right)) + PADDING - x, height: Math.max(...spans.map((span) => span.bottom)) + PADDING - y };
+}
+
 /**
  * Who talks to whom, drawn: agents on a ring (sub-agents beside their parent), guests outside it on
  * dashed rings. A line's width is how much a pair talks, its strength how recently, and a dot on it
@@ -76,10 +97,11 @@ function Node({ node }: { node: PlacedNode }) {
  */
 export function NetworkDiagram({ nodes, edges, selected, hrefOf, now }: NetworkDiagramProps) {
   const layout = layoutNetwork(nodes, edges, now);
+  const box = drawnBox(layout.nodes, layout);
   const kinds = new Map(layout.nodes.map((node) => [node.ref, node.kind]));
   return (
-    <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${layout.width} ${layout.height}`} className="mx-auto block h-auto w-full max-w-3xl min-w-[34rem]" aria-hidden="true" data-network>
+    <ScrollX start="middle">
+      <svg viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`} className="mx-auto block h-auto w-full max-w-3xl" style={{ minWidth: Math.min(MIN_WIDTH, box.width * 0.8) }} aria-hidden="true" data-network>
         {layout.edges.map((edge) => (
           <Edge key={edge.pair} edge={edge} guest={kinds.get(edge.a) === "guest" || kinds.get(edge.b) === "guest"} selected={edge.pair === selected} href={hrefOf(edge.pair)} />
         ))}
@@ -87,7 +109,7 @@ export function NetworkDiagram({ nodes, edges, selected, hrefOf, now }: NetworkD
           <Node key={node.ref} node={node} />
         ))}
       </svg>
-    </div>
+    </ScrollX>
   );
 }
 
