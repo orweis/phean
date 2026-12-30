@@ -904,50 +904,6 @@
     "ground": "dark"
   },
   {
-    "id": "hero-day",
-    "files": [
-      {
-        "path": "/marketing/hero-day-1000.avif",
-        "width": 1000,
-        "height": 558,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/hero-day-1000.webp",
-        "width": 1000,
-        "height": 558,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/hero-day-1800.avif",
-        "width": 1800,
-        "height": 1005,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/hero-day-1800.webp",
-        "width": 1800,
-        "height": 1005,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/hero-day-2800.avif",
-        "width": 2800,
-        "height": 1563,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/hero-day-2800.webp",
-        "width": 2800,
-        "height": 1563,
-        "format": "webp"
-      }
-    ],
-    "alt": "Lavender agents work along a conveyor that climbs a violet hill, two more lines of them below, up to one cream person at a desk on top.",
-    "use": "The hero",
-    "ground": "light"
-  },
-  {
     "id": "make-marketing",
     "files": [
       {
@@ -1113,6 +1069,158 @@
     ],
     "alt": "Phean's task page for “Paginate the events API”: its goal, due date and operator, the builder agent's question with two answers and a recommendation, the notes, and the linked issue and document.",
     "use": "The product itself, captured from the app with sample data",
+    "ground": "dark"
+  },
+  {
+    "id": "hero-day",
+    "files": [
+      {
+        "path": "/marketing/hero-day-1000.avif",
+        "width": 1000,
+        "height": 558,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-day-1000.webp",
+        "width": 1000,
+        "height": 558,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-day-1800.avif",
+        "width": 1800,
+        "height": 1005,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-day-1800.webp",
+        "width": 1800,
+        "height": 1005,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-day-2800.avif",
+        "width": 2800,
+        "height": 1563,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-day-2800.webp",
+        "width": 2800,
+        "height": 1563,
+        "format": "webp"
+      }
+    ],
+    "alt": "Lavender agents work along a conveyor that climbs a violet hill, more of them on a line below, up to one cream person at a desk on top.",
+    "use": "The hero",
+    "ground": "light"
+  },
+  {
+    "id": "hero-night",
+    "files": [
+      {
+        "path": "/marketing/hero-night-1000.avif",
+        "width": 1000,
+        "height": 558,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-night-1000.webp",
+        "width": 1000,
+        "height": 558,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-night-1800.avif",
+        "width": 1800,
+        "height": 1005,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-night-1800.webp",
+        "width": 1800,
+        "height": 1005,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-night-2800.avif",
+        "width": 2800,
+        "height": 1563,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-night-2800.webp",
+        "width": 2800,
+        "height": 1563,
+        "format": "webp"
+      }
+    ],
+    "alt": "Lavender agents work along a conveyor that climbs a violet hill, more of them on a line below, up to one cream person at a desk on top.",
+    "use": "The hero in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "hero-phone-day",
+    "files": [
+      {
+        "path": "/marketing/hero-phone-day-800.avif",
+        "width": 800,
+        "height": 993,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-phone-day-800.webp",
+        "width": 800,
+        "height": 993,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-phone-day-1400.avif",
+        "width": 1400,
+        "height": 1738,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-phone-day-1400.webp",
+        "width": 1400,
+        "height": 1738,
+        "format": "webp"
+      }
+    ],
+    "alt": "Lavender agents work along a conveyor that climbs a violet hill, more of them on a line below, up to one cream person at a desk on top.",
+    "use": "The hero on a phone",
+    "ground": "light"
+  },
+  {
+    "id": "hero-phone-night",
+    "files": [
+      {
+        "path": "/marketing/hero-phone-night-800.avif",
+        "width": 800,
+        "height": 993,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-phone-night-800.webp",
+        "width": 800,
+        "height": 993,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-phone-night-1400.avif",
+        "width": 1400,
+        "height": 1738,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-phone-night-1400.webp",
+        "width": 1400,
+        "height": 1738,
+        "format": "webp"
+      }
+    ],
+    "alt": "Lavender agents work along a conveyor that climbs a violet hill, more of them on a line below, up to one cream person at a desk on top.",
+    "use": "The hero on a phone in the dark appearance",
     "ground": "dark"
   }
 ]

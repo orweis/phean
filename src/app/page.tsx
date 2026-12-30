@@ -156,7 +156,10 @@ export default async function LandingPage() {
               </div>
             </div>
             <div className="hero-works">
-              <Art id="hero-day" sizes="(min-width: 64rem) 100vw, 195vw" priority eager className="hero-picture" />
+              <Art id="hero-day" sizes="(min-width: 64rem) 100vw, 130vw" priority className="hero-picture art-light max-md:hidden" />
+              <Art id="hero-night" sizes="(min-width: 64rem) 100vw, 130vw" priority className="hero-picture art-dark max-md:hidden" />
+              <Art id="hero-phone-day" sizes="100vw" priority className="hero-picture art-light md:hidden" />
+              <Art id="hero-phone-night" sizes="100vw" priority className="hero-picture art-dark md:hidden" />
               {/* What needs a person rides the line up to the desk, once. */}
               <span aria-hidden className="hero-ember">
                 <Art id="boulder" sizes="4rem" decorative eager />

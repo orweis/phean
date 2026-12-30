@@ -493,8 +493,15 @@
     --pic: calc(var(--wide) * 0.5581);
 
     @media (width < 64rem) {
-      --wide: 195vw;
+      --wide: 130vw;
       background-image: linear-gradient(transparent calc(100% - 28rem), var(--hillside) calc(100% - 21rem));
+    }
+
+    /* A phone has a picture of its own: the same line, climbing steeply. */
+    @media (width < 48rem) {
+      --wide: 100vw;
+      --pic: calc(var(--wide) * 1.2414);
+      background-image: linear-gradient(transparent calc(100% - 26rem), var(--hillside) calc(100% - 16rem));
     }
 
     @media (width >= 64rem) {
@@ -512,8 +519,8 @@
     mask-image: linear-gradient(transparent, black 28%);
 
     @media (width < 64rem) {
-      margin-top: -7.5rem;
-      mask-image: linear-gradient(transparent, black 28%, black 74%, transparent);
+      margin-top: -6rem;
+      mask-image: linear-gradient(transparent, black 28%, black 84%, transparent);
     }
 
     @media (width >= 64rem) {
@@ -524,26 +531,9 @@
       bottom: min(0px, (100svh - 4rem - var(--pic)) * 0.5);
     }
 
-    /* Until the night has its own picture: the day's, under a violet night. */
-    @variant dark {
-      --veil: radial-gradient(circle at 88.5% 43%, oklch(86% 0.08 65) 2%, transparent 17%), linear-gradient(var(--sky) 30%, oklch(54% 0.13 288));
-    }
-
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: var(--veil, none);
-      mix-blend-mode: multiply;
-    }
-
     & .hero-picture {
       width: 100%;
       height: 100%;
-
-      @variant dark {
-        filter: contrast(1.15) saturate(1.1);
-      }
     }
   }
 
@@ -553,8 +543,24 @@
     position: absolute;
     left: 0;
     top: 0;
-    width: 3cqw;
-    translate: 86.6cqw 22.2cqw;
+    width: var(--ember);
+    translate: var(--rest);
+
+    /* Along the line's two ends, the top of the hop, and the desk: measured on each picture. */
+    --ember: 3cqw;
+    --foot: 14.2cqw 43cqw;
+    --head: 79.6cqw 25.5cqw;
+    --hop: 83.4cqw 20cqw;
+    --rest: 86.6cqw 22.2cqw;
+
+    @media (width < 48rem) {
+      --ember: 6.5cqw;
+      --foot: 23.3cqw 98.6cqw;
+      --head: 73.5cqw 40.5cqw;
+      --hop: 77cqw 30.5cqw;
+      --rest: 80.4cqw 33.6cqw;
+    }
+
     filter: drop-shadow(0 0 1.1cqw oklch(75% 0.17 60 / 0.9));
     transition: filter var(--dur-long) var(--ease-out);
 
@@ -579,22 +585,22 @@
 
   @keyframes hero-ember-ride {
     0% {
-      translate: 14.2cqw 43cqw;
+      translate: var(--foot);
       animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
     }
 
     84% {
-      translate: 79.6cqw 25.5cqw;
+      translate: var(--head);
       animation-timing-function: cubic-bezier(0.2, 0.6, 0.6, 1);
     }
 
     92% {
-      translate: 83.4cqw 20cqw;
+      translate: var(--hop);
       animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
     }
 
     100% {
-      translate: 86.6cqw 22.2cqw;
+      translate: var(--rest);
     }
   }
 
@@ -608,7 +614,7 @@
   .hero-ask {
     position: relative;
     z-index: 1;
-    margin: -3.5rem 1rem 3.5rem;
+    margin: -6.5rem 1rem 3rem;
     padding: 1.125rem 1.25rem;
     border-radius: 1.25rem;
     background: var(--color-panel);
