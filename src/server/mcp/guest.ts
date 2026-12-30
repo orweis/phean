@@ -208,7 +208,7 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
     "get_openings",
     {
       title: "See a scheduling page",
-      description: "The times a public scheduling page offers (page: the end of its /book/ address), by meeting length, as instants in UTC, with best on the ones that suit the host most and comment where the host's agent has something to say about a time. Tell your person the comment before they choose. locations is where it may happen: with several, ask your person and pass theirs to request_time. freshness says how true the times are: checking means the host's agent was just asked to read the calendar again, so call once more in a minute if you can wait.",
+      description: "The times a public scheduling page offers (page: the end of its /book/ address), by meeting length, as instants in UTC, with best on the ones that suit the host most and comment where the host's agent has something to say about a time. Tell your person the comment before they choose. locations is where it may happen: with several, ask your person and pass theirs to request_time. freshness says how true the times are: checking means the host's agent was just asked to read the calendar again; ask for one of these times now, or call once more in a minute for newer ones. checked false means they are only the page's hours, and the agent looks at the calendar before it confirms one.",
       inputSchema: OpeningsHandleInput,
       annotations: { title: "See a scheduling page", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },

@@ -300,6 +300,19 @@ interface Scored {
   score: number;
 }
 
+/** Whether the agent's report still says anything about the times ahead. */
+export const coversAhead = (availability: Availability | null, now: number): availability is Availability => availability !== null && Date.parse(availability.to) > now;
+
+/**
+ * What visitors choose from: the agent's last report or, when there is none that reaches past now,
+ * every hour the page keeps. Nobody waits for an agent to see times; it checks those before they are
+ * confirmed (`coversAhead`).
+ */
+export function shownAvailability(availability: Availability | null, rules: Pick<OpeningRules, "horizonDays">, now: number): Availability {
+  if (coversAhead(availability, now)) return availability;
+  return { from: new Date(now).toISOString(), to: new Date(now + rules.horizonDays * DAY).toISOString(), busy: [], preferences: [] };
+}
+
 export interface OpeningsInput {
   rules: OpeningRules;
   minutes: number;

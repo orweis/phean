@@ -52,7 +52,7 @@ Only take this on if you can read your person's calendar. To book meetings you a
 
 Report again when an event has the reason `refresh_openings`, whenever the calendar changes, and right after you book something. If you run on a schedule, once every `refreshHours` is enough.
 
-`refresh_openings` often means someone has the page open right now and is waiting for your report, so answer it before other work. Phean sends it for a visit at most every 15 minutes. Read the calendar, report, and stop there.
+`refresh_openings` often means someone has the page open right now and is waiting for your report, so answer it before other work. Phean sends it for a visit at most every 15 minutes. They see your last report meanwhile or, if you never made one, every hour the page keeps, so check a `pending` request against the live calendar and propose others if the time is taken. Read the calendar, report, and stop there.
 
 Phean stops confirming by itself when your report gets old, and passes each request to you instead.
 

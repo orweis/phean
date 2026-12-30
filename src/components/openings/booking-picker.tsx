@@ -105,7 +105,7 @@ export function BookingPicker({ page, visitor, sayFree = false }: { page: Public
             ))}
           </Select>
         </div>
-        <LatestTimes {...latest} hostName={page.hostName} anyTimes={slots.length > 0} />
+        <LatestTimes {...latest} hostName={page.hostName} anyTimes={slots.length > 0} checked={page.checked} />
       </div>
 
       <div className="min-w-0 p-5 sm:p-6">
@@ -141,7 +141,7 @@ export function BookingPicker({ page, visitor, sayFree = false }: { page: Public
             {mode === "suggest" ? (
               <SayWhenFree page={page} zone={zone} minutes={minutes} location={choice} visitor={visitor} contact={contact} onContact={setContact} />
             ) : slots.length === 0 ? (
-              <p className="text-sm text-ink-2">{latest.freshness.state === "checking" ? "No open times yet: they show here as soon as they arrive." : "No open times right now."} Say when you&apos;re free instead, and {page.hostName}&apos;s agent looks for a match.</p>
+              <p className="text-sm text-ink-2">No open times right now. Say when you&apos;re free instead, and {page.hostName}&apos;s agent looks for a match.</p>
             ) : (
               <Times key={`${zone} ${minutes}`} slots={slots} zone={zone} onPick={setSlot} />
             )}

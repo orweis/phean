@@ -9,6 +9,7 @@ import { slugify } from "@/lib/domain";
 import { BUILTIN_TOPICS, classifyMessage, detectRisks, type Classification } from "@/lib/message-classifier";
 import {
   commentOn,
+  coversAhead,
   DAY,
   defaultRules,
   freshnessOf,
@@ -21,6 +22,7 @@ import {
   OPENINGS_LIMITS,
   REQUEST_TOKEN_PREFIX,
   RESERVING_STATES,
+  shownAvailability,
   VISIT_REFRESH_LIMITS,
   VISIT_REFRESH_MS,
   withComment,
@@ -156,6 +158,11 @@ const overlaps = (a: Span, b: Span) => Date.parse(a.start) < Date.parse(b.end) &
 
 const timesOf = (page: OpeningsPage, minutes: number, booked: readonly Span[], now: Date) => ({ rules: page.rules, minutes, availability: page.availability, booked, now: now.getTime() });
 
+/** The times a visitor is shown: never none just because the agent has not reported yet. */
+const visitorTimes = (page: OpeningsPage, minutes: number, booked: readonly Span[], now: Date) => ({ ...timesOf(page, minutes, booked, now), availability: shownAvailability(page.availability, page.rules, now.getTime()) });
+/** Whether Phean confirms a picked time by itself. A time nobody checked against the calendar waits for the agent. */
+const confirmsAtOnce = (page: OpeningsPage, now: Date) => page.confirm === "instant" && isFresh(page.reportedAt, page.rules, now) && coversAhead(page.availability, now.getTime());
+
 /** Whether a stretch is still free on a page: no reservation, and nothing in the agent's last report. */
 export async function stillFree(ctx: Ctx, page: OpeningsPage, time: Span, except?: string): Promise<boolean> {
   const taken = [...(await reservedTimes(ctx.db, ctx.tenant.id, page.id, except)), ...(page.availability?.busy ?? [])];
@@ -234,6 +241,8 @@ export interface OpeningsPageDetail {
   path: string;
   hostName: string;
   agentName: string | null;
+  /** False while `offered` is only the page's hours, not yet compared with the calendar. */
+  checked: boolean;
   fresh: boolean;
   /** What visitors are offered now, for the page's first length. */
   offered: Slot[];
@@ -256,7 +265,8 @@ export const getOpeningsPage = service(OpeningsPageRefInput, async (ctx, { pageI
     hostName: names!.hostName,
     agentName: names!.agentName,
     fresh: isFresh(page.reportedAt, page.rules),
-    offered: offeredTimes(timesOf(page, page.durations[0]!, booked, new Date())),
+    offered: offeredTimes(visitorTimes(page, page.durations[0]!, booked, new Date())),
+    checked: coversAhead(page.availability, Date.now()),
   };
 });
 
@@ -605,6 +615,8 @@ export interface PublicPage {
   durations: number[];
   /** Whether a picked time is confirmed at once. */
   instant: boolean;
+  /** False when the times are only the page's hours, which the agent has yet to compare with the calendar. */
+  checked: boolean;
   /** False while too many requests wait. */
   accepting: boolean;
   freshness: Freshness;
@@ -651,9 +663,10 @@ export async function publicPage(db: Db, handle: string): Promise<PublicPage | n
     hostName,
     locations: page.locations,
     timeZone: page.rules.timeZone,
-    openings: Object.fromEntries(page.durations.map((minutes) => [String(minutes), offeredTimes(timesOf(page, minutes, booked, now))])),
+    openings: Object.fromEntries(page.durations.map((minutes) => [String(minutes), offeredTimes(visitorTimes(page, minutes, booked, now))])),
     durations: page.durations,
-    instant: page.confirm === "instant" && isFresh(page.reportedAt, page.rules, now),
+    instant: confirmsAtOnce(page, now),
+    checked: coversAhead(page.availability, now.getTime()),
     accepting: waiting < OPENINGS_LIMITS.openPerPage,
     freshness: freshnessOf(page, now),
     brand,
@@ -757,11 +770,11 @@ export async function submitRequest(db: Db, raw: unknown, from: Asker): Promise<
     let time: Span | null = null;
     if (input.start) {
       const wanted = isoOf(input.start);
-      const offered = offeredTimes(timesOf(page, minutes, await reservedTimes(tx.db, tx.tenant.id, page.id), now));
+      const offered = offeredTimes(visitorTimes(page, minutes, await reservedTimes(tx.db, tx.tenant.id, page.id), now));
       time = offered.find((slot) => slot.start === wanted) ?? null;
       if (!time) throw conflict("That time is no longer open. Pick another.");
     }
-    const instant = Boolean(time) && page.confirm === "instant" && isFresh(page.reportedAt, page.rules, now);
+    const instant = Boolean(time) && confirmsAtOnce(page, now);
     const state: RequestState = verdict === "blocked" ? "blocked" : verdict === "held" ? "held" : instant ? "confirmed" : "pending";
     const saved = (await tx.db
       .insert(openingsRequests)
