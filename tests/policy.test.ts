@@ -1,3 +1,4 @@
+import { AGENT_ROLES } from "@byo/core/lib";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { approveAgent, archiveAgent, archiveRevokedAgents, canTransferClaims, createAgent, listAgents, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
@@ -5,7 +6,7 @@ import { attachDocument } from "@/server/domain/documents";
 import { DEFAULT_WORKFLOW } from "@/lib/workflow";
 import { saveWorkflow } from "@/server/domain/workflow";
 import { configureWebhook, deleteWebhook } from "@/server/domain/webhooks";
-import { AGENT_ROLES, type Actor, type Ctx, type Role } from "@/server/domain/context";
+import type { Actor, Ctx, Role } from "@/server/domain/context";
 import { grantableLevels } from "@/lib/domain";
 import { PERMISSIONS, roleCan } from "@/lib/permissions";
 import { createGoal, setGoalStatus } from "@/server/domain/goals";
@@ -58,6 +59,8 @@ const EXPECTED: Record<Role, readonly Action[]> = {
     "guest:invite",
     "guest:review",
   ],
+  // The framework's own housekeeping, which acts for no one here.
+  system: [],
   agent_read: ["workspace:read", "usage:report"],
   agent_write: AGENT_WRITE,
   agent_admin: [

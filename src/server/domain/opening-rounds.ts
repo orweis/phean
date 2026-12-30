@@ -1,10 +1,10 @@
 import { and, asc, desc, eq, inArray, isNull, lt, or } from "drizzle-orm";
+import { publicColumns } from "@byo/core/db";
 
 import { DAY, LIVE_ROUND_STATES, mergeSpans, MINUTE, OPENINGS_LIMITS, roundCandidates, type RoundState, type Slot, type Span } from "@/lib/openings";
 import { pluralize } from "@/lib/format";
 
 import type { Db } from "../db/client";
-import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { agentGuests, agentInvites, agents, openingsRoundParties, openingsRounds, organization, type OpeningsRoundPartyRow, type OpeningsRoundRow } from "../db/schema";
 import { createInvite, familyOf, findAgents, guestEventCtx, personBehind, settingsFor, type GuestCtx } from "./agent-messaging";

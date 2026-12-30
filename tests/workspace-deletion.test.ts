@@ -13,7 +13,6 @@ import { reauthWith, REAUTH_MAX_FAILURES } from "@/server/auth/reauth";
 import { rollUpUsage } from "@/server/backoffice/rollup";
 import { listAuditLog } from "@/server/backoffice";
 import type { Db } from "@/server/db/client";
-import { migratePgliteClient } from "@/server/db/migrate";
 import * as schema from "@/server/db/schema";
 import {
   documentBlobs,
@@ -64,6 +63,7 @@ import {
 import type { BlobStore } from "@/server/storage/blobs";
 import type { Email } from "@/server/digest/email";
 import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
+import { migratePgliteClient } from "@byo/core/db";
 
 import { ADMIN_EMAIL, seedPlatformAdmin } from "./support/backoffice";
 import { addMember, asUser, connectAgent, createTestDb, seedUser, seedWorkspace, type TestDb } from "./support/db";

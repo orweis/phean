@@ -3,17 +3,17 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, count, eq, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
+import { publicColumns } from "@byo/core/db";
+import { liveAgent } from "@byo/core/domain";
 
 import { clientHint } from "@/lib/analytics";
 import { addDays, DAY_MS, todayIso } from "@/lib/dates";
 import { ACCESS_LEVEL_META, AGENT_TOKEN_PREFIX, agentAccessEnds, grantableLevels, highestGrantableLevel, LIMITS, lowerLevel, toMemberRole, type AgentAccessLevel } from "@/lib/domain";
 
 import type { Db } from "../db/client";
-import { publicColumns } from "../db/columns";
 import { newId } from "../db/ids";
 import { serverAnalyticsActive } from "../analytics";
 import { agents, member, oauthClient, oauthRefreshToken, organization, user, verification, type AgentRow } from "../db/schema";
-import { liveAgent } from "./agent-liveness";
 import { openClaims } from "./agent-work";
 import { trackAfterCommit, type DomainEvent } from "./analytics";
 import { agentRole, inTenant, inTransaction, tenantRow, type Actor, type Ctx, type Tenant } from "./context";

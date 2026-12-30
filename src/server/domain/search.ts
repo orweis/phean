@@ -1,4 +1,5 @@
 import { and, desc, sql } from "drizzle-orm";
+import { matchesTsQuery, prefixTsQuery, type TsConfig, tsRank } from "@byo/core/db";
 
 import { GOAL_STATUS_META, TASK_STATUS_META } from "@/lib/domain";
 import { truncate } from "@/lib/format";
@@ -6,7 +7,6 @@ import { excerpt, searchTerms } from "@/lib/highlight";
 import { routes } from "@/lib/routes";
 import { bestMatches, orderSuggestions, pageSuggestions, PER_GROUP, statusSuggestions, type Suggestion } from "@/lib/suggestions";
 
-import { matchesTsQuery, prefixTsQuery, tsRank, type TsConfig } from "../db/fts";
 import { goals, memories, tasks } from "../db/schema";
 import { inTenant, type Ctx } from "./context";
 import { invalid } from "./errors";

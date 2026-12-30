@@ -1,6 +1,7 @@
 import type { AuthInfo, CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler, getPublicOrigin } from "mcp-handler";
 import { z } from "zod";
+import { withinRateLimit } from "@byo/core/domain";
 
 import { AGENT_SAFETY_RULES, GUEST_KEY_PREFIX, MESSAGING_LIMITS } from "@/lib/agent-messaging";
 import { OPENINGS_LIMITS } from "@/lib/openings";
@@ -25,7 +26,6 @@ import {
   SchedulingRequestInput,
   VisitorAnswerInput,
 } from "../domain/schemas";
-import { withinRateLimit } from "../rate-limit";
 import { toolError, toolResult } from "./tool";
 
 /**

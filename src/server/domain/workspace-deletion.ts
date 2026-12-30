@@ -1,6 +1,7 @@
 import { and, asc, count, eq, inArray, isNull, like, ne, sql } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import type { z } from "zod";
+import { withinRateLimit } from "@byo/core/domain";
 
 import { routes } from "@/lib/routes";
 import { confirmsWorkspace, isRecentSignIn, RECENT_SIGN_IN_MINUTES, type DeletionCounts } from "@/lib/workspace-deletion";
@@ -63,7 +64,6 @@ import {
 } from "../db/schema";
 import type { Email, SendEmail } from "../digest/email";
 import { renderWorkspaceDeletedEmail } from "../digest/workspace-deleted";
-import { withinRateLimit } from "../rate-limit";
 import { blobStore, tenantKeyPrefix, type BlobStore } from "../storage/blobs";
 import { inTenant, inTransaction, onCommit, type Ctx } from "./context";
 import { forbidden, invalid, notFound } from "./errors";

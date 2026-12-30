@@ -4,7 +4,7 @@ import nextTs from "eslint-config-next/typescript";
 
 /** The database and its query builder: only `src/server` (services, the data layer) may reach them. */
 const DATABASE = {
-  group: ["@/server/db", "@/server/db/*", "**/server/db/*", "drizzle-orm", "drizzle-orm/*", "pg", "@electric-sql/*", "@vercel/postgres"],
+  group: ["@byo/core/db", "@byo/core/schema", "@/server/db", "@/server/db/*", "**/server/db/*", "drizzle-orm", "drizzle-orm/*", "pg", "@electric-sql/*", "@vercel/postgres"],
   message: "Pages, components and lib never touch the database. Call a service in src/server/domain, or a bound entry point in src/server/entry.ts.",
 };
 

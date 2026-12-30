@@ -1,10 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { withinRateLimit } from "@byo/core/domain";
+
 import { HOUR, MINUTE, OPENINGS_LIMITS, VISITOR_PASS_DAYS } from "@/lib/openings";
 
 import type { Db } from "../db/client";
 import type { SendEmail } from "../digest/email";
-import { withinRateLimit } from "../rate-limit";
 import { forbidden, invalid } from "./errors";
 import { hashSecret } from "./invite-tokens";
 

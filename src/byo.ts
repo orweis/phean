@@ -3,15 +3,13 @@ import { defineProduct } from "@byo/core/product";
 import { WAKE_ACTIONS } from "@/lib/activity";
 import { AGENT_TOKEN_PREFIX, WATCHED_ENTITY_TYPES, WEBHOOK_TOPICS, type WatchedEntityType } from "@/lib/domain";
 import { pathOf } from "@/lib/links";
-import { ACTIONS, PERMISSIONS } from "@/lib/permissions";
+import { type Action, ACTIONS, PERMISSIONS } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 
 import packageJson from "../package.json" with { type: "json" };
 import { INVITE_TOKEN_SHAPE } from "./server/config";
-import type { Ctx } from "./server/domain/context";
 import { openClaims, watchedTitles } from "./server/domain/agent-work";
 import { isOpenInvite } from "./server/domain/invite-tokens";
-import { DENIAL_MESSAGES } from "./server/domain/policy";
 import { ANSWER_ACTIONS, COMMS_AGENT_ACTIONS, concerns, HANDOFF_ACTIONS, MESSAGE_ACTIONS, topicsOf, WAKES } from "./server/webhooks/routing";
 
 /**
@@ -25,6 +23,20 @@ import { ANSWER_ACTIONS, COMMS_AGENT_ACTIONS, concerns, HANDOFF_ACTIONS, MESSAGE
  */
 
 const withReason = (actions: Iterable<string>, reason: string) => Object.fromEntries([...actions].map((action) => [action, reason]));
+
+/** What an actor is told when it may not do something. */
+const DENIAL_MESSAGES: Partial<Record<Action, string>> = {
+  "goal:decide": "Only a human can approve, complete, or abandon a goal. Ask them to review it in the Phean web app.",
+  "agent:manage": "Only workspace owners and admins, and agents with Admin access, can manage agents they did not connect themselves.",
+  "agent:issue_key": "Only workspace owners and admins can issue agent keys. Connect the agent with OAuth instead.",
+  "webhook:manage": "Only agents (for their own webhook) and workspace owners and admins can manage webhooks.",
+  "member:manage": "Only workspace owners and admins can manage members.",
+  "workflow:manage": "Only workspace owners and admins can change the board's stages.",
+  "notify:subscribe": "Only the workspace's members get its Decision notifications.",
+  "workspace:delete": "Only the workspace's owner can delete it, in the Phean web app.",
+  "queue:manage": "Only a person can start, pause or change a queue: its owner, or a workspace owner or admin.",
+  "pipeline:manage": "Only the pipeline's owner and workspace owners and admins can change a regular pipeline. Agents propose changes with update_pipeline instead.",
+};
 
 export const PHEAN = defineProduct({
   name: "Phean",
@@ -55,7 +67,7 @@ export const PHEAN = defineProduct({
     quietActions: WAKE_ACTIONS,
     stickyWatchReasons: { handoff: "handed_off_by_you" },
     unwatchActions: ["memory.forgotten"],
-    describeWatched: (ctx, type, ids) => watchedTitles(ctx as unknown as Ctx, type as WatchedEntityType, ids),
+    describeWatched: (ctx, type, ids) => watchedTitles(ctx, type as WatchedEntityType, ids),
     routineNote: ({ data, reasons }) => {
       if (data.retry !== true) return null;
       return {
@@ -65,8 +77,8 @@ export const PHEAN = defineProduct({
       };
     },
   },
-  agents: { openClaims: (ctx, agentIds) => openClaims(ctx as unknown as Ctx, agentIds) },
-  invites: { tokenPattern: INVITE_TOKEN_SHAPE, isOpen: (db, token) => isOpenInvite(db as never, token) },
+  agents: { openClaims: (ctx, agentIds) => openClaims(ctx, agentIds) },
+  invites: { tokenPattern: INVITE_TOKEN_SHAPE, isOpen: (db, token) => isOpenInvite(db, token) },
   paths: { mcp: routes.mcp, mcpJoin: routes.mcpJoin, agentWebhook: routes.agentWebhook },
   linkOf: pathOf,
   eventPath: (slug, { entityType, entityId, action }) => {

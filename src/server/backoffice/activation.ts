@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { queryRows } from "@byo/core/db";
 
 import { funnel, retentionGrid, TREND_WINDOWS, trailingWindows, type DayWindow, type FunnelPerson, type FunnelStep, type RetentionRow } from "@/lib/backoffice";
 import { dayOf, daysBetween, todayIso } from "@/lib/dates";
 
-import { queryRows } from "../db/raw";
 import { epochMs, utcDay, windowStart } from "./queries";
 import { usageSource } from "./rollup";
 import { platformService } from "./service";

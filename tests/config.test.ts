@@ -1,13 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_LOCAL_DATABASE_URL, isPostgresUrl, pgliteDataDir, postgresConnectionString, resolveDatabaseUrl } from "@byo/core/db";
 
 import { appUrl, mcpResourceTarget, mcpResourceUrl, oauthProviders, oauthRegisterLimit, platformAdminEmails, trustedOrigins } from "@/server/config";
-import {
-  DEFAULT_LOCAL_DATABASE_URL,
-  isPostgresUrl,
-  pgliteDataDir,
-  postgresConnectionString,
-  resolveDatabaseUrl,
-} from "@/server/db/url";
 
 const DEPLOYMENT_ENV = [
   "BETTER_AUTH_URL",
