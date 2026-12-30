@@ -1222,5 +1222,145 @@
     "alt": "Lavender agents work along a conveyor that climbs a violet hill, more of them on a line below, up to one cream person at a desk on top.",
     "use": "The hero on a phone in the dark appearance",
     "ground": "dark"
+  },
+  {
+    "id": "capture-night",
+    "files": [
+      {
+        "path": "/marketing/capture-night-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/capture-night-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/capture-night-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/capture-night-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Fluffy lavender agents sort falling envelopes into one glowing pile; one is buried in paper up to its head.",
+    "use": "Task management, flipped, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "assistants-night",
+    "files": [
+      {
+        "path": "/marketing/assistants-night-900.avif",
+        "width": 900,
+        "height": 502,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/assistants-night-900.webp",
+        "width": 900,
+        "height": 502,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/assistants-night-1600.avif",
+        "width": 1600,
+        "height": 893,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/assistants-night-1600.webp",
+        "width": 1600,
+        "height": 893,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/assistants-night-2400.avif",
+        "width": 2400,
+        "height": 1340,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/assistants-night-2400.webp",
+        "width": 2400,
+        "height": 1340,
+        "format": "webp"
+      }
+    ],
+    "alt": "A person lies back in a beanbag with a mug while four fluffy agents bring a present, a suitcase, groceries and a letter.",
+    "use": "Personal assistants, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "make-marketing-night",
+    "files": [
+      {
+        "path": "/marketing/make-marketing-night-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-marketing-night-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-marketing-night-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-marketing-night-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Four agents make a campaign on a hill: one paints a banner, two hang it, one launches a paper plane. One small thing glows ember, waiting for a person.",
+    "use": "Use cases, marketing, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "make-operations-night",
+    "files": [
+      {
+        "path": "/marketing/make-operations-night-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-operations-night-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-operations-night-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-operations-night-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Four agents balance the books on a big scale: ivory coins on one side, a bundle of paper on the other. One coin glows ember, waiting for a person.",
+    "use": "Use cases, operations, in the dark appearance",
+    "ground": "dark"
   }
 ]

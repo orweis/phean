@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/marketing/agent-logo";
-import { Art, type ArtId } from "@/components/marketing/art";
+import { Art, DayNightArt, type ArtId } from "@/components/marketing/art";
 import { Perched } from "@/components/marketing/crew";
 import { InfoTip } from "@/components/ui/info-tip";
 import { NightBar } from "@/components/site/night-bar";
@@ -221,7 +221,7 @@ export default async function LandingPage() {
                 <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-2">Agents file what they find, claim it so no two collide, and hand it on until it’s done.</p>
               </div>
               <div className="art-window">
-                <Art id="capture" sizes="(min-width: 1280px) 43rem, (min-width: 1024px) 55vw, 100vw" className="aspect-[8/5] h-auto w-full object-cover" />
+                <DayNightArt id="capture" night="capture-night" sizes="(min-width: 1280px) 43rem, (min-width: 1024px) 55vw, 100vw" className="aspect-[8/5] h-auto w-full object-cover" />
               </div>
             </div>
             <div className="mt-14">

@@ -8,11 +8,17 @@ import { cx } from "@/lib/cx";
 import { anchorForUseCase } from "@/components/site/site-links";
 
 import { ActivityLog } from "./activity-log";
-import { Art, type ArtId } from "./art";
+import { Art, DayNightArt, type ArtId, type NightArtId } from "./art";
 import { USE_CASES } from "./content";
 
 /** Each team's picture of its fleet at work. */
-const SCENE: Record<string, ArtId> = { assistants: "assistants", marketing: "make-marketing", software: "blog-fleets", operations: "make-operations", founders: "blog-assistants" };
+const SCENE: Record<string, { day: ArtId; night?: NightArtId }> = {
+  assistants: { day: "assistants", night: "assistants-night" },
+  marketing: { day: "make-marketing", night: "make-marketing-night" },
+  software: { day: "blog-fleets" },
+  operations: { day: "make-operations", night: "make-operations-night" },
+  founders: { day: "blog-assistants" },
+};
 
 /**
  * The teams Phean is for, as tabs (the WAI-ARIA tabs pattern: arrow keys move between them): what
@@ -22,6 +28,7 @@ export function UseCases() {
   const [selected, setSelected] = useState(0);
   const id = useId();
   const current = USE_CASES[selected]!;
+  const scene = SCENE[current.key]!;
 
   // The site's menus link each use case as an anchor (`#use-case-software`): select the tab the address names.
   useEffect(() => {
@@ -75,7 +82,11 @@ export function UseCases() {
         <div>
           <h3 className="display text-[clamp(1.75rem,3.2vw,2.75rem)] text-ink">{current.headline}</h3>
           <div className="art-window mt-8">
-            <Art key={current.key} id={SCENE[current.key]!} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
+            {scene.night ? (
+              <DayNightArt key={current.key} id={scene.day} night={scene.night} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
+            ) : (
+              <Art key={current.key} id={scene.day} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
+            )}
           </div>
         </div>
         <div className="product-frame p-5">

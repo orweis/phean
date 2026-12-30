@@ -30,6 +30,7 @@ export type ArtId =
   | "hearback"
   | "assistants"
   | "cta-band"
+  | NightArtId
   | "hero-day"
   | "hero-night"
   | "hero-phone-day"
@@ -44,6 +45,9 @@ export type ArtId =
   | "spot-signal"
   | "og-card"
   | BlogCoverId;
+
+/** Daytime scenes painted again by night, for the dark appearance. */
+export type NightArtId = "capture-night" | "assistants-night" | "make-marketing-night" | "make-operations-night";
 
 /** The blog's covers, one per post, drawn for it (public/blog/covers). */
 export type BlogCoverId = "blog-launch" | "blog-flip" | "blog-assistants" | "blog-fleets";
@@ -110,5 +114,15 @@ export function Art({ id, sizes, className, decorative = false, priority = false
         className={cx("art", className)}
       />
     </picture>
+  );
+}
+
+/** A daytime scene and its night: the page shows the one that fits its appearance, and fetches only that one. */
+export function DayNightArt({ id, night, className, ...art }: ArtProps & { night: NightArtId }) {
+  return (
+    <>
+      <Art {...art} id={id} className={cx("art-light", className)} />
+      <Art {...art} id={night} className={cx("art-dark", className)} />
+    </>
   );
 }
