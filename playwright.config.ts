@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { BASE_URL, MAIL_FILE, PORT } from "./e2e/support/env";
 
+const SCANS = /quality\.spec\.ts/;
+
 /**
  * UI tests run against a production build (`next start`) on a fresh on-disk PGlite database,
  * seeded with the demo account. `pnpm test:e2e` builds first.
@@ -20,7 +22,9 @@ export default defineConfig({
   },
   projects: [
     { name: "setup", testMatch: /.*\.setup\.ts/ },
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    // The page scans are many and quick, the other specs few and slow. CI shards each on its own, so its machines finish together.
+    { name: "scans", testMatch: SCANS, use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    { name: "flows", testIgnore: [SCANS, /.*\.setup\.ts/], use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
   ],
   webServer: {
     command: "pnpm e2e:serve",

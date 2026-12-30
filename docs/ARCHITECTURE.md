@@ -439,7 +439,7 @@ Playwright drives Chromium against a production build (`next start` on port 3200
 - `backoffice`: a customer gets a 404 at `/admin` and its export, a signed-out visitor is sent to sign in, and the seeded platform admin (`ADMIN_SESSION`) searches workspaces, exports the filtered CSV, shows a workspace's content with a reason, and finds it in the audit log. `quality` scans every backoffice page (`BACKOFFICE_PAGES`) and checks it at 375px.
 - `public`: the landing page's sample timetable, sign-in redirects, a refused password, and accessibility of the signed-out pages.
 
-`pnpm check` runs typecheck, lint, and unit tests; `pnpm test:e2e` builds and runs the UI tests. GitHub Actions runs both on every pull request (`check` and `ui` jobs) and keeps the Playwright report and traces when the UI job fails. `next build` also runs on Vercel for every deployment.
+`pnpm check` runs typecheck, lint, and unit tests; `pnpm test:e2e` builds and runs the UI tests. GitHub Actions runs both on every pull request (`check` and `ui` jobs, the UI tests split across four machines) and keeps the Playwright report and traces of any UI job that fails. `next build` also runs on Vercel for every deployment.
 
 ## Design decisions
 
