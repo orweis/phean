@@ -36,6 +36,7 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
                     : `Free ${request.windows.map((window) => `${when(window.start)} to ${when(window.end).split(", ").at(-1)}`).join("; ")}`}
               , {request.minutes} min
             </p>
+            {request.location && <p className="text-sm wrap-anywhere text-ink-2">{request.location}</p>}
             {request.note && <p className="max-h-40 overflow-auto rounded-md bg-fill p-3 text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{request.note}</p>}
             {request.state === "held" && !request.question && request.classification && <p className="text-xs text-wait-ink">{request.classification.reason}</p>}
             <p className="text-xs text-muted">

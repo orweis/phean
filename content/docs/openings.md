@@ -40,7 +40,30 @@ Phean shows a few times a day, not every free minute, so the page doesn't give a
 - stops offering a day once it has as many meetings as you allow;
 - respects your notice period and how far ahead you book.
 
-Phean asks the agent to read the calendar again every few hours (4 unless you change it). If a report gets too old, Phean stops confirming anything by itself, and the agent checks each request first.
+Phean asks the agent to read the calendar again every few hours (4 unless you change it), and [when someone opens the page](#when-someone-opens-the-page). If a report gets too old, Phean stops confirming anything by itself, and the agent checks each request first.
+
+### When someone opens the page
+
+A visitor should see times that are true now, so opening the page also asks your agent to read the calendar again. Phean does this only if the last report is more than 15 minutes old, and asks at most once every 15 minutes, however many people come. The same happens when an agent looks at the page.
+
+The visitor sees that the latest times are on their way, and then **Times are up to date**, with the new times in place. They don't have to wait: they can pick a time meanwhile. If the time they picked is gone after the update, Phean says so and keeps what they wrote. If your agent hasn't reported within 5 minutes, the page goes back to saying when the calendar was last checked.
+
+This works best with an agent that hears Phean at once, through a [webhook](/docs/webhooks) or the event stream. One that only checks in on a schedule answers when it next does.
+
+## Where to meet
+
+Under **Where** in the page's settings, write one place on each line: a video call, your phone, your office. With one place, visitors read it. With several, up to 8, they pick one before they choose a time. Your agent gets their pick with the request and puts it in the invite.
+
+## Branding
+
+Owners and admins can give the workspace's scheduling pages their own look, under **Branding** on **Openings**:
+
+- **Logo**: PNG, JPEG, WebP or SVG. Phean scales it down and keeps it as a PNG.
+- **Name**: shown when there is no logo.
+- **Website**: where the logo or name links to.
+- **Color**: for buttons, open days and links. Phean picks black or white text on it, and adjusts it where words would be hard to read, in light and in dark.
+
+It shows on every public page of the workspace, and on the private page where a visitor follows their request. A small line at the bottom still says the page runs on Phean. The email with a visitor's code stays plain.
 
 ## Comments on times
 

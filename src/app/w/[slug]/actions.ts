@@ -37,6 +37,7 @@ import {
 } from "@/server/domain/agent-messaging";
 import { callOffRound } from "@/server/domain/opening-rounds";
 import { answerSchedulingRequest, createOpeningsPage, deleteOpeningsPage, reviewSchedulingRequest, updateOpeningsPage } from "@/server/domain/openings";
+import { setOpeningsBrand } from "@/server/domain/openings-brand";
 import { setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { saveDigestSubscription, stopDigestSubscription } from "@/server/domain/digest";
 import { attachDocument, deleteDocument, updateDocument } from "@/server/domain/documents";
@@ -163,6 +164,7 @@ export const setQueueStatusAction = tenantAction(setQueueStatus, { success: (que
 export const setSchedulingAgentAction = tenantAction(setSchedulingAgent, { success: "Saved." });
 export const createOpeningsPageAction = tenantAction(createOpeningsPage, { redirectTo: (page, ctx) => routes.openingsPage(ctx.tenant.slug, page.id) });
 export const updateOpeningsPageAction = tenantAction(updateOpeningsPage, { success: "Saved." });
+export const setOpeningsBrandAction = tenantAction(setOpeningsBrand, { success: "Saved." });
 export const setOpeningsStatusAction = tenantAction(updateOpeningsPage, { success: (page) => (page.status === "live" ? "Live." : "Paused.") });
 export const deleteOpeningsPageAction = tenantAction(deleteOpeningsPage, { redirectTo: (_page, ctx) => routes.openings(ctx.tenant.slug) });
 export const answerSchedulingRequestAction = tenantAction(answerSchedulingRequest, { success: "Answered." });

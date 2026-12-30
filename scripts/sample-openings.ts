@@ -46,7 +46,7 @@ export async function seedSampleOpenings(db: Db, owner: Ctx): Promise<number> {
     handle: "globex-renewals",
     description: "Your contract, what changed this year, and any questions before you renew.",
     durations: [30, 60],
-    location: "Video call. The link comes with the invite.",
+    locations: ["Google Meet, the link comes with the invite", "Phone, you get a call"],
     timeZone: ZONE,
     agent: planner.actor.id,
   });

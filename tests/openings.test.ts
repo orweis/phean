@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
+import { brandShades } from "@/lib/brand";
+import { contrast, toHex } from "@/lib/color";
 import { DAY, defaultRules, HOUR, instantOf, matchingTimes, offeredTimes, roundCandidates, sharedWindows, type Availability, type OpeningRules } from "@/lib/openings";
 import type { Db } from "@/server/db/client";
 import { agentGuests, agentInvites, events, openingsPages, openingsRequests, openingsRounds, webhooks } from "@/server/db/schema";
@@ -16,7 +18,9 @@ import {
   getOpeningsPage,
   listOpenings,
   listSchedulingRequests,
+  pageFreshness,
   publicPage,
+  refreshForVisit,
   reportAvailability,
   requestByToken,
   reviewSchedulingRequest,
@@ -25,6 +29,7 @@ import {
   updateOpeningsPage,
 } from "@/server/domain/openings";
 import { getSchedulingAgent, schedulingDuty, setSchedulingAgent } from "@/server/domain/scheduling-agent";
+import { getOpeningsBrand, logoByHandle, setOpeningsBrand } from "@/server/domain/openings-brand";
 import { registerWebhook } from "@/server/domain/webhooks";
 import { checkVisitorCode, readVisitorPass, visitorPass } from "@/server/domain/visitor-email";
 import type { Email } from "@/server/digest/email";
@@ -198,6 +203,124 @@ describe("a scheduling page", () => {
     const own = { start: booked.start!, end: booked.end! };
     expect((await report([own])).conflicts).toEqual([]);
     expect((await report([own, { start: own.start, end: iso(Date.parse(own.end) + HOUR) }])).conflicts).toHaveLength(1);
+  });
+});
+
+describe("where to meet", () => {
+  test("is the visitor's pick among the page's places, and the agent reads it", async () => {
+    const page = await livePage({ locations: ["Google Meet", " Our office, 5 Main Street ", "Google Meet", ""] });
+    expect(page.locations).toEqual(["Google Meet", "Our office, 5 Main Street"]);
+    expect((await publicPage(db, page.handle))!.locations).toEqual(page.locations);
+    await expect(ask(page, { location: "My yacht" })).rejects.toThrow(/Pick one of the places offered: Google Meet; Our office/);
+    const made = await ask(page, { location: "Our office, 5 Main Street" });
+    expect((await requestByToken(db, made.token!))!.location).toBe("Our office, 5 Main Street");
+    expect((await listSchedulingRequests(scout.ctx, { show: "upcoming" })).requests[0]!.location).toBe("Our office, 5 Main Street");
+    const other = await ask(page, { email: "kim@example.com" });
+    expect((await requestByToken(db, other.token!))!.location).toBe("Google Meet");
+  });
+
+  test("may still be given the old way, as one place", async () => {
+    const page = await createOpeningsPage(scout.ctx, { title: "Coffee", timeZone: "UTC", location: "Cafe, 1 High Street" });
+    expect(page.locations).toEqual(["Cafe, 1 High Street"]);
+    expect((await updateOpeningsPage(scout.ctx, { pageId: page.id, location: "Phone" })).locations).toEqual(["Phone"]);
+  });
+
+  test("comes from a form one place on each line, and can be cleared", async () => {
+    const page = await livePage({ locations: "Phone\r\nOur office, 5 Main Street\r\n" });
+    expect(page.locations).toEqual(["Phone", "Our office, 5 Main Street"]);
+    expect((await updateOpeningsPage(human, { pageId: page.id, locations: "" })).locations).toEqual([]);
+    await expect(ask(page, { location: "Phone" })).rejects.toThrow(/no choice of place/);
+    await expect(updateOpeningsPage(human, { pageId: page.id, locations: Array.from({ length: 9 }, (_, index) => `Room ${index}`) })).rejects.toThrow();
+  });
+});
+
+describe("a visit", () => {
+  const asks = async (pageId: string) => (await db.select().from(events).where(eq(events.entityId, pageId))).filter((row) => row.action === "openings.refresh_due").length;
+  const MIN = 60_000;
+
+  test("asks the agent for fresh times once they are old, and once however many come", async () => {
+    const page = await livePage();
+    const before = await asks(page.id);
+    expect(await refreshForVisit(db, page.handle, "a")).toMatchObject({ state: "current" });
+    expect(await asks(page.id)).toBe(before);
+
+    const later = new Date(Date.now() + 16 * MIN);
+    const states = await Promise.all(["a", "b", "c"].map((address) => refreshForVisit(db, page.handle, address, later)));
+    expect(states.map((state) => state!.state)).toEqual(["checking", "checking", "checking"]);
+    expect(await asks(page.id)).toBe(before + 1);
+
+    // Unanswered: visitors stop being told to wait, and nobody asks again until the interval is over.
+    expect(await refreshForVisit(db, page.handle, "a", new Date(later.getTime() + 6 * MIN))).toMatchObject({ state: "old" });
+    expect(await asks(page.id)).toBe(before + 1);
+    expect(await refreshForVisit(db, page.handle, "a", new Date(later.getTime() + 16 * MIN))).toMatchObject({ state: "checking" });
+    expect(await asks(page.id)).toBe(before + 2);
+  });
+
+  test("is over when the agent reports, and a page nobody can open asks nothing", async () => {
+    const page = await livePage();
+    const hourAgo = new Date(Date.now() - HOUR);
+    await db.update(openingsPages).set({ reportedAt: hourAgo, remindedAt: null }).where(eq(openingsPages.id, page.id));
+    expect(await refreshForVisit(db, page.handle, "a")).toEqual({ state: "checking", readAt: hourAgo.toISOString() });
+    expect((await publicPage(db, page.handle))!.freshness.state).toBe("checking");
+    await reportAvailability(scout.ctx, { pageId: page.id, to: iso(Date.now() + 30 * DAY), busy: [] });
+    expect(await pageFreshness(db, page.handle)).toMatchObject({ state: "current" });
+
+    await updateOpeningsPage(human, { pageId: page.id, status: "paused" });
+    await db.update(openingsPages).set({ reportedAt: hourAgo, remindedAt: null }).where(eq(openingsPages.id, page.id));
+    const count = await asks(page.id);
+    expect(await refreshForVisit(db, page.handle, "a")).toBeNull();
+    expect(await asks(page.id)).toBe(count);
+  });
+
+  test("cannot be used to keep waking agents: one caller, and one page, only so often", async () => {
+    const page = await livePage();
+    let now = Date.now();
+    for (let i = 0; i < 25; i++) await refreshForVisit(db, page.handle, "busy", new Date((now += 16 * MIN)));
+    // One address wakes at most 20 an hour; the clock given here moves, the limiter's does not.
+    expect(await asks(page.id)).toBeLessThanOrEqual(21);
+  });
+});
+
+describe("branding", () => {
+  const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+  test("shows on the workspace's pages and requests, and owners and admins set it", async () => {
+    const page = await livePage();
+    expect((await publicPage(db, page.handle))!.brand).toBeNull();
+    await setOpeningsBrand(human, { name: "Acme", url: "acme.com", color: "#1B3DF2", logo: `data:image/png;base64,${png}` });
+    const brand = (await publicPage(db, page.handle))!.brand!;
+    expect(brand).toMatchObject({ name: "Acme", url: "https://acme.com", color: "#1b3df2" });
+    expect(brand.logo).toMatch(new RegExp(`^/book/${page.handle}/logo\\?v=\\d+$`));
+    expect(Buffer.from((await logoByHandle(db, page.handle))!).toString("base64")).toBe(png);
+    expect((await requestByToken(db, (await ask(page)).token!))!.brand).toEqual(brand);
+
+    const other = await seedWorkspace(db);
+    expect((await getOpeningsBrand(other.human, {})).name).toBe("");
+    const kim = await seedUser(db, "Kim");
+    await addMember(db, space.tenant, kim, "member");
+    for (const ctx of [asUser(db, space.tenant, kim, "member"), scout.ctx]) await expect(setOpeningsBrand(ctx, { name: "Mine" })).rejects.toMatchObject({ code: "forbidden" });
+
+    await setOpeningsBrand(human, { name: "", url: "", color: "", logo: null });
+    expect((await publicPage(db, page.handle))!.brand).toBeNull();
+    expect(await logoByHandle(db, page.handle)).toBeNull();
+  });
+
+  test("takes only a PNG, a web address and a hex color", async () => {
+    await expect(setOpeningsBrand(human, { logo: Buffer.from("<svg onload=alert(1)>").toString("base64") })).rejects.toThrow(/not a PNG/);
+    await expect(setOpeningsBrand(human, { url: "javascript:alert(1)" })).rejects.toThrow(/https address/);
+    await expect(setOpeningsBrand(human, { color: "red;background:url(x)" })).rejects.toThrow(/six hex digits/);
+    await expect(setOpeningsBrand(human, { name: "" })).rejects.toThrow(/Nothing to change/);
+  });
+
+  test("any color stays readable, in light and in dark", () => {
+    expect(toHex(brandShades("#1b3df2").light.accent)).toBe("#1b3df2");
+    for (const hex of ["#000000", "#ffffff", "#ffe600", "#1b3df2", "#ff6f52", "#00ff88", "#7f7f7f", "#300030", "#c00000"]) {
+      const { light, dark } = brandShades(hex);
+      for (const [shades, fill] of [[light, "oklch(92% 0.01 75)"], [dark, "oklch(27.5% 0.018 268)"]] as const) {
+        for (const accent of [shades.accent, shades["accent-2"]]) expect(contrast(shades["on-accent"], accent), `${hex} label`).toBeGreaterThanOrEqual(4.5);
+        for (const under of [shades["accent-tint"], fill]) expect(contrast(shades["accent-ink"], under), `${hex} text`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });
 

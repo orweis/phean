@@ -1,6 +1,7 @@
 import { CalendarOff } from "lucide-react";
 import type { Metadata } from "next";
 
+import { BrandFrame } from "@/components/openings/brand-frame";
 import { BookingPicker } from "@/components/openings/booking-picker";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/stat";
@@ -24,5 +25,9 @@ export default async function BookPage({ params, searchParams }: PageProps<"/boo
       </Card>
     );
   }
-  return <BookingPicker page={page} visitor={{ name: account?.name ?? "", email: account?.email ?? verified ?? "", known: Boolean(account ?? verified), codes: sendsVisitorCodes() }} sayFree={free !== undefined} />;
+  return (
+    <BrandFrame brand={page.brand}>
+      <BookingPicker page={page} visitor={{ name: account?.name ?? "", email: account?.email ?? verified ?? "", known: Boolean(account ?? verified), codes: sendsVisitorCodes() }} sayFree={free !== undefined} />
+    </BrandFrame>
+  );
 }

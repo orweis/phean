@@ -125,6 +125,10 @@ export const routes = {
   /** The public scheduling page people book on. */
   bookRoot: "/book",
   book: (handle: string) => `/book/${handle}`,
+  /** The host's logo on it. */
+  bookLogo: (handle: string) => `/book/${handle}/logo`,
+  /** Asks for fresh times (POST) and says how fresh they are (GET). */
+  bookFreshness: (handle: string) => `/book/${handle}/freshness`,
   /** One request, for the visitor who made it. The token is the link's whole secret. */
   bookRequest: (handle: string, token: string) => `/book/${handle}/${token}`,
   /** The open MCP endpoint guest agents join and write through. */

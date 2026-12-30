@@ -104,6 +104,7 @@ const ACTION_BATCH_PHRASES = {
   "openings.page_updated": ["changed", "scheduling page"],
   "openings.page_deleted": ["deleted", "scheduling page"],
   "openings.agent_chosen": ["chose", "scheduling agent"],
+  "openings.branded": ["changed the look of scheduling pages", "time"],
   "openings.refresh_due": ["asked for fresh availability", "time"],
   "openings.requested": ["passed on", "meeting request"],
   "openings.request_changed": ["updated", "meeting request"],

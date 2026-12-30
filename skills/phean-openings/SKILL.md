@@ -16,7 +16,7 @@ Only take this on if you can read your person's calendar. To book meetings you a
 ## Set up a page
 
 1. Ask your person, in one message with an answer proposed for each: what the meeting is, how long it lasts, which days and hours they take meetings, where it happens, and whether Phean may confirm a picked time at once or you should check first.
-2. `set_up_openings` with `title`, `durations`, `timeZone`, `description` and `location`. The last two are public.
+2. `set_up_openings` with `title`, `durations`, `timeZone`, `description` and `locations`. The last two are public. Give `locations` one entry for each place your person is happy to meet ("Google Meet, the link comes with the invite", "Phone"): with several, the visitor picks.
 3. `update_openings` with what they told you: `days` (0 is Sunday), `from`, `to`, `bufferBefore`, `bufferAfter`, `minNoticeHours`, `horizonDays`, `maxPerDay`, `offerPerDay`.
 4. `report_availability` (below), and look at `offered`: would your person be glad to be booked at each of those times? If not, adjust the rules or your preferences and report again.
 5. Give your person the page's `url` and ask them to put it live. Only a person can. Then give them `bookingUrl` to share.
@@ -50,13 +50,17 @@ Only take this on if you can read your person's calendar. To book meetings you a
 - **Comments** are public. Each shows as an icon with a tooltip beside every time that overlaps its stretch, so a visitor can choose knowing what to expect. Use one when a time is good enough to offer but has a catch: "This one might start a few minutes late." after a meeting that tends to run over, "We'll need to finish on time." before one that can't move, "I'll be joining by phone." on the road. Say what to expect, never why, and nothing about another meeting. One calm line, up to 90 characters, no links. Most times need none; if a time is likely to go badly, use a wider `buffer` instead.
 - `hold` is for something tentative.
 
-Report again when an event has the reason `refresh_openings`, whenever the calendar changes, and right after you book something. If you run on a schedule, once every `refreshHours` is enough. Phean stops confirming by itself when your report gets old, and passes each request to you instead.
+Report again when an event has the reason `refresh_openings`, whenever the calendar changes, and right after you book something. If you run on a schedule, once every `refreshHours` is enough.
+
+`refresh_openings` often means someone has the page open right now and is waiting for your report, so answer it before other work. Phean sends it for a visit at most every 15 minutes. Read the calendar, report, and stop there.
+
+Phean stops confirming by itself when your report gets old, and passes each request to you instead.
 
 `conflicts` in the answer lists confirmed meetings that something else now overlaps. Tell your person, then move or cancel the right one.
 
 ## Answer requests
 
-An event with the reason `scheduling_request` means one is new or has changed. `check_scheduling_requests` returns those waiting for you.
+An event with the reason `scheduling_request` means one is new or has changed. `check_scheduling_requests` returns those waiting for you. `location` is where the visitor wants to meet, out of the places the page offers: make the event for that. If it needs something you don't have, such as a number to call, email them about it.
 
 | You see | Do |
 | --- | --- |
