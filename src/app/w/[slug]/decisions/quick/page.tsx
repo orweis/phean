@@ -12,6 +12,7 @@ import { isOneOf } from "@/lib/domain";
 import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
 import { getDocument } from "@/server/domain/documents";
+import { countBookingsWaiting } from "@/server/domain/openings-waiting";
 import { getWorkspaceStats } from "@/server/domain/overview";
 import { can } from "@/server/domain/policy";
 import { describePipelineRequests, type PipelineRequestContext } from "@/server/domain/pipelines";
@@ -48,7 +49,7 @@ function pipelineLine(task: TaskView, context: PipelineRequestContext | undefine
 export default async function QuickDecisionsPage({ params, searchParams }: PageProps<"/w/[slug]/decisions/quick">) {
   const { slug } = await params;
   const query = await searchParams;
-  const { ctx, viewer } = await requireWorkspace(slug);
+  const { ctx, viewer, membership } = await requireWorkspace(slug);
   const canAnswer = can(ctx.actor, "task:write");
 
   if (!canAnswer) {
@@ -63,7 +64,11 @@ export default async function QuickDecisionsPage({ params, searchParams }: PageP
     );
   }
 
-  const [{ open }, stats] = await Promise.all([listDecisions(ctx, {}), getWorkspaceStats(ctx.db, [ctx.tenant.id])]);
+  const [{ open }, stats, bookings] = await Promise.all([
+    listDecisions(ctx, {}),
+    getWorkspaceStats(ctx.db, [ctx.tenant.id]),
+    countBookingsWaiting(ctx.db, viewer.user.id, [{ tenantId: ctx.tenant.id, role: membership.role }]),
+  ]);
   const pinned = open.filter((task) => task.inputRequest?.pipeline);
   const contexts = pinned.length
     ? await describePipelineRequests(ctx, { requests: pinned.map((task) => ({ runId: task.inputRequest!.pipeline!.runId, stopId: task.inputRequest!.pipeline!.stopId })) })
@@ -118,6 +123,7 @@ export default async function QuickDecisionsPage({ params, searchParams }: PageP
       entry={entry}
       doneTitle={randomDoneTitle()}
       approvals={stats.get(ctx.tenant.id)?.pendingApprovals ?? 0}
+      bookings={bookings.get(ctx.tenant.id) ?? 0}
     />
   );
 }

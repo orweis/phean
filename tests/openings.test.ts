@@ -28,6 +28,8 @@ import {
   sweepOpenings,
   updateOpeningsPage,
 } from "@/server/domain/openings";
+import { getDigest } from "@/server/domain/digest";
+import { countBookingsWaiting, listBookingsWaiting } from "@/server/domain/openings-waiting";
 import { getSchedulingAgent, schedulingDuty, setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { getOpeningsBrand, logoByHandle, setOpeningsBrand } from "@/server/domain/openings-brand";
 import { registerWebhook } from "@/server/domain/webhooks";
@@ -705,6 +707,38 @@ describe("a person's scheduling agent", () => {
     await setSchedulingAgent(human, { agent: "Scout", onlyScheduling: false });
     expect((await call("list_tasks")).isError).toBeFalsy();
     await client.close();
+  });
+
+  test("puts a booking that needs a person among the decisions of its host, owners and admins only", async () => {
+    const page = await livePage();
+    await submitRequest(db, { page: page.handle, ...visitor, note: "Any morning next week. Could we take two hours?" }, from());
+    const waitingFor = async (who: Ctx, role: string) => (await countBookingsWaiting(db, who.actor.id, [{ tenantId: space.tenant.id, role }])).get(space.tenant.id) ?? 0;
+    // With the agent, it waits on nobody.
+    expect(await listBookingsWaiting(human, {})).toEqual([]);
+    const requestId = (await listSchedulingRequests(scout.ctx, {})).requests[0]!.id;
+    await answerSchedulingRequest(scout.ctx, { requestId, answer: "ask_person", question: "Is two hours fine?" });
+
+    expect(await listBookingsWaiting(human, {})).toMatchObject([{ id: requestId, question: "Is two hours fine?", pageTitle: "Intro call", hostTimeZone: "UTC" }]);
+    expect(await waitingFor(human, "owner")).toBe(1);
+    const kim = await seedUser(db, "Kim Colleague");
+    await addMember(db, space.tenant, kim, "member");
+    const other = asUser(db, space.tenant, kim, "member");
+    expect(await listBookingsWaiting(other, {})).toEqual([]);
+    expect(await waitingFor(other, "member")).toBe(0);
+    // The host sees it as a plain member too; an agent never does.
+    expect(await waitingFor(human, "member")).toBe(1);
+    expect(await listBookingsWaiting(scout.ctx, {})).toEqual([]);
+    // Another workspace's owner sees nothing of it.
+    expect(await listBookingsWaiting((await seedWorkspace(db)).human, {})).toEqual([]);
+
+    const digest = await getDigest(human, {});
+    expect(digest.waiting.items).toMatchObject([{ title: "A booking on “Intro call” needs you", detail: "Booking: your scheduling agent has a question" }]);
+    expect(JSON.stringify(digest)).not.toMatch(/Max Stone|two hours/);
+    expect((await getDigest(other, {})).waiting.count).toBe(0);
+
+    await reviewSchedulingRequest(human, { requestId, release: true, answer: "Yes" });
+    expect(await listBookingsWaiting(human, {})).toEqual([]);
+    expect(await waitingFor(human, "owner")).toBe(0);
   });
 
   test("asks its person about a request, and gets their answer apart from the visitor's words", async () => {

@@ -302,9 +302,19 @@ test.describe("the scheduling agent", () => {
     });
     await page.goto(`/w/${slug}/openings`);
     await expect(page.getByText(ask)).toBeVisible();
+    // It is a decision too: on the overview, in the count on the Decisions tab, and answered from there.
+    await page.goto(`/w/${slug}`);
+    await expect(page.locator("#bookings").getByText(ask)).toBeVisible();
+    await page.getByRole("link", { name: "Decisions 1 waiting on you" }).click();
+    const bookings = page.locator("#bookings");
+    await expect(bookings.getByRole("heading", { name: "1 booking waiting on you" })).toBeVisible();
+    await expect(bookings.getByText("Booking", { exact: true })).toBeVisible();
+    await expect(bookings.getByText(ask)).toBeVisible();
+    await expect(page.getByText("Nothing waiting on you")).toHaveCount(0);
     await page.getByLabel("Your answer").fill("No, just the two of us");
     await page.getByRole("button", { name: "Answer", exact: true }).click();
     await expect(page.getByText(ask)).toHaveCount(0);
+    await expect(page.getByText("Nothing waiting on you")).toBeVisible();
     await asAgent(token, async (agent) => {
       const { requests } = await agent.call<{ requests: { personAnswer?: string }[] }>("check_scheduling_requests", {});
       expect(requests[0]!.personAnswer).toBe("No, just the two of us");

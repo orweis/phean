@@ -11,6 +11,7 @@ import { GoalTree } from "@/components/goal-tree";
 import { HandoffList } from "@/components/handoffs";
 import { ManualEntry } from "@/components/manual-entry";
 import { OpenQuestions } from "@/components/open-questions";
+import { BookingsWaiting } from "@/components/openings/bookings-waiting";
 import { PageHeader } from "@/components/page-header";
 import { PendingApprovals } from "@/components/pending-approvals";
 import { TaskPointer, TaskRow } from "@/components/task-card";
@@ -25,6 +26,7 @@ import { requireWorkspace } from "@/server/auth/session";
 import { listActivity } from "@/server/domain/events";
 import { listGoals } from "@/server/domain/goals";
 import { getAgentWorkload, getJourneys, getStatusSummary, type WorkspaceStats } from "@/server/domain/overview";
+import { listBookingsWaiting } from "@/server/domain/openings-waiting";
 import { can } from "@/server/domain/policy";
 import { listHandoffs, suggestNextActions } from "@/server/domain/tasks";
 
@@ -41,7 +43,7 @@ const list = new Intl.ListFormat("en", { type: "conjunction" });
  * The one sentence an owner needs first: what waits on them, what is late, how much is moving.
  * Each clause links to the card that holds it.
  */
-function statusSentence(stats: WorkspaceStats, slug: string): ReactNode {
+function statusSentence(stats: WorkspaceStats, bookings: number, slug: string): ReactNode {
   const parts = [
     stats.awaitingInput > 0 && {
       href: "#questions",
@@ -51,6 +53,7 @@ function statusSentence(stats: WorkspaceStats, slug: string): ReactNode {
       href: "#approvals",
       text: `${pluralize(stats.pendingApprovals, "goal")} ${stats.pendingApprovals === 1 ? "awaits" : "await"} your approval`,
     },
+    bookings > 0 && { href: "#bookings", text: `${pluralize(bookings, "booking")} ${bookings === 1 ? "needs" : "need"} your answer` },
     stats.overdue > 0 && { href: "#late", text: `${pluralize(stats.overdue, "task")} ${stats.overdue === 1 ? "is" : "are"} late` },
     stats.openTasks > 0 && { href: routes.board(slug), text: `${pluralize(stats.openTasks, "task")} ${stats.openTasks === 1 ? "is" : "are"} open` },
   ].filter((part): part is { href: string; text: string } => Boolean(part));
@@ -81,9 +84,10 @@ function statusSentence(stats: WorkspaceStats, slug: string): ReactNode {
 export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) {
   const { slug } = await params;
   const { ctx } = await requireWorkspace(slug);
-  const [summary, goals, activity, workload, nextActions, { window, journeys }, handoffs] = await Promise.all([
+  const [summary, goals, bookings, activity, workload, nextActions, { window, journeys }, handoffs] = await Promise.all([
     getStatusSummary(ctx, {}),
     listGoals(ctx, {}),
+    listBookingsWaiting(ctx, {}),
     listActivity(ctx, { limit: 30 }),
     getAgentWorkload(ctx, {}),
     // Tasks with an open question are already in the card above; ask for enough to fill the list without them.
@@ -111,7 +115,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
       <FirstTaskSeen slug={slug} hasTasks={Object.values(summary.tasksByStatus).some((count) => count > 0)} />
       <PageHeader
         title={ctx.tenant.name}
-        description={statusSentence(summary, slug)}
+        description={statusSentence(summary, bookings.length, slug)}
         inlineActions={!connectFirst}
         actions={
           <>
@@ -185,6 +189,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
               )}
             </>
           )}
+          <BookingsWaiting slug={slug} requests={bookings} className="scroll-mt-2 max-lg:order-1" />
 
           <Card className="max-lg:order-3">
             <CardHeader

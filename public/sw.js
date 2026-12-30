@@ -294,6 +294,7 @@ exports.routes = {
     request: (slug, requestId) => withQuery(`/w/${slug}/decisions`, { focus: requestId }),
     quickDecisions: (slug, query) => withQuery(`/w/${slug}/decisions/quick`, query),
     approvals: (slug) => `/w/${slug}/decisions#approvals`,
+    bookings: (slug) => `/w/${slug}/decisions#bookings`,
     board: (slug, filters) => withQuery(`/w/${slug}/board`, typeof filters === "string" ? { goal: filters } : filters),
     tasksByStatus: (slug, status, goal) => exports.routes.board(slug, { view: "table", status, goal }),
     timeline: (slug, filters) => withQuery(`/w/${slug}/timeline`, filters),

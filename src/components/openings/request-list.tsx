@@ -1,18 +1,21 @@
-import { Check, X } from "lucide-react";
+import { CalendarClock, Check, X } from "lucide-react";
 
 import { answerSchedulingRequestAction, reviewSchedulingRequestAction } from "@/app/w/[slug]/actions";
 import { timeAgo } from "@/lib/format";
 import { formatSlot, OPENINGS_LIMITS, REQUEST_STATE_META } from "@/lib/openings";
-import type { RequestForAgent } from "@/server/domain/openings";
+import type { ShownRequest } from "@/server/domain/openings";
 
 import { ActionButton } from "../ui/action-button";
 import { ActionForm } from "../ui/action-form";
-import { MetaBadge } from "../ui/badge";
+import { Badge, MetaBadge } from "../ui/badge";
 import { Field, Input } from "../ui/field";
 import { SubmitButton } from "../ui/submit-button";
 
-/** Requests on scheduling pages, with what the person can do: release a held one, or answer in the agent's place. */
-export function RequestList({ slug, requests, showPage = false }: { slug: string; requests: readonly RequestForAgent[]; showPage?: boolean }) {
+/**
+ * Requests on scheduling pages, with what the person can do: release a held one, or answer in the agent's place.
+ * Among other decisions (`asDecision`), each says that it is a booking.
+ */
+export function RequestList({ slug, requests, showPage = false, asDecision = false }: { slug: string; requests: readonly ShownRequest[]; showPage?: boolean; asDecision?: boolean }) {
   return (
     <ul className="divide-y divide-rule">
       {requests.map((request) => {
@@ -22,6 +25,12 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
         return (
           <li key={request.id} className="space-y-2 px-5 py-4" data-request={request.id}>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              {asDecision && (
+                <Badge tone="info">
+                  <CalendarClock aria-hidden />
+                  Booking
+                </Badge>
+              )}
               <span className="font-semibold wrap-anywhere text-ink">{request.visitorName}</span>
               <MetaBadge meta={REQUEST_STATE_META} value={request.state} />
               {request.visitorEmail && <span className="text-xs wrap-anywhere text-muted">{request.visitorEmail}</span>}

@@ -445,6 +445,9 @@ export interface RequestForAgent extends SchedulingRequest {
   matches: Slot[];
 }
 
+/** A request as a person sees it in the app. */
+export type ShownRequest = Omit<RequestForAgent, "guardian">;
+
 const isOpen = inArray(openingsRequests.state, ["pending", "proposed"]);
 
 /** Requests on the pages the actor runs. An agent never sees one a person has not released. */

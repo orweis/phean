@@ -19,6 +19,7 @@ import {
   onlySnoozedLeft,
   snoozedTitle,
   approvalsLine,
+  bookingsLine,
   sendPicksLabel,
   swipeChoice,
   swipeChoiceLabel,
@@ -142,6 +143,9 @@ describe("progress", () => {
     expect(approvalsLine(0)).toBeNull();
     expect(approvalsLine(1)).toBe("1 goal still needs your approval");
     expect(approvalsLine(3)).toBe("3 goals still need your approval");
+    expect(bookingsLine(0)).toBeNull();
+    expect(bookingsLine(1)).toBe("1 booking still needs you");
+    expect(bookingsLine(2)).toBe("2 bookings still need you");
     expect(sendPicksLabel(0)).toBe("Pick at least one");
     expect(sendPicksLabel(1)).toBe("Send 1 pick");
     expect(sendPicksLabel(3)).toBe("Send 3 picks");

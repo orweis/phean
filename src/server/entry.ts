@@ -41,7 +41,7 @@ export const health = healthRoute(getDb);
 
 /** The overview row of every workspace the viewer can open. */
 export async function workspaceOverviews(viewer: Viewer): Promise<WorkspaceOverview[]> {
-  return getWorkspaceOverviews(getDb(), await visibleWorkspaces(viewer));
+  return getWorkspaceOverviews(getDb(), await visibleWorkspaces(viewer), viewer.user.id);
 }
 
 /** An invitation by id, for its page. */
