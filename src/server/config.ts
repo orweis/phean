@@ -1,6 +1,10 @@
 import "@/byo";
 
+import { mcpResourceUrl } from "@byo/core";
+
 import { twoFactorRequired } from "@/lib/backoffice";
+import { HOSTED_URL } from "@/lib/connect-guide";
+import { routes } from "@/lib/routes";
 
 /**
  * This deployment's settings, read from the environment when used. The shared ones are the
@@ -22,6 +26,17 @@ export {
   type McpTarget,
   type OAuthCredentials,
 } from "@byo/core";
+
+/**
+ * The MCP address the public site's connect examples show: this deployment's own where people really
+ * connect to it (phean.ai, a self-hosted Phean), and phean.ai's on a Vercel preview or a local server,
+ * whose address nobody should copy. The signed-in app keeps `mcpResourceUrl`, which has to work.
+ */
+export function exampleMcpUrl(): string {
+  const own = mcpResourceUrl();
+  const passing = process.env.VERCEL_ENV === "preview" || ["localhost", "127.0.0.1"].includes(new URL(own).hostname);
+  return passing ? `${HOSTED_URL}${routes.mcp()}` : own;
+}
 
 /**
  * Whether the backoffice (and a platform admin's view of a workspace) demands two-factor. Always on

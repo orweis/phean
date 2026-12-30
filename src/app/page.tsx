@@ -20,7 +20,7 @@ import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
 import { BRAND_IMAGE, socialMetadata } from "@/lib/social";
 import { hasSessionCookie } from "@/server/auth/session";
-import { appUrl, mcpResourceUrl } from "@/server/config";
+import { appUrl, exampleMcpUrl } from "@/server/config";
 import { organizationSchema, softwareSchema, websiteSchema } from "@/server/site-schema";
 
 const TITLE = "Phean: run a fleet of agents from one desk";
@@ -72,7 +72,7 @@ export default async function LandingPage() {
   const start = signedIn
     ? { href: routes.workspaces(), label: "Go to your workspaces", cta: "open_phean" }
     : { href: routes.signUp(), label: "Create a workspace", cta: "create_workspace" };
-  const connect = `claude mcp add --transport http phean ${mcpResourceUrl()}`;
+  const connect = `claude mcp add --transport http phean ${exampleMcpUrl()}`;
 
   return (
     <div className="min-h-dvh">

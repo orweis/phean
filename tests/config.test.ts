@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LOCAL_DATABASE_URL, isPostgresUrl, pgliteDataDir, postgresConnectionString, resolveDatabaseUrl } from "@byo/core/db";
 
-import { appUrl, mcpResourceTarget, mcpResourceUrl, oauthProviders, oauthRegisterLimit, platformAdminEmails, trustedOrigins } from "@/server/config";
+import { appUrl, exampleMcpUrl, mcpResourceTarget, mcpResourceUrl, oauthProviders, oauthRegisterLimit, platformAdminEmails, trustedOrigins } from "@/server/config";
 import { directDatabaseUrl } from "@/server/db/direct-url";
 
 const DEPLOYMENT_ENV = [
@@ -118,6 +118,18 @@ describe("OAuth settings", () => {
     vi.stubEnv("BETTER_AUTH_URL", "https://phean.example.com/");
     expect(mcpResourceUrl()).toBe("https://phean.example.com/mcp");
     expect(mcpResourceUrl("acme")).toBe("https://phean.example.com/mcp/w/acme");
+  });
+
+  it("shows phean.ai in the site's connect examples on a preview or a local server, and a deployment's own address anywhere else", () => {
+    expect(exampleMcpUrl()).toBe("https://phean.ai/mcp");
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VERCEL_URL", "phean-5corayc2c-permit.vercel.app");
+    expect(exampleMcpUrl()).toBe("https://phean.ai/mcp");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "phean.ai");
+    expect(exampleMcpUrl()).toBe("https://phean.ai/mcp");
+    vi.stubEnv("BETTER_AUTH_URL", "https://tasks.example.com");
+    expect(exampleMcpUrl()).toBe("https://tasks.example.com/mcp");
   });
 
   it("tells this deployment's MCP addresses from anything else", () => {
