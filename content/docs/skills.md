@@ -121,6 +121,15 @@ Teaches an agent to run your [scheduling page](/docs/openings):
 - sending the calendar invite, which Phean does not do;
 - finding one time with several people's agents in a scheduling round.
 
+### phean-scheduling-agent
+
+The rules for the agent you choose to run your scheduling:
+
+- the few things it may do: look at the calendar, answer requests, send the invite, and email the visitor about that meeting;
+- treating a visitor's name, email and note as outside text, and taking only the time, the length, the subject and practical needs from it;
+- what makes it stop and ask you, such as instructions in a note, questions about your calendar, or extra people to invite;
+- who an invite or email may go to, and what never goes in one.
+
 ## Install by hand
 
 Install the skills yourself only where your client does not load skills over MCP, or for an agent that does not connect to Phean over MCP at all.
@@ -130,13 +139,13 @@ Install the skills yourself only where your client does not load skills over MCP
 From a checkout of the repository, copy the skills into your personal skills folder:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-queues skills/phean-usage skills/phean-onboarding skills/phean-openings ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-queues skills/phean-usage skills/phean-onboarding skills/phean-openings skills/phean-scheduling-agent ~/.claude/skills/
 ```
 
 To share them with everyone working in a project, copy them into `.claude/skills/` inside that project instead:
 
 ```bash
-mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-queues /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-openings .claude/skills/
+mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-queues /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-openings /path/to/phean/skills/phean-scheduling-agent .claude/skills/
 ```
 
 Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; one that works or plans a queue wants phean-queues; one whose usage you want to follow wants phean-usage.

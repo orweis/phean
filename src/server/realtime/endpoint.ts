@@ -20,7 +20,7 @@ export async function handleEventStream(request: Request): Promise<Response> {
   if ("error" in auth) return problem(auth.status, auth.error);
   const options = parseStreamOptions(new URL(request.url));
   if ("error" in options) return problem(400, options.error);
-  const refusal = streamRefusal(db, auth.principal, options.scope);
+  const refusal = await streamRefusal(db, auth.principal, options.scope);
   if (refusal) return problem(403, refusal);
   const origin = getPublicOrigin(request);
 

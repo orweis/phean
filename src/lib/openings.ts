@@ -24,6 +24,8 @@ export const OPENINGS_LIMITS = {
   email: 200,
   note: 1000,
   reply: 1000,
+  /** What an agent asks its person about a request, and their answer. */
+  question: 300,
   /** Lengths one page may offer. */
   durations: 4,
   /** Blocks one availability report may carry. */
@@ -198,7 +200,7 @@ export const OPEN_REQUEST_STATES = ["held", "pending", "proposed"] as const sati
 /** States whose time nobody else may take. A held one keeps nothing: a stranger could block a calendar with it. */
 export const RESERVING_STATES = ["pending", "confirmed"] as const satisfies readonly RequestState[];
 
-export const REQUEST_ANSWERS = ["confirm", "propose", "decline", "cancel"] as const;
+export const REQUEST_ANSWERS = ["confirm", "propose", "decline", "cancel", "ask_person"] as const;
 export type RequestAnswer = (typeof REQUEST_ANSWERS)[number];
 
 // Rounds

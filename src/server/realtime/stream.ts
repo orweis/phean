@@ -7,7 +7,8 @@ import { WEBHOOK_TOPICS, type WebhookTopic } from "@/lib/domain";
 import type { Db } from "../db/client";
 import { newId } from "../db/ids";
 import { agents, events, realtimeStreams } from "../db/schema";
-import type { AgentPrincipal } from "../domain/agents";
+import { agentContext, type AgentPrincipal } from "../domain/agents";
+import { schedulingDuty } from "../domain/scheduling-agent";
 
 /**
  * The realtime event stream an agent opens over a WebSocket (`/api/events`): the same events, for
@@ -265,6 +266,8 @@ export function runEventStream(socket: StreamSocket, { db, principal, options, o
       try {
         const [row] = await db.select({ live: sql<boolean>`(${liveAgent()})` }).from(agents).where(and(eq(agents.tenantId, tenantId), eq(agents.id, agentId)));
         if (!row?.live) return end(CLOSE.revoked, "This agent no longer has access");
+        // Held to scheduling since it opened the stream: reconnecting refuses the whole workspace.
+        if (options.scope === "all" && (await schedulingDuty(agentContext(db, principal)))?.onlyScheduling) return end(CLOSE.reconnect, "This agent is limited to scheduling now");
         if (lease) await db.update(realtimeStreams).set({ renewedAt: new Date() }).where(eq(realtimeStreams.id, lease));
         failedChecks = 0;
       } catch (error) {

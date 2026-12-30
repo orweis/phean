@@ -7,6 +7,7 @@ import { trackMilestone } from "../domain/agents";
 import { scheduleToolCount } from "../domain/usage";
 import { PROMPTS, SERVER_INSTRUCTIONS } from "./guidance";
 import { deploymentSkills, type LoadedSkill } from "./skills";
+import { heldToScheduling } from "./scheduling-only";
 import { TOOLS } from "./tools";
 
 export { SKILLS_RETRY_MS } from "@byo/core/mcp";
@@ -30,7 +31,7 @@ export function createPheanMcpHandler({ getDb, verifyOAuthToken = verifyDeployme
   return createMcpEndpoint({
     getDb,
     verifyOAuthToken,
-    tools: TOOLS,
+    tools: TOOLS.map(heldToScheduling),
     prompts: PROMPTS,
     instructions: SERVER_INSTRUCTIONS,
     skills,

@@ -216,6 +216,7 @@ Never a page's title or address, a visitor's name, email or note, or a time. A p
 
 | Event | When | Params | Key | Server |
 | --- | --- | --- | --- | --- |
+| `openings_agent_save` | A person chooses their scheduling agent | `only_scheduling` | | |
 | `openings_page_create` | A person makes a scheduling page | `has_agent` | | |
 | `openings_page_save` | A page's settings are saved | | | |
 | `openings_page_status` | A page is put live or paused | `status` (`live`, `paused`) | | |

@@ -166,6 +166,7 @@ export const EVENTS = {
   trigger_edit: { params: { trigger_type: TRIGGERS } },
 
   // Openings: scheduling pages (the request events are the public page's)
+  openings_agent_save: { params: { only_scheduling: BOOL } },
   openings_page_create: { params: { has_agent: BOOL } },
   openings_page_save: { params: {} },
   openings_page_status: { params: { status: ["live", "paused"] } },

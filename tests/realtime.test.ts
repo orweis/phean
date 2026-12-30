@@ -8,6 +8,7 @@ import { eq, sql } from "drizzle-orm";
 
 import { agents, realtimeStreams } from "@/server/db/schema";
 import { agentContext, authenticateAgentToken, createSubagent, resolveNamedSubagent, revokeAgent } from "@/server/domain/agents";
+import { setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { sendAgentMessage } from "@/server/domain/agent-messaging";
 import { answerInput, captureTasks, claimTask, completeTask, handOffTask, requestInput, updateTask } from "@/server/domain/tasks";
 import { authenticateStream, streamRefusal, streamToken, STREAM_PROTOCOL, TOKEN_PROTOCOL_PREFIX } from "@/server/realtime/auth";
@@ -33,7 +34,7 @@ beforeAll(async () => {
     const headers = new Headers(Object.entries(req.headers).flatMap(([key, value]) => (typeof value === "string" ? [[key, value]] : [])) as [string, string][]);
     const auth = await authenticateStream(testDb.db, headers);
     const options = parseStreamOptions(new URL(req.url!, "http://phean.test"));
-    if ("error" in auth || "error" in options || streamRefusal(testDb.db, auth.principal, options.scope)) {
+    if ("error" in auth || "error" in options || (await streamRefusal(testDb.db, auth.principal, options.scope))) {
       socket.end(`HTTP/1.1 ${"error" in auth ? auth.status : 400} Refused\r\n\r\n`);
       return;
     }
@@ -162,6 +163,15 @@ describe("the realtime event stream", () => {
     const pushed = (await everything.next("events")) as Extract<StreamMessage, { type: "events" }>;
     expect(pushed.events.map((event) => event.summary)).toEqual([expect.stringContaining("Acme work")]);
     expect(pushed.events[0]!.reasons).toEqual(["workspace"]);
+  });
+
+  it("gives an agent held to scheduling its own events only, also when it was listening already", async () => {
+    const open = connect(ws.scout.token, "?scope=all");
+    await open.next("ready");
+    await setSchedulingAgent(ws.human, { agent: "Scout", onlyScheduling: true });
+    expect((await open.closed).code).toBe(CLOSE.reconnect);
+    expect((await connect(ws.scout.token, "?scope=all").closed).code).toBe(1006);
+    await connect(ws.scout.token).next("ready");
   });
 
   it("closes with 4401 once the agent is revoked, and refuses the token after", async () => {

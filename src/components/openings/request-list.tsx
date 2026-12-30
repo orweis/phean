@@ -2,11 +2,14 @@ import { Check, X } from "lucide-react";
 
 import { answerSchedulingRequestAction, reviewSchedulingRequestAction } from "@/app/w/[slug]/actions";
 import { timeAgo } from "@/lib/format";
-import { formatSlot, REQUEST_STATE_META } from "@/lib/openings";
+import { formatSlot, OPENINGS_LIMITS, REQUEST_STATE_META } from "@/lib/openings";
 import type { RequestForAgent } from "@/server/domain/openings";
 
 import { ActionButton } from "../ui/action-button";
+import { ActionForm } from "../ui/action-form";
 import { MetaBadge } from "../ui/badge";
+import { Field, Input } from "../ui/field";
+import { SubmitButton } from "../ui/submit-button";
 
 /** Requests on scheduling pages, with what the person can do: release a held one, or answer in the agent's place. */
 export function RequestList({ slug, requests, showPage = false }: { slug: string; requests: readonly RequestForAgent[]; showPage?: boolean }) {
@@ -34,26 +37,43 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
               , {request.minutes} min
             </p>
             {request.note && <p className="max-h-40 overflow-auto rounded-md bg-fill p-3 text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{request.note}</p>}
-            {request.state === "held" && request.classification && <p className="text-xs text-wait-ink">{request.classification.reason}</p>}
+            {request.state === "held" && !request.question && request.classification && <p className="text-xs text-wait-ink">{request.classification.reason}</p>}
             <p className="text-xs text-muted">
               {showPage && `${request.pageTitle} · `}
               {request.source === "agent" ? "Sent by an agent" : request.source === "round" ? "Agreed in a round" : "From the page"} · <time dateTime={request.createdAt.toISOString()}>{timeAgo(request.createdAt)}</time>
             </p>
+            {request.state === "held" && request.question && (
+              <ActionForm action={reviewSchedulingRequestAction} workspace={slug} notice="Passed to the scheduling agent" analytics={{ event: "openings_request_review", params: { result: "release" } }} className="space-y-2">
+                <input type="hidden" name="requestId" value={request.id} />
+                <input type="hidden" name="release" value="true" />
+                <p className="text-sm wrap-anywhere text-ink">
+                  <span className="font-semibold">Your agent asks:</span> {request.question}
+                </p>
+                <Field label="Your answer" htmlFor={`answer-${request.id}`} hint="Only your agent reads it.">
+                  <Input id={`answer-${request.id}`} name="answer" required maxLength={OPENINGS_LIMITS.question} placeholder="Yes, 45 minutes is fine" />
+                </Field>
+                <SubmitButton size="sm" variant="primary">
+                  Answer
+                </SubmitButton>
+              </ActionForm>
+            )}
             <div className="flex flex-wrap gap-2 empty:hidden">
               {request.state === "held" && (
                 <>
-                  <ActionButton
-                    action={reviewSchedulingRequestAction}
-                    workspace={slug}
-                    fields={answer({ release: "true" })}
-                    notice="Passed to the scheduling agent"
-                    analytics={{ event: "openings_request_review", params: { result: "release" } }}
-                    size="sm"
-                    variant="primary"
-                  >
-                    <Check aria-hidden />
-                    Release
-                  </ActionButton>
+                  {!request.question && (
+                    <ActionButton
+                      action={reviewSchedulingRequestAction}
+                      workspace={slug}
+                      fields={answer({ release: "true" })}
+                      notice="Passed to the scheduling agent"
+                      analytics={{ event: "openings_request_review", params: { result: "release" } }}
+                      size="sm"
+                      variant="primary"
+                    >
+                      <Check aria-hidden />
+                      Release
+                    </ActionButton>
+                  )}
                   <ActionButton
                     action={reviewSchedulingRequestAction}
                     workspace={slug}

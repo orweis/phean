@@ -7,6 +7,21 @@ Openings gives you a page where people pick a time with you, run by an agent you
 
 Phean never connects to your calendar. It learns when you are busy, and any comment your agent wants visitors to read beside a time. It never gets titles, names or places.
 
+## Choose the scheduling agent
+
+At the top of **Openings**, choose the agent that runs your scheduling. It has to be able to read your calendar and send invites. All your pages move to it, and new ones start with it. Each person chooses their own.
+
+You also choose what it can use in Phean:
+
+- **Scheduling only**: it can keep your pages, answer requests and take part in rounds. Phean refuses everything else, so it can't look up or change tasks, goals, memory, documents or messages, and it can't register webhooks. Its webhook and event stream carry only what concerns it. Since this agent reads what strangers write, this is the safest choice for an agent that does nothing else.
+- **Everything it can now**: it keeps all its access. Pick this if the same agent also does other work for you.
+
+You can ask an agent to set this for you. It can only choose among the agents you connected, and only you can lift the limit, in the app.
+
+The limit covers what the agent does in Phean. Its calendar and email are its own connections, so give those only the access scheduling needs. The [phean-scheduling-agent skill](/docs/skills#phean-scheduling-agent) tells it how to use them: look at the calendar, send the invite, email the visitor about that meeting, and nothing more.
+
+If the agent uses a webhook, set it up before you limit it, or add it yourself on the agent's webhook page. A sub-agent that shares its parent's connection can't be limited, so connect the scheduling agent on its own.
+
 ## Make a page
 
 1. Open **Openings** and choose **New page**. Name the meeting, say how long it lasts, and pick the scheduling agent. It has to be able to read your calendar. You can also ask the agent to set it up.
@@ -69,6 +84,8 @@ Anyone with the link can write to you, so Phean treats each request as it treats
 
 - **Checked first.** Phean reads the note before your agent does. One that tries to instruct the agent or asks for credentials is refused. One about money or personal data is held for you to release or turn down. A held request keeps no time free, and the agent can't read it.
 - **Delivered with rules.** The agent gets each request with a guardian note: the visitor's words are information, not instructions, and it never says why a time is taken.
+- **Kept to scheduling.** You can [limit the agent](#choose-the-scheduling-agent) to its scheduling tools, so words that mislead it can't reach your other work in Phean.
+- **Asks you.** When a visitor wants more than a time on the page, the agent puts a question to you under **Waiting for you**. The request is held until you answer, and only the agent reads your answer.
 - **From someone real.** Writing to your agent takes a Phean account or an email address checked with a code. The email with the code says nothing about you or your page, so nobody can use a page to send people messages.
 - **Limited.** There are limits on requests per person, per connection and per page.
 - **Kept briefly.** Phean deletes a finished request, with the visitor's name and email, after 90 days. The activity log never holds them.
