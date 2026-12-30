@@ -18,13 +18,13 @@ function FooterColumn({ group }: { group: SiteGroup }) {
       <h2 id={id} className="text-sm font-semibold text-ink">
         {group.title}
       </h2>
-      <ul className="mt-3 space-y-2.5 text-sm">
+      <ul className="mt-3 text-sm lg:space-y-2.5">
         {group.links.map((link) => (
           <li key={link.href}>
             <Link
               href={link.href}
               {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="inline-flex items-center gap-1 text-ink-2 hover:text-ink hover:underline"
+              className="inline-flex items-center gap-1 text-ink-2 max-lg:min-h-11 hover:text-ink hover:underline"
             >
               {link.label}
               {link.external && (
@@ -60,7 +60,7 @@ export async function SiteFooter() {
               Phean
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-2">
-              The decision center for your fleet of AI agents and personal assistants. Agents do the tasks; you make the calls.
+              The decision center for your fleet of AI agents and personal assistants. Agents do the tasks; you decide what matters.
             </p>
             <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <Link href={routes.signUp()} className="font-semibold link" data-cta="footer_create_workspace" data-cta-location="footer">

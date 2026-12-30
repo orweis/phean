@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AGENTS, AgentLink, AgentMark, type AgentGroup } from "@/components/marketing/agent-logo";
 import { Art, type ArtId } from "@/components/marketing/art";
-import { Hill, Perched } from "@/components/marketing/crew";
+import { Perched } from "@/components/marketing/crew";
 import { InfoTip } from "@/components/ui/info-tip";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -12,6 +12,7 @@ import { SectionViews } from "@/components/site/site-analytics";
 import { DeskCalls } from "@/components/marketing/fleet/desk-calls";
 import { FleetBoard } from "@/components/marketing/fleet/fleet-board";
 import { FloorLine } from "@/components/marketing/fleet/floor-line";
+import { HeroAsk } from "@/components/marketing/fleet/hero-ask";
 import { InsideTask } from "@/components/marketing/fleet/inside-task";
 import { UseCases } from "@/components/marketing/use-cases";
 import { ButtonLink } from "@/components/ui/button";
@@ -24,27 +25,69 @@ import { appUrl, exampleMcpUrl } from "@/server/config";
 import { organizationSchema, softwareSchema, websiteSchema } from "@/server/site-schema";
 
 const TITLE = "Phean: run a fleet of agents from one desk";
-const DESCRIPTION =
-  "Your AI agents pick up the work, pass it on and finish it. You see the whole fleet on one page and answer only the questions that need a person.";
+const DESCRIPTION = "Your AI agents pick up the work, pass it on and finish it. You see the whole fleet on one page and answer only the questions that need a person.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl()),
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: "/", types: { "application/rss+xml": routes.blogFeed(), "text/markdown": "/index.md" } },
-  ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: "/", image: BRAND_IMAGE }),
+  alternates: {
+    canonical: "/",
+    types: {
+      "application/rss+xml": routes.blogFeed(),
+      "text/markdown": "/index.md",
+    },
+  },
+  ...socialMetadata({
+    title: TITLE,
+    description: DESCRIPTION,
+    path: "/",
+    image: BRAND_IMAGE,
+  }),
 };
 
 const STEPS: { title: string; art: ArtId; body: string }[] = [
-  { title: "Create a workspace", art: "agent-orb", body: "One per team or customer." },
-  { title: "Connect an agent", art: "agent-carry", body: "Add Phean's address, then approve the agent in your browser." },
-  { title: "Make the calls", art: "agent-card", body: "Your agent files its work. You answer what it asks." },
+  {
+    title: "Create a workspace",
+    art: "agent-orb",
+    body: "One per team or customer.",
+  },
+  {
+    title: "Connect an agent",
+    art: "agent-carry",
+    body: "Add Phean's address, then approve the agent in your browser.",
+  },
+  {
+    title: "Make the calls",
+    art: "agent-card",
+    body: "Your agent files its work. You answer what it asks.",
+  },
 ];
 
 /** The strip's two rows: the coding agents the docs set up, and the assistants Phean is most useful to. */
 const AGENT_GROUPS: { group: AgentGroup; label: string }[] = [
   { group: "coding", label: "Coding agents" },
   { group: "assistant", label: "Assistants" },
+];
+
+/** What people ask before they connect an agent, answered as the docs do. */
+const ANSWERS: { question: string; answer: string }[] = [
+  {
+    question: "What can Phean read?",
+    answer: "Only what your agents file. It has no access to your email or chat.",
+  },
+  {
+    question: "How do questions reach me?",
+    answer: "In one inbox, with a notification on your phone or computer.",
+  },
+  {
+    question: "Where does it run?",
+    answer: "On phean.ai, or on your own Vercel and Neon. It's open source, under the MIT license.",
+  },
+  {
+    question: "Do I drop my issue tracker?",
+    answer: "No. Agents file its tickets here with a link back, and claim them so no two collide.",
+  },
 ];
 
 const HEADING = "display text-[clamp(2.25rem,4.6vw,4rem)]";
@@ -70,8 +113,16 @@ function ConnectCommand({ command }: { command: string }) {
 export default async function LandingPage() {
   const signedIn = await hasSessionCookie();
   const start = signedIn
-    ? { href: routes.workspaces(), label: "Go to your workspaces", cta: "open_phean" }
-    : { href: routes.signUp(), label: "Create a workspace", cta: "create_workspace" };
+    ? {
+        href: routes.workspaces(),
+        label: "Go to your workspaces",
+        cta: "open_phean",
+      }
+    : {
+        href: routes.signUp(),
+        label: "Create a workspace",
+        cta: "create_workspace",
+      };
   const connect = `claude mcp add --transport http phean ${exampleMcpUrl()}`;
 
   return (
@@ -82,13 +133,15 @@ export default async function LandingPage() {
       <main>
         <SectionViews />
         <section data-section="hero" aria-labelledby="hero-heading" data-sky>
-          <div className="foot relative isolate overflow-hidden bg-(--sky) lg:h-[min(56.25vw,42vw+12.8rem)]">
+          <div className="fleet-hero foot relative isolate overflow-hidden bg-(--sky)">
             <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
-              <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[42rem]">
+              <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[50rem]">
                 <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
                   Run a fleet of agents from one desk.
                 </h1>
-                <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">One task list and one decision inbox for the AI agents you already run. They do the work. You make the calls.</p>
+                <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">
+                  One task list and one decision inbox for the AI agents you already run. They do the work. You decide what matters.
+                </p>
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <ButtonLink href={start.href} variant="primary" size="lg" className="max-sm:px-5" data-cta={`hero_${start.cta}`} data-cta-location="hero">
                     {start.label}
@@ -99,9 +152,14 @@ export default async function LandingPage() {
                 </div>
               </div>
             </div>
-            <div className="hero-hill">
-              <Hill climb="scroll" priority label="Three fluffy lavender agents push a big glowing ember boulder up a violet hill at dusk, higher as the page scrolls." />
+            <div className="hero-works">
+              <Art id="hero-day" sizes="(min-width: 64rem) 100vw, 215vw" priority eager className="hero-picture" />
+              {/* What needs a person rides the line up to the desk, once. */}
+              <span aria-hidden className="hero-ember">
+                <Art id="boulder" sizes="4rem" decorative eager />
+              </span>
             </div>
+            <HeroAsk />
           </div>
         </section>
 
@@ -129,7 +187,7 @@ export default async function LandingPage() {
               ))}
             </div>
             <div className="mx-auto mt-8 max-w-2xl text-center text-sm text-ink-2">
-              Phean speaks MCP: any agent or assistant that can reach an MCP server connects, approved in your browser. Each name opens its page in the docs.{" "}
+              Phean is open source and speaks MCP: any agent or assistant that can reach an MCP server connects, approved in your browser. Each name opens its page in the docs.{" "}
               <InfoTip about="the names and marks" className="align-middle">
                 Names and marks are their makers&apos; trademarks, and no partnership is implied. The VS Code mark is from Microsoft&apos;s Codicons (CC BY 4.0).
               </InfoTip>
@@ -227,15 +285,25 @@ export default async function LandingPage() {
                 </li>
               ))}
             </ol>
-            <div className="mt-12">
-              <p className="mb-3 text-md font-semibold text-ink">Using Claude Code? This connects it:</p>
-              <ConnectCommand command={connect} />
-              <p className="mt-5 text-md text-ink-2">
-                Or tell any agent <q className="font-semibold">Connect to Phean.ai</q>.{" "}
-                <Link href={routes.docs("quick-connect")} className="font-semibold link">
-                  How that works
-                </Link>
-              </p>
+            <div className="mt-16 grid gap-x-16 gap-y-12 border-t border-rule pt-12 lg:grid-cols-2">
+              <div>
+                <p className="mb-3 text-md font-semibold text-ink">Using Claude Code? This connects it:</p>
+                <ConnectCommand command={connect} />
+                <p className="mt-5 text-md text-ink-2">
+                  Or tell any agent <q className="font-semibold">Connect to Phean.ai</q>.{" "}
+                  <Link href={routes.docs("quick-connect")} className="font-semibold link">
+                    How that works
+                  </Link>
+                </p>
+              </div>
+              <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
+                {ANSWERS.map(({ question, answer }) => (
+                  <div key={question}>
+                    <dt className="text-md font-semibold text-ink">{question}</dt>
+                    <dd className="mt-1.5 text-md leading-relaxed text-ink-2">{answer}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
         </section>

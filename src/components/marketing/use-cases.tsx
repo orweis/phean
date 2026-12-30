@@ -12,7 +12,7 @@ import { Art, type ArtId } from "./art";
 import { USE_CASES } from "./content";
 
 /** Each team's picture of its fleet at work. */
-const SCENE: Record<string, ArtId> = { assistants: "assistants", marketing: "hearback", software: "blog-fleets", operations: "memory", founders: "blog-assistants" };
+const SCENE: Record<string, ArtId> = { assistants: "assistants", marketing: "make-marketing", software: "blog-fleets", operations: "make-operations", founders: "blog-assistants" };
 
 /**
  * The teams Phean is for, as tabs (the WAI-ARIA tabs pattern: arrow keys move between them): what

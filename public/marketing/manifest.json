@@ -902,5 +902,113 @@
     "alt": "A dusk valley full of tiny violet figures: on one side they carry glowing blocks along terraced paths into a lit workshop, on the other they carry parcels, and every path climbs to one hilltop beacon where a bone-white figure stands.",
     "use": "Blog cover: managing fleets of agents",
     "ground": "dark"
+  },
+  {
+    "id": "hero-day",
+    "files": [
+      {
+        "path": "/marketing/hero-day-1000.avif",
+        "width": 1000,
+        "height": 558,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-day-1000.webp",
+        "width": 1000,
+        "height": 558,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-day-1800.avif",
+        "width": 1800,
+        "height": 1005,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-day-1800.webp",
+        "width": 1800,
+        "height": 1005,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-day-2800.avif",
+        "width": 2800,
+        "height": 1563,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-day-2800.webp",
+        "width": 2800,
+        "height": 1563,
+        "format": "webp"
+      }
+    ],
+    "alt": "Lavender agents work along a conveyor that climbs a violet hill, two more lines of them below, up to one cream person at a desk on top.",
+    "use": "The hero",
+    "ground": "light"
+  },
+  {
+    "id": "make-marketing",
+    "files": [
+      {
+        "path": "/marketing/make-marketing-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-marketing-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-marketing-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-marketing-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Four agents make a campaign on a hill: one paints a banner, two hang it, one launches a paper plane. One small thing glows ember, waiting for a person.",
+    "use": "Use cases, marketing",
+    "ground": "light"
+  },
+  {
+    "id": "make-operations",
+    "files": [
+      {
+        "path": "/marketing/make-operations-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-operations-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-operations-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-operations-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Four agents balance the books on a big scale: ivory coins on one side, a bundle of paper on the other. One coin glows ember, waiting for a person.",
+    "use": "Use cases, operations",
+    "ground": "light"
   }
 ]
