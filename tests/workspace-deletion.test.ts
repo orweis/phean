@@ -43,6 +43,7 @@ import { sweepPipelines } from "@/server/domain/pipeline-engine";
 import { definePipeline, startRun } from "@/server/domain/pipelines";
 import { reportUsage } from "@/server/domain/agent-usage";
 import { startRound } from "@/server/domain/opening-rounds";
+import { setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { createOpeningsPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { addToQueue, defineQueue, editQueue, planQueue } from "@/server/domain/queues";
 import { answerInput, captureTasks, requestInput, updateTask } from "@/server/domain/tasks";
@@ -183,6 +184,7 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   await planQueue(scout.ctx, { queueId: queue.id, summary: "Looks right." });
   await editQueue(scout.ctx, { queueId: queue.id, reason: "Clearer", purpose: "What is left before launch" });
 
+  await setSchedulingAgent(owner, { agent: scout.agentId, onlyScheduling: false });
   // A scheduling page with a request on it, and a round waiting on another agent.
   const page = await createOpeningsPage(owner, { title: `${name} call`, timeZone: "UTC", agent: scout.agentId });
   await reportAvailability(scout.ctx, { pageId: page.id, to: new Date(Date.now() + 9 * 86_400_000).toISOString(), busy: [] });

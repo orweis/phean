@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { addDays, instantOf, weekdayOf } from "../src/lib/openings";
+import { newWorkspace } from "./support/accounts";
 import { asAgent, issueToken } from "./support/agents";
 import { DEMO_SESSION } from "./support/env";
 import { mailTo } from "./support/mail";
@@ -72,7 +73,7 @@ test.describe("in the workspace", () => {
 
     await popover(page, "New page").locator("summary").click();
     await page.getByLabel("What is the meeting?").fill("Coffee");
-    await page.getByLabel("Scheduling agent").selectOption({ label: "Calendar planner" });
+    await page.getByLabel("Scheduling agent", { exact: true }).selectOption({ label: "Calendar planner" });
     await page.getByRole("button", { name: "Create" }).click();
     await expect(page.getByRole("heading", { name: "Coffee" })).toBeVisible();
     await expect(page.getByText("Phean asked Calendar planner to read the calendar")).toBeVisible();
@@ -165,5 +166,53 @@ test.describe("in the workspace", () => {
     // The words that came with the offer are done with.
     await expect(visitor.getByText("That hour doesn't work")).toHaveCount(0);
     await visitor.context().close();
+  });
+});
+
+test.describe("the scheduling agent", () => {
+  test("is chosen in the app, held to scheduling, and asks its person on the page", async ({ page }) => {
+    const { slug } = await newWorkspace(page, "Pied Piper");
+    await page.goto(`/w/${slug}/agents`);
+    const token = await issueToken(page, "Booker");
+    await page.goto(`/w/${slug}/openings`);
+    const choose = popover(page, "Choose agent");
+    await choose.locator("summary").click();
+    await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Booker" });
+    await expect(choose.getByLabel("In Phean it can use")).toHaveValue("true");
+    await choose.getByRole("button", { name: "Save" }).click();
+    const card = page.locator("[data-scheduling-agent]");
+    await expect(card.locator("span").getByText("Booker", { exact: true })).toBeVisible();
+    await expect(card.getByText("It can use nothing else in Phean.")).toBeVisible();
+
+    const made = await asAgent(token, async (agent) => {
+      await expect(agent.call("list_tasks", {})).rejects.toThrow(/limited to scheduling/);
+      const { page: made } = await agent.call<{ page: { id: string; handle: string } }>("set_up_openings", { title: "Intro call", timeZone: "UTC" });
+      await agent.call("report_availability", { pageId: made.id, to: new Date(Date.now() + 14 * 86_400_000).toISOString(), busy: [] });
+      return made;
+    });
+    await page.goto(`/w/${slug}/openings/${made.id}`);
+    await page.getByRole("button", { name: "Put live" }).click();
+    await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+    // From an address of its own: requests are limited by the hour, and the specs share one.
+    await page.route("**/book/**", (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": `10.9.${Date.now() % 250}.7` } }));
+    await page.goto(`/book/${made.handle}?free=1`);
+    await page.getByLabel("When are you free, and what is it about?").fill("Any morning next week for the budget. Could Sam and Lee come too?");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
+
+    const ask = "They want two more people on the invite. Add them?";
+    await asAgent(token, async (agent) => {
+      const { requests } = await agent.call<{ requests: { id: string }[] }>("check_scheduling_requests", {});
+      await agent.call("answer_scheduling_request", { requestId: requests[0]!.id, answer: "ask_person", question: ask });
+    });
+    await page.goto(`/w/${slug}/openings`);
+    await expect(page.getByText(ask)).toBeVisible();
+    await page.getByLabel("Your answer").fill("No, just the two of us");
+    await page.getByRole("button", { name: "Answer", exact: true }).click();
+    await expect(page.getByText(ask)).toHaveCount(0);
+    await asAgent(token, async (agent) => {
+      const { requests } = await agent.call<{ requests: { personAnswer?: string }[] }>("check_scheduling_requests", {});
+      expect(requests[0]!.personAnswer).toBe("No, just the two of us");
+    });
   });
 });

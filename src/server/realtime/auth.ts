@@ -5,6 +5,7 @@ import { mcpResourceTarget } from "../config";
 import type { Db } from "../db/client";
 import { AGENT_NAME_HEADER, agentContext, authenticateAgentToken, resolveNamedSubagent, resolveOAuthAgent, type AgentPrincipal } from "../domain/agents";
 import { can } from "../domain/policy";
+import { schedulingDuty } from "../domain/scheduling-agent";
 
 /** The subprotocol a stream speaks; a client that names any subprotocol must name this one first. */
 export const STREAM_PROTOCOL = "phean.v1";
@@ -38,12 +39,14 @@ export function streamToken(headers: Headers): { token: string } | { error: stri
 /**
  * Whether the agent may open the stream it asked for, through the policy matrix: reading the
  * workspace for its own events, and, as for a webhook of scope "all", managing webhooks to hear
- * everything in it.
+ * everything in it. A scheduling agent held to scheduling hears only its own events.
  */
-export function streamRefusal(db: Db, principal: AgentPrincipal, scope: "related" | "all"): string | null {
-  const { actor } = agentContext(db, principal);
+export async function streamRefusal(db: Db, principal: AgentPrincipal, scope: "related" | "all"): Promise<string | null> {
+  const ctx = agentContext(db, principal);
+  const { actor } = ctx;
   if (!can(actor, "workspace:read")) return "This agent cannot read the workspace.";
   if (scope === "all" && !can(actor, "webhook:manage")) return 'This agent cannot listen to the whole workspace (scope "all").';
+  if (scope === "all" && (await schedulingDuty(ctx))?.onlyScheduling) return 'This agent is limited to scheduling, so it cannot listen to the whole workspace (scope "all").';
   return null;
 }
 

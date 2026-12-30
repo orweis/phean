@@ -100,6 +100,7 @@ import {
   updateQueue,
 } from "@/server/domain/queues";
 import { callOffRound, getRound, listRounds, startRound } from "@/server/domain/opening-rounds";
+import { getSchedulingAgent, setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { pulseWorkspace } from "@/server/domain/queue-engine";
 import { pipelineRuns } from "@/server/db/schema";
@@ -423,6 +424,9 @@ describe("tenant isolation", () => {
   });
 
   it("keeps scheduling pages, their requests and rounds inside their workspace", async () => {
+    await setSchedulingAgent(acmeOwner, { agent: "Scout", onlyScheduling: false });
+    await expect(setSchedulingAgent(globexOwner, { agent: acme.scout.agentId, onlyScheduling: true })).rejects.toThrow(/No connected agent/);
+    expect(await getSchedulingAgent(globexOwner, {})).toBeNull();
     const page = await createOpeningsPage(acmeOwner, { title: "Merger call", timeZone: "UTC", agent: "Scout" });
     const day = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
     await reportAvailability(acme.scout.ctx, { pageId: page.id, to: day(9), busy: [{ start: day(3), end: day(4) }] });

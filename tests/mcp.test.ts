@@ -120,7 +120,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(COMMS_ENABLED ? 92 : 85);
+      expect(tools).toHaveLength(COMMS_ENABLED ? 93 : 86);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -585,6 +585,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       revoke_guest_agent: { guestId: "gu_x" },
       update_guest_agent: { guestId: "gu_x", note: "n" },
       update_messaging_settings: { retentionDays: 30 },
+      set_scheduling_agent: { agent: "Scout", onlyScheduling: true },
       set_up_openings: { title: "Intro call", timeZone: "UTC" },
       update_openings: { pageId: "op_x", title: "T" },
       report_availability: { to: "2027-01-10T00:00:00Z", busy: [] },

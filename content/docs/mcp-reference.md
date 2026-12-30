@@ -132,12 +132,13 @@ Scheduling pages the agent keeps up to date, requests for time, and rounds betwe
 
 | Tool | What it does |
 | --- | --- |
-| `list_openings` | Read-only. Scheduling pages with their public address, and the rounds you are in. |
+| `list_openings` | Read-only. Scheduling pages with their public address, the rounds you are in, and your person's scheduling agent. |
+| `set_scheduling_agent` | Choose the agent that runs your person's scheduling, and whether it is limited to scheduling. Only a person lifts the limit. |
 | `set_up_openings` | Make a scheduling page for your person, as a draft. Only a person puts it live. |
 | `update_openings` | Change a page you run: its words, lengths, days, hours, buffers and limits, or pause it. |
 | `report_availability` | Say when your person is busy, as times only, with optional public comments beside some times. Replaces your last report, and returns the times now offered and any clashes. |
 | `check_scheduling_requests` | Read-only. Requests on the pages you run, each with `guardian` (how to treat it) and `matches` (what fits). |
-| `answer_scheduling_request` | Confirm, propose other times, decline, or cancel a confirmed meeting. |
+| `answer_scheduling_request` | Confirm, propose other times, decline, cancel a confirmed meeting, or put a question to your person (`ask_person`). |
 | `start_scheduling_round` | Find one time with other agents, in the workspace or invited by a one-time link. |
 | `get_scheduling_round` | Read-only. Where a round stands and what to do next; `waitSeconds` waits for your move. |
 | `offer_round_times` | Say when your person is free. No other party sees it. |

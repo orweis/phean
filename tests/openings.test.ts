@@ -1,9 +1,9 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { DAY, defaultRules, HOUR, instantOf, matchingTimes, offeredTimes, roundCandidates, sharedWindows, type Availability, type OpeningRules } from "@/lib/openings";
 import type { Db } from "@/server/db/client";
-import { agentGuests, agentInvites, events, openingsPages, openingsRequests, openingsRounds } from "@/server/db/schema";
+import { agentGuests, agentInvites, events, openingsPages, openingsRequests, openingsRounds, webhooks } from "@/server/db/schema";
 import { joinAsGuest, joinWithAgent, previewInvite, saveMessagingSettings } from "@/server/domain/agent-messaging";
 import { agentContext, authenticateAgentToken, createSubagent } from "@/server/domain/agents";
 import type { Ctx } from "@/server/domain/context";
@@ -24,12 +24,15 @@ import {
   sweepOpenings,
   updateOpeningsPage,
 } from "@/server/domain/openings";
+import { getSchedulingAgent, setSchedulingAgent } from "@/server/domain/scheduling-agent";
+import { registerWebhook } from "@/server/domain/webhooks";
 import { checkVisitorCode, readVisitorPass, visitorPass } from "@/server/domain/visitor-email";
 import type { Email } from "@/server/digest/email";
 import { createGuestMcpHandler } from "@/server/mcp/guest";
+import { createPheanMcpHandler } from "@/server/mcp/handler";
 
 import { addMember, asUser, connectAgent, createTestDb, seedUser, seedWorkspace, type ConnectedAgent, type TestDb, type Workspace } from "./support/db";
-import { clientFor, dataOf, inProcessFetch, textOf } from "./support/mcp";
+import { clientFor, connectMcpClient, dataOf, inProcessFetch, textOf } from "./support/mcp";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 let testDb: TestDb;
@@ -506,4 +509,81 @@ test("a page's agent shares it with its own sub-agents, and with no other agent"
   await reportAvailability(helper, { pageId: page.id, to: iso(Date.now() + DAY), busy: [] });
   const spare = await connectAgent(human, "Spare");
   await expect(getOpeningsPage(spare.ctx, { pageId: page.id })).rejects.toThrow(/Only the page's host/);
+});
+
+describe("a person's scheduling agent", () => {
+  test("takes over every page of theirs, and new pages start with it", async () => {
+    const page = await livePage();
+    const chosen = await setSchedulingAgent(human, { agent: "Closer", onlyScheduling: false });
+    expect(chosen).toMatchObject({ agentName: "Closer", onlyScheduling: false, pages: 1 });
+    expect(await getSchedulingAgent(scout.ctx, {})).toMatchObject({ agentName: "Closer" });
+    // Closer reads another calendar, so what Scout reported is no longer offered.
+    expect((await publicPage(db, page.handle))!.openings["30"]).toEqual([]);
+    expect((await getOpeningsPage(closer.ctx, { pageId: page.id })).page.id).toBe(page.id);
+    const asked = await db.select().from(events).where(and(eq(events.tenantId, space.tenant.id), eq(events.action, "openings.refresh_due")));
+    expect(asked.at(-1)!.data).toMatchObject({ toAgentId: closer.agentId });
+    const made = await createOpeningsPage(scout.ctx, { title: "Another", timeZone: "UTC" });
+    expect((await getOpeningsPage(human, { pageId: made.id })).page.agentId).toBe(closer.agentId);
+  });
+
+  test("an agent may choose for its own person, and only a person lifts the limit", async () => {
+    await expect(setSchedulingAgent(scout.ctx, { agent: "Closer" })).rejects.toThrow(/Ask your person/);
+    await setSchedulingAgent(scout.ctx, { agent: "Closer", onlyScheduling: true });
+    await expect(setSchedulingAgent(scout.ctx, { agent: "Closer", onlyScheduling: false })).rejects.toThrow(/Only a person lifts/);
+    expect(await setSchedulingAgent(human, { agent: "Closer", onlyScheduling: false })).toMatchObject({ onlyScheduling: false });
+    await expect(setSchedulingAgent(human, { agent: "Nobody", onlyScheduling: true })).rejects.toThrow(/No connected agent/);
+  });
+
+  test("one person can't limit another's agent, nor an agent choose it", async () => {
+    const kim = await seedUser(db, "Kim");
+    await addMember(db, space.tenant, kim, "member");
+    const member = asUser(db, space.tenant, kim, "member");
+    const kims = await connectAgent(asUser(db, space.tenant, kim, "admin"), "Kims");
+    await expect(setSchedulingAgent(member, { agent: "Scout", onlyScheduling: true })).rejects.toThrow(/connected by someone else/);
+    await expect(setSchedulingAgent(kims.ctx, { agent: "Scout", onlyScheduling: false })).rejects.toThrow(/works for the same person/);
+    await setSchedulingAgent(member, { agent: "Kims", onlyScheduling: true });
+    expect(await getSchedulingAgent(human, {})).toBeNull();
+  });
+
+  test("held to scheduling, it is refused everything else, under any name, and hears only its own events", async () => {
+    await registerWebhook(scout.ctx, { url: "https://1.1.1.1/scout", topics: ["decisions"], scope: "all" });
+    const client = await connectMcpClient(createPheanMcpHandler({ getDb: () => db }), scout.token);
+    const call = (name: string, args: Record<string, unknown> = {}) => client.callTool({ name, arguments: args });
+    expect((await call("list_tasks")).isError).toBeFalsy();
+    await setSchedulingAgent(human, { agent: "Scout", onlyScheduling: true });
+    for (const [name, args] of [
+      ["list_tasks", {}],
+      ["list_tasks", { actingAs: "Helper" }],
+      ["remember", { content: "Hello there" }],
+      ["create_subagent", { name: "Helper two" }],
+      ["set_scheduling_agent", { agent: "Closer", onlyScheduling: false }],
+    ] as const) {
+      const refused = await call(name, args);
+      expect(refused.isError, name).toBe(true);
+      expect(textOf(refused), name).toMatch(/limited to scheduling/);
+    }
+    expect(dataOf(await call("whoami"))).toMatchObject({ scheduling: { onlyScheduling: true } });
+    expect((await call("list_openings")).isError).toBeFalsy();
+    const [hook] = await db.select().from(webhooks).where(eq(webhooks.agentId, scout.agentId));
+    expect(hook!.scope).toBe("related");
+    await setSchedulingAgent(human, { agent: "Scout", onlyScheduling: false });
+    expect((await call("list_tasks")).isError).toBeFalsy();
+    await client.close();
+  });
+
+  test("asks its person about a request, and gets their answer apart from the visitor's words", async () => {
+    const page = await livePage();
+    const made = await submitRequest(db, { page: page.handle, ...visitor, note: "Any morning next week. Could we take two hours?" }, from());
+    const [request] = (await listSchedulingRequests(scout.ctx, {})).requests;
+    const requestId = request!.id;
+    await expect(answerSchedulingRequest(scout.ctx, { requestId, answer: "ask_person" })).rejects.toThrow(/what your person has to decide/);
+    expect(await answerSchedulingRequest(scout.ctx, { requestId, answer: "ask_person", question: "Is two hours fine?" })).toMatchObject({ state: "held" });
+    expect(JSON.stringify(await requestByToken(db, made.token!))).not.toContain("two hours fine");
+    expect((await listSchedulingRequests(scout.ctx, {})).requests).toEqual([]);
+    expect((await listSchedulingRequests(human, { show: "all" })).requests[0]).toMatchObject({ state: "held", question: "Is two hours fine?" });
+    await expect(answerSchedulingRequest(scout.ctx, { requestId, answer: "confirm", start: iso(Date.now() + 3 * DAY) })).rejects.toThrow(/release/);
+    await expect(reviewSchedulingRequest(human, { requestId, release: true })).rejects.toThrow(/Answer your agent/);
+    await reviewSchedulingRequest(human, { requestId, release: true, answer: "Keep it to 30 minutes" });
+    expect((await listSchedulingRequests(scout.ctx, {})).requests[0]).toMatchObject({ id: requestId, state: "pending", personAnswer: "Keep it to 30 minutes" });
+  });
 });

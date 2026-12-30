@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, jsonb, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 import type { Classification } from "../../../lib/message-classifier";
 import { CONFIRM_MODES, PAGE_STATUSES, REQUEST_STATES, ROUND_STATES, type Availability, type OpeningRules, type Slot, type Span } from "../../../lib/openings";
@@ -19,6 +19,25 @@ const tenantId = () =>
   text("tenant_id")
     .notNull()
     .references(() => organization.id, { onDelete: "cascade" });
+
+/** Who each person's scheduling agent is, and whether it may use nothing in Phean but scheduling (`domain/scheduling-agent.ts`). */
+export const openingsAgents = pgTable(
+  "openings_agents",
+  {
+    tenantId: tenantId(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    agentId: text("agent_id").notNull(),
+    onlyScheduling: boolean("only_scheduling").notNull().default(true),
+    updatedAt: timestampTz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ name: "openings_agents_pk", columns: [t.tenantId, t.userId] }),
+    foreignKey({ name: "openings_agents_agent_fk", columns: [t.tenantId, t.agentId], foreignColumns: [agents.tenantId, agents.id] }).onDelete("cascade"),
+    index("openings_agents_agent_idx").on(t.tenantId, t.agentId),
+  ],
+);
 
 /** A person's scheduling page, `/book/<handle>`, and the availability its agent last reported. */
 export const openingsPages = pgTable(
@@ -87,6 +106,9 @@ export const openingsRequests = pgTable(
     /** The agent's words to the visitor, and where to meet. */
     reply: text("reply").notNull().default(""),
     location: text("location").notNull().default(""),
+    /** What the agent asked its person about it, which holds it for them, and what they answered. Neither is the visitor's to see. */
+    question: text("question").notNull().default(""),
+    personAnswer: text("person_answer").notNull().default(""),
     /** When the scheduling agent first read it, which its visitor sees. */
     seenAt: timestampTz("seen_at"),
     reviewedByUserId: text("reviewed_by_user_id").references(() => user.id, { onDelete: "set null" }),
@@ -159,6 +181,7 @@ export const openingsRoundParties = pgTable(
   ],
 );
 
+export type OpeningsAgentRow = typeof openingsAgents.$inferSelect;
 export type OpeningsPageRow = typeof openingsPages.$inferSelect;
 export type OpeningsRequestRow = typeof openingsRequests.$inferSelect;
 export type OpeningsRoundRow = typeof openingsRounds.$inferSelect;

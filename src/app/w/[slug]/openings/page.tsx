@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { callOffRoundAction } from "@/app/w/[slug]/actions";
+import { ChooseSchedulingAgent } from "@/components/openings/choose-agent";
 import { NewOpeningsPage } from "@/components/openings/new-page";
 import { RequestList } from "@/components/openings/request-list";
 import { PageHeader } from "@/components/page-header";
 import { queueAgents } from "@/components/queues/agent-choice";
 import { ActionButton } from "@/components/ui/action-button";
 import { Badge, MetaBadge } from "@/components/ui/badge";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { CopyLinkButton } from "@/components/ui/copy-link-button";
 import { EmptyState } from "@/components/ui/stat";
 import { formatDay, pluralize, timeAgo } from "@/lib/format";
@@ -20,6 +21,7 @@ import { listAgents } from "@/server/domain/agents";
 import { listRounds, type ListedRound } from "@/server/domain/opening-rounds";
 import { listOpenings, listSchedulingRequests, type ListedPage } from "@/server/domain/openings";
 import { can } from "@/server/domain/policy";
+import { getSchedulingAgent } from "@/server/domain/scheduling-agent";
 
 export const metadata: Metadata = { title: "Openings" };
 
@@ -97,12 +99,15 @@ export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/open
   const { slug } = await params;
   const { ctx } = await requireWorkspace(slug);
   const canWrite = can(ctx.actor, "openings:write");
-  const [pages, rounds, agents, open] = await Promise.all([
+  const [pages, rounds, agents, open, scheduler] = await Promise.all([
     listOpenings(ctx, {}),
     listRounds(ctx, {}),
     canWrite ? listAgents(ctx, {}) : [],
     canWrite ? listSchedulingRequests(ctx, { show: "open" }) : { requests: [], held: 0 },
+    canWrite ? getSchedulingAgent(ctx, {}) : null,
   ]);
+  const choices = queueAgents(agents);
+  const connected = choices.some((agent) => agent.id === scheduler?.agentId);
   const held = open.requests.filter((request) => request.state === "held");
   const zone = open.requests[0]?.hostTimeZone ?? "UTC";
   return (
@@ -110,13 +115,41 @@ export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/open
       <PageHeader
         title="Openings"
         description="Pages where others pick a time with you. A scheduling agent reads your calendar, offers the times that suit you, and answers requests. Agents can also find a time with other people's agents."
-        actions={canWrite && <NewOpeningsPage slug={slug} agents={queueAgents(agents)} />}
+        actions={canWrite && <NewOpeningsPage slug={slug} agents={choices} chosen={connected ? scheduler!.agentId : null} />}
       />
       <div className="space-y-6">
         {held.length > 0 && (
           <Card tone="wait">
-            <CardHeader tone="wait" title="Waiting for you" description="Phean held these because of what the note says. Your agent can't read one until you release it, and it keeps no time free meanwhile." />
+            <CardHeader tone="wait" title="Waiting for you" description="Phean holds a request when the note looks risky, or when your agent has a question for you. It keeps no time free meanwhile." />
             <RequestList slug={slug} requests={held} showPage />
+          </Card>
+        )}
+        {canWrite && (
+          <Card data-scheduling-agent>
+            <CardHeader
+              title="Scheduling agent"
+              description="The agent that reads your calendar, keeps your pages and answers requests. Limit it to scheduling so that what strangers write to it can't reach your other work here."
+              action={choices.length > 0 && <ChooseSchedulingAgent key={`${scheduler?.agentId}-${scheduler?.onlyScheduling}`} slug={slug} agents={choices} chosen={scheduler} />}
+            />
+            <CardBody className="space-y-1">
+              {scheduler && (
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold wrap-anywhere text-ink">{scheduler.agentName}</span>
+                  {!connected ? <Badge tone="warning">Not connected</Badge> : scheduler.onlyScheduling ? <Badge tone="success">Scheduling only</Badge> : null}
+                </p>
+              )}
+              <p className="text-sm text-muted">
+                {!scheduler
+                  ? choices.length
+                    ? "None chosen yet. Pick an agent that can read your calendar and send invites."
+                    : "Connect an agent with Write access that can read your calendar, then choose it here."
+                  : !connected
+                    ? "Your pages offer no times until you choose another agent."
+                    : scheduler.onlyScheduling
+                      ? "It can use nothing else in Phean."
+                      : "It can also use everything else its access allows."}
+              </p>
+            </CardBody>
           </Card>
         )}
         <Card>

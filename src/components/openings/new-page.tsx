@@ -14,9 +14,9 @@ import { SubmitButton } from "../ui/submit-button";
 import { useBrowserZone } from "./zone";
 
 /** Making a scheduling page: what it is, how long, and the agent that keeps it. The rest is on its own page. */
-export function NewOpeningsPage({ slug, agents }: { slug: string; agents: readonly AgentChoice[] }) {
+export function NewOpeningsPage({ slug, agents, chosen }: { slug: string; agents: readonly AgentChoice[]; chosen: string | null }) {
   const zone = useBrowserZone("UTC");
-  const [agent, setAgent] = useState("");
+  const [agent, setAgent] = useState(chosen ?? "");
   return (
     <Popover variant="primary" icon={<Plus aria-hidden />} label="New page" title="New scheduling page" className="sm:w-104">
       <ActionForm action={createOpeningsPageAction} workspace={slug} analytics={{ event: "openings_page_create", params: { has_agent: Boolean(agent) } }} className="space-y-3">
@@ -29,7 +29,7 @@ export function NewOpeningsPage({ slug, agents }: { slug: string; agents: readon
         </Field>
         <Field label="Scheduling agent" htmlFor="new-openings-agent" hint={agents.length ? "The agent that can read your calendar. It keeps the times true and answers requests." : "No connected agent has Write access yet. You can pick one later."}>
           <Select id="new-openings-agent" name="agent" value={agent} onChange={(event) => setAgent(event.target.value)}>
-            <option value="">Pick later</option>
+            {!chosen && <option value="">Pick later</option>}
             {agents.map((choice) => (
               <option key={choice.id} value={choice.id}>
                 {choice.name}
