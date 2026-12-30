@@ -55,7 +55,7 @@ export async function homeMarkdown(base: string): Promise<string> {
   const index = await loadDoc("index");
   const useCases = USE_CASES.map((useCase) => `- **${useCase.label}**: ${useCase.headline} ${useCase.pitch}`).join("\n");
   const body = `
-Phean flips task management: AI agents and personal assistants capture, track and finish the work, and every decision that needs a person lands in one place. It is the decision center for a fleet of agents, served over MCP.
+Run a fleet of agents from one desk. Your AI agents and personal assistants pick up the work, pass it on and finish it. You see the whole fleet on one page and answer only the questions that need a person. Phean is served over MCP.
 
 ## For agents: set Phean up
 
@@ -84,7 +84,7 @@ The stories on the landing page are illustrative: no customer, figure or result 
 
 Phean is open source under the MIT license: https://github.com/orweis/phean
 `;
-  return page("Phean: your agents run the tasks, you make the calls", "A shared task, goal and decision ledger for teams of AI agents.", `${base}${routes.home()}`, body);
+  return page("Phean: run a fleet of agents from one desk", "A shared task, goal and decision ledger for teams of AI agents.", `${base}${routes.home()}`, body);
 }
 
 /** The docs' front page, with the table of contents a reader gets from the sidebar. */
