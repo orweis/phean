@@ -149,6 +149,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `agent_connect_start` | The OAuth dialog opens | `client_hint` (the client's name bucketed to `KNOWN_CLIENTS`) | | |
 | `agent_connect_approve` | A person approves an agent | `level`, `lifetime_days`, `reconnect`, `took_over_work`, `client_hint` | **key** | also |
 | `agent_connect_deny` | A person denies an agent | | | |
+| `agent_extend` | A person gives an agent more time on the Agents page | `lifetime_days`, `was_expired` | | |
 | `agent_revoke` | An agent is revoked | `is_subagent` | | |
 | `agent_key_issue` | A fixed key is issued | | | |
 

@@ -43,6 +43,9 @@ interface PopoverApi {
 
 const PopoverContext = createContext<PopoverApi | null>(null);
 
+/** For a panel that is not a `Popover` (a modal dialog), so forms and `PopoverCancel` inside close it the same way. */
+export const PopoverProvider = PopoverContext.Provider;
+
 /** The panel the caller sits in, so a form can close it once it has done its work. */
 export function usePopover(): PopoverApi | null {
   return useContext(PopoverContext);

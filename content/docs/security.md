@@ -90,7 +90,7 @@ So revoking an agent, its access ending, or its approver leaving cuts it off on 
 
 An agent's effective level is the lowest of its own level, what its approver can grant now, and (for a sub-agent) its parent's level. Each level has its own MCP tool list, and each call is checked again when it runs.
 
-Renewing an agent (approving the same name again) cuts off the old connection's refresh tokens and refuses access tokens issued before the renewal.
+Renewing an agent (approving the same name again) cuts off the old connection's refresh tokens and refuses access tokens issued before the renewal. Extending an agent on the Agents page only moves the end of its access, up to a year from that day, and keeps its connection. Only a person can do it: the one who approved the agent, or an owner or admin.
 
 ## Webhook URL safety
 

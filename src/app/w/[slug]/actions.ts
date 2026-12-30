@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import type { ActionState } from "@/lib/action-state";
 import { DEFAULT_COMMS_PROMPT } from "@/lib/comms";
 import { GOAL_STATUS_META, QUEUE_STATUS_META } from "@/lib/domain";
+import { formatLongDay } from "@/lib/format";
 import { LAST_WORKSPACE_COOKIE } from "@/lib/last-workspace";
 import { engineLabel } from "@/lib/message-classifier";
 import { routes } from "@/lib/routes";
@@ -20,7 +21,7 @@ import { workspaceDeletionProof } from "@/server/entry";
 import { deleteWorkspace } from "@/server/domain/workspace-deletion";
 import { formToInput } from "@/server/forms";
 import { cancelInvitation, inviteMember, removeMember } from "@/server/auth/workspaces";
-import { archiveAgent, archiveRevokedAgents, createAgent, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
+import { archiveAgent, archiveRevokedAgents, createAgent, extendAgent, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
 import { decideCommsAccount, saveCommsPrompt, updateCommsAccount, updateConversation } from "@/server/domain/comms";
 import {
   archiveGuest,
@@ -195,6 +196,9 @@ export const deleteDocumentAction = tenantAction(deleteDocument, { redirectTo: (
 // Agents
 export const createAgentAction = tenantAction(createAgent, {
   data: ({ agent, token }) => ({ token, agentName: agent.name }),
+});
+export const extendAgentAction = tenantAction(extendAgent, {
+  success: (agent) => `Extended ${agent.name}. Its access ends ${formatLongDay(agent.accessExpiresAt!)}.`,
 });
 export const revokeAgentAction = tenantAction(revokeAgent, {
   success: (agent) => `Revoked ${agent.name}.`,

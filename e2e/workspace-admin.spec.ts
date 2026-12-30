@@ -4,6 +4,7 @@ import { DEMO_USER } from "../scripts/demo-account";
 import { connectAgent } from "../scripts/mcp-agent";
 import { newWorkspace } from "./support/accounts";
 import { agentRow, approveClient, asAgent, FIXED_KEY_TRIGGER, issueToken } from "./support/agents";
+import { expectAccessible } from "./support/checks";
 import { BASE_URL, DEMO_SESSION } from "./support/env";
 import { card, popover } from "./support/locators";
 import { openTab } from "./support/navigation";
@@ -57,6 +58,22 @@ test("an owner manages goals, memory, search, agents and members", async ({ page
     await expect(signedIn).toContainText("Read");
     await expect(signedIn).toContainText(`Ends ${end}`);
     await expect(signedIn.getByRole("button", { name: "Revoke" })).toBeVisible();
+  });
+
+  await test.step("the owner extends an agent's access without connecting it again", async () => {
+    // A key has no end to move.
+    await expect(agentRow(page, "Night shift").getByRole("button", { name: "Extend access" })).toHaveCount(0);
+    const signedIn = agentRow(page, "Laptop agent");
+    await signedIn.getByRole("button", { name: "Extend access for Laptop agent" }).click();
+    const dialog = page.getByRole("dialog", { name: "Extend access for Laptop agent" });
+    await expect(dialog.getByRole("radio")).toHaveCount(3);
+    await expect(dialog.getByRole("radio", { name: "30 days" })).toBeChecked();
+    await expectAccessible(page);
+    await dialog.getByText("90 days", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Extend access" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("[data-status-region]")).toContainText("Extended Laptop agent");
+    await expect(signedIn).toContainText(/(in 3 months|in 90 days|in 89 days)/);
   });
 
   await test.step("the owner edits the goal, then approves, abandons and reactivates it", async () => {

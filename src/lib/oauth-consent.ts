@@ -138,10 +138,14 @@ export function nameConflicts<A extends Pick<ConsentAgent, "name" | "subagents">
   };
 }
 
+/** Sub-agents the dialog names before it counts the rest. */
+const NAMED = 10;
+
 /** What the dialog says about one of the person's agents: its sub-agents, its claims, and where it last connected from. */
 export function consentAgentDetails(agent: ConsentAgent): string {
+  const more = agent.subagents.length - NAMED;
   const parts = [
-    agent.subagents.length ? `Sub-agent${agent.subagents.length === 1 ? "" : "s"}: ${agent.subagents.join(", ")}` : "No sub-agents",
+    agent.subagents.length ? `Sub-agent${agent.subagents.length === 1 ? "" : "s"}: ${agent.subagents.slice(0, NAMED).join(", ")}${more > 0 ? ` and ${more} more` : ""}` : "No sub-agents",
     agent.openClaims === 1 ? "1 open claim" : `${agent.openClaims} open claims`,
     agent.sameClient ? "last connected from this client" : "last connected from another client",
     ...(agent.expired ? ["access ended"] : []),

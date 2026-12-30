@@ -3,7 +3,7 @@
  * enums, the zod input schemas, and the UI, so it must stay client-safe.
  */
 import type { LinkKind, RequestKind, RequestOutcome } from "./agent-sessions";
-import { isPastDue } from "./dates";
+import { DAY_MS, isPastDue } from "./dates";
 import { roleCan } from "./permissions";
 
 /** Narrows an untrusted value (a query parameter, a logged event field) to one of `values`. */
@@ -87,6 +87,20 @@ export type AgentAccessLevel = (typeof AGENT_ACCESS_LEVELS)[number];
 /** How long an agent's approval lasts, in days. There is no "never". */
 export const AGENT_LIFETIME_DAYS = [1, 7, 30, 90, 365] as const;
 export const DEFAULT_AGENT_LIFETIME_DAYS = 30;
+
+/** Less than this is not worth offering: a day after a 30-day approval, "30 days" adds a day; a minute after, nothing. */
+const WORTH_EXTENDING_MS = DAY_MS / 2;
+
+/** The lifetimes, counted from now, that would give an agent noticeably more time than it has. Empty for a key, which has no end. */
+export function longerLifetimes(accessExpiresAt: Date | null, now = Date.now()): (typeof AGENT_LIFETIME_DAYS)[number][] {
+  if (!accessExpiresAt) return [];
+  return AGENT_LIFETIME_DAYS.filter((days) => now + days * DAY_MS - accessExpiresAt.getTime() >= WORTH_EXTENDING_MS);
+}
+
+/** Sub-agents one agent may run at once. */
+export const MAX_SUBAGENTS = 1024;
+/** How many of one agent's sub-agents a page shows before it counts the rest. */
+export const SUBAGENTS_SHOWN = 20;
 
 /** What the dialog calls a lifetime. */
 export function lifetimeLabel(days: number): string {

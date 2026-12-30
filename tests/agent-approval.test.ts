@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DAY_MS } from "@/lib/dates";
-import { agentStatus } from "@/lib/domain";
+import { agentStatus, longerLifetimes } from "@/lib/domain";
 import { agents, events, member, oauthClient, oauthRefreshToken, tasks, user } from "@/server/db/schema";
 import {
   agentContext,
@@ -12,9 +12,11 @@ import {
   approveAgentThen,
   archiveAgent,
   authenticateAgentToken,
+  canExtend,
   canRevoke,
   createAgent,
   createSubagent,
+  extendAgent,
   findLastApprovedAgent,
   findReconnectableAgent,
   findRenewableAgent,
@@ -154,6 +156,44 @@ describe("approving an agent", () => {
     await expect(approveAgent(miaCtx, { ...grant, name: "  " })).rejects.toMatchObject({ code: "invalid" });
     await expect(approveAgent(miaCtx, { ...grant, name: "x".repeat(81) })).rejects.toMatchObject({ code: "invalid" });
     await expect(approveAgent(miaCtx, { ...grant, name: "Laptop", level: "root" as "read" })).rejects.toMatchObject({ code: "invalid" });
+  });
+});
+
+describe("extending an agent's access", () => {
+  it("adds time without touching the connection, and brings back one whose access ended", async () => {
+    const { agent } = await approveAgent(miaCtx, { name: "Laptop", ...grant, lifetimeDays: 7 });
+    await seedRefreshToken(agent.id, mia);
+    const extended = await extendAgent(miaCtx, { agentId: agent.id, lifetimeDays: 90 });
+    expect(extended).toMatchObject({ accessLevel: "write", oauthClientId: "client_1", tokensNotBefore: null });
+    expect(extended.accessExpiresAt!.getTime()).toBeGreaterThan(Date.now() + 89 * DAY_MS);
+    expect(await refreshTokensOf(agent.id)).toBe(1);
+    expect(await eventsOf(agent.id)).toEqual(["agent.created", "agent.renewed"]);
+
+    await expire(agent.id);
+    expect(await resolveOAuthAgent(testDb.db, agent.id)).toBeNull();
+    // What the page's form posts.
+    await extendAgent(owner, { agentId: agent.id, lifetimeDays: "1" });
+    expect(await resolveOAuthAgent(testDb.db, agent.id)).not.toBeNull();
+  });
+
+  it("is a person's call: the approver's, or an owner's or admin's", async () => {
+    const { ctx: sam } = await joinWorkspace("Sam", "member");
+    const { agent } = await approveAgent(miaCtx, { name: "Laptop", ...grant });
+    const { agent: lead } = await approveAgent(owner, { name: "Lead", ...grant, level: "admin" });
+    for (const ctx of [sam, await signedIn(lead.id), await signedIn(agent.id)]) {
+      expect(canExtend(ctx.actor, agent)).toBe(false);
+      await expect(extendAgent(ctx, { agentId: agent.id, lifetimeDays: 90 })).rejects.toMatchObject({ code: "forbidden" });
+    }
+    expect(canExtend(miaCtx.actor, agent)).toBe(true);
+    expect(canExtend(owner.actor, agent)).toBe(true);
+  });
+
+  it("offers only the lifetimes that add time", () => {
+    const now = Date.UTC(2026, 0, 1);
+    expect(longerLifetimes(new Date(now + 30 * DAY_MS - 60_000), now)).toEqual([90, 365]);
+    expect(longerLifetimes(new Date(now - 1), now)).toEqual([1, 7, 30, 90, 365]);
+    expect(longerLifetimes(new Date(now + 365 * DAY_MS), now)).toEqual([]);
+    expect(longerLifetimes(null, now)).toEqual([]);
   });
 });
 

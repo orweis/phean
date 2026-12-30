@@ -22,6 +22,7 @@ import {
   type MessagingSettings,
   type PartyRef,
 } from "@/lib/agent-messaging";
+import { SUBAGENTS_SHOWN } from "@/lib/domain";
 import { pluralize, truncate } from "@/lib/format";
 import { BUILTIN_TOPICS, classifyMessage, type Classification } from "@/lib/message-classifier";
 
@@ -583,9 +584,13 @@ export const getAgentNetwork = service(NetworkInput, async (ctx, { days }): Prom
     tally(edge.b, edge.bToA, edge.aToB);
   }
   // Every live agent shows, quiet or not, so a person sees who never talks; revoked ones only when they did.
+  // A large family's quiet sub-agents stay out, or they would bury the ones that talk.
+  const family = new Map<string, number>();
+  for (const row of agentRows) if (row.parentAgentId && row.live) family.set(row.parentAgentId, (family.get(row.parentAgentId) ?? 0) + 1);
+  const crowded = (parentAgentId: string | null) => parentAgentId !== null && (family.get(parentAgentId) ?? 0) > SUBAGENTS_SHOWN;
   const nodes: NetworkNode[] = [
     ...agentRows
-      .filter((row) => row.authKind !== "system" && ((row.live && !row.archivedAt) || counts.has(`a:${row.id}`)))
+      .filter((row) => row.authKind !== "system" && ((row.live && !row.archivedAt && !crowded(row.parentAgentId)) || counts.has(`a:${row.id}`)))
       .map((row) => ({
         ref: `a:${row.id}` as PartyRef,
         id: row.id,

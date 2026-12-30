@@ -2,7 +2,7 @@ import { defineProduct } from "@byo/core/product";
 
 import { WAKE_ACTIONS } from "@/lib/activity";
 import { INVITE_TOKEN_SHAPE } from "@/lib/agent-messaging";
-import { AGENT_TOKEN_PREFIX, WATCHED_ENTITY_TYPES, WEBHOOK_TOPICS, type WatchedEntityType } from "@/lib/domain";
+import { AGENT_TOKEN_PREFIX, MAX_SUBAGENTS, WATCHED_ENTITY_TYPES, WEBHOOK_TOPICS, type WatchedEntityType } from "@/lib/domain";
 import { pathOf } from "@/lib/links";
 import { type Action, ACTIONS, PERMISSIONS } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
@@ -70,7 +70,7 @@ export const PHEAN = defineProduct({
     describeWatched: (ctx, type, ids) => watchedTitles(ctx, type as WatchedEntityType, ids),
     routineNote,
   },
-  agents: { openClaims: (ctx, agentIds) => openClaims(ctx, agentIds) },
+  agents: { openClaims: (ctx, agentIds) => openClaims(ctx, agentIds), maxSubagents: MAX_SUBAGENTS },
   invites: { tokenPattern: INVITE_TOKEN_SHAPE, isOpen: (db, token) => isOpenInvite(db, token) },
   paths: { mcp: routes.mcp, mcpJoin: routes.mcpJoin, agentWebhook: routes.agentWebhook },
   linkOf: pathOf,

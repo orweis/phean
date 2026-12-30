@@ -92,6 +92,7 @@ export const EVENTS = {
   agent_connect_start: { params: { client_hint: KNOWN_CLIENTS } },
   agent_connect_approve: { params: { level: LEVELS, lifetime_days: NUM, reconnect: BOOL, took_over_work: BOOL, client_hint: KNOWN_CLIENTS }, key: true, server: "also" },
   agent_connect_deny: { params: {} },
+  agent_extend: { params: { lifetime_days: NUM, was_expired: BOOL } },
   agent_revoke: { params: { is_subagent: BOOL } },
   agent_key_issue: { params: {} },
 

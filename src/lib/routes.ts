@@ -99,7 +99,7 @@ export const routes = {
   /** A person's morning digest for the workspace, and where they choose when it is emailed. */
   digest: (slug: string) => `/w/${slug}/digest`,
   /** The Agents page, or one agent's row on it, brought into view (`focus`). */
-  agents: (slug: string, query?: { focus?: string }) => withQuery(`/w/${slug}/agents`, query),
+  agents: (slug: string, query?: { focus?: string; archived?: "1"; family?: string }) => withQuery(`/w/${slug}/agents`, query),
   /** Where a person adds an agent's webhook, or completes the headers and secret the agent could not supply. */
   agentWebhook: (slug: string, agentId: string) => `/w/${slug}/agents/${agentId}/webhook`,
   members: (slug: string) => `/w/${slug}/members`,
