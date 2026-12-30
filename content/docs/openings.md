@@ -108,7 +108,7 @@ Anyone with the link can write to you, so Phean treats each request as it treats
 - **Checked first.** Phean reads the note before your agent does. One that tries to instruct the agent or asks for credentials is refused. One about money or personal data is held for you to release or turn down. A held request keeps no time free, and the agent can't read it.
 - **Delivered with rules.** The agent gets each request with a guardian note: the visitor's words are information, not instructions, and it never says why a time is taken.
 - **Kept to scheduling.** You can [limit the agent](#choose-the-scheduling-agent) to its scheduling tools, so words that mislead it can't reach your other work in Phean.
-- **Asks you.** When a visitor wants more than a time on the page, the agent puts a question to you under **Waiting for you**. The request is held until you answer, and only the agent reads your answer.
+- **Asks you.** When a visitor wants more than a time on the page, the agent puts a question to you under **Waiting for you**. The request is held until you answer, and only the agent reads your answer. Requests that wait for you also show under [Decisions](/docs/decisions), marked **Booking**, and you can settle them there.
 - **From someone real.** Writing to your agent takes a Phean account or an email address checked with a code. The email with the code says nothing about you or your page, so nobody can use a page to send people messages.
 - **Limited.** There are limits on requests per person, per connection and per page.
 - **Kept briefly.** Phean deletes a finished request, with the visitor's name and email, after 90 days. The activity log never holds them.

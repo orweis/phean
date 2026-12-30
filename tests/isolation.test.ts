@@ -719,7 +719,7 @@ describe("tenant isolation", () => {
     const memberships = await listMemberships(testDb.db, acmeOwner.actor.id);
     expect(memberships.map((membership) => [membership.tenant.slug, membership.role])).toEqual([[acme.tenant.slug, "owner"]]);
 
-    const [overview] = await getWorkspaceOverviews(testDb.db, memberships);
+    const [overview] = await getWorkspaceOverviews(testDb.db, memberships, acmeOwner.actor.id);
     expect(overview).toMatchObject({ openTasks: 1, inbox: 1, activeGoals: 1, agents: 2 });
   });
 

@@ -21,6 +21,7 @@ import { requireWorkspace } from "@/server/auth/session";
 import { listAgents } from "@/server/domain/agents";
 import { listRounds, type ListedRound } from "@/server/domain/opening-rounds";
 import { listOpenings, listSchedulingRequests, type ListedPage } from "@/server/domain/openings";
+import { listBookingsWaiting } from "@/server/domain/openings-waiting";
 import { getOpeningsBrand } from "@/server/domain/openings-brand";
 import { can } from "@/server/domain/policy";
 import { getSchedulingAgent } from "@/server/domain/scheduling-agent";
@@ -101,17 +102,17 @@ export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/open
   const { slug } = await params;
   const { ctx } = await requireWorkspace(slug);
   const canWrite = can(ctx.actor, "openings:write");
-  const [pages, rounds, agents, open, scheduler, brand] = await Promise.all([
+  const [pages, rounds, agents, open, held, scheduler, brand] = await Promise.all([
     listOpenings(ctx, {}),
     listRounds(ctx, {}),
     canWrite ? listAgents(ctx, {}) : [],
-    canWrite ? listSchedulingRequests(ctx, { show: "open" }) : { requests: [], held: 0 },
+    canWrite ? listSchedulingRequests(ctx, { show: "open" }) : { requests: [] },
+    listBookingsWaiting(ctx, {}),
     canWrite ? getSchedulingAgent(ctx, {}) : null,
     can(ctx.actor, "openings:manage") ? getOpeningsBrand(ctx, {}) : null,
   ]);
   const choices = queueAgents(agents);
   const connected = choices.some((agent) => agent.id === scheduler?.agentId);
-  const held = open.requests.filter((request) => request.state === "held");
   const zone = open.requests[0]?.hostTimeZone ?? "UTC";
   return (
     <>

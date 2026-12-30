@@ -75,6 +75,8 @@ The `session` is how you get back to the agent. On the overview and the Decision
 
 The Decisions page (`/w/<slug>/decisions`) shows what waits, with context, options and links, and what was answered, with whether the asking agent has picked the answer up. Requests also appear on the overview.
 
+Bookings that need you are there too, each marked **Booking**: a request on your [scheduling page](/docs/openings) that Phean held for review, or that your scheduling agent has a question about. Only the page's host, owners and admins see them. They count in the number beside **Decisions**, but Quick Decisions leaves them out and they send no notification.
+
 - **A decision with options**: click an option. On a request that takes several, tick them and **Send**.
 - **Your own answer**: **Other answer** (or **Answer here** for a question, **Decide here** for a decision without options) opens a short reply.
 - **Answered in the conversation**: in the entry's ⋯ menu. Use it only when you already answered the agent in its own conversation. It asks you to confirm.

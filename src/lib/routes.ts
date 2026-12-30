@@ -55,6 +55,8 @@ export const routes = {
     withQuery(`/w/${slug}/decisions/quick`, query),
   /** The goals waiting on a person's approval, on the Decisions page. */
   approvals: (slug: string) => `/w/${slug}/decisions#approvals`,
+  /** The bookings waiting on a person, on the Decisions page. */
+  bookings: (slug: string) => `/w/${slug}/decisions#bookings`,
   /** The Tasks page: the board by default, or another layout (`view`) with the same filters. */
   board: (slug: string, filters?: string | TaskQuery) =>
     withQuery(`/w/${slug}/board`, typeof filters === "string" ? { goal: filters } : filters),

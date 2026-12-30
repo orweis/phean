@@ -165,6 +165,12 @@ export function approvalsLine(count: number): string | null {
   return count === 1 ? "1 goal still needs your approval" : `${count} goals still need your approval`;
 }
 
+/** The same for bookings, which are settled on the Decisions page. */
+export function bookingsLine(count: number): string | null {
+  if (count <= 0) return null;
+  return count === 1 ? "1 booking still needs you" : `${count} bookings still need you`;
+}
+
 /**
  * What a swipe right (or the bar's send button) answers on a request with one choice: the option the
  * agent recommends, or the first one when it recommends none, and which of the two it is, so the card

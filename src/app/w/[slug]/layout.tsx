@@ -17,6 +17,7 @@ import { COMMS_ENABLED } from "@/lib/features";
 import { analyticsIdentity } from "@/server/analytics";
 import { requireWorkspace, visibleWorkspaces } from "@/server/auth/session";
 import { commsWaiting } from "@/server/domain/comms";
+import { countBookingsWaiting } from "@/server/domain/openings-waiting";
 import { getWorkspaceStats } from "@/server/domain/overview";
 
 export async function generateMetadata({ params }: LayoutProps<"/w/[slug]">): Promise<Metadata> {
@@ -27,18 +28,20 @@ export async function generateMetadata({ params }: LayoutProps<"/w/[slug]">): Pr
 export default async function WorkspaceLayout({ children, peek, params }: LayoutProps<"/w/[slug]">) {
   const { slug } = await params;
   const { viewer, membership, ctx } = await requireWorkspace(slug);
-  const [workspaces, stats, comms] = await Promise.all([
+  const [workspaces, stats, bookings, comms] = await Promise.all([
     visibleWorkspaces(viewer).then((visible) => visible.map((entry) => entry.tenant)),
     getWorkspaceStats(ctx.db, [ctx.tenant.id]).then((byTenant) => byTenant.get(ctx.tenant.id)!),
+    countBookingsWaiting(ctx.db, viewer.user.id, [{ tenantId: ctx.tenant.id, role: membership.role }]).then((byTenant) => byTenant.get(ctx.tenant.id) ?? 0),
     COMMS_ENABLED ? commsWaiting(ctx) : { needsYou: 0, accountsToAllow: 0 },
   ]);
+  const waiting = stats.waitingOnYou + bookings;
 
   return (
     <StatusRegion>
       <SkipLink />
       <AnalyticsIdentity {...analyticsIdentity(viewer, membership)} />
-      <AutoRefresh waiting={stats.waitingOnYou} />
-      <FaviconBadge count={stats.waitingOnYou + stats.inbox} />
+      <AutoRefresh waiting={waiting} />
+      <FaviconBadge count={waiting + stats.inbox} />
       <SearchShortcut slug={slug} />
       <RememberWorkspace slug={slug} />
       <Suspense fallback={null}>
@@ -49,7 +52,7 @@ export default async function WorkspaceLayout({ children, peek, params }: Layout
         chrome={
           <>
             <AppHeader user={viewer.user} workspace={{ current: membership.tenant, all: workspaces }}>
-              <WorkspaceNav slug={slug} counts={{ decisions: stats.waitingOnYou, inbox: stats.inbox, messages: comms.needsYou + comms.accountsToAllow }} />
+              <WorkspaceNav slug={slug} counts={{ decisions: waiting, inbox: stats.inbox, messages: comms.needsYou + comms.accountsToAllow }} />
             </AppHeader>
             {membership.role === "platform_admin" && (
               <p className="flex items-center justify-center gap-1.5 border-b border-wait/50 bg-wait-tint px-4 py-2 text-xs font-semibold text-wait-ink">
