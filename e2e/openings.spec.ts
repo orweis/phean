@@ -213,6 +213,11 @@ test.describe("a page of one's own", () => {
     // The agent was asked when the page was made, and has not answered yet.
     const times = booking.locator("[data-times]");
     await expect(times).toContainText("Getting the latest times");
+    // Nobody waits for it: the page's own hours are there to pick from, and the agent confirms.
+    await expect(times).toContainText("Pick one meanwhile");
+    await booking.locator("[data-slot]").first().click();
+    await expect(booking.getByRole("button", { name: "Ask for this time" })).toBeVisible();
+    await booking.getByRole("button", { name: "Other times" }).click();
     await expectAccessible(booking);
     await asAgent(token, (agent) => agent.call("report_availability", { to: new Date(Date.now() + 25 * 86_400_000).toISOString(), busy: [] }));
     await expect(times).toContainText("Times are up to date", { timeout: 15_000 });

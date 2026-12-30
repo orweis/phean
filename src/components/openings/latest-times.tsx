@@ -67,14 +67,14 @@ export function useLatestTimes(handle: string, initial: Freshness): LatestTimesS
 }
 
 /** Says that new times are on their way, and when they are there. Nobody has to wait for it. */
-export function LatestTimes({ freshness, updated, hostName, anyTimes }: LatestTimesState & { hostName: string; anyTimes: boolean }) {
+export function LatestTimes({ freshness, updated, hostName, anyTimes, checked }: LatestTimesState & { hostName: string; anyTimes: boolean; checked: boolean }) {
   return (
     <div role="status" data-times={updated ? "updated" : freshness.state} className="min-h-5 text-xs text-muted">
       {freshness.state === "checking" ? (
         <p className="flex items-start gap-2">
           <LoaderCircle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-accent-ink motion-safe:animate-spin" />
           <span>
-            <span className="font-semibold text-ink-2">Getting the latest times from {hostName}&apos;s agent.</span>{anyTimes && " You can pick one meanwhile."}
+            <span className="font-semibold text-ink-2">Getting the latest times from {hostName}&apos;s agent.</span>{anyTimes && (checked ? " You can pick one meanwhile." : " Pick one meanwhile, and the agent confirms it.")}
           </span>
         </p>
       ) : updated ? (
@@ -82,6 +82,8 @@ export function LatestTimes({ freshness, updated, hostName, anyTimes }: LatestTi
           <Check aria-hidden className="size-3.5 shrink-0 motion-safe:animate-tick" />
           Times are up to date
         </p>
+      ) : !checked && anyTimes ? (
+        <p>{hostName}&apos;s agent checks the calendar before it confirms a time.</p>
       ) : (
         freshness.readAt && <p suppressHydrationWarning>Calendar checked {timeAgo(freshness.readAt)}</p>
       )}

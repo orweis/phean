@@ -46,7 +46,7 @@ Phean asks the agent to read the calendar again every few hours (4 unless you ch
 
 A visitor should see times that are true now, so opening the page also asks your agent to read the calendar again. Phean does this only if the last report is more than 15 minutes old, and asks at most once every 15 minutes, however many people come. The same happens when an agent looks at the page.
 
-The visitor sees that the latest times are on their way, and then **Times are up to date**, with the new times in place. They don't have to wait: they can pick a time meanwhile. If the time they picked is gone after the update, Phean says so and keeps what they wrote. If your agent hasn't reported within 5 minutes, the page goes back to saying when the calendar was last checked.
+The visitor sees that the latest times are on their way, and then **Times are up to date**, with the new times in place. They don't have to wait: the times from the last report show meanwhile, and they can pick one. Before your agent's first report, or when its last one has run out, the page shows the hours you set, and your agent checks the calendar before it confirms the time they pick. If the time they picked is gone after the update, Phean says so and keeps what they wrote. If your agent hasn't reported within 5 minutes, the page goes back to saying when the calendar was last checked.
 
 This works best with an agent that hears Phean at once, through a [webhook](/docs/webhooks) or the event stream. One that only checks in on a schedule answers when it next does.
 

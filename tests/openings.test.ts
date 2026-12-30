@@ -339,6 +339,36 @@ describe("a stranger's request", () => {
     await expect(ask(page, { start: iso(Date.parse(slot.start) + 7 * 60_000) })).rejects.toThrow(/no longer open/);
   });
 
+  test("can pick from the page's hours before the agent has reported, and the agent checks the time", async () => {
+    const made = await createOpeningsPage(human, { title: "Intro call", timeZone: "UTC", agent: scout.agentId });
+    const page = await updateOpeningsPage(human, { pageId: made.id, status: "live", days: [0, 1, 2, 3, 4, 5, 6], minNoticeHours: 1 });
+    const shown = (await publicPage(db, page.handle))!;
+    expect(shown).toMatchObject({ checked: false, instant: false });
+    expect(shown.openings["30"]!.length).toBeGreaterThan(10);
+    const first = await ask(page);
+    expect(first.state).toBe("pending");
+    // The time asked for is kept, so nobody else is offered it.
+    expect((await publicPage(db, page.handle))!.openings["30"]!.some((slot) => slot.start === first.start)).toBe(false);
+    // The report takes over as soon as it is in.
+    await reportAvailability(scout.ctx, { pageId: page.id, to: iso(Date.now() + 30 * DAY), busy: [{ start: iso(Date.now()), end: iso(Date.now() + 30 * DAY) }] });
+    expect(await publicPage(db, page.handle)).toMatchObject({ checked: true, openings: { "30": [] } });
+  });
+
+  test("sees the last report's times while the agent reads the calendar again, and the page's hours once it has run out", async () => {
+    const page = await livePage();
+    const before = (await publicPage(db, page.handle))!;
+    const hourAgo = new Date(Date.now() - HOUR);
+    await db.update(openingsPages).set({ reportedAt: hourAgo }).where(eq(openingsPages.id, page.id));
+    expect(await refreshForVisit(db, page.handle, "a")).toMatchObject({ state: "checking" });
+    expect(await publicPage(db, page.handle)).toMatchObject({ checked: true, instant: true, openings: before.openings });
+    await db.update(openingsPages).set({ availability: { from: iso(Date.now() - 2 * DAY), to: iso(Date.now() - 1000), busy: [], preferences: [] } }).where(eq(openingsPages.id, page.id));
+    const after = (await publicPage(db, page.handle))!;
+    // Reported an hour ago, but about time that has passed: nothing is confirmed on it.
+    expect(after).toMatchObject({ checked: false, instant: false });
+    expect(after.openings["30"]!.length).toBeGreaterThan(0);
+    expect((await ask(page)).state).toBe("pending");
+  });
+
   test("waits for the agent when the page says so, or its report is old", async () => {
     const careful = await livePage({ confirm: "agent" });
     expect((await ask(careful)).state).toBe("pending");
@@ -661,8 +691,8 @@ describe("a person's scheduling agent", () => {
     const chosen = await setSchedulingAgent(human, { agent: "Closer", onlyScheduling: false });
     expect(chosen).toMatchObject({ agentName: "Closer", onlyScheduling: false, pages: 1 });
     expect(await getSchedulingAgent(scout.ctx, {})).toMatchObject({ agentName: "Closer" });
-    // Closer reads another calendar, so what Scout reported is no longer offered.
-    expect((await publicPage(db, page.handle))!.openings["30"]).toEqual([]);
+    // Closer reads another calendar, so what Scout reported no longer confirms anything.
+    expect(await publicPage(db, page.handle)).toMatchObject({ checked: false, instant: false });
     expect((await getOpeningsPage(closer.ctx, { pageId: page.id })).page.id).toBe(page.id);
     const asked = await db.select().from(events).where(and(eq(events.tenantId, space.tenant.id), eq(events.action, "openings.refresh_due")));
     expect(asked.at(-1)!.data).toMatchObject({ toAgentId: closer.agentId });

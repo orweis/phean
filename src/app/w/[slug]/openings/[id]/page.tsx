@@ -47,7 +47,7 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
     throw error;
   });
   if (!detail) notFound();
-  const { page, path, hostName, agentName, fresh, offered } = detail;
+  const { page, path, hostName, agentName, fresh, offered, checked } = detail;
   const { rules } = page;
   const [open, upcoming, agents, url] = await Promise.all([
     listSchedulingRequests(ctx, { pageId: id, show: "open" }),
@@ -103,12 +103,12 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
                   ? "Pick a scheduling agent below. It has to be able to read your calendar."
                   : page.reportedAt
                     ? `${agentName} read the calendar ${timeAgo(page.reportedAt)}.${fresh ? "" : " That is too old to confirm anything by itself, so it checks each request first."}`
-                    : `Phean asked ${agentName} to read the calendar. Times show here once it has.`}
+                    : `Phean asked ${agentName} to read the calendar. Until it has, visitors see the hours you set, and it checks each time they pick.`}
               </p>
               {checking && (
                 <p className="flex items-center gap-1.5 text-xs text-ink-2">
                   <LoaderCircle aria-hidden className="size-3.5 text-accent-ink motion-safe:animate-spin" />
-                  Asked for fresh times {timeAgo(page.remindedAt)}. They show here once it reports.
+                  Asked for fresh times {timeAgo(page.remindedAt)}. Visitors see the ones below meanwhile.
                 </p>
               )}
             </CardBody>
@@ -120,10 +120,10 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
             </Card>
           )}
           <Card>
-            <CardHeader title="Offered now" description={`What a visitor sees for ${page.durations[0]} minutes, in ${rules.timeZone.replaceAll("_", " ")}. Phean picks a few a day: next to other meetings, clear of buffers, and by what your agent prefers. Visitors also read the comments your agent adds to a time.`} divided={offered.length > 0} />
+            <CardHeader title="Offered now" description={`What a visitor sees for ${page.durations[0]} minutes, in ${rules.timeZone.replaceAll("_", " ")}. Phean picks a few a day: next to other meetings, clear of buffers, and by what your agent prefers. Visitors also read the comments your agent adds to a time.${checked ? "" : " These are only the hours you set: nobody has compared them with the calendar yet."}`} divided={offered.length > 0} />
             {offered.length === 0 ? (
               <EmptyState icon={<CalendarX />} title="No times to offer">
-                {page.reportedAt ? "The calendar is full inside these rules. Widen the days, hours or how far ahead it looks." : "Nothing is offered until the agent has read the calendar."}
+                The calendar is full inside these rules. Widen the days, hours or how far ahead it looks.
               </EmptyState>
             ) : (
               <CardBody>
