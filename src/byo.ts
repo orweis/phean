@@ -14,19 +14,16 @@ import { isOpenInvite } from "./server/domain/invite-tokens";
 import { enqueuePushes } from "./server/push/routing";
 import { schedulePushes } from "./server/push/trigger";
 import { signalQueues } from "./server/queues/trigger";
-import { ANSWER_ACTIONS, COMMS_AGENT_ACTIONS, concerns, HANDOFF_ACTIONS, MESSAGE_ACTIONS, topicsOf, WAKES } from "./server/webhooks/routing";
+import { ADDRESSED, direct, related, routineNote, topicsOf } from "./server/webhooks/routing";
 
 /**
  * Phean as a BYO product: what the framework (`@byo/core`, github.com/orweis/byo) needs to know to
- * run Phean's shared base. Phean moves onto it one layer at a time; until a layer has moved, only
- * `tests/byo.test.ts` reads its part of this, and checks it against Phean's own code.
+ * run Phean's shared base.
  *
  * `id`, `tokenPrefix`, `headerPrefix` and `tenantNoun` are written into stored data and into other
  * people's receivers (the key that encrypts webhook secrets, OAuth scopes, agent keys, headers,
  * payloads). Never change them.
  */
-
-const withReason = (actions: Iterable<string>, reason: string) => Object.fromEntries([...actions].map((action) => [action, reason]));
 
 /** What an actor is told when it may not do something. */
 const DENIAL_MESSAGES: Partial<Record<Action, string>> = {
@@ -60,14 +57,9 @@ export const PHEAN = defineProduct({
     topics: WEBHOOK_TOPICS,
     topicsOf,
     watchedEntityTypes: WATCHED_ENTITY_TYPES,
-    // The framework adds the entity itself.
-    related: (event) => concerns(event).filter((key) => key.type !== event.entityType || key.id !== event.entityId),
-    direct: (event, agentId, inTopics) => {
-      if (inTopics && ANSWER_ACTIONS.has(event.action) && event.data.agentId === agentId) return ["asked_by_you"];
-      const named = event.data.agentId === agentId || (Array.isArray(event.data.agentIds) && event.data.agentIds.includes(agentId));
-      return named && COMMS_AGENT_ACTIONS.has(event.action) ? ["your_comms_account"] : [];
-    },
-    addressed: { ...withReason(HANDOFF_ACTIONS, "handed_to_you"), ...withReason(MESSAGE_ACTIONS, "messaged_you"), ...Object.fromEntries(WAKES) },
+    related,
+    direct,
+    addressed: ADDRESSED,
     quietActions: WAKE_ACTIONS,
     stickyWatchReasons: { handoff: "handed_off_by_you" },
     unwatchActions: ["memory.forgotten"],
@@ -76,14 +68,7 @@ export const PHEAN = defineProduct({
       signalQueues(ctx, rows);
     },
     describeWatched: (ctx, type, ids) => watchedTitles(ctx, type as WatchedEntityType, ids),
-    routineNote: ({ data, reasons }) => {
-      if (data.retry !== true) return null;
-      return {
-        mark: `RETRY ${typeof data.retryCount === "number" ? data.retryCount : "?"}${typeof data.reason === "string" && data.reason ? ` (${data.reason})` : ""}: `,
-        // For the agent the handoff waits on, not for those who only follow the task.
-        advice: reasons.includes("handed_to_you") ? "This resends a handoff you have not picked up yet: claim_task it to pick it up, and Phean stops resending." : undefined,
-      };
-    },
+    routineNote,
   },
   agents: { openClaims: (ctx, agentIds) => openClaims(ctx, agentIds) },
   invites: { tokenPattern: INVITE_TOKEN_SHAPE, isOpen: (db, token) => isOpenInvite(db, token) },

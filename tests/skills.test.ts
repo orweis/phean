@@ -6,7 +6,9 @@ import { pathToFileURL } from "node:url";
 
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AGENT_INACTIVE, backoffSeconds, MAX_CONSECUTIVE_FAILURES, REQUEST_TIMEOUT_MS, signPayload, verifySignature } from "@byo/core/webhooks";
 
+import { PHEAN } from "@/byo";
 import { LINK_KINDS, REQUEST_KINDS } from "@/lib/agent-sessions";
 import { COMMS_ENABLED, SKILLS_OFF } from "@/lib/features";
 import { COMMS_LINK_RELATIONS, CONVERSATION_LAYOUTS, CONVERSATION_STATES, FIDELITIES, INTENTS, KNOWN_CHANNELS, VERDICTS } from "@/lib/comms";
@@ -43,8 +45,6 @@ import { GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { createPheanMcpHandler } from "@/server/mcp/handler";
 import { SKILLS_DIR } from "@/server/mcp/skills";
 import { COMMS_TOOLS, TOOLS } from "@/server/mcp/tools";
-import { AGENT_INACTIVE, backoffSeconds, MAX_CONSECUTIVE_FAILURES, REQUEST_TIMEOUT_MS } from "@/server/webhooks/dispatch";
-import { SIGNATURE_HEADER, signPayload, verifySignature } from "@/server/webhooks/signing";
 
 import nextConfig from "../next.config";
 import { createTestDb, seedWorkspace, type TestDb } from "./support/db";
@@ -265,7 +265,7 @@ describe("the phean-webhooks skill", () => {
   ];
 
   it("documents the signature the server sends", () => {
-    expect(SKILL).toContain(SIGNATURE_HEADER);
+    expect(SKILL).toContain(PHEAN.signatureHeader);
     expect(SKILL).toContain("**300 seconds**");
     for (const [, payload, header, at, valid] of cases) expect(verifySignature(secret, payload, header, { now: at, toleranceSeconds: 300 })).toBe(valid);
   });

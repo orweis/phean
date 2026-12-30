@@ -6,6 +6,7 @@ import "server-only";
 import { appUrl, emailConfig } from "./config";
 import { auth, joinResourceMetadata, workspaceResourceMetadata } from "./auth/auth";
 import { reauthWith } from "@byo/core/auth";
+import { dispatchDue, type DispatchReport, pruneDeliveries } from "@byo/core/webhooks";
 import { visibleWorkspaces, type Viewer } from "./auth/session";
 import { getDb } from "./db/client";
 import { sendEmail } from "./digest/email";
@@ -22,7 +23,6 @@ import { sweepQueues } from "./domain/queue-engine";
 import { handlePipelineTrigger } from "./pipelines/trigger";
 import { prunePushDeliveries, sendDuePushes } from "./push/dispatch";
 import { handleInbox } from "./push/http";
-import { dispatchDue, pruneDeliveries, type DispatchReport } from "./webhooks/dispatch";
 import { ensureBackofficeIndexes } from "./backoffice/indexes";
 import { rollUpUsage, rolledUpThrough, type RollupReport } from "./backoffice/rollup";
 

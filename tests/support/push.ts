@@ -1,13 +1,13 @@
 import { createECDH, randomBytes } from "node:crypto";
 
 import { eq } from "drizzle-orm";
+import type { Resolver } from "@byo/core/webhooks";
 
 import type { Db } from "@/server/db/client";
 import { pushDeliveries } from "@/server/db/schema";
 import { personContext } from "@/server/domain/context";
 import { registerDevice, setDeviceOptions, type PushDevice } from "@/server/domain/notifications";
 import type { PushMessage, PushResult, PushSender } from "@/server/push/dispatch";
-import type { Resolver } from "@/server/webhooks/url-safety";
 
 /** Push hosts resolve to a public address without DNS. */
 export const publicResolver: Resolver = async () => ["142.250.80.10"];

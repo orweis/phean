@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 
 import { eq, inArray } from "drizzle-orm";
+import { encryptSecret, newWebhookSecret } from "@byo/core/webhooks";
 
 import type { InputAnswer, InputRequest } from "../src/lib/agent-sessions";
 import { addDays, DAY_MS, isoDate, startOfUtcDay } from "../src/lib/dates";
@@ -15,7 +16,6 @@ import type { AgentAccessLevel, TaskStatus } from "../src/lib/domain";
 import type { Db } from "../src/server/db/client";
 import { newId } from "../src/server/db/ids";
 import { account, agents, events, member, oauthClient, organization, tasks, toolCallsDaily, user, webhooks } from "../src/server/db/schema";
-import { encryptSecret, newWebhookSecret } from "../src/server/webhooks/signing";
 
 /** The OAuth clients sample agents connect with, by the names their makers register. */
 const CLIENTS = [
