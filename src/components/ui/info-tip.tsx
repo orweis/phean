@@ -8,14 +8,28 @@ import { cx } from "@/lib/cx";
 /** Space a tip keeps from the right edge of the screen. */
 const EDGE = 16;
 
+interface InfoTipProps {
+  /** What the tip explains, for the button's name: "About Offered now". */
+  about?: string;
+  /** The button's whole name, where "About …" does not fit. */
+  label?: string;
+  /** An icon element in place of the (?). */
+  icon?: ReactNode;
+  /** The tip's id, for another control the text also describes. */
+  id?: string;
+  children: ReactNode;
+  className?: string;
+}
+
 /**
  * A section's description, folded behind a small (?) so the heading takes one line. Hovering or
  * focusing the button shows it as a tooltip; clicking pins it open (the only way on a touchscreen),
  * and Escape or a click elsewhere closes it. The text stays in the page as the button's
  * description, so screen readers hear it with the button without opening anything.
  */
-export function InfoTip({ about, children, className }: { about: string; children: ReactNode; className?: string }) {
-  const id = useId();
+export function InfoTip({ about, label = `About ${about}`, icon = <CircleHelp aria-hidden />, id: given, children, className }: InfoTipProps) {
+  const own = useId();
+  const id = given ?? own;
   const root = useRef<HTMLSpanElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState(false);
@@ -55,7 +69,7 @@ export function InfoTip({ about, children, className }: { about: string; childre
     >
       <button
         type="button"
-        aria-label={`About ${about}`}
+        aria-label={label}
         aria-describedby={id}
         aria-expanded={open}
         onClick={() => setPinned((value) => !value)}
@@ -67,9 +81,9 @@ export function InfoTip({ about, children, className }: { about: string; childre
             setHovered(false);
           }
         }}
-        className="relative inline-flex size-6 items-center justify-center rounded-full text-muted transition-colors duration-(--dur-micro) after:absolute after:-inset-2.5 hover:bg-fill hover:text-ink aria-expanded:bg-fill aria-expanded:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus"
+        className="relative inline-flex size-6 items-center justify-center rounded-full text-muted transition-colors duration-(--dur-micro) after:absolute after:-inset-2.5 hover:bg-fill hover:text-ink aria-expanded:bg-fill aria-expanded:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus [&_svg]:size-4"
       >
-        <CircleHelp className="size-4" aria-hidden />
+        {icon}
       </button>
       <div
         ref={tip}

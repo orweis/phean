@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { answerOpeningAction } from "@/app/book/actions";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { SlotTime } from "@/components/openings/slot-time";
+import { TimeComment } from "@/components/openings/time-comment";
 import { ActionButton } from "@/components/ui/action-button";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -44,9 +45,10 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
             {request.title} with {hostName}, {request.minutes} minutes
           </p>
           {start && end && (
-            <p>
+            <div className="flex items-center gap-1">
               <SlotTime start={start} end={end} zone={request.timeZone} />
-            </p>
+              {request.comment && <TimeComment>{request.comment}</TimeComment>}
+            </div>
           )}
           {!start && (state === "pending" || state === "held") && (
             <ul aria-label="When you're free">
@@ -57,7 +59,6 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
               ))}
             </ul>
           )}
-          {request.comment && <p className="text-ink-2">{request.comment}</p>}
           {state === "confirmed" && request.location && <p className="wrap-anywhere text-ink-2">{request.location}</p>}
         </div>
         {request.reply && (
@@ -69,9 +70,9 @@ export default async function BookedPage({ params }: PageProps<"/book/[handle]/[
           <ul className="space-y-2">
             {request.proposed.map((slot) => (
               <li key={slot.start} className="flex items-center justify-between gap-3 text-sm">
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-1">
                   <SlotTime start={slot.start} end={slot.end} zone={request.timeZone} />
-                  {slot.comment && <p className="text-xs text-ink-2">{slot.comment}</p>}
+                  {slot.comment && <TimeComment>{slot.comment}</TimeComment>}
                 </div>
                 <ActionButton action={answerOpeningAction} fields={{ token, accept: slot.start }} size="sm" variant="primary" analytics={{ event: "openings_request_answer", params: { result: "accept" } }}>
                   Take it

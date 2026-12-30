@@ -91,6 +91,8 @@ const MODEL_FILES = [
 ];
 
 const nextConfig: NextConfig = {
+  // The framework ships TypeScript source (src/byo.ts); Next compiles it with the app.
+  transpilePackages: ["@byo/core"],
   // PGlite ships WebAssembly and data files that must be loaded from node_modules at runtime.
   // ws (the WebSocket server @vercel/functions upgrades with) breaks when bundled; load it from node_modules.
   // The guest classifier's model runtime loads native ONNX Runtime binaries; keep it out of the bundle.

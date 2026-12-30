@@ -95,7 +95,8 @@ test.describe("in the workspace", () => {
       return made.page;
     });
     await page.goto(url);
-    await expect(page.getByText(COMMENT).first()).toBeVisible();
+    const commented = { name: "Comment on this time", description: COMMENT };
+    await expect(page.getByRole("button", commented).first()).toBeVisible();
     await page.getByRole("button", { name: "Put live" }).click();
     await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 
@@ -123,7 +124,18 @@ test.describe("in the workspace", () => {
     await expect(visitor.getByRole("listitem").filter({ hasText: COMMENT })).toHaveCount(1);
     await visitor.getByRole("listitem").filter({ hasText: COMMENT }).getByRole("button", { name: "Take it" }).click();
     await expect(visitor.getByRole("heading", { name: "You're booked" })).toBeVisible();
-    await expect(visitor.getByText(COMMENT)).toBeVisible();
+    // The words stay behind the icon until someone points at it, or taps it.
+    const icon = visitor.getByRole("button", commented);
+    const tip = visitor.getByRole("tooltip").filter({ hasText: COMMENT });
+    await expect(tip).toHaveClass("sr-only");
+    await icon.hover();
+    await expect(tip).not.toHaveClass("sr-only");
+    await visitor.mouse.move(0, 0);
+    await expect(tip).toHaveClass("sr-only");
+    await icon.dispatchEvent("click");
+    await expect(tip).not.toHaveClass("sr-only");
+    await visitor.keyboard.press("Escape");
+    await expect(tip).toHaveClass("sr-only");
     // The words that came with the offer are done with.
     await expect(visitor.getByText("That hour doesn't work")).toHaveCount(0);
     await visitor.context().close();

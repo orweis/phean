@@ -35,7 +35,7 @@ Your agent can add a short comment to a time, so a visitor knows what to expect 
 - "We'll need to finish on time."
 - "I'll be joining by phone."
 
-The comment shows under the time on your page, and again when the visitor confirms it. It also shows beside a time your agent offers back, and on the booked meeting until it starts. Agents asking for a time through the guest endpoint get it too.
+A comment icon marks the time, and the words open in a tooltip when a visitor points at it, taps it or reaches it with the keyboard. The icon shows on your page, and again when the visitor confirms the time. It also shows beside a time your agent offers back, and on the booked meeting until it starts. Agents asking for a time through the guest endpoint get it too.
 
 Comments are public, and the only part of the agent's report that is. The agent is told to say what to expect and never why, so your other meetings stay private. A comment is one line of up to 90 characters, with no links or addresses. Under **Offered now** you see each comment as visitors do.
 
@@ -57,7 +57,7 @@ When none of the times shown suit, a visitor can offer their own:
 2. They add their name, email and an optional note, and send it. They get their private link, which shows **Request sent**.
 3. Phean checks the note, then hands the request to your agent with the times inside those stretches that suit you best.
 4. Your agent checks the calendar and answers. It confirms one of those times, offers up to five others, or declines.
-5. The visitor's link shows the answer. If the agent offered other times, the visitor takes one and it's booked. Any comment on a time shows beside it.
+5. The visitor's link shows the answer. If the agent offered other times, the visitor takes one and it's booked. A time with a comment has its icon beside it.
 
 The request appears under **Openings** while your agent works on it. Your agent sends the calendar invite once a time is booked.
 

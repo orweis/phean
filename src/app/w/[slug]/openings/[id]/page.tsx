@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { deleteOpeningsPageAction, setOpeningsStatusAction, updateOpeningsPageAction } from "@/app/w/[slug]/actions";
 import { RequestList } from "@/components/openings/request-list";
+import { TimeComment } from "@/components/openings/time-comment";
 import { PageHeader } from "@/components/page-header";
 import { queueAgents } from "@/components/queues/agent-choice";
 import { ActionButton } from "@/components/ui/action-button";
@@ -16,6 +17,7 @@ import { CopyField } from "@/components/ui/copy-button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/stat";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { cx } from "@/lib/cx";
 import { timeAgo } from "@/lib/format";
 import { CONFIRM_META, CONFIRM_MODES, dayIn, OPENINGS_LIMITS, PAGE_STATUS_META, WEEKDAYS, type Slot } from "@/lib/openings";
 import { routes } from "@/lib/routes";
@@ -34,13 +36,6 @@ function byDay(slots: readonly Slot[], zone: string): [string, Slot[]][] {
     days.set(day, [...(days.get(day) ?? []), slot]);
   }
   return [...days];
-}
-
-/** The day's comments, each with the times it stands beside. */
-function commentsOf(slots: readonly Slot[]): [string, Slot[]][] {
-  const comments = new Map<string, Slot[]>();
-  for (const slot of slots) if (slot.comment) comments.set(slot.comment, [...(comments.get(slot.comment) ?? []), slot]);
-  return [...comments];
 }
 
 /** One scheduling page, for whoever runs it: is it live and true, what it offers, who asked, and its rules. */
@@ -129,18 +124,12 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
                   {byDay(offered, rules.timeZone).map(([day, slots]) => (
                     <div key={day} className="flex gap-4">
                       <dt className="w-24 shrink-0 text-ink-2">{new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }).format(new Date(`${day}T00:00:00Z`))}</dt>
-                      <dd className="min-w-0">
-                        <p className="flex flex-wrap gap-x-3 text-ink tabular-nums">
+                      <dd className="flex min-w-0 flex-wrap gap-x-3 text-ink tabular-nums">
                         {slots.map((slot) => (
-                          <span key={slot.start} className={slot.best ? "font-semibold text-accent-ink" : undefined}>
+                          <span key={slot.start} className={cx("inline-flex items-center", slot.best && "font-semibold text-accent-ink")}>
                             {time(slot.start)}
+                            {slot.comment && <TimeComment>{slot.comment}</TimeComment>}
                           </span>
-                        ))}
-                        </p>
-                        {commentsOf(slots).map(([comment, times]) => (
-                          <p key={comment} className="text-xs text-ink-2">
-                            {times.map((slot) => time(slot.start)).join(", ")}: {comment}
-                          </p>
                         ))}
                       </dd>
                     </div>

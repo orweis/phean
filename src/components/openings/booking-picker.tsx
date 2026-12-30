@@ -16,6 +16,7 @@ import { Field, Input, Select, Textarea } from "../ui/field";
 import { segment, SEGMENTED } from "../ui/segmented";
 import { SubmitButton } from "../ui/submit-button";
 import { SlotTime } from "./slot-time";
+import { TimeComment } from "./time-comment";
 import { timeZones, useBrowserZone, zoneLabel } from "./zone";
 
 const monthOf = (day: string) => day.slice(0, 7);
@@ -89,11 +90,9 @@ export function BookingPicker({ page }: { page: PublicPage }) {
               <ArrowLeft aria-hidden />
               Other times
             </Button>
-            <div className="space-y-1 text-sm">
-              <p>
-                <SlotTime start={slot.start} end={slot.end} zone={zone} shown={zone} />
-              </p>
-              {slot.comment && <p className="text-ink-2">{slot.comment}</p>}
+            <div className="flex items-center gap-1 text-sm">
+              <SlotTime start={slot.start} end={slot.end} zone={zone} shown={zone} />
+              {slot.comment && <TimeComment>{slot.comment}</TimeComment>}
             </div>
             <Details page={page} zone={zone} minutes={minutes} start={slot.start} submit={page.instant ? "Book it" : "Ask for this time"} />
           </div>
@@ -197,7 +196,7 @@ function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (
         </h3>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-1">
           {byDay.get(day)!.map((slot) => (
-            <li key={slot.start}>
+            <li key={slot.start} className="relative">
               <Button className="w-full" data-slot={slot.start} aria-describedby={slot.comment && `comment-${slot.start}`} onClick={() => onPick(slot)}>
                 {clock(slot.start, zone)}
                 {slot.best && (
@@ -208,9 +207,9 @@ function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (
                 )}
               </Button>
               {slot.comment && (
-                <p id={`comment-${slot.start}`} className="mt-1 px-2 text-xs text-ink-2">
-                  {slot.comment}
-                </p>
+                <span className="absolute inset-y-0 right-2 flex items-center">
+                  <TimeComment id={`comment-${slot.start}`}>{slot.comment}</TimeComment>
+                </span>
               )}
             </li>
           ))}
