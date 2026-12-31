@@ -65,7 +65,8 @@ export function parseFrontmatter(source: string): { fields: Map<string, string>;
   return { fields, body: match ? source.slice(match[0].length) : source };
 }
 
-function outlineOf(body: string): BlogPost["outline"] {
+/** The second-level headings of a page's text, with the anchors `MarkdownView` gives them. */
+export function outlineOf(body: string): BlogPost["outline"] {
   const outline: BlogPost["outline"] = [];
   let fenced = false;
   for (const line of body.split("\n")) {

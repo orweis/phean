@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Globe, MapPin, Sparkles } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Globe, MapPin, MessageSquareText, Sparkles } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
@@ -233,7 +233,7 @@ export function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; on
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-1">
           {byDay.get(day)!.map((slot) => (
             <li key={slot.start} className="relative">
-              <Button className="w-full" data-slot={slot.start} aria-describedby={slot.comment && `comment-${slot.start}`} onClick={() => onPick(slot)}>
+              <Button className="w-full max-sm:min-h-11" data-slot={slot.start} aria-describedby={slot.comment && `comment-${slot.start}`} onClick={() => onPick(slot)}>
                 {clock(slot.start, zone)}
                 {slot.best && (
                   <>
@@ -254,6 +254,12 @@ export function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; on
           <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
             <Sparkles aria-hidden className="size-3.5 text-signal-ink" />
             Suits the host best
+          </p>
+        )}
+        {byDay.get(day)!.some((slot) => slot.comment) && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
+            <MessageSquareText aria-hidden className="size-3.5" />
+            Has a note
           </p>
         )}
       </div>

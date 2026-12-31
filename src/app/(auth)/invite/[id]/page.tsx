@@ -17,8 +17,8 @@ export const metadata: Metadata = { title: "Invitation" };
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
-      <h1 className="text-xl font-bold text-ink">{title}</h1>
-      <div className="mt-2 space-y-4 text-sm text-ink-2">{children}</div>
+      <h1 className="display text-3xl text-ink">{title}</h1>
+      <div className="mt-3 space-y-5 text-md text-ink-2">{children}</div>
     </>
   );
 }
@@ -33,7 +33,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[id]">) 
     return (
       <Message title={`You're in ${tenant.name}`}>
         <p>You are already a member of this workspace.</p>
-        <ButtonLink href={routes.workspace(tenant.slug)} variant="primary" className="w-full">
+        <ButtonLink href={routes.workspace(tenant.slug)} variant="primary" size="lg" className="w-full">
           Open {tenant.name}
         </ButtonLink>
       </Message>
@@ -70,10 +70,16 @@ export default async function InvitePage({ params }: PageProps<"/invite/[id]">) 
         <strong className="text-ink">{ROLE_META[invitation.role].label.toLowerCase()}</strong>. You will
         see the workspace&apos;s projects, tasks, memory, and agents.
       </p>
-      <ActionButton action={acceptInvitationAction} fields={{ invitationId: invitation.id }} variant="primary" className="w-full">
+      <ActionButton action={acceptInvitationAction} fields={{ invitationId: invitation.id }} variant="primary" size="lg" className="w-full">
         <Check aria-hidden />
         Accept invitation
       </ActionButton>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p className="wrap-anywhere">You join as {viewer.user.email}.</p>
+        <span className="-mr-3">
+          <SignOutButton redirectTo={routes.signIn(routes.invite(id))} label="Not you?" />
+        </span>
+      </div>
     </Message>
   );
 }

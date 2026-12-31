@@ -1,14 +1,15 @@
-import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AnalyticsPage } from "@/components/analytics";
-import { AuthorCard, PostCard, PostCover, PostMeta, TagList } from "@/components/blog/blog-parts";
+import { AuthorCard, BlogCrumbs, PostCard, PostCover, PostMeta, SectionLabel, TagList } from "@/components/blog/blog-parts";
 import { ShareLinks } from "@/components/blog/share-links";
 import { MarkdownView } from "@/components/documents/markdown-view";
 import { artEntry } from "@/components/marketing/art";
+import { NightBar } from "@/components/site/night-bar";
+import { OutlineFold, OutlineList } from "@/components/site/outline";
 import { SiteClose } from "@/components/site/site-close";
+import { SiteFooter } from "@/components/site/site-footer";
 import { routes } from "@/lib/routes";
 import { appUrl } from "@/server/config";
 import { loadPost, loadPosts, relatedPosts } from "@/server/blog";
@@ -83,7 +84,7 @@ function StructuredData({ post, url }: { post: NonNullable<Awaited<ReturnType<ty
 }
 
 /**
- * One post, laid out after the Permit.io blog: breadcrumbs, the title and summary, the cover, the byline
+ * One post, breadcrumbs, the title and summary, the cover, the byline
  * with share links; then the story in a reading column with its outline and tags beside it, the writer,
  * stories to read next, and a closing call to action.
  */
@@ -95,122 +96,68 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
   const next = relatedPosts(post, posts);
 
   return (
-    <main>
-      <StructuredData post={post} url={url} />
-      <AnalyticsPage post_slug={post.slug} />
-      <article>
-        <header className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 lg:pt-12">
-          <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-1 text-sm text-muted">
-              <li>
-                <Link href={routes.home()} className="hover:text-ink">
-                  Home
-                </Link>
-              </li>
-              <li aria-hidden>
-                <ChevronRight className="size-3.5" />
-              </li>
-              <li>
-                <Link href={routes.blog()} className="hover:text-ink">
-                  Blog
-                </Link>
-              </li>
-              <li aria-hidden>
-                <ChevronRight className="size-3.5" />
-              </li>
-              <li aria-current="page" className="min-w-0 truncate text-ink-2">
-                {post.title}
-              </li>
-            </ol>
-          </nav>
-          <h1 className="display mt-6 max-w-4xl text-[clamp(2.125rem,4.4vw,3.5rem)] text-ink">{post.title}</h1>
-          <p className="mt-5 max-w-3xl text-lg leading-relaxed text-ink-2">{post.description}</p>
-          <PostCover post={post} sizes="(min-width: 1024px) 64rem, 100vw" className="mt-8" />
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-6">
-            <PostMeta post={post} />
-            <ShareLinks url={url} title={post.title} />
-          </div>
-        </header>
+    <>
+      <main className="flex-1">
+        <NightBar />
+        <StructuredData post={post} url={url} />
+        <AnalyticsPage post_slug={post.slug} />
+        <article>
+          <header className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 lg:pt-12">
+            <BlogCrumbs />
+            <h1 className="display mt-4 max-w-4xl text-[clamp(2.5rem,5vw,4.5rem)] text-ink">{post.title}</h1>
+            <p className="mt-5 max-w-3xl text-lg leading-relaxed text-ink-2">{post.description}</p>
+            <PostCover post={post} sizes="(min-width: 1024px) 64rem, 100vw" className="mt-8" priority />
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-6">
+              <PostMeta post={post} />
+              <ShareLinks url={url} title={post.title} />
+            </div>
+          </header>
 
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
-          <div className="min-w-0 py-8">
-            {post.outline.length > 1 && (
-              <details className="group mb-8 rounded-lg border border-rule bg-panel lg:hidden">
-                <summary className="flex h-11 items-center justify-between px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
-                  In this story
-                  <ChevronRight aria-hidden className="size-4 text-muted transition-transform group-open:rotate-90" />
-                </summary>
-                <ul className="space-y-1 border-t border-rule px-4 py-3 text-sm">
-                  {post.outline.map(({ id, title }) => (
-                    <li key={id}>
-                      <a href={`#${id}`} className="block py-1 text-ink-2 hover:text-ink">
-                        {title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            <div className="docs-body max-w-[72ch]">
-              <MarkdownView source={post.body} headings="anchored" />
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-12">
+            <div className="min-w-0 py-8">
+              <OutlineFold title="In this story" items={post.outline} />
+              <div className="docs-body long-read max-w-[72ch]">
+                <MarkdownView source={post.body} headings="anchored" />
+              </div>
+
+              <section aria-labelledby="written-by" className="mt-14 border-t border-rule pt-8">
+                <h2 id="written-by" className="mb-5 font-display text-2xl font-bold tracking-title text-ink">
+                  Written by
+                </h2>
+                <AuthorCard author={post.author} />
+              </section>
             </div>
 
-            <section aria-labelledby="written-by" className="mt-14 border-t border-rule pt-8">
-              <h2 id="written-by" className="mb-5 text-xs font-semibold tracking-[0.18em] text-muted uppercase">
-                Written by
-              </h2>
-              <AuthorCard author={post.author} />
-            </section>
+            <aside className="hidden lg:block">
+              <div className="sticky top-20 space-y-8 py-8">
+                <OutlineList title="In this story" items={post.outline} />
+                {post.tags.length > 0 && (
+                  <div>
+                    <h2 className="mb-2 text-xs font-semibold text-muted">Tags</h2>
+                    <TagList tags={post.tags} label="This story's tags" />
+                  </div>
+                )}
+              </div>
+            </aside>
           </div>
+        </article>
 
-          <aside className="hidden lg:block">
-            <div className="sticky top-20 space-y-8 py-8">
-              {post.outline.length > 1 && (
-                <nav aria-label="In this story">
-                  <h2 className="text-xs font-semibold text-muted">In this story</h2>
-                  <ul className="mt-2 space-y-1.5 border-l border-rule">
-                    {post.outline.map(({ id, title }) => (
-                      <li key={id}>
-                        <a href={`#${id}`} className="-ml-px block border-l border-transparent pl-3 text-sm text-ink-2 hover:border-edge hover:text-ink">
-                          {title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              )}
-              {post.tags.length > 0 && (
-                <div>
-                  <h2 className="mb-2 text-xs font-semibold text-muted">Tags</h2>
-                  <TagList tags={post.tags} label="This story's tags" />
-                </div>
-              )}
-            </div>
-          </aside>
-        </div>
-      </article>
+        {next.length > 0 && (
+          <section aria-labelledby="read-next" className="mx-auto max-w-5xl px-4 pt-10 pb-24 sm:px-6">
+            <SectionLabel id="read-next">Read next</SectionLabel>
+            <ul className="grid gap-x-8 gap-y-12 md:grid-cols-3">
+              {next.map((other) => (
+                <li key={other.slug}>
+                  <PostCard post={other} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {next.length > 0 && (
-        <section aria-labelledby="read-next" className="mx-auto max-w-5xl px-4 pt-8 pb-20 sm:px-6">
-          <h2 id="read-next" className="mb-8 border-b border-rule pb-3 text-xs font-semibold tracking-[0.18em] text-muted uppercase">
-            Read next
-          </h2>
-          <ul className="grid gap-x-8 gap-y-12 md:grid-cols-3">
-            {next.map((other) => (
-              <li key={other.slug}>
-                <PostCard post={other} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <SiteClose
-        id="blog-cta"
-        start={{ href: routes.signUp(), label: "Create a workspace", cta: "section_post_create_workspace" }}
-        docsCta="section_post_read_docs"
-        location="section:post"
-      />
-    </main>
+        <SiteClose id="blog-cta" start={{ href: routes.signUp(), label: "Create a workspace", cta: "section_post_create_workspace" }} docsCta="section_post_read_docs" location="section:post" />
+      </main>
+      <SiteFooter night />
+    </>
   );
 }

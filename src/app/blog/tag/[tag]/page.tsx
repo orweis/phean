@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { PostGrid, SectionLabel, TagList } from "@/components/blog/blog-parts";
+import { BlogCrumbs, PostGrid, SectionLabel, TagList } from "@/components/blog/blog-parts";
+import { SiteFooter } from "@/components/site/site-footer";
 import { routes } from "@/lib/routes";
 import { socialImage, socialMetadata } from "@/lib/social";
 import { loadPosts, tagsOf } from "@/server/blog";
@@ -38,26 +38,25 @@ export default async function BlogTagPage({ params }: PageProps<"/blog/tag/[tag]
   if (!found) notFound();
   const { tag, tags, posts } = found;
   return (
-    <main className="mx-auto max-w-7xl px-4 pt-10 pb-24 sm:px-6 lg:pt-16">
-      <header className="max-w-3xl">
-        <p className="text-sm text-muted">
-          <Link href={routes.blog()} className="link hover:text-ink">
-            Blog
-          </Link>{" "}
-          / Tag
-        </p>
-        <h1 className="display mt-3 text-[clamp(2.25rem,4.4vw,3.5rem)] text-ink">{tag.name}</h1>
-        <p className="mt-3 text-lg text-ink-2">
-          {posts.length} {posts.length === 1 ? "story" : "stories"}
-        </p>
-      </header>
-      <div className="mt-8">
-        <TagList tags={tags} current={tag.slug} label="All tags" />
-      </div>
-      <section aria-labelledby="tag-stories" className="mt-14">
-        <SectionLabel id="tag-stories">{`Stories tagged ${tag.name}`}</SectionLabel>
-        <PostGrid posts={posts} />
-      </section>
-    </main>
+    <>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-10 pb-24 sm:px-6 lg:pt-16">
+        <header className="max-w-3xl">
+          <BlogCrumbs />
+          <h1 className="display mt-3 text-[clamp(2.75rem,5.4vw,5rem)] text-ink">{tag.name}</h1>
+          <p className="mt-3 text-lg text-ink-2">
+            {posts.length} {posts.length === 1 ? "story" : "stories"}
+          </p>
+        </header>
+        <section aria-labelledby="tag-stories" className="mt-10">
+          <h2 id="tag-stories" className="sr-only">{`Stories tagged ${tag.name}`}</h2>
+          <PostGrid posts={posts} />
+        </section>
+        <section aria-labelledby="all-tags" className="mt-20">
+          <SectionLabel id="all-tags">Browse by tag</SectionLabel>
+          <TagList tags={tags} current={tag.slug} label="All tags" />
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

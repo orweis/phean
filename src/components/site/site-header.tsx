@@ -55,10 +55,7 @@ function BarLink({ href, label, current }: { href: string; label: string; curren
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className={cx(
-        "inline-flex h-9 items-center rounded-full px-3.5 text-sm font-semibold",
-        current ? "bg-accent-tint text-accent-ink" : "text-ink-2 hover:bg-fill hover:text-ink",
-      )}
+      className={cx("inline-flex h-9 items-center rounded-full px-3.5 text-sm font-semibold", current ? "bg-accent-tint text-accent-ink" : "text-ink-2 hover:bg-fill hover:text-ink")}
     >
       {label}
     </Link>

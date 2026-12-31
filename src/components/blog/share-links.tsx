@@ -10,12 +10,12 @@ export function ShareLinks({ url, title }: { url: string; title: string }) {
     <div className="flex items-center gap-2 text-sm">
       <span className="text-muted">Share</span>
       {targets.map(({ name, href }) => (
-        <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-full bg-fill px-3 text-xs font-semibold text-ink hover:bg-rule">
+        <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center rounded-full bg-fill px-4 text-sm font-semibold text-ink hover:bg-rule">
           {name}
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       ))}
-      <CopyButton value={url} label="Copy link" />
+      <CopyButton value={url} label="Copy link" size="touch" />
     </div>
   );
 }

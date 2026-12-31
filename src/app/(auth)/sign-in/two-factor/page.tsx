@@ -13,8 +13,8 @@ export default async function TwoFactorPage({ searchParams }: PageProps<"/sign-i
   if (await getSession()) redirect(next);
   return (
     <>
-      <h1 className="text-xl font-bold text-ink">Enter your code</h1>
-      <p className="mt-1 mb-6 text-sm text-ink-2">Two-factor is on for this account. Open your authenticator app and enter the code it shows for Phean.</p>
+      <h1 className="display text-3xl text-ink">Enter your code</h1>
+      <p className="mt-2 mb-7 text-md text-ink-2">Two-factor is on for this account. Open your authenticator app and enter the code it shows for Phean.</p>
       <TwoFactorForm next={next} />
     </>
   );

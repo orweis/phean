@@ -61,10 +61,7 @@ export function NavMenu({ label, children, align = "left" }: { label: string; ch
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((was) => !was)}
-        className={cx(
-          "inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition-colors",
-          open ? "bg-fill text-ink" : "text-ink-2 hover:bg-fill hover:text-ink",
-        )}
+        className={cx("inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition-colors", open ? "bg-fill text-ink" : "text-ink-2 hover:bg-fill hover:text-ink")}
       >
         {label}
         <ChevronDown aria-hidden className={cx("size-3.5 text-muted transition-transform", open && "rotate-180")} />
