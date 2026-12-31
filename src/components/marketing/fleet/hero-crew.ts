@@ -50,8 +50,8 @@ export const JOBS: Record<Job, Lying[]> = {
     { thing: "apple", x: 0.072, y: -0.328, width: 0.083, lift: 0.28 },
   ],
   books: [{ thing: "abacus", x: 0.176, y: -0.342, width: 0.314 }],
-  paint: [{ thing: "canvas", x: 0.143, y: -0.342, width: 0.447 }],
-  music: [{ thing: "xylophone", x: 0.143, y: -0.342, width: 0.414 }],
+  paint: [{ thing: "canvas", x: 0.17, y: -0.349, width: 0.447 }],
+  music: [{ thing: "xylophone", x: 0.185, y: -0.353, width: 0.414 }],
 };
 
 export const CREW_WIDE: Standing[] = [

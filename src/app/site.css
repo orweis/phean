@@ -1441,13 +1441,6 @@
     &[data-thing="xylophone"] {
       aspect-ratio: 1.887;
       background-image: url("/marketing/hero-xylophone.webp");
-
-      --note: url("/marketing/hero-note.webp");
-
-      @variant dark {
-        --note: url("/marketing/hero-note-night.webp");
-        --lit: brightness(1.45);
-      }
     }
 
     /* What changes as they work on it. */
@@ -1464,7 +1457,19 @@
         background: url("/marketing/hero-apple.webp") 0 0 / 100% 100%;
 
         @media (prefers-reduced-motion: no-preference) {
-          animation: hero-next-apple 2.6s var(--late) step-end infinite;
+          animation: hero-next-apple 2.6s var(--late) infinite;
+        }
+      }
+
+      /* The one let go over the bag: it falls behind the bag's front. */
+      @media (prefers-reduced-motion: no-preference) {
+        &::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: url("/marketing/hero-apple.webp") 0 0 / 100% 100%;
+          opacity: 0;
+          animation: hero-drop 2.6s var(--late) infinite;
         }
       }
     }
@@ -1493,27 +1498,6 @@
         @media (prefers-reduced-motion: no-preference) {
           animation: hero-picture 7.2s var(--late) step-end infinite;
         }
-      }
-    }
-
-    /* The notes it gives off. */
-    @media (prefers-reduced-motion: no-preference) {
-      &[data-thing="xylophone"]::before,
-      &[data-thing="xylophone"]::after {
-        content: "";
-        position: absolute;
-        inset: -2% auto auto 73%;
-        width: 15%;
-        aspect-ratio: 0.86;
-        background: var(--note) 0 0 / 100% 100%;
-        filter: var(--lit, none);
-        opacity: 0;
-        animation: hero-note 2.4s var(--late) linear infinite;
-      }
-
-      &[data-thing="xylophone"]::after {
-        left: 91%;
-        animation-delay: calc(var(--late) - 1.2s);
       }
     }
 
@@ -1577,7 +1561,7 @@
       content: none;
     }
 
-    & > .hero-thing {
+    & > :is(.hero-thing, .hero-notes) {
       left: 51.519%;
       top: 98.855%;
       width: calc(var(--size) * var(--tall));
@@ -1626,6 +1610,43 @@
         .hero-agent[data-brings]
         & {
         animation: hero-gone calc(var(--land) + 0.5s) step-end;
+      }
+    }
+  }
+
+  /* The notes a xylophone gives off, over everything there: nothing round them has an edge to cut them at. */
+  .hero-notes {
+    --note: url("/marketing/hero-note.webp");
+
+    position: absolute;
+    z-index: 3;
+    aspect-ratio: 1.887;
+    transition: opacity 0.3s;
+
+    @variant dark {
+      --note: url("/marketing/hero-note-night.webp");
+    }
+
+    &[data-shift="stow"] {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -2% auto auto 66%;
+        width: 15%;
+        aspect-ratio: 0.86;
+        background: var(--note) 0 0 / 100% 100%;
+        opacity: 0;
+        animation: hero-note 2.4s var(--late) linear infinite;
+      }
+
+      &::after {
+        left: 88%;
+        animation-delay: calc(var(--late) - 1.2s);
       }
     }
   }
@@ -1731,6 +1752,7 @@
     rotate: -14deg;
 
     &[data-arm="near"] {
+      z-index: 2;
       background-position: 71.429% 0;
       rotate: 4deg;
     }
@@ -1745,7 +1767,7 @@
   }
 
   .hero-arms[data-job="paint"] .hero-arm {
-    rotate: -2deg;
+    rotate: -20deg;
 
     &[data-arm="near"] {
       background-position: 85.714% 0;
@@ -1754,7 +1776,7 @@
   }
 
   .hero-arms[data-job="music"] .hero-arm {
-    rotate: -4deg;
+    rotate: -26deg;
 
     &[data-arm="near"] {
       background-position: 100% 0;
@@ -2031,35 +2053,26 @@
     }
   }
 
-  /* An apple off the belt, over in an arc and into the bag. */
+  /* An apple off the belt, up over the bag, let go there, and back for the next. */
   @keyframes hero-shop {
     0%,
-    12% {
+    10% {
       rotate: 4deg;
       translate: 0 0;
     }
 
-    30% {
-      rotate: -28deg;
-      translate: 0 -3%;
-    }
-
-    45% {
-      rotate: -56deg;
-      translate: 0 0;
-    }
-
-    55% {
-      rotate: -56deg;
-      translate: 0 3.25%;
-    }
-
-    66% {
-      rotate: -52deg;
+    40%,
+    50% {
+      rotate: -78deg;
       translate: 0 -2%;
     }
 
-    95%,
+    58% {
+      rotate: -84deg;
+      translate: 0 -3%;
+    }
+
+    92%,
     100% {
       rotate: 4deg;
       translate: 0 0;
@@ -2068,7 +2081,7 @@
 
   @keyframes hero-shop-hand {
     0%,
-    58%,
+    48%,
     100% {
       background-position: 14.286% 0;
     }
@@ -2078,15 +2091,52 @@
     }
   }
 
+  @keyframes hero-drop {
+    0%,
+    47.9% {
+      opacity: 0;
+    }
+
+    48% {
+      opacity: 1;
+      transform: translate(190%, -401%) rotate(-78deg);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+    }
+
+    62% {
+      opacity: 1;
+      transform: translate(180%, -120%) rotate(-20deg);
+    }
+
+    62.1%,
+    100% {
+      opacity: 0;
+      transform: translate(180%, -120%) rotate(-20deg);
+    }
+  }
+
+  /* The belt brings the next one. */
   @keyframes hero-next-apple {
     0%,
-    75%,
-    100% {
+    7.9% {
+      opacity: 1;
+      transform: none;
+    }
+
+    8%,
+    64% {
+      opacity: 0;
+      transform: translate(-170%, 42%) rotate(-150deg);
+    }
+
+    74% {
       opacity: 1;
     }
 
-    8% {
-      opacity: 0;
+    92%,
+    100% {
+      opacity: 1;
+      transform: none;
     }
   }
 
@@ -2119,27 +2169,27 @@
   @keyframes hero-paint {
     0%,
     100% {
-      rotate: -8deg;
+      rotate: -6deg;
     }
 
     17% {
-      rotate: -5deg;
+      rotate: -3deg;
     }
 
     33% {
-      rotate: -14deg;
+      rotate: -12deg;
     }
 
     50% {
-      rotate: -17deg;
+      rotate: -15deg;
     }
 
     67% {
-      rotate: -24deg;
+      rotate: -22deg;
     }
 
     83% {
-      rotate: -15deg;
+      rotate: -13deg;
     }
   }
 
@@ -2162,12 +2212,12 @@
   @keyframes hero-play {
     0%,
     100% {
-      rotate: -6deg;
+      rotate: -11deg;
       translate: 0 0;
     }
 
     25% {
-      rotate: -22deg;
+      rotate: -19deg;
       translate: 0 0;
     }
 
@@ -2177,7 +2227,7 @@
     }
 
     75% {
-      rotate: -30deg;
+      rotate: -23deg;
       translate: 0 0;
     }
 
@@ -2185,14 +2235,14 @@
     37%,
     62%,
     87% {
-      rotate: -18deg;
+      rotate: -20deg;
       translate: 0 -3.25%;
     }
   }
 
   @keyframes hero-play-far {
     50% {
-      rotate: -7deg;
+      rotate: -29deg;
     }
   }
 
@@ -2517,15 +2567,16 @@
       );
     }
 
+    /* Round the point it touches, and flat on the desk; on the belt it takes the belt's slope. */
     &::before {
-      left: -30%;
+      left: -36%;
       bottom: -14%;
       width: 172%;
       height: 34%;
-      rotate: -12deg;
+      scale: 0.86 0.62;
       background:
         radial-gradient(
-          35% 40% at 49% 50%,
+          35% 40% at 50% 50%,
           oklch(17% 0.1 295),
           oklch(20% 0.1 295 / 0.65) 50%,
           transparent
@@ -2558,7 +2609,9 @@
           hero-hop 0.4s calc(var(--lead) + var(--trip)) forwards;
 
         &::before {
-          animation: hero-ground var(--lead) both;
+          animation:
+            hero-ground var(--lead) both,
+            hero-aloft 0.4s calc(var(--lead) + var(--trip)) forwards;
         }
 
         [data-by="line"] & .hero-stone-glow {
@@ -2893,6 +2946,38 @@
       opacity: 0;
     }
 
+    100% {
+      opacity: 1;
+    }
+
+    0%,
+    100% {
+      rotate: -14.8deg;
+      scale: 1;
+    }
+  }
+
+  /* It leaves its shadow as it hops, and lands on it again on the desk. */
+  @keyframes hero-aloft {
+    0% {
+      opacity: 1;
+      rotate: -14.8deg;
+      scale: 1;
+      animation-timing-function: step-end;
+    }
+
+    1%,
+    50% {
+      opacity: 0;
+    }
+
+    1%,
+    100% {
+      rotate: 0deg;
+      scale: 0.86 0.62;
+    }
+
+    78%,
     100% {
       opacity: 1;
     }

@@ -7,6 +7,9 @@
 /** Room round the stone for its dust, in shares of its height. */
 const AIR = { side: 0.9, top: 1.9, foot: 0.15 };
 
+/** The stone's side in its texture, and the clear margin round it, px: it fills its picture, and a blur of it needs room to end in. */
+const [SIDE, CLEAR] = [320, 96];
+
 const VERT = `#version 300 es
 in vec2 a;
 void main() { gl_Position = vec4(a, 0., 1.); }`;
@@ -29,11 +32,12 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 float fbm(vec2 p) { return .54 * noise(p) + .29 * noise(p * 2.07 + 7.3) + .17 * noise(p * 4.21 + 3.1); }
-vec4 at(vec2 p) {
-  vec2 uv = (p - box.xy) / box.zw;
-  if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return vec4(0);
-  return texture(tex, vec2(uv.x, 1. - uv.y), -.6);
+/* The stone at a point, blurrier by the level. Past the clear margin there is nothing left to cut off. */
+vec4 soft(vec2 p, float level) {
+  vec2 uv = ((p - box.xy) / box.zw * ${SIDE}. + ${CLEAR}.) / ${SIDE + 2 * CLEAR}.;
+  return textureLod(tex, vec2(uv.x, 1. - uv.y), level);
 }
+vec4 at(vec2 p) { return soft(p, max(0., log2(${SIDE}. / (box.w * dpr)) - .6)); }
 
 void main() {
   vec2 p = gl_FragCoord.xy / dpr;
@@ -60,9 +64,7 @@ void main() {
   float loose = 1. - solid;
 
   /* First as silk: the picture still, going soft and thin. */
-  vec2 uv = (src - box.xy) / box.zw;
-  float inside = step(0., uv.x) * step(uv.x, 1.) * step(0., uv.y) * step(uv.y, 1.);
-  vec4 silk = textureLod(tex, vec2(uv.x, 1. - uv.y), 1. + 4. * m) * inside;
+  vec4 silk = soft(src, 1. + 4. * m);
   float thin = loose * pow(1. - clamp(max(d, 0.) / .7, 0., 1.), 1.9) * .85;
   float gl = dot(silk.rgb, vec3(.3, .59, .11));
   c += vec4(mix(silk.rgb, mix(glow, pale, gl) * (gl * 1.3 + .05 * silk.a), smoothstep(.06, .4, d)), silk.a * .4) * thin * .55;
@@ -101,11 +103,12 @@ void main() {
 
 /** The stone as the page shows it, its light and its shade on it, so nothing changes when the drawing takes over. */
 function portrait(img: HTMLImageElement) {
-  const side = 256;
+  const side = SIDE;
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = side;
+  canvas.width = canvas.height = side + 2 * CLEAR;
   const to = canvas.getContext("2d");
   if (!to) return null;
+  to.translate(CLEAR, CLEAR);
   to.drawImage(img, 0, 0, side, side);
   to.globalCompositeOperation = "source-atop";
   const light = to.createRadialGradient(side * 0.32, side * 0.24, 0, side * 0.32, side * 0.24, side * 0.38);
@@ -155,6 +158,7 @@ export function teleport(stone: HTMLElement, { wait, last }: { wait: number; las
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, gl.CLAMP_TO_EDGE);
 
   const high = stone.getBoundingClientRect().height;
   const dpr = Math.min(devicePixelRatio || 1, 2);

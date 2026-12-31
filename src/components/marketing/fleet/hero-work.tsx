@@ -79,6 +79,13 @@ export function Work({ job: first, main = false, pitch = 0 }: { job: Job; main?:
           style={{ "--x": x, "--y": +(y - pitch * x).toFixed(3), "--size": width, "--lift": lift } as CSSProperties}
         />
       ))}
+      {job === "music" && (
+        <span
+          className="hero-notes"
+          data-shift={shift}
+          style={{ "--x": JOBS.music[0].x, "--y": +(JOBS.music[0].y - pitch * JOBS.music[0].x).toFixed(3), "--size": JOBS.music[0].width } as CSSProperties}
+        />
+      )}
       <span ref={arms} className="hero-arms" data-job={job} data-shift={shift}>
         <span className="hero-arm" data-arm="far" />
         <span className="hero-arm" data-arm="near" />
