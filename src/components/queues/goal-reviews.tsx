@@ -14,10 +14,14 @@ import { TrackedLink } from "../tracked-link";
 import { ActionButton } from "../ui/action-button";
 import { ButtonLink } from "../ui/button";
 import { Card, CardBody, CardHeader } from "../ui/card";
+import { More } from "../ui/more";
 import { segment, SEGMENTED } from "../ui/segmented";
 import { EmptyState } from "../ui/stat";
 import { GoalChat } from "./goal-chat";
 import { GoalRecordView, OutlookBadge } from "./goal-record";
+
+/** Earlier reviews listed at once; the rest is one press away. */
+const EARLIER_SHOWN = 5;
 
 const EMPTY: Record<RecordKind, { title: string; text: string }> = {
   status: { title: "No status yet", text: "The orchestrator writes one after its next run: how far along the goal is, what comes next, and when it expects to get there." },
@@ -52,6 +56,22 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId, his
   );
   // The latest is what the page shows by itself, so the list holds only what came before it.
   const earlier = records.slice(1);
+  const row = (other: GoalRecord) => (
+                <li key={other.id}>
+                  <TrackedLink
+                    href={href({ kind, record: other.id })}
+                    aria-current={other === record ? "true" : undefined}
+                    analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
+                    className={cx("flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
+                  >
+                    <span className="min-w-0 flex-1 max-sm:line-clamp-2 sm:truncate">{other.headline}</span>
+                    <Glance record={other} />
+                    <time dateTime={other.createdAt.toISOString()} className="w-20 shrink-0 text-right text-xs font-normal text-muted">
+                      {timeAgo(other.createdAt)}
+                    </time>
+                  </TrackedLink>
+                </li>
+  );
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -103,24 +123,12 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId, his
         {earlier.length > 0 && (
           <Card>
             <CardHeader title="Earlier" />
-            <ul className="max-h-96 divide-y divide-rule overflow-y-auto">
-              {earlier.map((other) => (
-                <li key={other.id}>
-                  <TrackedLink
-                    href={href({ kind, record: other.id })}
-                    aria-current={other === record ? "true" : undefined}
-                    analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
-                    className={cx("flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
-                  >
-                    <span className="min-w-0 flex-1 max-sm:line-clamp-2 sm:truncate">{other.headline}</span>
-                    <Glance record={other} />
-                    <time dateTime={other.createdAt.toISOString()} className="w-20 shrink-0 text-right text-xs font-normal text-muted">
-                      {timeAgo(other.createdAt)}
-                    </time>
-                  </TrackedLink>
-                </li>
-              ))}
-            </ul>
+            <ul className="divide-y divide-rule">{earlier.slice(0, EARLIER_SHOWN).map(row)}</ul>
+            {earlier.length > EARLIER_SHOWN && (
+              <More count={earlier.length - EARLIER_SHOWN} open={at > EARLIER_SHOWN}>
+                <ul className="divide-y divide-rule border-t border-rule">{earlier.slice(EARLIER_SHOWN).map(row)}</ul>
+              </More>
+            )}
           </Card>
         )}
       </div>
@@ -180,7 +188,10 @@ function Lessons({ lessons, slug, queueId, canManage }: { lessons: readonly Less
                 )}
               </div>
               <p className="text-sm wrap-anywhere text-ink">{lesson.text}</p>
-              <p className="text-xs wrap-anywhere text-muted">{lesson.because}</p>
+              <details className="text-xs text-muted">
+                <summary className="w-fit cursor-pointer list-none font-semibold link hover:text-ink [&::-webkit-details-marker]:hidden">Why</summary>
+                <p className="mt-1 wrap-anywhere">{lesson.because}</p>
+              </details>
             </li>
           ))}
         </ul>

@@ -1,9 +1,9 @@
 import { ChevronRight, Folder, ListOrdered } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { removeFromQueueAction, restoreQueueItemAction } from "@/app/w/[slug]/actions";
 import { cx } from "@/lib/cx";
+import { isPastDue } from "@/lib/dates";
 import { PLAN_REASON_META, RUN_STATUS_META, type QueueItemState } from "@/lib/domain";
 import { formatDueDate, percent, pluralize, timeAgo } from "@/lib/format";
 import { formatCost, formatTokens, passCountsLabel, QUEUE_STALL_LABEL, WORKER_BLOCK_LABEL } from "@/lib/queues";
@@ -16,6 +16,7 @@ import { ActionButton } from "../ui/action-button";
 import { MetaBadge } from "../ui/badge";
 import { ButtonLink } from "../ui/button";
 import { Card, CardBody, CardHeader } from "../ui/card";
+import { More } from "../ui/more";
 import { EmptyState, ProgressBar } from "../ui/stat";
 import { OutlookBadge } from "./goal-record";
 import { AddQueueGoal, AddQueueTask } from "./queue-add";
@@ -26,19 +27,6 @@ const SHOWN = 25;
 
 const UNDER_WAY: readonly QueueItemState[] = ["working"];
 const NEEDS_CARE: readonly QueueItemState[] = ["waiting", "stuck"];
-
-/** The rest of a long list, behind one press. */
-function More({ count, children }: { count: number; children: ReactNode }) {
-  return (
-    <details className="group/more border-t border-rule">
-      <summary className="cursor-pointer list-none px-5 py-3 text-xs font-semibold text-ink-2 link hover:text-ink [&::-webkit-details-marker]:hidden">
-        <span className="group-open/more:hidden">Show {count} more</span>
-        <span className="hidden group-open/more:inline">Show fewer</span>
-      </summary>
-      {children}
-    </details>
-  );
-}
 
 /** What keeps the queue from running by itself, each with where to fix it. */
 function warningsOf(view: QueueView): string[] {
@@ -197,7 +185,7 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
 function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
   const { status } = view.records;
   if (!status) return null;
-  const { progress, estimate } = status.body;
+  const { progress, estimate, outlook } = status.body;
   const likely = estimate?.likely ?? estimate?.latest ?? null;
   return (
     <Link href={routes.queue(slug, view.queue.id, { view: "reviews" })} data-standing className="surface grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule/80 px-5 py-4 transition-colors duration-(--dur-micro) hover:bg-fill lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -209,7 +197,7 @@ function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
         <span className="min-w-0 flex-1 space-y-1.5">
           <span className="flex justify-between gap-3 text-xs text-muted">
             <span className="font-semibold text-ink">{progress}% done</span>
-            {likely && progress < 100 ? `Most likely ${formatDueDate(likely)}` : timeAgo(status.createdAt)}
+            {likely && progress < 100 && outlook !== "reached" && !isPastDue(likely) ? `Most likely ${formatDueDate(likely)}` : timeAgo(status.createdAt)}
           </span>
           <ProgressBar value={progress / 100} label={`${progress}% of the goal reached`} />
         </span>

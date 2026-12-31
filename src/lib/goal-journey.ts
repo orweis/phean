@@ -1,4 +1,4 @@
-import { DAY_MS, dayOf } from "./dates";
+import { DAY_MS, dayOf, isoDate, isPastDue } from "./dates";
 import type { StatusBody } from "./goal-records";
 
 /**
@@ -19,8 +19,8 @@ export interface JourneyPlot {
   /** Where the status shown was written: today for the latest one. */
   now: number;
   points: { x: number; progress: number; at: Date }[];
-  /** When it arrives: the likely day and the days either side of it. Null when reached or with no date. */
-  arrival: { earliest: number; likely: number; latest: number } | null;
+  /** The days it may still arrive between, and the likely one, null once that has passed. Null when reached, with no date, or when every date has passed. */
+  arrival: { earliest: number; likely: number | null; latest: number } | null;
   /** Day labels, clear of the now line and the axis's ends. */
   ticks: { x: number; at: Date }[];
   /** Where a date falls on the axis. */
@@ -36,18 +36,21 @@ const MAX_TICKS = 5;
 /** How near a tick's label may come to the now line, as a fraction of the axis. */
 const TICK_CLEARANCE = 0.09;
 
+/** Whether the goal is reached, so that nothing is left to forecast. */
+export const hasArrived = ({ outlook, progress }: Pick<StatusBody, "outlook" | "progress">) => outlook === "reached" || progress >= 100;
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export function goalJourney({ history, body, now }: { history: readonly ProgressPoint[]; body: Pick<StatusBody, "progress" | "estimate" | "milestones" | "outlook">; now: Date }): JourneyPlot {
-  const { estimate, milestones, progress, outlook } = body;
+  const { estimate, milestones } = body;
   const dates = milestones.flatMap(({ by }) => (by ? [dayOf(by)] : []));
-  // A day that has passed without the goal being reached cannot be when it arrives: today is the soonest.
-  const ahead = (iso: string | null | undefined) => (iso ? new Date(Math.max(dayOf(iso).getTime(), now.getTime())) : null);
-  const likely = outlook === "reached" || progress >= 100 ? null : (ahead(estimate?.likely) ?? ahead(estimate?.latest) ?? ahead(estimate?.earliest));
-  const earliest = likely && (ahead(estimate?.earliest) ?? likely);
-  const latest = likely && (ahead(estimate?.latest) ?? likely);
+  const day = (iso: string | null | undefined) => (iso ? dayOf(iso) : null);
+  const likely = hasArrived(body) ? null : (day(estimate?.likely) ?? day(estimate?.latest) ?? day(estimate?.earliest));
+  const latest = likely && (day(estimate?.latest) ?? likely);
+  // Days that have passed without the goal being reached are no longer when it arrives.
+  const open = latest !== null && !isPastDue(isoDate(latest), now);
 
-  const all = [now, ...history.map(({ at }) => at), ...dates, ...(latest ? [latest] : [])].map((date) => date.getTime());
+  const all = [now, ...history.map(({ at }) => at), ...dates, ...(open ? [latest] : [])].map((date) => date.getTime());
   const first = Math.min(...all);
   const span = Math.max(Math.max(...all) - first, MIN_SPAN_DAYS * DAY_MS);
   const total = span * (1 + PAD);
@@ -65,7 +68,7 @@ export function goalJourney({ history, body, now }: { history: readonly Progress
     end: new Date(first + total),
     now: nowX,
     points: [...history].sort((a, b) => a.at.getTime() - b.at.getTime()).map(({ at, progress: value }) => ({ at, progress: value, x: xOf(at) })),
-    arrival: likely && { earliest: xOf(earliest!), likely: xOf(likely), latest: xOf(latest!) },
+    arrival: open ? { earliest: Math.max(nowX, xOf(day(estimate?.earliest) ?? likely!)), likely: isPastDue(isoDate(likely!), now) ? null : Math.max(nowX, xOf(likely!)), latest: Math.max(nowX, xOf(latest)) } : null,
     ticks: ticks.filter(({ x }) => Math.abs(x - nowX) > TICK_CLEARANCE),
     xOf,
   };

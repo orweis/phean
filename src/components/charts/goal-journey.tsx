@@ -12,6 +12,9 @@ const at = (fraction: number) => `${fraction * 100}%`;
 /** The now line through one row of the figure, so the rows read as one drawing. Red is today's alone. */
 const NowLine = ({ x, latest }: { x: number; latest: boolean }) => <span className={cx("absolute inset-y-0 -ml-px w-0.5", latest ? "bg-late" : "bg-edge")} style={{ left: at(x) }} />;
 
+/** More statuses than this are a line alone; each still says its figure on hover. */
+const MAX_DOTS = 14;
+
 /** Room a milestone's date needs beside its station, on the narrowest axis. */
 const DATE_ROOM = 0.2;
 
@@ -42,7 +45,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
             {arrival && <path d={`M${from}L${arrival.earliest * 100},0L${arrival.latest * 100},0Z`} className="fill-accent/15" />}
             <path d={`M${line.join("L")}L${plot.now * 100},100L${(points[0]?.x ?? plot.now) * 100},100Z`} className="fill-accent/15" />
-            {arrival && <path d={`M${from}L${arrival.likely * 100},0`} className="fill-none stroke-accent" strokeWidth={2} strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}
+            {arrival && arrival.likely !== null && <path d={`M${from}L${arrival.likely * 100},0`} className="fill-none stroke-accent" strokeWidth={2} strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}
             <path d={`M${line.join("L")}`} className="fill-none stroke-accent" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           <NowLine x={plot.now} latest={latest} />
@@ -56,11 +59,11 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
               className="group/point absolute flex size-6 -translate-1/2 items-center justify-center"
               style={{ left: at(point.x), top: `${y(point.progress)}%` }}
             >
-              <span className="size-2 rounded-full bg-accent ring-2 ring-panel transition-transform duration-(--dur-micro) group-hover/point:scale-150" />
+              <span className={cx("size-1.5 rounded-full bg-accent transition-transform duration-(--dur-micro) group-hover/point:scale-200", points.length > MAX_DOTS && "opacity-0 group-hover/point:opacity-100")} />
             </span>
           ))}
           <span className="absolute size-3.5 -translate-1/2 rounded-full border-3 border-accent bg-panel" style={{ left: at(plot.now), top: `${y(body.progress)}%` }} />
-          {arrival && <span className="absolute size-3.5 -translate-1/2 rounded-xs border-3 border-accent bg-panel" style={{ left: at(arrival.likely), top: 0 }} />}
+          {arrival && arrival.likely !== null && <span className="absolute size-3.5 -translate-1/2 rounded-xs border-3 border-accent bg-panel" style={{ left: at(arrival.likely), top: 0 }} />}
         </div>
       </div>
       {body.milestones.length > 0 && (
@@ -78,20 +81,26 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
             // Reached ahead of its day: it is behind the now line all the same.
             const x = due !== null && milestone.done ? Math.min(due, plot.now) : due;
             const late = !milestone.done && isPastDue(milestone.by, now);
+            const early = due !== null && x !== null && x < due;
+            const date = milestone.by ? `${early ? "Due " : ""}${formatDueDate(milestone.by)}` : "No date";
             // The date goes on the side of its station with room for it, clear of the now line.
             const flip = x !== null && (x > 1 - DATE_ROOM || (x > DATE_ROOM && x <= plot.now && plot.now - x < DATE_ROOM));
             return (
               <li key={milestone.title} className="grid gap-x-4 sm:grid-cols-[var(--label)_minmax(0,1fr)]">
-                <span className={cx("flex min-w-0 items-center pt-2 text-sm wrap-anywhere sm:py-1.5", milestone.done ? "text-muted" : "text-ink")}>
-                  {milestone.title}
-                  <span className="sr-only">{milestone.done ? " (reached)" : late ? " (late)" : " (ahead)"}</span>
+                <span className={cx("flex min-w-0 items-center justify-between gap-3 pt-2 text-sm wrap-anywhere sm:py-1.5", milestone.done ? "text-muted" : "text-ink")}>
+                  <span className="min-w-0">
+                    {milestone.title}
+                    <span className="sr-only">{milestone.done ? " (reached)" : late ? " (late)" : " (ahead)"}</span>
+                  </span>
+                  {/* A phone's track is too short to carry its date. */}
+                  <span className={cx("shrink-0 text-xs sm:hidden", late ? "font-semibold text-late-ink" : "text-ink-2")}>{date}</span>
                 </span>
-                <span className="relative ml-9 flex min-h-8 items-center sm:ml-8">
+                <span className="relative ml-9 flex min-h-7 items-center sm:min-h-8 sm:ml-8">
                   <span aria-hidden className="absolute inset-y-0 right-0 bg-fill/60" style={{ left: at(plot.now) }} />
                   <NowLine x={plot.now} latest={latest} />
                   <span aria-hidden className={cx("absolute left-0 border-t-2", milestone.done ? "border-station-done" : late ? "border-late" : "border-dashed border-edge")} style={{ width: at(x ?? 1) }} />
                   {x === null ? (
-                    <span className="absolute right-0 bg-panel pl-1.5 text-xs text-muted">No date</span>
+                    <span className="absolute right-0 bg-panel pl-1.5 text-xs text-muted max-sm:hidden">{date}</span>
                   ) : (
                     <>
                       <span
@@ -104,8 +113,8 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
                       >
                         {milestone.done && <Check className="size-2.5" strokeWidth={4} />}
                       </span>
-                      <span className={cx("absolute rounded-xs bg-panel px-1 text-xs", late ? "font-semibold text-late-ink" : "text-ink-2", flip && "-translate-x-full pr-1.5")} style={{ left: `calc(${at(x)} ${flip ? "- 0.5rem" : "+ 0.875rem"})` }}>
-                        {formatDueDate(milestone.by!)}
+                      <span className={cx("absolute rounded-xs bg-panel px-1 text-xs max-sm:hidden", late ? "font-semibold text-late-ink" : "text-ink-2", flip && "-translate-x-full pr-1.5")} style={{ left: `calc(${at(x)} ${flip ? "- 0.5rem" : "+ 0.875rem"})` }}>
+                        {date}
                       </span>
                     </>
                   )}

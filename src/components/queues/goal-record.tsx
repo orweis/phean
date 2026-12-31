@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
 import { formatDueDate } from "@/lib/format";
-import type { ProgressPoint } from "@/lib/goal-journey";
+import { hasArrived, type ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, BELIEF_VERDICT_META, BELIEF_VERDICTS, OUTLOOK_META, type BeliefVerdict, type RetroBody, type Score, type StatusBody, type StrategyBody } from "@/lib/goal-records";
 import type { GoalRecord } from "@/server/domain/queue-records";
 
@@ -12,6 +12,7 @@ import { GoalJourney } from "../charts/goal-journey";
 import { RouteList, RouteMap } from "../charts/route";
 import { ScoreMeter, ScoreTrend } from "../charts/score-meter";
 import { MetaBadge } from "../ui/badge";
+import { More } from "../ui/more";
 
 /** A part of a review under its own small heading. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -105,7 +106,8 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
   const { estimate } = body;
   const range = estimate && dateRange(estimate);
   const likely = estimate?.likely ?? estimate?.latest ?? estimate?.earliest ?? null;
-  const past = body.outlook !== "reached" && isPastDue(likely, now);
+  const arrived = hasArrived(body);
+  const past = isPastDue(likely, now);
   const change = before && moved(body.progress, before.progress);
   return (
     <div className="space-y-8">
@@ -114,15 +116,15 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
         <Figure value={`${body.progress}%`} unit="done">
           {change && `${change} since the last status`}
         </Figure>
-        {estimate && likely ? (
+        {arrived ? null : estimate && likely ? (
           <Figure value={formatDueDate(likely)} unit={past ? "has passed" : "most likely"} late={past}>
             {range}
           </Figure>
         ) : (
-          body.outlook !== "reached" && <p className="text-sm text-muted">No date yet: too little to base one on.</p>
+          <p className="text-sm text-muted">No date yet: too little to base one on.</p>
         )}
       </GoalJourney>
-        {estimate && likely && (
+        {!arrived && estimate && likely && (
           <p className="max-w-prose text-sm text-ink-2">
             <span className="font-semibold text-ink">{`${estimate.confidence[0]!.toUpperCase()}${estimate.confidence.slice(1)} confidence.`}</span> {estimate.basis}
           </p>
@@ -177,6 +179,10 @@ function ScoreRow({ name, score, before, trend }: { name: string; score: Score; 
 
 /** Scores over time reach back this many retros. */
 const TREND = 12;
+/** Workers whose scores show at once; the rest is one press away. */
+const WORKERS_SHOWN = 4;
+
+const scoreOf = (retro: RetroBody, agentId: string): Score | null => retro.scores.workers.find((worker) => worker.agentId === agentId) ?? null;
 
 function RetroView({ body, earlier }: { body: RetroBody; /** The retros before it, latest first. */ earlier: readonly RetroBody[] }) {
   const { scores, added, dropped } = body;
@@ -184,14 +190,24 @@ function RetroView({ body, earlier }: { body: RetroBody; /** The retros before i
   const row = (key: string, name: string, of: (retro: RetroBody) => Score | null) => (
     <ScoreRow key={key} name={name} score={of(body)!} before={earlier[0] ? of(earlier[0]) : null} trend={run.map((retro) => of(retro)?.score ?? null)} />
   );
+  const worker = ({ agentId, name }: RetroBody["scores"]["workers"][number]) => row(agentId, name, (retro) => scoreOf(retro, agentId));
+  // Those to look at first: whose score moved most, then the lowest.
+  const shift = (one: { agentId: string; score: number }) => Math.abs(one.score - ((earlier[0] && scoreOf(earlier[0], one.agentId)?.score) ?? one.score));
+  const order = scores.workers.length > WORKERS_SHOWN ? [...scores.workers].sort((a, b) => shift(b) - shift(a) || a.score - b.score) : scores.workers;
+  const [shown, rest] = [order.slice(0, WORKERS_SHOWN), order.slice(WORKERS_SHOWN)];
   return (
     <div className="space-y-8">
       <Part title="Scores">
         <ul className="divide-y divide-rule">
           {row("team", "The team", (retro) => retro.scores.team)}
           {row("orchestrator", "The orchestrator", (retro) => retro.scores.orchestrator)}
-          {scores.workers.map((worker) => row(worker.agentId, worker.name, (retro) => retro.scores.workers.find((other) => other.agentId === worker.agentId) ?? null))}
+          {shown.map(worker)}
         </ul>
+        {rest.length > 0 && (
+          <More count={rest.length}>
+            <ul className="divide-y divide-rule border-t border-rule pt-4">{rest.map(worker)}</ul>
+          </More>
+        )}
       </Part>
       {added.length > 0 && (
         <Part title="New lessons">
