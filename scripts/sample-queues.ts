@@ -12,6 +12,7 @@ import type { Db } from "../src/server/db/client";
 import { newId } from "../src/server/db/ids";
 import { agents, goals, queueEdits, queueItems, queuePasses, queues, queueWorkers, tasks, usageReports } from "../src/server/db/schema";
 import type { Ctx } from "../src/server/domain/context";
+import { seedSampleReviews } from "./sample-reviews";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -171,5 +172,6 @@ export async function seedSampleQueues(db: Db, owner: Ctx): Promise<number> {
       createdAt: at,
     })),
   );
+  await seedSampleReviews(db, owner, { queueId, orchestrator: { id: agentId("Calendar planner"), name: "Calendar planner" }, clerk: agentId("Finance clerk"), sweeper: agentId("Inbox sweeper") });
   return 2;
 }

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 
 import { DEFAULT_REVIEW_MINUTES, QUEUE_ANSWERS, QUEUE_STATUSES, type PlanReason } from "../../../lib/domain";
+import { LESSON_AUDIENCES, RECORD_CADENCES, RECORD_KINDS, type RecordBodies, type RecordKind } from "../../../lib/goal-records";
 import { QUEUE_STALLS, type PassCounts, type QueuePart } from "../../../lib/queues";
 import { USAGE_CADENCES, type BeyondPlan, type PlanLimit } from "../../../lib/usage";
 
@@ -59,6 +60,11 @@ export const queues = pgTable(
     watchWorkspace: boolean("watch_workspace").notNull().default(true),
     /** The longest it goes without a planning pass. */
     reviewMinutes: integer("review_minutes").notNull().default(DEFAULT_REVIEW_MINUTES),
+    /** How often the orchestrator writes each review (`lib/goal-records.ts`), and when each was last asked for (ISO). */
+    statusEvery: text("status_every", { enum: RECORD_CADENCES }).notNull().default("every_run"),
+    retroEvery: text("retro_every", { enum: RECORD_CADENCES }).notNull().default("day"),
+    strategyEvery: text("strategy_every", { enum: RECORD_CADENCES }).notNull().default("day"),
+    recordsAsked: jsonb("records_asked").$type<Partial<Record<RecordKind, string>>>().notNull().default(sql`'{}'::jsonb`),
     /** A task under way with no sign of work for this long has gone quiet. */
     quietMinutes: integer("quiet_minutes").notNull().default(120),
     /** Limits across every worker; null for none. */
@@ -219,6 +225,76 @@ export const queueEdits = pgTable(
   ],
 );
 
+/** A review the orchestrator wrote: a status, a retro or a strategy (docs/queues/REVIEWS.md). */
+export const queueRecords = pgTable(
+  "queue_records",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    queueId: text("queue_id").notNull(),
+    kind: text("kind", { enum: RECORD_KINDS }).notNull(),
+    headline: text("headline").notNull(),
+    /** Shaped by its kind (`RecordBodies`). */
+    body: jsonb("body").$type<RecordBodies[RecordKind]>().notNull(),
+    agentId: text("agent_id").notNull(),
+    agentName: text("agent_name").notNull(),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("queue_records_tenant_id_uq").on(t.tenantId, t.id),
+    foreignKey({ name: "queue_records_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }).onDelete("cascade"),
+    index("queue_records_queue_idx").on(t.tenantId, t.queueId, t.kind, t.createdAt),
+  ],
+);
+
+/** What a retro taught, applied from then on: read by the orchestrator, or handed to workers with each task, until someone ends it. */
+export const queueLessons = pgTable(
+  "queue_lessons",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    queueId: text("queue_id").notNull(),
+    recordId: text("record_id").notNull(),
+    audience: text("audience", { enum: LESSON_AUDIENCES }).notNull(),
+    /** The worker it is for, when it is for one. */
+    agentId: text("agent_id"),
+    text: text("text").notNull(),
+    because: text("because").notNull(),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+    endedAt: timestampTz("ended_at"),
+    /** What a person takes off, the orchestrator does not bring back. */
+    endedByType: actorTypeEnum("ended_by_type"),
+    endedByName: text("ended_by_name"),
+    endedReason: text("ended_reason").notNull().default(""),
+  },
+  (t) => [
+    check("queue_lessons_worker_ck", sql`(${t.audience} = 'worker') = (${t.agentId} is not null)`),
+    foreignKey({ name: "queue_lessons_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }).onDelete("cascade"),
+    foreignKey({ name: "queue_lessons_record_fk", columns: [t.tenantId, t.recordId], foreignColumns: [queueRecords.tenantId, queueRecords.id] }).onDelete("cascade"),
+    foreignKey({ name: "queue_lessons_agent_fk", columns: [t.tenantId, t.agentId], foreignColumns: [agents.tenantId, agents.id] }),
+    index("queue_lessons_queue_idx").on(t.tenantId, t.queueId, t.createdAt),
+  ],
+);
+
+/** The conversation between a queue's people and its orchestrator. */
+export const queueMessages = pgTable(
+  "queue_messages",
+  {
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    queueId: text("queue_id").notNull(),
+    ...createdBy,
+    text: text("text").notNull(),
+    /** Whether its author could change the queue then: what others write is a request to weigh. */
+    mayChange: boolean("may_change").notNull(),
+    createdAt: timestampTz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ name: "queue_messages_queue_fk", columns: [t.tenantId, t.queueId], foreignColumns: [queues.tenantId, queues.id] }).onDelete("cascade"),
+    index("queue_messages_queue_idx").on(t.tenantId, t.queueId, t.createdAt),
+  ],
+);
+
 /** What one piece of work cost, as the agent that did it reported. What it did not know is null, never zero. */
 export const usageReports = pgTable(
   "usage_reports",
@@ -293,4 +369,7 @@ export type QueueWorkerRow = typeof queueWorkers.$inferSelect;
 export type QueueItemRow = typeof queueItems.$inferSelect;
 export type QueuePassRow = typeof queuePasses.$inferSelect;
 export type QueueEditRow = typeof queueEdits.$inferSelect;
+export type QueueRecordRow = typeof queueRecords.$inferSelect;
+export type QueueLessonRow = typeof queueLessons.$inferSelect;
+export type QueueMessageRow = typeof queueMessages.$inferSelect;
 export type UsageReportRow = typeof usageReports.$inferSelect;

@@ -41,13 +41,14 @@ import {
 import type { Allowance } from "@/lib/usage";
 
 import { newId } from "../db/ids";
-import { agents as agentRows, goals, member, pipelineRuns, pipelineRunStops, pipelines, queueEdits, queueItems, queuePasses, queues, queueWorkers, tasks, user, type QueueEditRow, type QueueItemRow, type QueuePassRow, type QueueRow } from "../db/schema";
+import { goals, member, pipelineRuns, pipelineRunStops, pipelines, queueEdits, queueItems, queuePasses, queues, queueWorkers, tasks, user, type QueueEditRow, type QueueItemRow, type QueuePassRow, type QueueRow } from "../db/schema";
 import { createdByFields, inTenant, inTransaction, tenantRow, type Ctx } from "./context";
 import { conversationsAbout } from "./comms";
 import { conflict, forbidden, invalid, isDomainError, notFound } from "./errors";
 import { recordEvent, type EventAction } from "./events";
 import { allGoalsWithProgress, assertGoalsExist, type Goal } from "./goals";
-import { agentsById, findQueue, loadQueue, mayAnswer, reachable, rootOf, seenBy, type Agents, type LoadedQueue, type LoadedTask, type QueueNews } from "./queue-engine";
+import { agentsById, findQueue, loadQueue, mayAnswer, plansQueue, reachable, rootOf, seenBy, type Agents, type LoadedQueue, type LoadedTask, type QueueNews } from "./queue-engine";
+import { describeReviews, lessonsForWorker, saveStatus, type ReviewsView } from "./queue-records";
 import { runView } from "./pipeline-engine";
 import { ownerFor } from "./pipelines";
 import { assertCan, can } from "./policy";
@@ -535,6 +536,8 @@ export interface HandedOut {
   queue: { id: string; name: string; guidance: string };
   /** Why it is next, in the orchestrator's words. */
   why: string;
+  /** What the orchestrator's retros taught the team and you. The guidance outranks them. */
+  lessons: string[];
   /** How often it was handed out before this and let go. */
   earlierAttempts: number;
 }
@@ -617,7 +620,7 @@ async function handOut(
     }
     await tx.db.update(queueItems).set({ attempts: item.attempts + 1, takenAt: now }).where(tenantRow(tx, queueItems, item.id));
     await tx.db.update(queues).set({ lastServedAt: now }).where(tenantRow(tx, queues, queueId));
-    return { handedOut: { task, queue: { id: queue.id, name: queue.name, guidance: queue.guidance }, why: item.why, earlierAttempts: item.attempts }, reason: "", underWay };
+    return { handedOut: { task, queue: { id: queue.id, name: queue.name, guidance: queue.guidance }, why: item.why, lessons: await lessonsForWorker(tx, queueId, loaded.agents, me), earlierAttempts: item.attempts }, reason: "", underWay };
   }
   const stopped = queueBlock(loaded.state);
   const blocked = workerBlock(worker, now);
@@ -635,16 +638,6 @@ export interface PlanResult {
   ready: number;
   /** Parts of the pass that no longer applied, because the task moved on since the queue was read. The rest went through. */
   skipped: { taskId: string; why: string }[];
-}
-
-/** Whether the acting agent plans this queue: its orchestrator or backup, or the agent one of them is a sub-agent of. Their own sub-agents only work. */
-async function plans(ctx: Ctx, queue: QueueRow): Promise<boolean> {
-  if (ctx.actor.type !== "agent") return false;
-  const planners = [queue.orchestratorAgentId, queue.backupAgentId].filter((id) => id !== null);
-  if (planners.includes(ctx.actor.id)) return true;
-  if (planners.length === 0) return false;
-  const parents = await ctx.db.select({ id: agentRows.parentAgentId }).from(agentRows).where(and(inTenant(ctx, agentRows), inArray(agentRows.id, planners)));
-  return parents.some((parent) => parent.id === ctx.actor.id);
 }
 
 /** Whether `planner` may answer a request: within what the queue's people allow, never its own, and never a decision its own family asked for. */
@@ -673,7 +666,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
   assertCan(ctx, "task:write");
   const now = new Date();
   return withQueue(ctx, input.queueId, async (tx, queue) => {
-    if (!(await plans(tx, queue))) throw forbidden(`Only the orchestrator of the goal "${queue.name}" plans it. Add work with add_to_goal, or take some with next_from_goal.`);
+    if (!(await plansQueue(tx, queue))) throw forbidden(`Only the orchestrator of the goal "${queue.name}" plans it. Add work with add_to_goal, or take some with next_from_goal.`);
     if (queue.status === "proposed") throw conflict(`"${queue.name}" is a proposal. A person starts it first.`);
     const agents = await agentsById(tx);
     const { open, closed, newsThrough } = await loadQueue(tx, queue, now, agents);
@@ -832,6 +825,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
     const plannedThrough = moves ? readTo : queue.plannedThrough;
     const plannedNews = !moves ? queue.plannedNews : queue.readAt?.getTime() === readTo.getTime() ? queue.readNews : null;
     await tx.db.insert(queuePasses).values({ id: newId("qp"), tenantId: tx.tenant.id, queueId: queue.id, agentId: tx.actor.id, agentName: tx.actor.name, reasons: queue.planReasons, summary: input.summary, counts });
+    if (input.status) await saveStatus(tx, queue, input.status, now);
     await tx.db.update(queues).set({ lastPlannedAt: now, plannedThrough, plannedNews, planRequestedAt: null, planReasons: [], planNudges: 0, planNudgedAt: null }).where(tenantRow(tx, queues, queue.id));
     await queueEvent(tx, queue, "queue.planned", `planned the goal "${queue.name}"`, { counts });
     const settled = order.length ? await loadQueue(tx, queue, now, agents) : after;
@@ -953,7 +947,7 @@ export interface QueueRunView {
   ahead: string[];
 }
 
-export interface QueueView {
+export interface QueueView extends ReviewsView {
   /** Pass it to plan_queue, so nothing that happens while you plan is missed. */
   asOf: string;
   queue: Queue;
@@ -1054,9 +1048,10 @@ async function describeQueue(ctx: Ctx, row: QueueRow): Promise<QueueView> {
       .limit(30),
     reachable(ctx, agents, [...loaded.workers.map((worker) => worker.agentId), ...[row.orchestratorAgentId, row.backupAgentId].filter((id) => id !== null)]),
     ctx.db.select(queueColumns).from(queues).where(tenantRow(ctx, queues, row.id)),
-    plans(ctx, row),
+    plansQueue(ctx, row),
     COMMS_ENABLED ? conversationsAbout(ctx, [...loaded.open.map(({ task }) => task.id), ...loaded.goals.map(({ goal }) => goal.id)]) : [],
   ]);
+  const reviews = await describeReviews(ctx, row, agents, { planner: canPlan, now });
   const about = (id: string) => talks.filter((talk) => talk.targetId === id).slice(0, 5).map(({ conversationId, title, lastMessageAt }) => ({ conversationId, title, lastMessageAt }));
   const agentRef = (id: string | null) => (id ? { id, name: agents.get(id)?.name ?? "A former agent" } : null);
   const planner = (id: string | null) => (id ? { ...agentRef(id)!, live: Boolean(agents.get(id)?.live), reachable: reach.has(id) } : null);
@@ -1072,6 +1067,7 @@ async function describeQueue(ctx: Ctx, row: QueueRow): Promise<QueueView> {
     canManage: canManageQueue(ctx, row),
     youPlan: canPlan,
     reasons: row.planRequestedAt ? row.planReasons : [],
+    ...reviews,
     block: queueBlock(state),
     counts: countStates(loaded),
     tasks: loaded.open.map(({ item, task, queued, runId }): QueueTaskView => {
@@ -1155,7 +1151,7 @@ async function describeQueue(ctx: Ctx, row: QueueRow): Promise<QueueView> {
 export const getQueue = service(GetQueueInput, async (ctx, { queueId, waitSeconds }): Promise<QueueView> => {
   assertCan(ctx, "workspace:read");
   let queue = await findQueue(ctx, queueId);
-  const planner = ctx.actor.type === "agent" && can(ctx.actor, "queue:write") && (await plans(ctx, queue));
+  const planner = ctx.actor.type === "agent" && can(ctx.actor, "queue:write") && (await plansQueue(ctx, queue));
   if (planner) {
     const deadline = Date.now() + waitSeconds * 1000;
     while (queue.status === "active" && !queue.planRequestedAt && Date.now() < deadline) {

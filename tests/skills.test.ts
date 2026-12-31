@@ -30,6 +30,9 @@ import {
   EditQueueInput,
   PlanQueueInput,
   ReportUsageInput,
+  RetroInput,
+  StatusInput,
+  StrategyInput,
   UsageInput,
   RegisterCommsAccountInput,
   RegisterWebhookInput,
@@ -40,6 +43,8 @@ import {
   StopThenInput,
   WaitForAnswersInput,
 } from "@/server/domain/schemas";
+import { BELIEF_VERDICTS, OUTLOOKS, RECORD_KINDS } from "@/lib/goal-records";
+import { RECORD_PROMPTS } from "@/server/domain/queue-prompts";
 import { MESSAGE_STATES, OFF_TOPIC_ACTIONS } from "@/lib/agent-messaging";
 import { PHEAN_SKILLS, SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
 import { GUEST_TOOL_NAMES } from "@/server/mcp/guest";
@@ -60,6 +65,7 @@ const SKILLS = {
   "phean-handoffs": read("phean-handoffs"),
   "phean-pipelines": read("phean-pipelines"),
   "phean-goals": read("phean-goals"),
+  "phean-goal-reviews": read("phean-goal-reviews"),
   "phean-usage": read("phean-usage"),
   "phean-onboarding": read("phean-onboarding"),
   "phean-comms": read("phean-comms"),
@@ -92,6 +98,8 @@ const VALUES = [
   // The comms inbox's values: conversation states, intents, link relations, and its delivery reason.
   ...CONVERSATION_STATES,
   ...INTENTS,
+  // A goal's outlooks in its status.
+  ...OUTLOOKS,
   ...COMMS_LINK_RELATIONS,
   "your_comms_account",
   // Agent messaging's delivery reason, message states and settings values.
@@ -387,6 +395,25 @@ describe("the goals skill", () => {
 
   it("teaches both sides with the server's instructions", () => {
     for (const text of [SKILL, SERVER_INSTRUCTIONS]) for (const word of ["next_from_goal", "plan_goal", "queue_work", "Never guess"]) expect(text).toContain(word);
+  });
+});
+
+describe("the goal reviews skill", () => {
+  const SKILL = SKILLS["phean-goal-reviews"];
+
+  it("shows a status, a retro and a strategy the server accepts", () => {
+    const shown = [...SKILL.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => inputOf("write_goal_record").parse(JSON.parse(match[1]!)));
+    expect(shown.map(({ status, retro, strategy }) => [status, retro, strategy].findIndex(Boolean))).toEqual([0, 1, 2]);
+  });
+
+  it("names every part of each, the outlooks and the verdicts", () => {
+    const words = [StatusInput, RetroInput, StrategyInput].flatMap((input) => Object.keys(input.shape));
+    for (const word of [...words, ...OUTLOOKS, ...BELIEF_VERDICTS, "statusEvery", "retroEvery", "strategyEvery"]) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
+  });
+
+  it("guides the same reviews as the prompts and the instructions", () => {
+    for (const tool of ["write_goal_record", "get_goal_records", "reply_in_goal_chat"]) for (const text of [SKILL, SERVER_INSTRUCTIONS]) expect(text).toContain(tool);
+    for (const kind of RECORD_KINDS) expect(RECORD_PROMPTS[kind]).toContain("write_goal_record");
   });
 });
 

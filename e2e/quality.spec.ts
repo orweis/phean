@@ -130,7 +130,7 @@ async function queuePages(page: Page): Promise<string[]> {
   await page.goto("/w/globex/goals");
   const queue = await page.getByRole("link", { name: "Partner launch" }).getAttribute("href");
   expect(queue).toMatch(/^\/w\/globex\/goals\/sq_/);
-  return [queue!, `${queue}?view=usage`, `${queue}?view=usage&days=30`, `${queue}?view=settings`];
+  return [queue!, `${queue}?view=reviews`, `${queue}?view=reviews&kind=retro`, `${queue}?view=reviews&kind=strategy`, `${queue}?view=usage`, `${queue}?view=usage&days=30`, `${queue}?view=settings`];
 }
 
 /**
