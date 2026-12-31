@@ -95,6 +95,8 @@ const ACTION_BATCH_PHRASES = {
   "queue.added": ["queued work on", "goal"],
   "queue.changed": ["rearranged", "goal"],
   "queue.planned": ["planned", "goal"],
+  "queue.recorded": ["reviewed", "goal"],
+  "queue.messaged": ["wrote about", "goal"],
   "queue.stalled": ["reported a stop of", "goal"],
   "queue.plan_requested": ["asked for plans of", "goal"],
   "queue.work_ready": ["sent word of work on", "goal"],

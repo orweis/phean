@@ -49,6 +49,7 @@ const SIGNALS: ReadonlySet<string> = new Set<EventAction>([
   "queue.added",
   "queue.changed",
   "queue.planned",
+  "queue.messaged",
 ]);
 
 /** An agent that just let go of its work asks for more by itself. Anything else it does says nothing of that. */

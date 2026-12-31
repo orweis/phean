@@ -47,6 +47,10 @@ Two cases need you:
 
 `goalId` is now `projectId`, and `queueId` is now `goalId`, in what agents send and what they get back. A project's status `achieved` is now `completed`.
 
+## New with it
+
+A goal's orchestrator now also writes a status, a retro and a strategy, and people can talk to it on the goal's page. The tools are `write_goal_record`, `get_goal_records` and `reply_in_goal_chat`, and the skill is phean-goal-reviews. See [Goal reviews](/docs/goal-reviews).
+
 ## Webhooks
 
 Events are unchanged (`goal.achieved` too), so bots that receive them need no edit. `goal.*` events and `data.goalId` are about projects; `queue.*` events and `data.queueId` are about goals.

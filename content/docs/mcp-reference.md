@@ -217,9 +217,12 @@ See [Pipelines](/docs/pipelines).
 | `update_goal` | Edit a goal your person may change: name, purpose, guidance, orchestrator, backup, workers, cadence, and limits (set or lowered, never raised). Applies at once, with a `reason`; new guidance needs `asOf` from `get_goal`. |
 | `add_to_goal` | Put existing tasks and projects on a goal. |
 | `next_from_goal` | Claim the next task that fits you, from one goal or all of yours; waits for one with `waitSeconds`. |
-| `plan_goal` | For the goal's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. |
+| `plan_goal` | For the goal's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. Takes the `status` that ends a run. |
+| `write_goal_record` | For the orchestrator: write a retro (scores and lessons, which apply at once) or a strategy, or a status outside a plan. |
+| `get_goal_records` | Read-only. Past statuses, retros and strategies, the lessons in use, and what Phean counted since the last retro. |
+| `reply_in_goal_chat` | For the orchestrator: answer people who wrote to it on the goal's page. |
 
-`complete_task` and `release_task` take `usage` too, and `next_from_goal` takes `plans`. See [Goals](/docs/goals).
+`complete_task` and `release_task` take `usage` too, and `next_from_goal` takes `plans`. See [Goals](/docs/goals) and [Goal reviews](/docs/goal-reviews).
 
 ## Usage
 

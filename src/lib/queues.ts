@@ -1,6 +1,7 @@
 import { DAY_MS } from "./dates";
 import { PLAN_REASONS, PRIORITIES, QUEUE_ANSWERS, type PlanReason, type Priority, type QueueAnswers, type QueueItemState, type TaskStatus } from "./domain";
 
+import { RECORD_REASON, recordsToAsk, type RecordClock } from "./goal-records";
 import type { Allowance } from "./usage";
 
 /**
@@ -26,7 +27,7 @@ const AWAKE_MINUTES = 2;
 export const QUEUE_LIMITS = { items: 500, workers: 50, changes: 100, skills: 10, waitsFor: 10, maxActive: 50, waitSeconds: 240 } as const;
 
 /** What holds work up, as something that happened. */
-const URGENT: readonly PlanReason[] = ["question", "stuck", "quiet", "untaken"];
+const URGENT: readonly PlanReason[] = ["message", "question", "stuck", "quiet", "untaken"];
 /** What is wrong with the queue's stock of work; as urgent only when the queue's own work moved. */
 const SHORTAGES: readonly PlanReason[] = ["goal_idle", "running_low"];
 const OWN_NEWS: readonly PlanReason[] = [...URGENT, "decision", "pipeline", "results", "new_work"];
@@ -174,6 +175,10 @@ export interface QueueState {
   goals: readonly { goalId: string; openTasks: number }[];
   /** What happened since `plannedThrough`, by the reason it gives for a pass. */
   news: ReadonlySet<PlanReason>;
+  /** The status, retro and strategy: how often, and when each was last written and asked for. */
+  records: Pick<RecordClock, "every" | "last" | "asked">;
+  /** When the person whose message has no answer yet wrote it. */
+  messagedAt: Date | null;
 }
 
 /** Why a queue hands nothing out at all. */
@@ -261,6 +266,8 @@ export function planReasons(queue: QueueState, now: Date): PlanReason[] {
   const offered = queue.tasks.filter((task) => isOffered(task, true, now)).length;
   if (moved && holds && slots > 0 && offered < slots && queue.goals.length > 0) reasons.add("running_low");
   if (holds && minutesSince(last ?? queue.createdAt, now) >= queue.reviewMinutes) reasons.add("interval");
+  if (since(queue.messagedAt)) reasons.add("message");
+  if (holds) for (const kind of recordsToAsk({ ...queue.records, lastPlannedAt: last, createdAt: queue.createdAt }, now)) reasons.add(RECORD_REASON[kind]);
 
   const has = (some: readonly PlanReason[]) => some.some((reason) => reasons.has(reason));
   const urgent = has(URGENT) || (has(SHORTAGES) && has(OWN_NEWS));
@@ -399,6 +406,9 @@ export const QUEUE_PART_LABEL = {
   answers: "what the orchestrator may answer",
   watchWorkspace: "what it reacts to",
   reviewMinutes: "how often it looks",
+  statusEvery: "how often it writes a status",
+  retroEvery: "how often it holds a retro",
+  strategyEvery: "how often it reviews the strategy",
   quietMinutes: "when a task counts as quiet",
   maxActive: "the limit on tasks at once",
   dailyTokens: "the limit on tokens a day",
