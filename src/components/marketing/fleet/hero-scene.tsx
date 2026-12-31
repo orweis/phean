@@ -7,8 +7,8 @@ import { CREW_PHONE, CREW_WIDE, THINGS_PHONE, THINGS_WIDE, type Lying, type Stan
 const place = (x: number, y: number, size: number, at?: number) => ({ "--x": x, "--y": y, "--size": size, "--at": at }) as CSSProperties;
 
 function Figures({ crew }: { crew: Standing[] }) {
-  return crew.map(({ place: stands, x, y, height, at }, index) => (
-    <span key={index} className="hero-agent" data-place={stands} style={place(x, y, height, at)}>
+  return crew.map(({ place: stands, x, y, height, at, holds }, index) => (
+    <span key={index} className="hero-agent" data-place={stands} data-holds={holds} style={place(x, y, height, at)}>
       <span className="hero-agent-body" />
     </span>
   ));

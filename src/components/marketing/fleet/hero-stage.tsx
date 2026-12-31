@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { HERO_CALLS } from "./story";
 
 /** The answer's way back down the line, then the next question sets off (`hero-*` in site.css). */
-const BACK_DOWN = 4300;
+const BACK_DOWN = 3900;
 
 /**
  * The hero at work. A question rides the line up to the desk and opens there. Answering it closes it: the

@@ -26,7 +26,8 @@
 
   /* A band that rises like a hill, and one that ends like one. */
   .crest {
-    border-radius: 50% 50% 0 0 / clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem) 0 0;
+    border-radius: 50% 50% 0 0 / clamp(1.5rem, 5vw, 5rem)
+      clamp(1.5rem, 5vw, 5rem) 0 0;
   }
 
   /* A picture held up on the page, as round as its agents. */
@@ -214,8 +215,16 @@
     position: absolute;
     inset: -8%;
     background:
-      radial-gradient(34% 30% at 36% 26%, oklch(92% 0.14 88 / 0.7), transparent),
-      radial-gradient(66% 66% at 37% 29%, transparent 40%, oklch(44% 0.15 30 / 0.78));
+      radial-gradient(
+        34% 30% at 36% 26%,
+        oklch(92% 0.14 88 / 0.7),
+        transparent
+      ),
+      radial-gradient(
+        66% 66% at 37% 29%,
+        transparent 40%,
+        oklch(44% 0.15 30 / 0.78)
+      );
   }
 
   /* The boulder is the lamp: its light falls on the grass and on whoever is pushing. */
@@ -224,7 +233,12 @@
     --h: 36cqw;
     --px: 0.5;
     --py: 0.5;
-    background: radial-gradient(closest-side, oklch(80% 0.15 65 / 0.75), oklch(76% 0.15 55 / 0.28) 50%, transparent);
+    background: radial-gradient(
+      closest-side,
+      oklch(80% 0.15 65 / 0.75),
+      oklch(76% 0.15 55 / 0.28) 50%,
+      transparent
+    );
   }
 
   .part[data-far] {
@@ -336,8 +350,16 @@
       inset: 3%;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 34% 26%, oklch(94% 0.12 90 / 0.65), transparent 38%),
-        radial-gradient(circle at 36% 30%, transparent 42%, oklch(44% 0.15 30 / 0.7) 78%);
+        radial-gradient(
+          circle at 34% 26%,
+          oklch(94% 0.12 90 / 0.65),
+          transparent 38%
+        ),
+        radial-gradient(
+          circle at 36% 30%,
+          transparent 42%,
+          oklch(44% 0.15 30 / 0.7) 78%
+        );
     }
   }
 
@@ -421,7 +443,7 @@
 
   8% {
     opacity: 1;
-    translate: 0cqw calc((var(--from) + (50 - var(--from)) * 0.000) * 1cqh);
+    translate: 0cqw calc((var(--from) + (50 - var(--from)) * 0) * 1cqh);
   }
 
   16.4% {
@@ -441,7 +463,7 @@
   }
 
   50% {
-    translate: 50.0cqw calc((var(--from) + (50 - var(--from)) * 0.500) * 1cqh);
+    translate: 50cqw calc((var(--from) + (50 - var(--from)) * 0.5) * 1cqh);
   }
 
   58.4% {
@@ -461,7 +483,7 @@
   }
 
   92% {
-    translate: 100.0cqw calc((var(--from) + (50 - var(--from)) * 1.000) * 1cqh);
+    translate: 100cqw calc((var(--from) + (50 - var(--from)) * 1) * 1cqh);
   }
 
   100% {
@@ -490,18 +512,29 @@
 
     @media (width < 64rem) {
       --wide: 130vw;
-      background-image: linear-gradient(transparent calc(100% - 28rem), var(--hillside) calc(100% - 21rem));
+      background-image: linear-gradient(
+        transparent calc(100% - 28rem),
+        var(--hillside) calc(100% - 21rem)
+      );
     }
 
     /* A phone has a picture of its own: the same line, climbing steeply. */
     @media (width < 48rem) {
       --wide: 100vw;
       --pic: calc(var(--wide) * 1.2414);
-      background-image: linear-gradient(transparent calc(100% - 26rem), var(--hillside) calc(100% - 16rem));
+      background-image: linear-gradient(
+        transparent calc(100% - 26rem),
+        var(--hillside) calc(100% - 16rem)
+      );
     }
 
     @media (width >= 64rem) {
-      height: clamp(max(38rem, var(--pic) * 0.72), 100svh - 4rem, max(40rem, var(--pic)));
+      --high: clamp(
+        max(38rem, var(--pic) * 0.8),
+        100svh - 4rem,
+        max(40rem, var(--pic))
+      );
+      height: var(--high);
     }
   }
 
@@ -512,19 +545,17 @@
     width: var(--wide);
     height: var(--pic);
     margin-left: calc(100vw - var(--wide));
-    mask-image: linear-gradient(transparent, black 28%);
 
     @media (width < 64rem) {
       margin-top: -5.75rem;
-      mask-image: linear-gradient(transparent, black 22%, black 84%, transparent);
     }
 
     @media (width >= 64rem) {
       position: absolute;
       left: 0;
       margin: 0;
-      /* What a short window can't hold goes half off the foot, half off the sky. */
-      bottom: min(0px, (100svh - 4rem - var(--pic)) * 0.5);
+      /* What a short window can't hold goes mostly off the sky, and never takes a figure off the foot. */
+      bottom: min(0px, (var(--high) - var(--pic)) * 0.38);
     }
 
     & .hero-picture {
@@ -537,6 +568,16 @@
     position: absolute;
     inset: 0;
     container-type: inline-size;
+    mask-image: linear-gradient(transparent, black 28%);
+
+    @media (width < 64rem) {
+      mask-image: linear-gradient(
+        transparent,
+        black 22%,
+        black 88%,
+        transparent
+      );
+    }
   }
 
   /*
@@ -544,15 +585,15 @@
    * everyone along it can tell when it comes by: `--at` is how far along they stand.
    */
   .hero-works {
-    --up: 4.8s;
-    --up-wait: 0.5s;
-    --down: 2.5s;
+    --up: 4s;
+    --up-wait: 0.6s;
+    --down: 2.4s;
     --down-wait: 0.2s;
     --lamp: none;
 
     &[data-again] {
-      --up: 3.5s;
-      --up-wait: 0.15s;
+      --up: 3.2s;
+      --up-wait: 0.6s;
     }
   }
 
@@ -573,7 +614,11 @@
       width: calc(var(--tall) * 0.66);
       height: calc(var(--tall) * 0.13);
       border-radius: 50%;
-      background: radial-gradient(closest-side, oklch(28% 0.12 288 / 0.62), transparent);
+      background: radial-gradient(
+        closest-side,
+        oklch(28% 0.12 288 / 0.62),
+        transparent
+      );
     }
   }
 
@@ -609,14 +654,46 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: hero-lean 0.55s calc(var(--up-wait) + var(--up) * (0.18 + 0.66 * var(--at)) - 0.2s) var(--ease-out);
+      animation: hero-lean 0.55s
+        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.2s)
+        var(--ease-out);
 
       .hero-works[data-closing] & {
-        --go: calc(var(--down-wait) + var(--down) * (0.16 + 0.66 * (1 - var(--at))) - 0.5s);
+        --go: calc(
+          var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) - 0.5s
+        );
         animation:
           hero-jump 1.5s var(--go) both,
           hero-poses 1.5s var(--go) step-end both;
       }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Whoever holds something reaches out for it, and stays so until the stone is by. */
+    .hero-works:not([data-closing]) .hero-agent[data-holds] > .hero-agent-body {
+      animation: hero-reach 1.1s
+        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.5s)
+        step-end;
+    }
+
+    /* The one at the foot catches what comes back. */
+    .hero-works[data-closing]
+      .hero-agent[data-place="foot"]
+      > .hero-agent-body {
+      animation: hero-lean 0.6s calc(var(--down-wait) + var(--down) * 0.93)
+        var(--ease-out);
+    }
+  }
+
+  @keyframes hero-reach {
+    0%,
+    88% {
+      background-position: 33.333% 0;
+    }
+
+    8% {
+      background-position: 66.667% 0;
     }
   }
 
@@ -737,24 +814,34 @@
 
   /* On the main line, whoever stands beside a thing takes it off the belt as the stone comes, and puts it back. */
   .hero-thing[data-line] {
-    --take: -1.9cqw, -1.7cqw;
-    --fly: -2cqw, -5.4cqw;
+    /* From the belt to the hand held out, and to the hand held up. */
+    --take: -1.5cqw, -1.5cqw;
+    --up-high: -2.2cqw, -3.8cqw;
+    --top: -2.2cqw, -5cqw;
+    --top-low: -2.2cqw, -4.4cqw;
 
     @media (width < 48rem) {
-      --take: -7cqw, -5cqw;
-      --fly: -8cqw, -13cqw;
+      --take: -1cqw, -5.8cqw;
+      --up-high: -2.4cqw, -10.6cqw;
+      --top: -2.4cqw, -13.6cqw;
+      --top-low: -2.4cqw, -12.2cqw;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: hero-take 1.1s calc(var(--up-wait) + var(--up) * (0.18 + 0.66 * var(--at)) - 0.55s) both;
+      animation: hero-take 1.1s
+        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.5s) both;
 
       .hero-works[data-closing] & {
-        animation: hero-toss 1.4s calc(var(--down-wait) + var(--down) * (0.16 + 0.66 * (1 - var(--at))) - 0.35s) both;
+        animation: hero-lift 1.5s
+          calc(
+            var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) -
+              0.5s
+          )
+          both;
       }
     }
   }
 
-  /* The box is moved from its own place, which stands on its bottom edge. */
   @keyframes hero-take {
     0%,
     100% {
@@ -762,30 +849,56 @@
       animation-timing-function: var(--ease-out);
     }
 
-    30%,
-    68% {
+    14%,
+    82% {
       transform: translate(var(--take));
-      animation-timing-function: var(--ease-in-out);
+      animation-timing-function: ease-in-out;
     }
   }
 
-  @keyframes hero-toss {
-    0% {
+  /* In step with `hero-jump`: it stays in the hand, up and down. */
+  @keyframes hero-lift {
+    0%,
+    8% {
       transform: none;
-      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+      animation-timing-function: ease-in;
     }
 
-    38% {
-      transform: translate(var(--fly)) rotate(-14deg);
+    13% {
+      transform: translate(var(--take));
+      animation-timing-function: linear;
+    }
+
+    18% {
+      transform: translate(var(--up-high));
+      animation-timing-function: ease-out;
+    }
+
+    27% {
+      transform: translate(var(--top)) rotate(-6deg);
       animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
     }
 
-    68% {
-      transform: translate(var(--take));
-      animation-timing-function: var(--ease-out);
+    43% {
+      transform: translate(var(--up-high));
+      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
     }
 
-    84%,
+    57% {
+      transform: translate(var(--top-low)) rotate(-3deg);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+    }
+
+    71%,
+    86% {
+      transform: translate(var(--up-high));
+      animation-timing-function: ease-in-out;
+    }
+
+    91% {
+      transform: translate(var(--take));
+    }
+
     100% {
       transform: none;
     }
@@ -796,26 +909,47 @@
     --set: url("/marketing/hero-desk-day.webp");
 
     position: absolute;
-    left: 83.6cqw;
-    top: 30cqw;
-    width: 11.6cqw;
-    aspect-ratio: 1.087;
+    left: 82.3cqw;
+    top: 33.4cqw;
+    width: 15.6cqw;
+    aspect-ratio: 1848 / 1522;
     translate: 0 -100%;
-    background: var(--set) 0 0 / 200% 100% no-repeat;
-    mask-image: linear-gradient(black 91%, transparent 98%);
 
     @variant dark {
       --set: url("/marketing/hero-desk-night.webp");
     }
 
     @media (width < 48rem) {
-      left: 75cqw;
-      top: 47cqw;
-      width: 21cqw;
+      left: 73.5cqw;
+      top: 57cqw;
+      width: 26cqw;
+    }
+
+    /* Its shadow on the hill. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 88% 0 -5% -3%;
+      border-radius: 50%;
+      background: radial-gradient(
+        closest-side,
+        oklch(28% 0.12 288 / 0.75),
+        oklch(28% 0.12 288 / 0.4) 55%,
+        transparent
+      );
+    }
+
+    /* The desk itself, its feet down in the grass. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--set) 0 0 / 200% 100% no-repeat;
+      mask: url("/marketing/hero-desk-grass.svg") 0 0 / 100% 100%;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      .hero-works[data-closing] & {
+      .hero-works[data-closing] &::after {
         animation: hero-thumb 1.7s 0.1s step-end both;
       }
     }
@@ -838,16 +972,16 @@
   .hero-stone {
     /* The line's two ends, the top of the hop, and the desk: measured on each picture. */
     --stone: 4.4cqw;
-    --away: -4cqw 57cqw;
-    --step: 11cqw 51.8cqw;
-    --up-on: 12.6cqw 44.4cqw;
+    --hold: 11.1cqw 47.1cqw;
     --foot: 15.6cqw 45.5cqw;
-    --head: 78.4cqw 27.9cqw;
-    --hop: 82.6cqw 21.4cqw;
-    --rest: 86.7cqw 25.5cqw;
+    --head: 80.3cqw 27.45cqw;
+    --edge: 82.3cqw 27.1cqw;
+    --rest: 84.7cqw 27.1cqw;
     /* As many turns as the way is long, for a stone this size. */
     --turns: -1700deg;
     --near: 1;
+    --far: 1;
+    --cold: saturate(0.32) hue-rotate(225deg) contrast(0.5) brightness(1.2);
 
     position: absolute;
     z-index: 1;
@@ -857,25 +991,29 @@
     height: var(--stone);
     margin: calc(var(--stone) * -0.97) 0 0 calc(var(--stone) * -0.5);
     translate: var(--rest);
+    scale: var(--far);
+    transform-origin: 50% 97%;
 
     @media (width < 48rem) {
       --stone: 9.4cqw;
-      --away: -9cqw 126cqw;
-      --step: 17cqw 119cqw;
-      --up-on: 23cqw 98cqw;
+      --hold: 24cqw 106cqw;
       --foot: 28cqw 104cqw;
-      --head: 76cqw 47.6cqw;
-      --hop: 79cqw 31cqw;
-      --rest: 81cqw 39.2cqw;
+      --head: 73.6cqw 50.4cqw;
+      --edge: 75.4cqw 47.6cqw;
+      --rest: 77.7cqw 46.7cqw;
       --turns: -900deg;
       --near: 1.25;
+      --far: 0.82;
+    }
+
+    @variant dark {
+      --cold: saturate(0.4) hue-rotate(225deg) contrast(0.5) brightness(0.68);
     }
 
     & .art {
       position: relative;
       width: 100%;
       height: auto;
-      transition: filter var(--dur-long) var(--ease-out);
     }
 
     /* Its light on whatever it lies on, and the dark right under it. */
@@ -889,8 +1027,12 @@
 
     & .hero-stone-glow {
       inset: -45%;
-      background: radial-gradient(closest-side, oklch(78% 0.17 60 / 0.6), oklch(78% 0.17 60 / 0.18) 62%, transparent);
-      transition: opacity var(--dur-long) var(--ease-out);
+      background: radial-gradient(
+        closest-side,
+        oklch(78% 0.17 60 / 0.6),
+        oklch(78% 0.17 60 / 0.18) 62%,
+        transparent
+      );
     }
 
     &::before {
@@ -899,89 +1041,119 @@
       bottom: -7%;
       width: 84%;
       height: 22%;
-      background: radial-gradient(closest-side, oklch(28% 0.12 288 / 0.6), transparent);
+      background: radial-gradient(
+        closest-side,
+        oklch(28% 0.12 288 / 0.6),
+        transparent
+      );
     }
 
     /* The light on it stays where the light is, however it turns. */
     &::after {
       inset: 0.5%;
       background:
-        radial-gradient(circle at 32% 24%, oklch(96% 0.08 90 / 0.6), transparent 38%),
-        radial-gradient(circle at 40% 34%, transparent 46%, oklch(34% 0.13 330 / 0.6) 92%);
+        radial-gradient(
+          circle at 32% 24%,
+          oklch(96% 0.08 90 / 0.6),
+          transparent 38%
+        ),
+        radial-gradient(
+          circle at 40% 34%,
+          transparent 46%,
+          oklch(34% 0.13 330 / 0.6) 92%
+        );
     }
 
     @media (prefers-reduced-motion: no-preference) {
       animation: hero-ride var(--up) var(--up-wait) linear both;
 
+      &::before {
+        animation: hero-ground var(--up) var(--up-wait) linear both;
+      }
+
       & .art {
         animation: hero-roll var(--up) var(--up-wait) linear both;
+      }
+
+      .hero-works[data-again]:not([data-closing]) & {
+        & .art {
+          animation:
+            hero-roll var(--up) var(--up-wait) linear both,
+            hero-cool 0.6s ease-in reverse backwards;
+        }
+
+        & .hero-stone-glow {
+          animation: hero-dim 0.6s ease-in reverse backwards;
+        }
       }
     }
   }
 
-  /* Answered: it stops glowing, is ordinary work again, and goes back down the line. */
+  /* Answered: it cools down to ordinary work, and rolls back to the one who asked. */
   .hero-works[data-closing] .hero-stone {
     animation: hero-ride var(--down) var(--down-wait) linear reverse both;
 
+    &::before {
+      animation: hero-ground var(--down) var(--down-wait) linear reverse both;
+    }
+
     & .art {
-      filter: saturate(0.14) contrast(0.5) brightness(1.15);
-      animation: hero-roll var(--down) var(--down-wait) linear reverse both;
+      animation:
+        hero-roll var(--down) var(--down-wait) linear reverse both,
+        hero-cool 0.5s ease-out both;
     }
 
     & .hero-stone-glow {
-      opacity: 0;
+      animation: hero-dim 0.4s ease-out both;
     }
   }
 
   @keyframes hero-ride {
     0% {
-      translate: var(--away);
+      translate: var(--hold);
       scale: var(--near);
+      animation-timing-function: ease-in;
     }
 
-    11% {
-      translate: var(--step);
-      scale: var(--near);
-      animation-timing-function: cubic-bezier(0.3, 0.4, 0.6, 1);
-    }
-
-    15% {
-      translate: var(--up-on);
-      animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.6);
-    }
-
-    18% {
+    8% {
       translate: var(--foot);
       scale: var(--near);
     }
 
-    84% {
+    88% {
       translate: var(--head);
-      scale: 1;
-      animation-timing-function: cubic-bezier(0.3, 0.4, 0.6, 1);
+      scale: var(--far);
     }
 
-    92% {
-      translate: var(--hop);
-      animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.6);
+    91% {
+      translate: var(--edge);
+      animation-timing-function: var(--ease-out);
     }
 
     100% {
       translate: var(--rest);
+      scale: var(--far);
+      transform-origin: 50% 97%;
     }
   }
 
   @keyframes hero-roll {
     0% {
-      rotate: calc(var(--turns) - 500deg);
+      rotate: calc(var(--turns) - 60deg);
+      animation-timing-function: ease-in;
     }
 
-    18% {
+    8% {
       rotate: var(--turns);
     }
 
-    84% {
-      rotate: -70deg;
+    88% {
+      rotate: -170deg;
+    }
+
+    91% {
+      rotate: -110deg;
+      animation-timing-function: var(--ease-out);
     }
 
     100% {
@@ -989,25 +1161,69 @@
     }
   }
 
+  /* It has no shadow under it until it is on the belt. */
+  @keyframes hero-ground {
+    0%,
+    5% {
+      opacity: 0;
+    }
+
+    9% {
+      opacity: 1;
+    }
+  }
+
+  /* The same stone, cooled by the answer and warmed by the next question. */
+  @keyframes hero-cool {
+    to {
+      filter: var(--cold);
+    }
+  }
+
+  @keyframes hero-dim {
+    to {
+      opacity: 0;
+    }
+  }
+
   /* What the one who asked says back, over its head at the foot of the line. */
   .hero-reply {
     position: absolute;
-    left: 4cqw;
-    top: 38.8cqw;
+    left: 3.4cqw;
+    top: 40.4cqw;
     z-index: 2;
-    padding: 0.5rem 0.875rem;
-    border-radius: 1.125rem 1.125rem 1.125rem 0.25rem;
+    padding: 0.625rem 1.125rem;
+    border-radius: 1.25rem;
     background: var(--color-panel);
     color: var(--color-ink);
     font-weight: 600;
     white-space: nowrap;
     box-shadow: 0 16px 32px -14px oklch(16% 0.09 287 / 0.55);
     transform: translateY(-100%);
-    transform-origin: 0 100%;
+    transform-origin: 1.75rem 110%;
 
     @media (width < 48rem) {
-      left: 8cqw;
-      top: 86cqw;
+      left: 38cqw;
+      top: 122cqw;
+    }
+
+    /* Its tail points at whoever is speaking. */
+    &::after {
+      content: "";
+      position: absolute;
+      left: 1.5rem;
+      bottom: -0.375rem;
+      width: 0.875rem;
+      height: 0.875rem;
+      border-radius: 0 0 0.25rem;
+      background: inherit;
+      rotate: 45deg;
+
+      @media (width < 48rem) {
+        left: -0.375rem;
+        bottom: calc(50% - 0.4375rem);
+        border-radius: 0 0 0 0.25rem;
+      }
     }
 
     &:not([data-said]) {
@@ -1021,7 +1237,7 @@
       .hero-works[data-closing] & {
         opacity: 1;
         transition: none;
-        animation: hero-reply 0.35s 2.6s var(--ease-out) backwards;
+        animation: hero-reply 0.35s 2.55s var(--ease-out) backwards;
       }
     }
   }
@@ -1036,7 +1252,7 @@
   .hero-ask {
     position: relative;
     z-index: 1;
-    margin: -9.5rem 1rem 1.5rem;
+    margin: -7.25rem 1rem 1.25rem;
     padding: 1.125rem 1.25rem;
     border-radius: 1.25rem;
     background: var(--color-panel);
@@ -1055,22 +1271,42 @@
       margin-right: 3rem;
     }
 
+    /* It stands over the stone, wherever the window's width puts that. */
     @media (width >= 64rem) {
+      --from-edge: max(1.5rem, 15.3vw - 10rem);
+
       position: absolute;
-      right: 3rem;
-      bottom: calc(var(--pic) * 0.68 + min(0px, (100svh - 4rem - var(--pic)) * 0.5));
+      right: var(--from-edge);
+      bottom: calc(
+        var(--pic) * 0.65 + min(0px, (var(--high) - var(--pic)) * 0.38)
+      );
       margin: 0;
     }
 
-    @media (width >= 80rem) {
-      right: calc((100vw - 80rem) / 2 + 3rem);
+    &::after {
+      content: "";
+      position: absolute;
+      right: 5.25rem;
+      top: -0.375rem;
+      width: 1rem;
+      height: 1rem;
+      border-radius: 0.25rem 0 0;
+      background: inherit;
+      rotate: 45deg;
+
+      @media (width >= 64rem) {
+        right: calc(15.3vw - var(--from-edge) - 0.5rem);
+        top: auto;
+        bottom: -0.4375rem;
+        border-radius: 0 0 0.25rem;
+      }
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: hero-ask-open 0.5s 5.3s var(--ease-out) both;
+      animation: hero-ask-open 0.5s 4.5s var(--ease-out) both;
 
       &[data-again] {
-        animation-delay: 3.65s;
+        animation-delay: 3.7s;
       }
 
       &[data-closing] {
@@ -1151,7 +1387,11 @@
     padding: clamp(0.75rem, 4.5vw, 3.75rem);
     border-radius: clamp(1.5rem, 3vw, 2.75rem);
     background:
-      radial-gradient(90% 60% at 62% 118%, oklch(50% 0.13 292) 60%, transparent 60.4%),
+      radial-gradient(
+        90% 60% at 62% 118%,
+        oklch(50% 0.13 292) 60%,
+        transparent 60.4%
+      ),
       linear-gradient(oklch(24% 0.1 286), oklch(36% 0.12 292));
   }
 
@@ -1174,7 +1414,11 @@
     height: clamp(7rem, 18vw, 15rem);
     border-radius: clamp(1.25rem, 2.4vw, 2rem);
     background:
-      radial-gradient(120% 90% at 50% 112%, oklch(52% 0.13 292) 42%, transparent 43%),
+      radial-gradient(
+        120% 90% at 50% 112%,
+        oklch(52% 0.13 292) 42%,
+        transparent 43%
+      ),
       linear-gradient(oklch(24% 0.1 286), oklch(38% 0.12 292));
 
     & .art {
@@ -1244,7 +1488,8 @@
   /* The one stop that needs a person burns. */
   .line-lamp-you {
     background: var(--color-signal);
-    box-shadow: 0 0 0.875rem color-mix(in oklch, var(--color-signal) 70%, transparent);
+    box-shadow: 0 0 0.875rem
+      color-mix(in oklch, var(--color-signal) 70%, transparent);
   }
 
   /* The words stay readable throughout; only the lamps light, one after the other. */
@@ -1254,7 +1499,8 @@
   }
 
   [data-scene="playing"] .line-lamp {
-    animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 420ms) backwards;
+    animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 420ms)
+      backwards;
   }
 
   /* The desk stands under the picture of the queue, its top edge up in it. */
@@ -1298,8 +1544,13 @@
   }
 
   .desk-lamp-lit {
-    background: radial-gradient(circle at 35% 30%, color-mix(in oklch, var(--color-signal) 55%, white), var(--color-signal) 60%);
-    box-shadow: 0 0 0.75rem color-mix(in oklch, var(--color-signal) 65%, transparent);
+    background: radial-gradient(
+      circle at 35% 30%,
+      color-mix(in oklch, var(--color-signal) 55%, white),
+      var(--color-signal) 60%
+    );
+    box-shadow: 0 0 0.75rem
+      color-mix(in oklch, var(--color-signal) 65%, transparent);
   }
 
   .fleet-board {

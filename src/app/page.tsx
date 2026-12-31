@@ -128,13 +128,13 @@ export default async function LandingPage() {
         <SectionViews />
         <section data-section="hero" aria-labelledby="hero-heading" data-sky>
           <div className="fleet-hero relative isolate overflow-hidden bg-(--sky)">
-            <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 sm:pt-16 lg:px-12 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
+            <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-16 lg:px-12 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
               <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[50rem]">
                 <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
                   Run a fleet of agents from one desk.
                 </h1>
                 <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">
-                  One task list and one decision inbox for the AI agents you already run. They do the work. You decide what matters.
+                  One task list and one decision inbox for the AI agents you already run. <span className="max-sm:hidden">They do the work. You decide what matters.</span>
                 </p>
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <ButtonLink href={start.href} variant="primary" size="lg" className="max-sm:px-5" data-cta={`hero_${start.cta}`} data-cta-location="hero">
