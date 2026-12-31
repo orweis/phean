@@ -76,7 +76,9 @@ export default async function InvitePage({ params }: PageProps<"/invite/[id]">) 
       </ActionButton>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <p className="wrap-anywhere">You join as {viewer.user.email}.</p>
-        <SignOutButton redirectTo={routes.signIn(routes.invite(id))} label="Not you?" />
+        <span className="-mr-3">
+          <SignOutButton redirectTo={routes.signIn(routes.invite(id))} label="Not you?" />
+        </span>
       </div>
     </Message>
   );

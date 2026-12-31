@@ -130,7 +130,7 @@ export function LeadStory({ post, title, lede }: { post: BlogPost; title: string
           <p className="mt-1.5 text-md leading-relaxed text-dusk-muted">{lede}</p>
         </header>
         <article className="max-w-xl max-lg:order-last max-lg:px-4 max-lg:pt-3 max-lg:pb-12 sm:max-lg:px-6 lg:mt-10">
-          <h2 className="display text-[clamp(2.25rem,4.6vw,4rem)] text-dusk-ink">{post.title}</h2>
+          <h2 className="display text-[clamp(2.25rem,4.1vw,4rem)] text-dusk-ink">{post.title}</h2>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-ink max-lg:hidden">{post.description}</p>
           <PostMeta post={post} plain onNight className="mt-5" />
           <ButtonLink href={routes.blog(post.slug)} variant="signal" size="lg" className="mt-7">
@@ -149,7 +149,7 @@ export function LeadStory({ post, title, lede }: { post: BlogPost; title: string
 export function PostCard({ post, headingLevel = 3 }: { post: BlogPost; headingLevel?: 2 | 3 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <article className="group relative flex flex-col">
+    <article className="group relative flex h-full flex-col">
       <PostCover post={post} sizes="(min-width: 1280px) 24rem, (min-width: 768px) 45vw, 100vw" />
       <Heading className="mt-5 font-display text-2xl leading-tight font-bold tracking-title text-balance text-ink">
         <Link href={routes.blog(post.slug)} className="after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-4">
@@ -157,7 +157,7 @@ export function PostCard({ post, headingLevel = 3 }: { post: BlogPost; headingLe
         </Link>
       </Heading>
       <p className="mt-2 line-clamp-3 text-md leading-relaxed text-ink-2">{post.description}</p>
-      <PostMeta post={post} plain className="mt-4" />
+      <PostMeta post={post} plain className="mt-auto pt-4" />
     </article>
   );
 }
