@@ -1,7 +1,8 @@
-import { Ban, Check, Ellipsis, KanbanSquare, Pencil, RotateCcw, CircleCheckBig, type LucideIcon } from "lucide-react";
+import { Ban, Check, CircleCheckBig, Ellipsis, KanbanSquare, Pencil, RotateCcw, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
+import { cx } from "@/lib/cx";
 import { GOAL_STATUS_META, type GoalStatus } from "@/lib/domain";
 import { pluralize, truncate } from "@/lib/format";
 import { routes } from "@/lib/routes";
@@ -56,6 +57,9 @@ export function ApproveProject({ slug, goal, canDecide }: { slug: string; goal: 
   );
 }
 
+/** In a list the pencil waits for the row a mouse or the keyboard is on, so many rows stay quiet; touch always shows it. */
+const LISTED_EDIT = "sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover/row:opacity-100 sm:pointer-fine:group-focus-within/row:opacity-100 sm:pointer-fine:group-has-[:popover-open]/row:opacity-100";
+
 interface ProjectActionsProps {
   slug: string;
   goal: GoalWithProgress;
@@ -76,7 +80,7 @@ export function ProjectActions({ slug, goal, goals, canEdit, canDecide, listed =
   return (
     <div className="flex shrink-0 items-center gap-1 max-sm:order-1 max-sm:self-start">
       {canEdit && (
-        <Popover lazy variant="ghost" icon={<Pencil aria-hidden />} label={<span className="sr-only">Edit</span>} triggerLabel={`Edit ${goal.title}`} triggerClassName="px-2" title="Edit project">
+        <Popover lazy variant="ghost" icon={<Pencil aria-hidden />} label={<span className="sr-only">Edit</span>} triggerLabel={`Edit ${goal.title}`} triggerClassName={cx("px-2", listed && LISTED_EDIT)} title="Edit project">
           <EditProjectForm slug={slug} goal={goal} goals={goals} />
         </Popover>
       )}

@@ -90,6 +90,7 @@ export async function ProjectsView({ ctx, slug, view, goals, selected, unfiled }
   // A project's place in the tree only reads when its parents are listed too.
   const listed = new Set(shown.map((goal) => goal.id));
   const depthOf = (goal: GoalWithProgress): number => (goal.parentId && listed.has(goal.parentId) ? goal.depth : 0);
+  const titles = new Map(goals.map((goal) => [goal.id, goal.title]));
   const byGoal = Map.groupBy(tasks, (task) => task.goalId ?? "");
   const late = tasks.filter((task) => task.status !== "done" && isPastDue(task.dueDate));
   const lateIn = (goalId: string) => {
@@ -111,11 +112,11 @@ export async function ProjectsView({ ctx, slug, view, goals, selected, unfiled }
             {shown.map((goal) => {
               const own = byGoal.get(goal.id) ?? [];
               return (
-                <li key={goal.id} data-goal={goal.id} aria-current={goal.id === selected || undefined} data-selected={goal.id === selected || undefined} className="-mx-2 border-b border-rule py-2.5 pr-2 pl-[calc(var(--depth)*var(--step)+0.5rem)] [--step:1.5rem] last:border-b-0 max-sm:[--step:0.875rem] data-selected:rounded-md data-selected:bg-accent-tint/50" style={{ "--depth": depthOf(goal) } as CSSProperties}>
+                <li key={goal.id} data-goal={goal.id} aria-current={goal.id === selected || undefined} data-selected={goal.id === selected || undefined} className="relative -mx-2 border-b border-rule py-2.5 pr-2 pl-[calc(var(--depth)*var(--step)+0.5rem)] [--step:1.5rem] last:border-b-0 max-sm:[--step:0.875rem] data-selected:rounded-md data-selected:bg-accent-tint/50 data-selected:before:absolute data-selected:before:inset-y-1.5 data-selected:before:left-0 data-selected:before:w-0.5 data-selected:before:rounded-full data-selected:before:bg-accent" style={{ "--depth": depthOf(goal) } as CSSProperties}>
                   <ExpandableRow
                     subject={`in ${goal.title}`}
                     count="Tasks"
-                    header={<ProjectLine slug={slug} goal={goal} late={lateIn(goal.id)} approve={<ApproveProject slug={slug} goal={goal} canDecide={canDecide} />} />}
+                    header={<ProjectLine slug={slug} goal={goal} within={goal.parentId && !listed.has(goal.parentId) ? titles.get(goal.parentId) : undefined} late={lateIn(goal.id)} approve={<ApproveProject slug={slug} goal={goal} canDecide={canDecide} />} />}
                     actions={<ProjectActions slug={slug} goal={goal} goals={goals} canEdit={canEdit} canDecide={canDecide} listed />}
                     panel={<GoalPeek goal={goal} tasks={own} slug={slug} />}
                   />

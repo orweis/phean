@@ -15,6 +15,8 @@ interface ProjectLineProps {
   goal: GoalWithProgress;
   /** Late tasks in the project and its sub-projects, as its progress counts them. */
   late: number;
+  /** The project it is part of, when a list shows it without that one. */
+  within?: string;
   /** What a proposed project waits for, beside its badge. */
   approve?: ReactNode;
 }
@@ -23,7 +25,7 @@ interface ProjectLineProps {
  * A project on one line: its station, its name, what is late, what it is for (on a wide screen), and how far along it is. The Projects
  * view and the project bar share it. On a phone the progress takes a second line, under the name and its actions.
  */
-export function ProjectLine({ slug, goal, late, approve }: ProjectLineProps) {
+export function ProjectLine({ slug, goal, late, within, approve }: ProjectLineProps) {
   const finished = goal.status === "achieved" || goal.status === "abandoned";
   return (
     <>
@@ -32,6 +34,7 @@ export function ProjectLine({ slug, goal, late, approve }: ProjectLineProps) {
         <span aria-hidden className={cx("size-3.5 shrink-0 rounded-full max-sm:mt-1.25", STATION_MARK[goal.status])} />
         <Link href={routes.goal(slug, goal.id)} title={goal.title} className={cx("text-sm font-semibold link max-sm:line-clamp-2 sm:truncate lg:max-w-3/5 lg:shrink-0", goal.status === "proposed" && "max-sm:max-w-[calc(100%-1.75rem)] max-sm:grow", finished ? "text-muted" : "text-ink")}>
           {goal.title}
+          {within && <span className="font-normal text-muted"> in {within}</span>}
         </Link>
         {goal.status !== "active" && (
           <span className="inline-flex shrink-0 self-center">

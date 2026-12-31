@@ -32,7 +32,7 @@ export function ExpandableRow({
   const id = useId();
   return (
     <div className={className}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:gap-x-2 max-sm:[--row-buttons:6.75rem]">
+      <div className="group/row flex flex-wrap items-center gap-x-4 gap-y-1 max-sm:gap-x-2 max-sm:[--row-buttons:6.75rem]">
         <button
           type="button"
           aria-expanded={open}
