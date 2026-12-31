@@ -25,7 +25,7 @@ import { queryParam, routes } from "@/lib/routes";
 import { BOARD_ROWS_COOKIE, parseBoardRows, type BoardRows } from "@/lib/swimlanes";
 import { layoutMap } from "@/lib/task-map";
 import { parseTableSort } from "@/lib/task-table";
-import { NO_PROJECT, parseHandoffFilter, parseProjectView, parseStatusFilter, parseTaskLayout, projectScope, type TaskLayout, type TaskQuery } from "@/lib/task-views";
+import { parseHandoffFilter, parseProjectView, parseStatusFilter, parseTaskLayout, projectScope, type TaskLayout, type TaskQuery } from "@/lib/task-views";
 import { requireWorkspace } from "@/server/auth/session";
 import { listAgents } from "@/server/domain/agents";
 import { listGoals, type GoalWithProgress } from "@/server/domain/goals";
@@ -44,7 +44,7 @@ const DESCRIPTIONS: Record<TaskLayout, (canWrite: boolean) => string> = {
   board: (canWrite) => `Every task by stage, people's work above agents'.${canWrite ? " Drag a card to move it." : ""} Done shows the last 20.`,
   table: () => "Tasks as rows, open ones unless filtered. Sort from a column's heading.",
   projects: () => "Every project agents proposed or people set, with its progress rolled up from its sub-projects. Edit one here, or open it for its timetable, memory and documents.",
-  timeline: () => "Where every task stood each day, for the project you pick.",
+  timeline: () => "Where every task stood each day, for every project or the one you pick.",
   calendar: () => "Tasks on their due dates, a month at a time. Late ones are red.",
   map: () => "Projects, their tasks and subtasks as one tree.",
 };
@@ -60,13 +60,14 @@ function Partial({ shown, total }: { shown: number; total: number }) {
 }
 
 /** The layout a request asked for, drawn from the tasks the shared filters select. */
-async function Layout({ layout, ctx, slug, query, goals, canWrite, rows }: { layout: TaskLayout; ctx: Ctx; slug: string; query: TaskQuery; goals: GoalWithProgress[]; canWrite: boolean; rows: BoardRows }) {
+async function Layout({ layout, ctx, slug, query, goals, unfiled, canWrite, rows }: { layout: TaskLayout; ctx: Ctx; slug: string; query: TaskQuery; goals: GoalWithProgress[]; unfiled: number; canWrite: boolean; rows: BoardRows }) {
   const scope = { ...projectScope(query.project), heldBy: query.agent, status: parseStatusFilter(query.status), handoff: parseHandoffFilter(query.handoff) };
   if (layout === "board") {
     const board = await orNotFound(getBoard(ctx, { goalId: scope.goalId, unfiled: scope.unfiled, heldBy: scope.heldBy, handoff: scope.handoff }));
     return <KanbanBoard board={board} slug={slug} canWrite={canWrite} goals={goals} query={query} rows={rows} />;
   }
   if (layout === "timeline") return <TimelineView ctx={ctx} slug={slug} query={query} goals={goals} />;
+  if (layout === "projects") return <ProjectsView ctx={ctx} slug={slug} view={parseProjectView(query.show)} goals={goals} unfiled={unfiled} />;
   const grid = layout === "calendar" ? monthGrid(parseMonth(query.month)) : null;
   // The calendar asks only for the weeks it shows, and counts what it cannot place.
   const [{ tasks, total }, undated] = await Promise.all([
@@ -151,14 +152,14 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/w/
         title="Tasks"
         description={DESCRIPTIONS[layout](canWrite)}
         inlineActions
-        actions={<ManualEntry slug={slug} goals={goals} goalId={goalId} kind={layout === "projects" ? "goal" : "task"} canAddTask={canWrite} canAddGoal={can(ctx.actor, "goal:write")} />}
+        actions={<ManualEntry slug={slug} goals={goals} goalId={layout === "projects" ? undefined : goalId} onlyProject={layout === "projects"} canAddTask={canWrite} canAddGoal={can(ctx.actor, "goal:write")} />}
       />
       {/* The toolbar is the layout and the project; status, handoff and the board's rows and lanes sit behind Filters. */}
       <div className="mb-5 flex flex-wrap items-center gap-2">
         <TaskLayoutSwitcher slug={slug} layout={layout} query={query} />
         <div className="ml-auto flex items-center gap-2 max-sm:w-full">
           {layout === "projects" ? (
-            <ProjectViewSwitch slug={slug} view={parseProjectView(query.show)} />
+            <ProjectViewSwitch slug={slug} query={query} view={parseProjectView(query.show)} />
           ) : (
             <>
               <Suspense>
@@ -174,7 +175,7 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/w/
           )}
         </div>
       </div>
-      {project && <ProjectBar slug={slug} goal={project} goals={goals} late={late} canEdit={can(ctx.actor, "goal:write")} canDecide={can(ctx.actor, "goal:decide")} />}
+      {project && <ProjectBar slug={slug} clearHref={routes.board(slug, { ...query, project: undefined })} goal={project} goals={goals} late={late} canEdit={can(ctx.actor, "goal:write")} canDecide={can(ctx.actor, "goal:decide")} />}
       {layout === "table" && query.due === "none" && (
         <p className="-mt-2 mb-5 flex flex-wrap items-center gap-2 text-sm text-ink-2">
           Showing tasks with no due date.
@@ -184,7 +185,7 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/w/
           </Link>
         </p>
       )}
-      {query.agent && (
+      {query.agent && layout !== "projects" && (
         <p className="-mt-2 mb-5 flex flex-wrap items-center gap-2 text-sm text-ink-2">
           Showing what {holder?.name ?? "this agent"} holds. Release a task from its ⋯ menu to hand it back.
           <Link href={routes.board(slug, { ...query, agent: undefined })} className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink link">
@@ -193,7 +194,7 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/w/
           </Link>
         </p>
       )}
-      <Layout layout={layout} ctx={ctx} slug={slug} query={query} goals={goals} canWrite={canWrite} rows={rows} />
+      <Layout layout={layout} ctx={ctx} slug={slug} query={query} goals={goals} unfiled={unfiled} canWrite={canWrite} rows={rows} />
     </>
   );
 }

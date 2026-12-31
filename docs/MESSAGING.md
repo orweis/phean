@@ -9,7 +9,7 @@ The positioning the marketing site speaks, drawn from how the product grew. It i
    - OAuth approval with levels and lifetimes, per-workspace MCP addresses, and sub-agents under a parent.
    - Webhooks and a realtime stream, so an agent hears an answer in seconds.
    - Documents, stages, archiving and swimlanes.
-   - The morning digest, the Goals page, and four views of the tasks.
+   - The morning digest, the Projects page, and four views of the tasks (Projects and the Timeline have since become views of Tasks).
    - Search that suggests as you type.
 
 The arc runs from a task tracker that agents happen to use to a decision center for a fleet of agents, and the site leads with the latter.

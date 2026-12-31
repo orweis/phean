@@ -40,7 +40,7 @@ export function ExpandableRow({
           aria-controls={id}
           onClick={() => setOpen(!open)}
           className={cx(
-            "relative inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold after:absolute after:-inset-1.5",
+            "relative inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold max-sm:order-3 after:absolute after:-inset-1.5",
             open ? "bg-fill text-ink" : "text-ink-2 hover:bg-fill hover:text-ink",
           )}
         >

@@ -28,14 +28,14 @@ test("a person filters Tasks by project, and edits and closes one without leavin
 
   await test.step("pick a project by keyboard, and its bar shows where it stands", async () => {
     await page.goto(`/w/${slug}/board`);
-    await expect(lane(page, "To do")).toContainText("Water the plants");
+    await expect(lane(page, "todo")).toContainText("Water the plants");
     await filter.locator("summary").click();
     await page.keyboard.press("ArrowDown");
     await filter.getByRole("link", { name: /^Move ofice/ }).press("Enter");
     await expect(page).toHaveURL(`/w/${slug}/board?project=${officeId}`);
-    await expect(lane(page, "To do")).toContainText("Book the movers");
-    await expect(lane(page, "To do")).not.toContainText("Water the plants");
-    await expect(bar).toContainText("0/1");
+    await expect(lane(page, "todo")).toContainText("Book the movers");
+    await expect(lane(page, "todo")).not.toContainText("Water the plants");
+    await expect(bar).toContainText("0 of 1 done");
   });
 
   await test.step("approve it, then fix its title in place", async () => {
@@ -46,6 +46,9 @@ test("a person filters Tasks by project, and edits and closes one without leavin
     await edit.locator("summary").click();
     const title = edit.getByRole("textbox", { name: "Title" });
     await expect(title).toBeFocused();
+    await title.fill("   ");
+    await edit.getByRole("button", { name: "Save changes" }).click();
+    await expect(edit.getByRole("alert")).toContainText("A title needs more than spaces.");
     await title.fill("Move to the new office");
     await edit.getByRole("button", { name: "Save changes" }).click();
     await expect(bar.getByRole("link", { name: "Move to the new office" })).toBeVisible();
@@ -75,8 +78,8 @@ test("a person filters Tasks by project, and edits and closes one without leavin
     await status.getByRole("button", { name: "Undo" }).click();
     await expect(row).toBeVisible();
     await page.getByRole("link", { name: /open task in no project/ }).click();
-    await expect(page).toHaveURL(`/w/${slug}/board?view=table&project=none`);
-    await expect(page.getByRole("table")).toContainText("Water the plants");
+    await expect(page).toHaveURL(`/w/${slug}/board?project=none`);
+    await expect(lane(page, "todo")).toContainText("Water the plants");
   });
 
   await test.step("addresses from before the names changed still lead here", async () => {

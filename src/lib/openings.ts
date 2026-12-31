@@ -1,7 +1,7 @@
 /**
  * Openings: scheduling pages an agent keeps up to date, and rounds where several people's agents find
  * a time together. Plain data and pure maths, client-safe, read by the schema, the services, the
- * pages, both MCP endpoints and the phean-openings skill.
+ * pages, both MCP endpoints and the phean-meeting-scheduling skill.
  *
  * The agent that reads a person's calendar reports when they are busy (never what with), and Phean
  * works out which times to offer: inside the page's hours, clear of buffers, beside other meetings

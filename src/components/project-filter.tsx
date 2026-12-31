@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useState, type KeyboardEvent } from "react";
 
 import { cx } from "@/lib/cx";
-import type { GoalStatus } from "@/lib/domain";
+import { GOAL_STATUS_META, type GoalStatus } from "@/lib/domain";
 import { matchScore } from "@/lib/suggestions";
 import { NO_PROJECT } from "@/lib/task-views";
 import { sendTracked } from "@/lib/tracked";
@@ -33,14 +33,14 @@ interface ProjectFilterProps {
   allHref: string;
 }
 
-/** With more projects than this, the panel gets a box to find one by name. */
+/** With more projects than this, or with finished ones out of sight, the panel gets a box to find one by name. */
 const SEARCH_FROM = 7;
 
 const ROW = "flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-ink-2 hover:bg-fill hover:text-ink pointer-coarse:min-h-11";
 
 /**
  * Narrows the Tasks page to one project through `?project=`, or to tasks in none. Each option is a
- * link that keeps the page's other filters. Finished projects stay out of the way until a search finds them.
+ * link that keeps the page's other filters. Finished projects with nothing open stay out of the way until a search finds them.
  */
 export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectFilterProps) {
   const pathname = usePathname();
@@ -59,7 +59,7 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
   };
   const isOpen = (project: ProjectOption) => project.status === "active" || project.status === "proposed";
   const searching = query.trim() !== "";
-  const shown = projects.filter((project) => (searching ? matchScore(project.title, query) > 0 : isOpen(project) || project.id === selected));
+  const shown = projects.filter((project) => (searching ? matchScore(project.title, query) > 0 : isOpen(project) || project.open > 0 || project.id === selected));
   const picked = () => sendTracked({ event: "filter_apply", params: { filter: "goal" } });
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -82,7 +82,8 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
         {count !== undefined && (
           <span className="ml-auto shrink-0 pl-2 text-xs font-normal text-muted">
             {count}
-            <span className="sr-only"> open</span>
+            {/* The first count says what they all are. */}
+            <span className={cx(key !== "all" && "sr-only")}> open</span>
           </span>
         )}
         <Check aria-hidden className={cx("size-4 shrink-0 text-accent", count === undefined && "ml-auto", !on && "invisible")} />
@@ -106,7 +107,7 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
       }
     >
       <div onKeyDown={onKeyDown}>
-        {projects.length > SEARCH_FROM && (
+        {(projects.length > SEARCH_FROM || projects.some((project) => !isOpen(project))) && (
           <label className="mb-2 flex h-9 items-center gap-2 rounded-md bg-fill px-2.5 has-focus-visible:outline-2 has-focus-visible:outline-focus pointer-coarse:h-11">
             <Search aria-hidden className="size-4 shrink-0 text-muted" />
             <span className="sr-only">Find a project</span>
@@ -119,8 +120,8 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
             />
           </label>
         )}
-        <ul aria-label="Projects" className="-mx-1.5 max-h-72 overflow-y-auto overscroll-contain">
-          {!searching && option("all", hrefFor(), !selected, "All projects")}
+        <ul aria-label="Projects" className="-mx-1.5 max-h-72 max-sm:max-h-[50dvh] overflow-y-auto overscroll-contain">
+          {!searching && option("all", hrefFor(), !selected, "All projects", projects.reduce((sum, project) => sum + (project.depth === 0 ? project.open : 0), unfiled))}
           {!searching && (unfiled > 0 || selected === NO_PROJECT) && option("none", hrefFor(NO_PROJECT), selected === NO_PROJECT, "No project", unfiled)}
           {shown.map((project) =>
             option(
@@ -130,7 +131,7 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
               <>
                 <span aria-hidden className={cx("size-3 shrink-0 rounded-full", STATION_MARK[project.status])} />
                 <span className="min-w-0 truncate">{project.title}</span>
-                {!isOpen(project) && <span className="shrink-0 text-xs font-normal text-muted">{project.status}</span>}
+                {project.status !== "active" && <span className="shrink-0 text-xs font-normal text-muted">{GOAL_STATUS_META[project.status].label}</span>}
               </>,
               project.open,
               searching ? 0 : project.depth,
@@ -140,7 +141,7 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
         {searching && shown.length === 0 && <p className="px-1 py-2 text-sm text-muted">No project by that name.</p>}
         <p className="mt-2 border-t border-rule pt-2.5">
           <Link href={allHref} className="text-xs font-semibold text-accent-ink link">
-            See every project
+            Open the Projects view
           </Link>
         </p>
       </div>

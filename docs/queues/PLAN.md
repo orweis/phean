@@ -111,7 +111,7 @@ The orchestrator also writes a status, a retro and a strategy on their own clock
 
 `complete_task` and `release_task` take an optional `usage`. Agents report what they know and leave out what they do not; the page shows how many tasks came with a report, so a gap is never read as zero.
 
-The `phean-queues` skill teaches both roles with examples.
+The `phean-goals` skill teaches both roles with examples.
 
 ## Human interface
 
@@ -132,7 +132,7 @@ The `phean-queues` skill teaches both roles with examples.
 ## Development plan
 
 1. **Engine**: tables, `lib/queues.ts` (states, who may take what, when to plan and wake, usage maths) with unit tests, services, wake-ups, the cron sweep.
-2. **Agents**: the seven tools, `usage` on complete and release, guidance, the `phean-queues` skill.
+2. **Agents**: the seven tools, `usage` on complete and release, guidance, the `phean-goals` skill.
 3. **People**: the Queues page, a queue's three views, the queue on tasks and goals, demo data, docs.
 4. **Later**, once real queues have run: spend forecasts, start hours per worker, guidance changes proposed by the orchestrator, queue templates, notifications when a queue stops.
 

@@ -5,7 +5,7 @@
 Phean is a hosted, multi-tenant service where people set direction and AI agents do the legwork. Each workspace (a team or a customer) has its own projects, tasks, and long-term memory. Any number of agents connect to a workspace over MCP and share them: they sweep their own connectors (email, Slack, calendar, chat) for work, capture it, group it under projects, claim tasks so they don't collide, and complete what they can. People sign in to a web app to see status per workspace, approve the projects agents propose, and step in where needed.
 
 - **Remote MCP server** at `/mcp`, and at `/mcp/w/<workspace>` for each workspace: 61 tools for a Write agent (fewer for Read, three more for Admin) and 6 prompts, plus operating instructions that teach agents the loop and the multi-agent rules.
-- **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Projects page that peeks into each project's tasks, a morning digest (emailed when Resend is configured), a timeline, project pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
+- **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Projects view that peeks into each project's tasks, a morning digest (emailed when Resend is configured), a timeline, project pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
 - **Storage**: Postgres (Neon on Vercel), with hierarchical projects, full-text search, and an activity log, all scoped to the workspace.
 
 **Docs site:** `/docs` on any deployment (source in [`content/docs`](content/docs)): getting started, connecting agents, decisions, sub-agents, webhooks, the realtime stream, the MCP reference, self-hosting and security.
@@ -151,12 +151,13 @@ Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one
 | `/w/:slug` | Overview: a status sentence, open work by station, agent questions waiting on you, projects awaiting your decision, late tasks, the timetable of the most pressing open tasks, next actions, the project map, agent workload, and activity |
 | `/w/:slug/decisions` | Every question and decision agents asked you: what waits (with context, options to pick, and links) and what was answered, with whether the asking agent has picked the answer up |
 | `/w/:slug/board` | Lanes are the workspace's stages (edited in Settings), split into People and Agents rows, filterable by project. Drag a card to another lane to move it (onto Done completes it), or use the card's buttons. **Edit** changes a task's title, notes, priority, due date, project and tags. Links agents left show on the card, beside a Resume control; Done shows the latest five and folds the rest |
-| `/w/:slug/timeline` | Cumulative flow and a timetable of every task over 14, 30, or 90 days, grouped by project and filterable by project |
+| `/w/:slug/board?view=projects` | Every project on one line with its progress and what is late, edited in place and opening onto its tasks |
+| `/w/:slug/board?view=timeline` | Cumulative flow and a timetable of every task over 14, 30, or 90 days, grouped by project and filterable by project |
 | `/w/:slug/projects/:id` | One project: decisions, progress by station, its timetable, tasks, sub-projects, memory, activity |
 | `/w/:slug/memory` | Shared long-term memory, by kind and text |
 | `/w/:slug/search` | Full-text search across projects, tasks, and memory |
 | `/w/:slug/agents` | Every agent with its level, how it connects, and when its access ends; keyless MCP client setup, fixed keys for bots, and revoking |
-| `/w/:slug/openings` | Scheduling pages with the agent that keeps each, held and open requests, and rounds between agents; a page opens its settings and what it offers now |
+| `/w/:slug/scheduling` | Scheduling pages with the agent that keeps each, held and open requests, and rounds between agents; a page opens its settings and what it offers now |
 | `/book/:handle` | A public scheduling page: pick a time or say when you are free, with no account |
 | `/w/:slug/members` | Members, roles, and invitations |
 

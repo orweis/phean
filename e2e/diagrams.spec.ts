@@ -130,7 +130,7 @@ test("the Projects view lists every open project, and peeks into a project's tas
   await expect(goal("Migrate the CRM")).toHaveCount(0);
   await expect(goal("Close the Q4 books")).toContainText(/\d+ late/);
 
-  await goal("Close the Q4 books").getByRole("button", { name: /open tasks? in Close the Q4 books$/ }).click();
+  await goal("Close the Q4 books").getByRole("button", { name: /^Tasks in Close the Q4 books$/ }).click();
   const peek = page.getByRole("list", { name: "Open tasks in Close the Q4 books" });
   await expect(peek.locator("li[data-task]").first()).toContainText("Chase three overdue invoices");
   await expect(peek).not.toContainText("Reconcile November card spend");

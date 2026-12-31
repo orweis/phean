@@ -1,8 +1,8 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 import { GOAL_STATUS_META } from "@/lib/domain";
-import { percent } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { GoalWithProgress } from "@/server/domain/goals";
 
@@ -10,23 +10,42 @@ import { FlowBar } from "./charts/flow-bar";
 import { STATION_MARK } from "./goal-tree";
 import { MetaBadge } from "./ui/badge";
 
-/** A project on one line: its station, its name, how far along it is, and what is late. The Projects view and the project bar share it. */
-export function ProjectLine({ slug, goal, late }: { slug: string; goal: GoalWithProgress; late: number }) {
+interface ProjectLineProps {
+  slug: string;
+  goal: GoalWithProgress;
+  /** Late tasks in the project and its sub-projects, as its progress counts them. */
+  late: number;
+  /** What a proposed project waits for, beside its badge. */
+  approve?: ReactNode;
+}
+
+/**
+ * A project on one line: its station, its name, how far along it is, and what is late. The Projects
+ * view and the project bar share it. On a phone the progress takes a second line, under the name and its actions.
+ */
+export function ProjectLine({ slug, goal, late, approve }: ProjectLineProps) {
   const finished = goal.status === "achieved" || goal.status === "abandoned";
   return (
     <>
-      <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5">
+      {/* On a phone the name leaves room for the row's buttons, and a proposal's badge and Approve go under it. */}
+      <div className={cx("flex min-w-0 flex-1 basis-56 items-center gap-2.5 max-sm:basis-[calc(100%-var(--row-buttons,6.5rem))]", Boolean(approve) && goal.status === "proposed" && "max-sm:flex-wrap")}>
         <span aria-hidden className={cx("size-3.5 shrink-0 rounded-full", STATION_MARK[goal.status])} />
-        <Link href={routes.goal(slug, goal.id)} title={goal.title} className={cx("truncate text-sm font-semibold link", finished ? "text-muted" : "text-ink")}>
+        <Link href={routes.goal(slug, goal.id)} title={goal.description ? `${goal.title}: ${goal.description}` : goal.title} className={cx("text-sm font-semibold link max-sm:line-clamp-2 sm:truncate", goal.status === "proposed" && "max-sm:max-w-[calc(100%-1.75rem)] max-sm:grow", finished ? "text-muted" : "text-ink")}>
           {goal.title}
         </Link>
         {goal.status !== "active" && <MetaBadge meta={GOAL_STATUS_META} value={goal.status} />}
-        {late > 0 && <span className="text-xs font-semibold whitespace-nowrap text-late-ink">{late} late</span>}
+        {approve}
+        {late > 0 && <span className="text-xs font-semibold whitespace-nowrap text-late-ink max-sm:hidden">{late} late</span>}
       </div>
-      <div className="flex w-full items-center gap-3 sm:w-56">
+      <div className="flex items-center gap-3 max-sm:order-2 max-sm:min-w-0 max-sm:flex-1 max-sm:basis-[calc(100%-10rem)] sm:w-56">
         <FlowBar counts={goal.rollup} label={`${goal.title} tasks by status`} className="flex-1" />
-        <span className="w-20 shrink-0 text-right text-xs text-muted">
-          <span className="font-semibold text-ink">{percent(goal.progress)}</span> {goal.rollup.done}/{goal.rollup.total}
+        {late > 0 && <span className="text-xs font-semibold whitespace-nowrap text-late-ink sm:hidden">{late} late</span>}
+        <span className="shrink-0 text-right text-xs whitespace-nowrap text-muted sm:w-20">
+          {goal.rollup.total > 0 && (
+            <>
+              <span className="font-semibold text-ink">{goal.rollup.done}</span> of {goal.rollup.total} done
+            </>
+          )}
         </span>
       </div>
     </>

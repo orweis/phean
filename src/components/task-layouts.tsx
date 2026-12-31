@@ -13,7 +13,7 @@ const ICONS: Record<TaskLayout, typeof KanbanSquare> = { board: KanbanSquare, ta
 /**
  * Board, Table, Projects, Timeline, Calendar and Map: one segmented control of links, so each layout
  * has its own URL and keeps the project, agent and status filters. The board is the default and has
- * no `?view=`. Projects lists them all, so it takes no filter along.
+ * no `?view=`. Projects lists them all: it keeps the filters in its URL, for the way back, and applies none.
  */
 export function TaskLayoutSwitcher({ slug, layout, query }: { slug: string; layout: TaskLayout; query: TaskQuery }) {
   const kept = carriedFilters(query);
@@ -24,7 +24,7 @@ export function TaskLayoutSwitcher({ slug, layout, query }: { slug: string; layo
         return (
           <TrackedLink
             key={key}
-            href={routes.board(slug, { ...(key === "projects" ? {} : kept), view: key === "board" ? undefined : key })}
+            href={routes.board(slug, { ...kept, view: key === "board" ? undefined : key })}
             analytics={key === layout ? undefined : { event: "tasks_layout", params: { layout: key } }}
             aria-current={key === layout ? "page" : undefined}
             title={TASK_LAYOUT_META[key].hint}
