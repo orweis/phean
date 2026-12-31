@@ -145,9 +145,12 @@ export default async function LandingPage() {
                   <ButtonLink href={start.href} variant="primary" size="lg" className="max-sm:px-5" data-cta={`hero_${start.cta}`} data-cta-location="hero">
                     {start.label}
                   </ButtonLink>
-                  <ButtonLink href="#decisions" variant="secondary" size="lg" className="max-sm:px-5" data-cta="hero_see_decisions" data-cta-location="hero">
+                  <ButtonLink href="#decisions" variant="secondary" size="lg" className="max-sm:hidden" data-cta="hero_see_decisions" data-cta-location="hero">
                     Try a decision
                   </ButtonLink>
+                  <a href="#decisions" className="px-2 py-3 font-semibold underline underline-offset-4 link sm:hidden" data-cta="hero_see_decisions" data-cta-location="hero">
+                    Try a decision
+                  </a>
                 </div>
               </div>
             </div>
@@ -170,7 +173,7 @@ export default async function LandingPage() {
                 </InfoTip>
               </div>
               <p className="mt-3 max-w-sm text-md leading-relaxed text-ink-2">
-                Open source under the MIT license. Read every line on{" "}
+                Open source, made by Or Weis. Read every line on{" "}
                 <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="font-semibold link">
                   GitHub<span className="sr-only"> (opens in a new tab)</span>
                 </a>
@@ -220,11 +223,11 @@ export default async function LandingPage() {
         </section>
 
         <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
-          <div className="relative z-10 mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-32 lg:px-12">
+          <div className="relative z-10 mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-28 lg:pt-20 lg:px-12">
             <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
               Only what needs you reaches you.
             </h2>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-dusk-muted">Each question comes with its options and a recommendation. Try three.</p>
+            <p className="mt-5 max-w-sm text-lg leading-relaxed text-dusk-ink">Each question comes with its options and a recommendation. Try three.</p>
           </div>
           <div className="night-scene overflow-hidden">
             <Art id="decisions" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
@@ -320,8 +323,8 @@ export default async function LandingPage() {
             </ol>
             <h3 className="mt-20 font-display text-3xl font-bold tracking-title text-ink">Before you connect</h3>
             <dl className="mt-6 grid gap-x-10 border-t border-rule sm:grid-cols-2 sm:gap-y-8 sm:pt-8 lg:grid-cols-3">
-              {ANSWERS.map((entry) => (
-                <Answer key={entry.question} {...entry} />
+              {ANSWERS.map((entry, index) => (
+                <Answer key={entry.question} {...entry} shown={index === 0 || index === 2} />
               ))}
             </dl>
             <p className="mt-10 text-md text-ink-2">

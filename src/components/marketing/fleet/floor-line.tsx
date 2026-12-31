@@ -22,10 +22,12 @@ export function FloorLine() {
         {STAGES.map(({ key, label, time, who, line }, index) => (
           <li key={key} data-stage={key} style={{ "--i": index } as CSSProperties} className="line-station">
             <span aria-hidden className={cx("line-lamp", key === "done" && "line-lamp-done", key === "decided" && "line-lamp-you")} />
-            <h3 className="font-display text-xl font-bold tracking-title text-ink">{label}</h3>
-            <p className="mt-1.5 text-sm text-ink-2">
-              <time className="figure">{time}</time> {who}
-            </p>
+            <div className="max-lg:flex max-lg:items-baseline max-lg:justify-between max-lg:gap-3">
+              <h3 className="font-display text-xl font-bold tracking-title text-ink">{label}</h3>
+              <p className="text-sm text-ink-2 lg:mt-1.5">
+                <time className="figure">{time}</time> {who}
+              </p>
+            </div>
             <p className="mt-1 text-md text-ink">{line}</p>
           </li>
         ))}

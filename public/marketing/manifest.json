@@ -1552,25 +1552,25 @@
       {
         "path": "/marketing/screen-desk-light-1200.avif",
         "width": 1200,
-        "height": 828,
+        "height": 860,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-light-1200.webp",
         "width": 1200,
-        "height": 828,
+        "height": 860,
         "format": "webp"
       },
       {
         "path": "/marketing/screen-desk-light-2250.avif",
         "width": 2250,
-        "height": 1552,
+        "height": 1612,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-light-2250.webp",
         "width": 2250,
-        "height": 1552,
+        "height": 1612,
         "format": "webp"
       }
     ],
@@ -1584,30 +1584,30 @@
       {
         "path": "/marketing/screen-desk-phone-light-780.avif",
         "width": 780,
-        "height": 1280,
+        "height": 1294,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-phone-light-780.webp",
         "width": 780,
-        "height": 1280,
+        "height": 1294,
         "format": "webp"
       },
       {
         "path": "/marketing/screen-desk-phone-light-1170.avif",
         "width": 1170,
-        "height": 1920,
+        "height": 1941,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-phone-light-1170.webp",
         "width": 1170,
-        "height": 1920,
+        "height": 1941,
         "format": "webp"
       }
     ],
-    "alt": "Phean’s task list on a phone, with sample data: each task with its stage, two of them marked as a decision for you.",
-    "use": "Homepage, the task list on a phone",
+    "alt": "Phean on a phone, with sample data: three agent questions waiting on you, each with its answers and the one the agent recommends.",
+    "use": "Homepage, the decision inbox on a phone",
     "ground": "light"
   },
   {
@@ -1616,25 +1616,25 @@
       {
         "path": "/marketing/screen-desk-dark-1200.avif",
         "width": 1200,
-        "height": 828,
+        "height": 860,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-dark-1200.webp",
         "width": 1200,
-        "height": 828,
+        "height": 860,
         "format": "webp"
       },
       {
         "path": "/marketing/screen-desk-dark-2250.avif",
         "width": 2250,
-        "height": 1552,
+        "height": 1612,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-dark-2250.webp",
         "width": 2250,
-        "height": 1552,
+        "height": 1612,
         "format": "webp"
       }
     ],
@@ -1648,30 +1648,30 @@
       {
         "path": "/marketing/screen-desk-phone-dark-780.avif",
         "width": 780,
-        "height": 1280,
+        "height": 1294,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-phone-dark-780.webp",
         "width": 780,
-        "height": 1280,
+        "height": 1294,
         "format": "webp"
       },
       {
         "path": "/marketing/screen-desk-phone-dark-1170.avif",
         "width": 1170,
-        "height": 1920,
+        "height": 1941,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-desk-phone-dark-1170.webp",
         "width": 1170,
-        "height": 1920,
+        "height": 1941,
         "format": "webp"
       }
     ],
-    "alt": "Phean’s task list on a phone, with sample data: each task with its stage, two of them marked as a decision for you.",
-    "use": "Homepage, the task list on a phone, in the dark appearance",
+    "alt": "Phean on a phone, with sample data: three agent questions waiting on you, each with its answers and the one the agent recommends.",
+    "use": "Homepage, the decision inbox on a phone, in the dark appearance",
     "ground": "dark"
   }
 ]

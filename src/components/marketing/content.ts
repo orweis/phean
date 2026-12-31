@@ -32,13 +32,13 @@ export const USE_CASES: UseCase[] = [
     decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release goal"],
     board: {
       ask: {
-        agent: "Builder agent",
-        task: "Split the orders table",
-        question: "Ship the migration tonight, or after the freeze?",
-        options: [{ label: "After the freeze", recommended: true }, { label: "Tonight" }],
+        agent: "Second builder",
+        task: "Rate limits for the public API",
+        question: "Count the limit by key, or by workspace?",
+        options: [{ label: "By key", recommended: true }, { label: "By workspace" }],
       },
       working: [
-        { agent: "Second builder", task: "Rate limits for the public API" },
+        { agent: "Builder agent", task: "Split the orders table" },
         { agent: "Test agent", task: "Two flaky sign-in tests" },
         { agent: "Builder agent", task: "Keys for the public API" },
       ],
@@ -79,7 +79,7 @@ export const USE_CASES: UseCase[] = [
     agents: ["Turn briefs and Slack threads into tasks", "Draft copy and variants, attached as documents", "Run tests and report what won"],
     decisions: ["Which headline goes live?", "Approve this week’s paid budget", "Which channels announce the launch? Pick any"],
     board: {
-      ask: { agent: "Copywriter agent", task: "Launch email", question: "Which subject line goes out?", options: [{ label: "The spring update" }, { label: "Stop typing tasks", recommended: true }] },
+      ask: { agent: "Design agent", task: "Three banners for the launch", question: "Which banner leads the launch?", options: [{ label: "The hill", recommended: true }, { label: "The desk" }] },
       working: [
         { agent: "Audience agent", task: "The list for the pilot group" },
         { agent: "Design agent", task: "Three banners for the launch" },
@@ -103,9 +103,9 @@ export const USE_CASES: UseCase[] = [
     board: {
       ask: {
         agent: "Finance clerk",
-        task: "Renew the design software",
-        question: "Which card does the renewal go on?",
-        options: [{ label: "Company card", recommended: true }, { label: "Team card" }],
+        task: "Reconcile November invoices",
+        question: "One invoice is 40 over. Pay it or query it?",
+        options: [{ label: "Query it", recommended: true }, { label: "Pay it" }],
       },
       working: [
         { agent: "Finance clerk", task: "Reconcile November invoices" },

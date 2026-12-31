@@ -5,9 +5,9 @@ import { useId, useState } from "react";
 
 import { cx } from "@/lib/cx";
 
-/** One question and its answer, in a <dl>. A phone shows the questions alone, and each opens at a tap. */
-export function Answer({ question, answer }: { question: string; answer: string }) {
-  const [open, setOpen] = useState(false);
+/** One question and its answer, in a <dl>. A phone folds the answers but the ones `shown`, and each opens at a tap. */
+export function Answer({ question, answer, shown = false }: { question: string; answer: string; shown?: boolean }) {
+  const [open, setOpen] = useState(shown);
   const id = useId();
   return (
     <div className="max-sm:border-b max-sm:border-rule">

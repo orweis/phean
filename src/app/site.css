@@ -45,8 +45,10 @@
     height: clamp(17rem, 38vw, 46rem);
     margin-block: -1rem 2rem;
 
+    /* The words, the queue and the question fit one screen together. */
     @media (width >= 64rem) {
-      margin-top: -5.5rem;
+      height: clamp(22rem, 32vw, 32rem);
+      margin-top: -6.5rem;
     }
 
     mask-image: linear-gradient(transparent, black 24%, black 78%, transparent);
@@ -1360,21 +1362,6 @@
       margin: 0;
     }
 
-    /* On a phone it opens below the hill, and points up at the stone it came from. */
-    @media (width < 48rem) {
-      &::before {
-        content: "";
-        position: absolute;
-        top: -0.4375rem;
-        right: calc(23vw - 1.5rem);
-        width: 1rem;
-        height: 1rem;
-        border-radius: 0.25rem 0 0;
-        background: inherit;
-        rotate: 45deg;
-      }
-    }
-
     @media (width >= 64rem) {
       &::after {
         content: "";
@@ -1572,7 +1559,7 @@
 
   .line-stations {
     display: grid;
-    gap: 1.75rem;
+    gap: 1.125rem;
     margin-top: 2rem;
 
     @media (width >= 64rem) {
@@ -1592,7 +1579,7 @@
       top: 1.25rem;
       left: 0.5625rem;
       width: 0.25rem;
-      height: calc(100% + 1.75rem);
+      height: calc(100% + 1.125rem);
       border-radius: 9px;
       background: var(--color-rule);
     }
@@ -1658,7 +1645,7 @@
     margin-inline: auto;
 
     @media (width >= 64rem) {
-      margin-top: -5rem;
+      margin-top: -7rem;
     }
   }
 

@@ -24,7 +24,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   await page.keyboard.press("Home");
   await expect(tabs.getByRole("tab", { name: "Software factories" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Coding agents in parallel");
-  await expect(page.getByRole("tabpanel")).toContainText("Ship the migration tonight, or after the freeze?");
+  await expect(page.getByRole("tabpanel")).toContainText("Count the limit by key, or by workspace?");
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Founders & chiefs of staff" })).toBeFocused();
   await page.keyboard.press("Home");
