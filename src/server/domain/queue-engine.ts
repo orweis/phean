@@ -1,10 +1,11 @@
-import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, isNull, max, or, sql, type SQL } from "drizzle-orm";
 
 import type { InputRequest } from "@/lib/agent-sessions";
 import { isOpenTaskStatus, LIVE_RUN_STATUSES, OPEN_TASK_STATUSES, PLAN_REASON_META, type PlanReason, type TaskStatus } from "@/lib/domain";
 import { subtreeIds } from "@/lib/goal-tree";
 import { DAY_MS } from "@/lib/dates";
 import { truncate } from "@/lib/format";
+import { RECORD_KINDS, RECORD_REASON, type RecordClock, type RecordKind } from "@/lib/goal-records";
 import { allowanceOf } from "@/lib/usage";
 import {
   BACKUP_AFTER_NUDGES,
@@ -23,7 +24,7 @@ import {
 } from "@/lib/queues";
 
 import type { Db } from "../db/client";
-import { events, goals, organization, pipelineRuns, queueItems, queues, queueWorkers, realtimeStreams, tasks, webhooks, type NewsSeen, type QueueItemRow, type QueueRow, type QueueWorkerRow } from "../db/schema";
+import { agents as agentRows, events, goals, organization, pipelineRuns, queueItems, queueMessages, queueRecords, queues, queueWorkers, realtimeStreams, tasks, webhooks, type NewsSeen, type QueueItemRow, type QueueRow, type QueueWorkerRow } from "../db/schema";
 import type { QueueSignal } from "../queues/trigger";
 import { listAgents, type ListedAgent } from "./agents";
 import { inTenant, inTransaction, tenantRow, type Ctx, type Tenant } from "./context";
@@ -121,6 +122,31 @@ const canWork = (agent: ListedAgent | undefined) => Boolean(agent?.live && agent
 /** The orchestrators that can plan now, the queue's own before its backup. */
 export function plannersOf(queue: Pick<QueueRow, "orchestratorAgentId" | "backupAgentId">, agents: Agents): string[] {
   return [queue.orchestratorAgentId, queue.backupAgentId].filter((id): id is string => id !== null && canWork(agents.get(id)));
+}
+
+/** Whether the acting agent plans this queue: its orchestrator or backup, or the agent one of them is a sub-agent of. Their own sub-agents only work. */
+export async function plansQueue(ctx: Ctx, queue: Pick<QueueRow, "orchestratorAgentId" | "backupAgentId">): Promise<boolean> {
+  if (ctx.actor.type !== "agent") return false;
+  const planners = [queue.orchestratorAgentId, queue.backupAgentId].filter((id) => id !== null);
+  if (planners.includes(ctx.actor.id)) return true;
+  if (planners.length === 0) return false;
+  const parents = await ctx.db.select({ id: agentRows.parentAgentId }).from(agentRows).where(and(inTenant(ctx, agentRows), inArray(agentRows.id, planners)));
+  return parents.some((parent) => parent.id === ctx.actor.id);
+}
+
+/** How often each review is written, and when each was last asked for. */
+export function recordTimes(queue: Pick<QueueRow, "statusEvery" | "retroEvery" | "strategyEvery" | "recordsAsked">): Pick<RecordClock, "every" | "asked"> {
+  const asked = Object.entries(queue.recordsAsked).map(([kind, at]) => [kind, new Date(at)]);
+  return { every: { status: queue.statusEvery, retro: queue.retroEvery, strategy: queue.strategyEvery }, asked: Object.fromEntries(asked) as RecordClock["asked"] };
+}
+
+/** When each review was last written, and since when a person's message has no answer. */
+async function heardLast(ctx: Ctx, queueId: string): Promise<{ last: Partial<Record<RecordKind, Date>>; messagedAt: Date | null }> {
+  const [written, [message]] = await Promise.all([
+    ctx.db.select({ kind: queueRecords.kind, at: max(queueRecords.createdAt) }).from(queueRecords).where(and(inTenant(ctx, queueRecords), eq(queueRecords.queueId, queueId))).groupBy(queueRecords.kind),
+    ctx.db.select({ by: queueMessages.createdByType, at: queueMessages.createdAt }).from(queueMessages).where(and(inTenant(ctx, queueMessages), eq(queueMessages.queueId, queueId))).orderBy(desc(queueMessages.createdAt), desc(queueMessages.id)).limit(1),
+  ]);
+  return { last: Object.fromEntries(written.flatMap(({ kind, at }) => (at ? [[kind, at]] : []))), messagedAt: message?.by === "user" ? message.at : null };
 }
 
 /** What may change the plan when it is about the queue's own tasks and goals. */
@@ -267,7 +293,7 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     completedAt: tasks.completedAt,
   };
   const agents = known ?? (await agentsById(ctx));
-  const [taskRows, goalRows, hierarchy, workers, spentToday, plans] = await Promise.all([
+  const [taskRows, goalRows, hierarchy, workers, spentToday, plans, heard] = await Promise.all([
     ctx.db
       .select({ item: queueItems, task: taskFacts })
       .from(queueItems)
@@ -283,6 +309,7 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     ctx.db.select().from(queueWorkers).where(and(inTenant(ctx, queueWorkers), eq(queueWorkers.queueId, queue.id))).orderBy(asc(queueWorkers.createdAt), asc(queueWorkers.agentId)),
     spendByAgent(ctx, queue.id, dayStart(now)),
     loadPlans(ctx, agents),
+    heardLast(ctx, queue.id),
   ]);
 
   const openIds = taskRows.filter(({ task }) => isOpenTaskStatus(task.status)).map(({ task }) => task.id);
@@ -374,6 +401,8 @@ export async function loadQueue(ctx: Ctx, queue: QueueRow, now = new Date(), kno
     })),
     goals: chased.filter(({ goal }) => goal.status === "active").map(({ goal, openTasks }) => ({ goalId: goal.id, openTasks })),
     news: new Set(news.map((entry) => entry.reason)),
+    records: { ...recordTimes(queue), last: heard.last },
+    messagedAt: heard.messagedAt,
   };
   return { queue, agents, open, closed, goals: chased, workers, spentToday, news, newsThrough: through, state };
 }
@@ -435,6 +464,8 @@ export async function pulseQueue(ctx: Ctx, queueId: string, now = new Date(), kn
       recordEvent(phean, { action, entityType: "queue", entityId: queue.id, summary, data: { queueId: queue.id, toAgentId, ...data } });
 
     const fresh = planReasons(state, now);
+    const owed = RECORD_KINDS.filter((kind) => fresh.includes(RECORD_REASON[kind]));
+    if (owed.length) patch.recordsAsked = { ...queue.recordsAsked, ...Object.fromEntries(owed.map((kind) => [kind, now.toISOString()])) };
     // A request stays open until a pass answers it; reasons that come up meanwhile join it.
     const reasons = [...new Set([...queue.planReasons, ...fresh])];
     const asked: PlanReason[] = [];

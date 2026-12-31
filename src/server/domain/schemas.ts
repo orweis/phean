@@ -50,6 +50,7 @@ import { DOCUMENT_FORMATS } from "@/lib/documents";
 import { CONVERSATION_FILTERS, DEFAULT_INVITE_DAYS, DEFAULT_INVITE_TOPICS, INVITE_TOKEN_PREFIX, MESSAGING_LIMITS, OFF_TOPIC_ACTIONS, TOPIC_KEY_PATTERN } from "@/lib/agent-messaging";
 import { cronProblem, definitionProblems, isTimeZone as isZone, normalizeDefinition, PIPELINE_ID_PATTERN, PIPELINE_LIMITS } from "@/lib/pipelines";
 import { COMMS_ENABLED } from "@/lib/features";
+import { CONFIDENCES, OUTLOOKS, RECORD_CADENCES, RECORD_KINDS, RECORD_LIMITS, SLOW_CADENCES, BELIEF_VERDICTS } from "@/lib/goal-records";
 import { QUEUE_LIMITS } from "@/lib/queues";
 import { TIMELINE_WINDOWS } from "@/lib/timeline";
 import { USAGE_CADENCES, USAGE_LIMITS, USAGE_UNITS } from "@/lib/usage";
@@ -1241,6 +1242,9 @@ export const UpdateQueueInput = z.object({
   answers: z.enum(QUEUE_ANSWERS).optional(),
   watchWorkspace: z.stringbool().or(z.boolean()).optional(),
   reviewMinutes: z.coerce.number().pipe(z.literal(QUEUE_REVIEW_MINUTES)).optional(),
+  statusEvery: z.enum(RECORD_CADENCES).optional(),
+  retroEvery: z.enum(SLOW_CADENCES).optional(),
+  strategyEvery: z.enum(SLOW_CADENCES).optional(),
   quietMinutes: z.coerce.number().int().min(10).max(10_080).optional(),
   maxActive: maxActive.nullable().optional(),
   dailyTokens: dailyTokens.nullable().optional(),
@@ -1259,6 +1263,9 @@ export const EditQueueInput = z.object({
   answers: z.enum(QUEUE_ANSWERS).optional().describe("What the orchestrator may answer. You may only narrow it"),
   watchWorkspace: z.boolean().optional().describe("Whether new tasks, goals and decisions anywhere in the workspace call for a look, or only the queue's own work"),
   reviewMinutes: z.literal(QUEUE_REVIEW_MINUTES).optional().describe("The longest it goes without a planning pass"),
+  statusEvery: z.enum(RECORD_CADENCES).optional().describe("How often the orchestrator writes a status"),
+  retroEvery: z.enum(SLOW_CADENCES).optional().describe("How often it holds a retro"),
+  strategyEvery: z.enum(SLOW_CADENCES).optional().describe("How often it reviews the strategy"),
   quietMinutes: z.number().int().min(10).max(10_080).optional().describe("A task with no sign of work for this long has gone quiet"),
   maxActive: maxActive.optional().describe("Tasks under way at once, across every worker. You may set or lower it, not raise it"),
   dailyTokens: dailyTokens.optional().describe("Tokens a day, across every worker. You may set or lower it, not raise it"),
@@ -1326,6 +1333,61 @@ export const SaveUsageReportingInput = z.object({
   note: z.string().trim().max(USAGE_LIMITS.note).default(""),
 });
 
+// The orchestrator's reviews (docs/queues/REVIEWS.md)
+const line = z.string().trim().min(1).max(RECORD_LIMITS.line);
+const lines = z.array(line).max(RECORD_LIMITS.list).default([]);
+const paragraph = z.string().trim().min(1).max(RECORD_LIMITS.paragraph);
+const headline = z.string().trim().min(1).max(RECORD_LIMITS.headline).describe("The one sentence to read if they read nothing else");
+const day = isoDate.nullable().default(null);
+const swotPart = z.array(line).max(RECORD_LIMITS.swot).default([]);
+export const StatusInput = z.object({
+  headline,
+  outlook: z.enum(OUTLOOKS).describe("Whether the goal will be met as things stand"),
+  progress: z.number().int().min(0).max(100).describe("How far along the goal is, in percent, by outcome and not by tasks closed"),
+  done: lines.describe("What was done since the last status, as results"),
+  next: lines.describe("What happens next, in order"),
+  milestones: z.array(z.object({ title: line, by: day.describe("When you expect it, as YYYY-MM-DD"), done: z.boolean().default(false) })).max(RECORD_LIMITS.list).default([]).describe("The key steps on the way, those reached included"),
+  estimate: z
+    .object({ earliest: day, likely: day, latest: day, confidence: z.enum(CONFIDENCES), basis: line.describe("What the dates rest on: the pace so far, what is left, who is waited for") })
+    .nullable()
+    .default(null)
+    .describe("When the goal is reached; null when nothing supports a date yet"),
+  predictions: lines.describe("What you expect to happen, so that it can be checked later"),
+  swot: z.object({ strengths: swotPart, weaknesses: swotPart, opportunities: swotPart, threats: swotPart }).prefault({}).describe("One to three short points each"),
+});
+const score = { score: z.number().int().min(1).max(10), why: line.describe("What it rests on") };
+export const RetroInput = z.object({
+  headline,
+  scores: z.object({
+    orchestrator: z.object(score).describe("Your own work"),
+    team: z.object(score),
+    workers: z.array(z.object({ agent: agentRef, ...score })).max(RECORD_LIMITS.workers).default([]).describe("Each worker that worked since the last retro"),
+  }),
+  wentWell: lines,
+  wentBadly: lines,
+  lessons: z
+    .array(z.object({ for: z.string().trim().min(1).max(LIMITS.ref).describe('"orchestrator" (you), "team" (every worker), or one worker by name or id'), text: line.describe("What to do from now on, as an instruction"), because: line.describe("What happened that shows it") }))
+    .max(RECORD_LIMITS.list)
+    .default([])
+    .describe("What changes from now on. Applied at once"),
+  dropLessons: z.array(z.object({ lessonId: z.string().trim().min(1), reason: line })).max(50).default([]).describe("Active lessons that no longer hold, or that a new one replaces"),
+});
+export const StrategyInput = z.object({
+  headline,
+  vision: paragraph.describe("What the world looks like once this goal is reached, concretely enough to steer by"),
+  ahead: z.array(z.object({ when: z.string().trim().min(1).max(40).describe('A horizon: "This week", "By March"'), what: line })).max(RECORD_LIMITS.list).default([]).describe("The plan from here, nearest first"),
+  directions: z.array(z.object({ title: z.string().trim().min(1).max(LIMITS.linkTitle), why: line, firstStep: line.describe("The smallest step that tests it") })).max(5).default([]).describe("New ways to reach the goal, not more of the same"),
+  opposite: z
+    .array(z.object({ belief: line.describe("Something the plan rests on"), opposite: line.describe("The strongest case that the reverse is true"), evidence: line.describe("What speaks for each side"), verdict: z.enum(BELIEF_VERDICTS) }))
+    .max(5)
+    .default([])
+    .describe("Ipcha mistabra: consider the opposite"),
+});
+export const WriteRecordInput = z.object({ queueId, status: StatusInput.optional(), retro: RetroInput.optional(), strategy: StrategyInput.optional() });
+export const ListRecordsInput = z.object({ queueId, kind: z.enum(RECORD_KINDS).optional().describe("Only this kind"), limit: z.number().int().min(1).max(50).default(10).describe("How many, latest first") });
+export const LessonRefInput = z.object({ queueId, lessonId: z.string().trim().min(1), active: z.stringbool().or(z.boolean()) });
+export const QueueMessageInput = z.object({ queueId, text: z.string().trim().min(1).max(RECORD_LIMITS.message) });
+
 const refOrTask = z.string().trim().min(1).max(LIMITS.ref).describe("A task id, or the ref of a task created in this call");
 const placing = {
   needs: skills.optional().describe("Skills a worker needs for it"),
@@ -1340,6 +1402,7 @@ export const PlanQueueInput = z.object({
   queueId,
   asOf: z.iso.datetime({ offset: true }).optional().describe("get_queue's asOf, so nothing that happened while you planned is missed"),
   summary: z.string().trim().min(1).max(LIMITS.queueSummary).describe("What you changed and why, in a few sentences people read on the queue's page"),
+  status: StatusInput.optional().describe("Where the goal stands after this pass. Send it when get_queue owes one"),
   create: many(
     z.object({
       ref: z.string().trim().min(1).max(40).optional().describe("A handle for waitsFor and order in this call"),

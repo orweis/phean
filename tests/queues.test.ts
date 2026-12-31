@@ -67,6 +67,8 @@ beforeEach(async () => {
     ],
   });
   queueId = queue.id;
+  // The reviews have tests of their own (goal-records.test.ts).
+  await testDb.db.update(queues).set({ statusEvery: "off", retroEvery: "off", strategyEvery: "off" }).where(eq(queues.id, queueId));
   await listen(ws.scout.agentId, ws.closer.agentId, grok.actor.id);
 });
 

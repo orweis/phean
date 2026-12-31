@@ -313,9 +313,10 @@ export const QUEUE_ITEM_STATE_META: Record<QueueItemState, EnumMeta> = {
 };
 
 /** Why a queue wants a planning pass from its orchestrator, in the order they are told: what holds work up first. */
-export const PLAN_REASONS = ["question", "stuck", "quiet", "untaken", "goal_idle", "running_low", "due", "decision", "pipeline", "results", "new_work", "incoming", "guidance_changed", "interval"] as const;
+export const PLAN_REASONS = ["message", "question", "stuck", "quiet", "untaken", "goal_idle", "running_low", "due", "decision", "pipeline", "results", "new_work", "incoming", "guidance_changed", "interval", "status_due", "retro_due", "strategy_due"] as const;
 export type PlanReason = (typeof PLAN_REASONS)[number];
 export const PLAN_REASON_META: Record<PlanReason, EnumMeta> = {
+  message: { label: "A person wrote to you", tone: "neutral" },
   question: { label: "An agent has a question", tone: "neutral" },
   stuck: { label: "A task is stuck", tone: "neutral" },
   quiet: { label: "A task went quiet", tone: "neutral" },
@@ -330,6 +331,9 @@ export const PLAN_REASON_META: Record<PlanReason, EnumMeta> = {
   incoming: { label: "Something new in the workspace", tone: "neutral" },
   guidance_changed: { label: "The guidance changed", tone: "neutral" },
   interval: { label: "Time for a regular look", tone: "neutral" },
+  status_due: { label: "A status is due", tone: "neutral" },
+  retro_due: { label: "A retro is due", tone: "neutral" },
+  strategy_due: { label: "A strategy review is due", tone: "neutral" },
 };
 
 /**
@@ -420,7 +424,7 @@ export function slugify(name: string): string {
 /** `fresh` is the inbox's sky; `warning` is the ember of what waits on a person; `accent` the ember badge. */
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "accent" | "fresh";
 
-interface EnumMeta {
+export interface EnumMeta {
   label: string;
   tone: Tone;
 }

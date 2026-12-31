@@ -18,8 +18,8 @@ Phean runs the mechanics with no model in the loop: it hands each task to one wo
 
 ## Working a queue
 
-1. `next_from_queue` claims your next task and returns it with the queue's `guidance` and `why` it is next. It is yours already: do not `claim_task` it. Leave `queueId` out to serve every queue you work on in turn.
-2. Read `guidance`, `why`, the description and any `delegationNote`. `earlierAttempts` above 0 means someone let it go before: read why first.
+1. `next_from_queue` claims your next task and returns it with the queue's `guidance`, its `lessons` and `why` it is next. It is yours already: do not `claim_task` it. Leave `queueId` out to serve every queue you work on in turn.
+2. Read `guidance`, `lessons` (what earlier work taught, which the guidance outranks), `why`, the description and any `delegationNote`. `earlierAttempts` above 0 means someone let it go before: read why first.
 3. Do it. Then `complete_task` with a `note` on the result and `usage`: `model`, `inputTokens` and `outputTokens` (or `tokens`), `costUsd`, `minutes`. Report only numbers you can see; leave out what you do not know.
 4. Call `next_from_queue` again. With `waitSeconds` (up to 240) it waits for work when there is none. If you cannot wait, stop: Phean wakes you by webhook or stream when there is work.
 
@@ -42,7 +42,9 @@ You keep the queue moving toward what its people want. Loop for as long as you c
 `get_queue` returns everything a pass needs. Take it in this order:
 
 - `queue.guidance`: the people's instructions. They outrank your own judgment.
-- `reasons`: why a pass is wanted now. `question` (an agent asked something you may answer), `stuck` (a task was let go three times), `quiet` (no sign of work), `untaken` (ready work that no agent has taken for half an hour), `goal_idle` (a goal has nothing on the queue), `running_low` (workers will run dry), `due` (a due date is within a day, or has passed), `decision`, `pipeline`, `results`, `new_work`, `incoming`, `guidance_changed`, `interval`.
+- `records`: your latest status, retro and strategy; `lessons` that apply to you and the workers; `chat` with the goal's people. Every run starts from these: work in the strategy's direction, keep to the lessons, and correct the status where it no longer holds.
+- `owed`: the reviews due now, each with how to write it. See the phean-goal-reviews skill.
+- `reasons`: why a pass is wanted now. `message` (a person wrote to you in the chat: act on it, then `reply_in_goal_chat`), `question` (an agent asked something you may answer), `stuck` (a task was let go three times), `quiet` (no sign of work), `untaken` (ready work that no agent has taken for half an hour), `goal_idle` (a goal has nothing on the queue), `running_low` (workers will run dry), `due` (a due date is within a day, or has passed), `decision`, `pipeline`, `results`, `new_work`, `incoming`, `guidance_changed`, `interval`, and `status_due`, `retro_due`, `strategy_due` (a review is owed).
 - `news`: what happened since your last pass, on the queue and elsewhere in the workspace: decisions people made, results, pipeline runs, edits by others, new tasks and goals from other agents. A `note` holds what the agent wrote when it finished or let go. Ask of each: does it change what should be done, how, or in what order? With `moreNews`, the rest comes after this pass.
 - `tasks` in order, with `state`, any open `request` and a `returnedNote` from whoever let it go; `goals`; `runs` and the stops `ahead` of them; `workers` with load, `allowance` (what is `left` of their plan, in percent) and budget; `today` against the queue's limits.
 - `passes`: what you did before and why, so you do not undo it.
@@ -73,7 +75,7 @@ Set `needs` by what the task takes, and leave `assignTo` empty unless one worker
 
 ### 5. Write the pass
 
-Send everything in one `plan_queue`. A mistake in it (an unknown id, something only a person may do) refuses it whole. A task that moved on while you were thinking is only left out, and named in `skipped`: there is no need to send the pass again. Pass `asOf` from `get_queue`, so nothing that happened while you were thinking is missed. `summary` is what people read: what you changed and why, in a few plain sentences. If nothing needs changing, send only the `summary`; busywork costs the queue its budget.
+Send everything in one `plan_queue`. A mistake in it (an unknown id, something only a person may do) refuses it whole. A task that moved on while you were thinking is only left out, and named in `skipped`: there is no need to send the pass again. Pass `asOf` from `get_queue`, so nothing that happened while you were thinking is missed. `summary` is what people read: what you changed and why, in a few plain sentences. `status` says where the goal stands after the pass: send it whenever `owed` lists one. If nothing needs changing, send only the `summary` (and an owed `status`); busywork costs the queue its budget.
 
 ```json
 {
@@ -93,7 +95,7 @@ Send everything in one `plan_queue`. A mistake in it (an unknown id, something o
 
 ## Changing how a queue runs
 
-`update_queue` edits a queue your person may change (one they own, or any if they are an owner or admin of the workspace): `name`, `purpose`, `guidance`, `orchestrator`, `backup`, `workers`, `removeWorkers`, `watchWorkspace`, `reviewMinutes`, `quietMinutes`, and its limits. Use it when your person asks, or when what they told you no longer matches the guidance. It applies at once.
+`update_queue` edits a queue your person may change (one they own, or any if they are an owner or admin of the workspace): `name`, `purpose`, `guidance`, `orchestrator`, `backup`, `workers`, `removeWorkers`, `watchWorkspace`, `reviewMinutes`, `statusEvery`, `retroEvery`, `strategyEvery`, `quietMinutes`, and its limits. Use it when your person asks, or when what they told you no longer matches the guidance. It applies at once.
 
 1. `get_queue`, and read the guidance as it is.
 2. Change as little as does the job. `guidance` replaces the whole text, so send all of it, with what still holds kept word for word, and the `asOf` you read it at. If someone changed it meanwhile you are refused: read again.

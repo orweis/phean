@@ -62,6 +62,7 @@ import type { MeetingLinks } from "../domain/meeting-links";
 import { acceptRoundTimes, callOffRound, getRound, listOpeningsForAgent, offerRoundTimes, startRound } from "../domain/opening-rounds";
 import { getSchedulingAgent, schedulingDuty, setSchedulingAgent } from "../domain/scheduling-agent";
 import { answerSchedulingRequest, createOpeningsPage, listSchedulingRequests, reportAvailability, updateOpeningsPage } from "../domain/openings";
+import { readRecords, replyInChat, writeRecord } from "../domain/queue-records";
 import { addToQueue, defineQueue, editQueue, getQueue, listQueues, nextFromQueue, planQueue } from "../domain/queues";
 import { getUsage, myUsageReporting, reportUsage } from "../domain/agent-usage";
 import { fenced, goalTreeMermaid, kanbanMermaid, pipelineMermaid, timelineMermaid } from "./views";
@@ -672,7 +673,7 @@ export const TOOLS: readonly PheanTool[] = [
     name: "get_queue",
     title: "Get queue",
     description:
-      "One queue whole, which is what its orchestrator plans from: the guidance, the reasons a pass is wanted, news (what happened since the last pass, here and in the workspace), tasks in order with their state and open questions (request: mayAnswer says whether you may answer), goals (idle: nothing on the queue serves it; notQueued: tasks filed under it that are elsewhere), pipeline runs on its work with what is ahead, workers with their load, budget and quota, limits, past passes, and what was taken off. Pass its asOf to plan_queue. As the orchestrator, waitSeconds holds the answer until a pass is wanted, so you can loop: get_queue, think, plan_queue, again.",
+      "One queue whole, which is what its orchestrator plans from: the guidance, the reasons a pass is wanted, news (what happened since the last pass, here and in the workspace), tasks in order with their state and open questions (request: mayAnswer says whether you may answer), goals (idle: nothing on the queue serves it; notQueued: tasks filed under it that are elsewhere), pipeline runs on its work with what is ahead, workers with their load, budget and quota, limits, past passes, what was taken off, and the reviews: records (the latest status, retro and strategy), lessons that apply, chat with its people, and owed (reviews due now, each with how to write it). Pass its asOf to plan_queue. As the orchestrator, waitSeconds holds the answer until a pass is wanted, so you can loop: get_queue, think, plan_queue, again.",
     readOnly: true,
     service: getQueue,
   }),
@@ -702,15 +703,37 @@ export const TOOLS: readonly PheanTool[] = [
     name: "next_from_queue",
     title: "Next from queue",
     description:
-      "Take your next task from a Smart Queue: the top one that fits your skills, already claimed for you (do not claim_task it again), with the queue's guidance and why it is next. Leave queueId out to serve every queue you work on in turn. Do it, then complete_task with usage (what it cost), and call this again; waitSeconds waits for work when there is none, and Phean wakes you (reason queue_work) when some appears. handedOut null says why in nothing, and underWay lists what you already have. Pass plans when you can see how much of your own limits is used, so the work moves to other agents before you run out.",
+      "Take your next task from a Smart Queue: the top one that fits your skills, already claimed for you (do not claim_task it again), with the queue's guidance, lessons from its retros, and why it is next. Leave queueId out to serve every queue you work on in turn. Do it, then complete_task with usage (what it cost), and call this again; waitSeconds waits for work when there is none, and Phean wakes you (reason queue_work) when some appears. handedOut null says why in nothing, and underWay lists what you already have. Pass plans when you can see how much of your own limits is used, so the work moves to other agents before you run out.",
     service: nextFromQueue,
   }),
   serviceTool({
     name: "plan_queue",
     title: "Plan queue",
     description:
-      "One planning pass over a queue you orchestrate (a mistake refuses it whole; tasks that moved on since get_queue are left out and named in skipped): create tasks (the next steps of a goal), add existing tasks and goals, update them (sharpen the title, addContext, priority, needs, assignTo, waitsFor, hold), answer agents' questions, requeue work from an agent that is stuck, quiet or gone (assignTo another), retire what is obsolete, remove without dropping, addWorkers (your own sub-agents, from create_subagent), and set the order from the top. Every change is optional except summary, which people read: what you changed and why. Pass get_queue's asOf. What a person pinned or holds stays as it is. A pass that finds nothing to change is a good pass: send only the summary.",
+      "One planning pass over a queue you orchestrate (a mistake refuses it whole; tasks that moved on since get_queue are left out and named in skipped): create tasks (the next steps of a goal), add existing tasks and goals, update them (sharpen the title, addContext, priority, needs, assignTo, waitsFor, hold), answer agents' questions, requeue work from an agent that is stuck, quiet or gone (assignTo another), retire what is obsolete, remove without dropping, addWorkers (your own sub-agents, from create_subagent), set the order from the top, and pass status, where the goal stands after it, when get_queue owes one. Every change is optional except summary, which people read: what you changed and why. Pass get_queue's asOf. What a person pinned or holds stays as it is. A pass that finds nothing to change is a good pass: send only the summary.",
     service: planQueue,
+  }),
+  serviceTool({
+    name: "write_goal_record",
+    title: "Write goal record",
+    description:
+      "For the orchestrator of a goal: keep a review of it, which people read on the goal's page and you get back on every later run. status: where it stands (outlook, progress, done, next, milestones, estimate, predictions, a short SWOT). retro: what you learned (scores from 1 to 10 for yourself, each worker and the team, what went well and badly, lessons that apply at once to you, the team or one worker, and dropLessons that no longer hold). strategy: the longer view (vision, the plan ahead, new directions, and the opposite of what the plan rests on). get_queue's owed says which are due and how to write each. At the end of a run, pass the status to plan_queue instead. A mistake refuses the whole call. The phean-goal-reviews skill has examples.",
+    service: writeRecord,
+  }),
+  serviceTool({
+    name: "get_goal_records",
+    title: "Get goal records",
+    description:
+      "A goal's past reviews (status, retro, strategy), latest first, with its active lessons and facts: what Phean counted since the last retro, by worker (done, let go, taken back, questions asked, tokens) and for the orchestrator (runs, changes, how often a person overruled it). Read it before a retro.",
+    readOnly: true,
+    service: readRecords,
+  }),
+  serviceTool({
+    name: "reply_in_goal_chat",
+    title: "Reply in goal chat",
+    description:
+      "For the orchestrator of a goal: answer what a person wrote in its chat (get_queue's chat; the reason message). Do what they ask first, with your usual tools, then say what you did, or why not. mayChange false means the writer cannot change the goal: weigh it as a request.",
+    service: replyInChat,
   }),
   serviceTool({
     name: "report_usage",

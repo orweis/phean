@@ -58,6 +58,7 @@ import {
   updatePipeline,
   updateRun,
 } from "@/server/domain/pipelines";
+import { messageOrchestrator, setLesson } from "@/server/domain/queue-records";
 import {
   addQueueTask,
   addToQueue,
@@ -160,6 +161,9 @@ export const saveUsageReportingAction = tenantAction(saveUsageReporting, { succe
 export const defineQueueAction = tenantAction(defineQueue, { redirectTo: (queue, ctx) => routes.queue(ctx.tenant.slug, queue.id, { view: "settings" }) });
 export const updateQueueAction = tenantAction(updateQueue, { success: "Saved. The orchestrator plans by it from its next pass." });
 export const setQueueStatusAction = tenantAction(setQueueStatus, { success: (queue) => `“${queue.name}” is now ${QUEUE_STATUS_META[queue.status].label.toLowerCase()}.` });
+export const setLessonAction = tenantAction(setLesson, { success: "Saved." });
+export const messageOrchestratorAction = tenantAction(messageOrchestrator, { success: "Sent." });
+
 // Openings
 export const setSchedulingAgentAction = tenantAction(setSchedulingAgent, { success: "Saved." });
 export const createOpeningsPageAction = tenantAction(createOpeningsPage, { redirectTo: (page, ctx) => routes.openingsPage(ctx.tenant.slug, page.id) });

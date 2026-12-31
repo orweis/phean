@@ -281,6 +281,13 @@
       "when": 1798672710659,
       "tag": "0039_openings_moved_from",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798726550647,
+      "tag": "0040_goal_reviews",
+      "breakpoints": true
     }
   ]
 }

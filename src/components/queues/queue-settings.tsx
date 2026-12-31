@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { removeQueueWorkerAction, saveQueueWorkerAction, updateQueueAction } from "@/app/w/[slug]/actions";
 import { LIMITS, QUEUE_ANSWERS, QUEUE_ANSWERS_META, QUEUE_REVIEW_MINUTES } from "@/lib/domain";
 import { formatDuration, pluralize, timeAgo } from "@/lib/format";
+import { cadencesOf, RECORD_CADENCE_META, RECORD_KINDS, type RecordKind } from "@/lib/goal-records";
 import { describeParts, formatTokens, MICROS, QUEUE_LIMITS, WORKER_BLOCK_LABEL } from "@/lib/queues";
 import type { EventParams } from "@/lib/analytics";
 import type { QueueEdit, QueueView, QueueWorkerView } from "@/server/domain/queues";
@@ -175,6 +176,38 @@ function WorkersCard({ view, slug, agents, canManage }: { view: QueueView; slug:
   );
 }
 
+const REVIEW_FIELDS: Record<RecordKind, { name: "statusEvery" | "retroEvery" | "strategyEvery"; label: string; hint: string }> = {
+  status: { name: "statusEvery", label: "Status", hint: "Progress, what is next, when it will be done." },
+  retro: { name: "retroEvery", label: "Retro", hint: "Scores, and lessons applied from the next task on." },
+  strategy: { name: "strategyEvery", label: "Strategy", hint: "The bigger picture, new directions, the case against the plan." },
+};
+
+/** How often the orchestrator steps back, one frequency for each review. */
+function ReviewsCard({ form, queue }: { form: Omit<SettingsFormProps, "section" | "values" | "children">; queue: QueueView["queue"] }) {
+  const every = Object.fromEntries(RECORD_KINDS.map((kind) => [REVIEW_FIELDS[kind].name, queue[REVIEW_FIELDS[kind].name]]));
+  return (
+    <Card>
+      <CardHeader title="Reviews" description="What the orchestrator writes when it steps back from planning. It reads the latest of each on every run. A retro or a strategy takes a run of its own, so more often costs more." />
+      <CardBody>
+        <SettingsForm {...form} section="reviews" values={every}>
+          <div className="space-y-4">
+            {RECORD_KINDS.map((kind) => {
+              const { name, label, hint } = REVIEW_FIELDS[kind];
+              return (
+                <Field key={kind} label={label} htmlFor={`review-${kind}`} hint={hint}>
+                  <Select id={`review-${kind}`} name={name} defaultValue={queue[name]}>
+                    {enumOptions(cadencesOf(kind), RECORD_CADENCE_META)}
+                  </Select>
+                </Field>
+              );
+            })}
+          </div>
+        </SettingsForm>
+      </CardBody>
+    </Card>
+  );
+}
+
 /** The latest changes to these settings, by people and agents, and the guidance each replaced. */
 function ChangesCard({ edits, slug, queueId, guidance, canManage }: { edits: readonly QueueEdit[]; slug: string; queueId: string; guidance: string; canManage: boolean }) {
   return (
@@ -301,6 +334,7 @@ export function QueueSettings({ view, slug, agents, edits }: { view: QueueView; 
             </SettingsForm>
           </CardBody>
         </Card>
+        <ReviewsCard form={form} queue={queue} />
         <WorkersCard view={view} slug={slug} agents={agents} canManage={canManage} />
         <Card>
           <CardHeader title="Limits" description="Across every worker. Once one is reached nothing more goes out; work under way goes on. Daily budgets start again at 00:00 UTC." />

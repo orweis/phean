@@ -104,6 +104,7 @@ import { callOffRound, getRound, listRounds, startRound } from "@/server/domain/
 import { getSchedulingAgent, setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { getOpeningsBrand, setOpeningsBrand } from "@/server/domain/openings-brand";
 import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, publicPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
+import { listRecords, messageOrchestrator, readRecords, replyInChat, setLesson, writeRecord } from "@/server/domain/queue-records";
 import { pulseWorkspace } from "@/server/domain/queue-engine";
 import { pipelineRuns } from "@/server/db/schema";
 import { answerFromNotification, muteWorkspace, openDecisions, undoFromNotification } from "@/server/domain/notifications";
@@ -483,6 +484,16 @@ describe("tenant isolation", () => {
     await expect(editQueue(globexAgent, { queueId, reason: "Mine", name: "Mine" })).rejects.toMatchObject(missing);
     await expect(editQueue(acme.scout.ctx, { queueId, reason: "Reach over", workers: [{ agent: globex.closer.agentId }] })).rejects.toMatchObject(missing);
     await expect(listQueueEdits(globexOwner, { queueId })).rejects.toMatchObject(missing);
+    const score = { score: 7, why: "x" };
+    const { lessons } = await writeRecord(acme.scout.ctx, { queueId, retro: { headline: "Merger retro", scores: { orchestrator: score, team: score }, lessons: [{ for: "team", text: "Say nothing", because: "x" }] } });
+    for (const ctx of [globexOwner, globexAgent]) {
+      await expect(listRecords(ctx, { queueId })).rejects.toMatchObject(missing);
+      await expect(readRecords(ctx, { queueId })).rejects.toMatchObject(missing);
+    }
+    await expect(messageOrchestrator(globexOwner, { queueId, text: "Mine" })).rejects.toMatchObject(missing);
+    await expect(setLesson(globexOwner, { queueId, lessonId: lessons[0]!.id, active: false })).rejects.toMatchObject(missing);
+    await expect(writeRecord(globexAgent, { queueId, retro: { headline: "Mine", scores: { orchestrator: score, team: score } } })).rejects.toMatchObject(missing);
+    await expect(replyInChat(globexAgent, { queueId, text: "Mine" })).rejects.toMatchObject(missing);
     await expect(planQueue(globexAgent, { queueId, summary: "Mine" })).rejects.toMatchObject(missing);
     await expect(nextFromQueue(globexAgent, { queueId })).rejects.toMatchObject(missing);
     await expect(reportUsage(globexAgent, { taskId, usage: { tokens: 5 } })).rejects.toMatchObject(missing);

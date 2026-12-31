@@ -1,4 +1,4 @@
-import { ListOrdered, Target } from "lucide-react";
+import { ChevronRight, ListOrdered, Target } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -16,6 +16,7 @@ import { MetaBadge } from "../ui/badge";
 import { ButtonLink } from "../ui/button";
 import { Card, CardBody, CardHeader } from "../ui/card";
 import { EmptyState, ProgressBar, Stat, StatStrip } from "../ui/stat";
+import { OutlookBadge } from "./goal-record";
 import { AddQueueGoal, AddQueueTask } from "./queue-add";
 import { QueueTaskRow } from "./queue-task-row";
 
@@ -104,6 +105,7 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
   return (
     <div className="space-y-6">
       <Warnings view={view} slug={slug} />
+      <WhereItStands view={view} slug={slug} />
       <StatStrip className="grid-cols-2 sm:grid-cols-4">
         <Stat label="Under way" value={counts.working} hint={`${pluralize(workers.length, "worker")} connected`} />
         <Stat label="In line" value={next.length} hint={counts.blocked + counts.held > 0 ? `${counts.blocked + counts.held} blocked or held` : "ready to go out"} />
@@ -192,6 +194,22 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** The latest status in one line, leading to the whole of it. */
+function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
+  const { status } = view.records;
+  if (!status) return null;
+  return (
+    <Link href={routes.queue(slug, view.queue.id, { view: "reviews" })} data-standing className="surface flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-rule/80 px-5 py-3 transition-colors duration-(--dur-micro) hover:bg-fill">
+      <OutlookBadge body={status.body} />
+      <span className="min-w-0 flex-1 basis-60 text-sm font-semibold wrap-anywhere text-ink">{status.headline}</span>
+      <span className="flex items-center gap-1 text-xs text-muted">
+        {status.body.progress}% there, {timeAgo(status.createdAt)}
+        <ChevronRight aria-hidden className="size-3.5" />
+      </span>
+    </Link>
   );
 }
 

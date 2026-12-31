@@ -47,6 +47,7 @@ import { setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { setOpeningsBrand } from "@/server/domain/openings-brand";
 import { createOpeningsPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { addToQueue, defineQueue, editQueue, planQueue } from "@/server/domain/queues";
+import { messageOrchestrator, writeRecord } from "@/server/domain/queue-records";
 import { answerInput, captureTasks, requestInput, updateTask } from "@/server/domain/tasks";
 import { listMemberships } from "@/server/domain/tenants";
 import { registerWebhook } from "@/server/domain/webhooks";
@@ -183,6 +184,9 @@ async function filled(db: Db, target: OAuthServer, name: string, { deadlines = f
   await addToQueue(owner, { queueId: queue.id, taskIds: [vendor.id], goalIds: [goal.id] });
   await reportUsage(scout.ctx, { taskId: vendor.id, usage: { tokens: 10 }, plans: [{ name: "Claude Max", limits: [{ name: "Weekly", usedPercent: 40 }] }] });
   await planQueue(scout.ctx, { queueId: queue.id, summary: "Looks right." });
+  const score = { score: 7, why: "Nothing came back" };
+  await writeRecord(scout.ctx, { queueId: queue.id, retro: { headline: "Good week", scores: { orchestrator: score, team: score }, lessons: [{ for: "team", text: "Link the pull request", because: "Reviews took a search" }] } });
+  await messageOrchestrator(owner, { queueId: queue.id, text: "What is left?" });
   await editQueue(scout.ctx, { queueId: queue.id, reason: "Clearer", purpose: "What is left before launch" });
 
   await setSchedulingAgent(owner, { agent: scout.agentId, onlyScheduling: false });
