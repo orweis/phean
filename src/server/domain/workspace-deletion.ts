@@ -7,6 +7,7 @@ import type { DeletionCounts } from "@/lib/workspace-deletion";
 
 import {
   openingsAgents,
+  openingsBrands,
   openingsPages,
   openingsRequests,
   openingsRoundParties,
@@ -85,6 +86,7 @@ export const WORKSPACE_TABLES: readonly TenantTable[] = [
   { table: pipelineVersions, column: pipelineVersions.tenantId },
   { table: pipelines, column: pipelines.tenantId },
   { table: openingsAgents, column: openingsAgents.tenantId },
+  { table: openingsBrands, column: openingsBrands.tenantId },
   { table: openingsRequests, column: openingsRequests.tenantId },
   { table: openingsPages, column: openingsPages.tenantId },
   { table: openingsRoundParties, column: openingsRoundParties.tenantId },

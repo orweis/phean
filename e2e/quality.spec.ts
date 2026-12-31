@@ -20,11 +20,12 @@ const PAGES = [
   "/w/globex/board?view=table",
   "/w/globex/board?view=calendar",
   "/w/globex/board?view=map",
-  "/w/globex/goals",
-  "/w/globex/goals?show=all",
+  "/w/globex/board?view=projects",
+  "/w/globex/board?view=projects&show=all",
+  "/w/globex/board?project=none",
   "/w/globex/digest",
-  "/w/globex/timeline",
-  "/w/globex/timeline?days=90",
+  "/w/globex/board?view=timeline",
+  "/w/globex/board?view=timeline&days=90",
   "/w/globex/memory",
   "/w/globex/search?q=invoice",
   "/w/globex/agents",
@@ -38,17 +39,17 @@ const PAGES = [
   "/w/globex/documents",
   ...(COMMS_ENABLED ? ["/w/globex/messages", "/w/globex/messages?show=all", "/w/globex/messages/settings", "/w/globex/messages/cv_missing"] : []),
   "/w/globex/settings",
-  "/w/globex/goals/g_missing",
+  "/w/globex/projects/g_missing",
   "/w/globex/documents/d_missing",
   "/w/globex/pipelines",
   "/w/globex/pipelines?kind=adhoc",
   "/w/globex/pipelines?runs=stuck",
   "/w/globex/pipelines/p_missing",
-  "/w/globex/queues",
-  "/w/globex/queues?show=archived",
-  "/w/globex/queues/sq_missing",
-  "/w/globex/openings",
-  "/w/globex/openings/op_missing",
+  "/w/globex/goals",
+  "/w/globex/goals?show=archived",
+  "/w/globex/goals/sq_missing",
+  "/w/globex/scheduling",
+  "/w/globex/scheduling/op_missing",
   "/book/globex-renewals",
   "/book/no-such-page",
   "/w/globex/agents/usage",
@@ -59,7 +60,9 @@ const PAGES = [
   "/docs/agent-setup",
   "/docs/realtime",
   "/docs/usage",
-  "/docs/openings",
+  "/docs/meeting-scheduling",
+  "/docs/goals",
+  "/docs/new-names",
   "/docs/security",
   "/docs/agents",
   "/docs/claude-code",
@@ -88,7 +91,7 @@ const BACKOFFICE_PAGES = [
 ];
 
 /** Pages that draw a timetable, so the Now marker can be checked against the date labels. */
-const TIMETABLES = ["/w/globex", "/w/globex/timeline", "/w/globex/timeline?days=90", "/w/globex/timeline?days=30"];
+const TIMETABLES = ["/w/globex", "/w/globex/board?view=timeline", "/w/globex/board?view=timeline&days=90", "/w/globex/board?view=timeline&days=30"];
 
 /** Panels that only render their content once opened, by page and trigger (its text, or the start of its name). */
 const PANELS = [
@@ -104,7 +107,7 @@ const PANELS = [
   ["/w/globex/documents", "New document"],
   ["/w/globex/pipelines", "New pipeline"],
   ["/w/globex/pipelines", "Start run of"],
-  ["/w/globex/queues", "New queue"],
+  ["/w/globex/goals", "New goal"],
   ["/w/globex/agents", "Key for a bot"],
   ["/w/globex/agents/usage", "Change when"],
   ["/account", "Change password"],
@@ -122,11 +125,11 @@ async function openPanel(page: Page, path: string, trigger: string) {
   return panel;
 }
 
-/** The seeded running queue's pages, one per tab. */
+/** The seeded running goal's pages, one per tab. */
 async function queuePages(page: Page): Promise<string[]> {
-  await page.goto("/w/globex/queues");
+  await page.goto("/w/globex/goals");
   const queue = await page.getByRole("link", { name: "Partner launch" }).getAttribute("href");
-  expect(queue).toMatch(/^\/w\/globex\/queues\/sq_/);
+  expect(queue).toMatch(/^\/w\/globex\/goals\/sq_/);
   return [queue!, `${queue}?view=usage`, `${queue}?view=usage&days=30`, `${queue}?view=settings`];
 }
 
@@ -144,11 +147,11 @@ async function pipelinePages(page: Page): Promise<string[]> {
   return [pipeline!, `${pipeline}?tab=runs`, `${pipeline}?tab=runs&runs=stuck`, `${pipeline}?tab=insights`, `${pipeline}?tab=definition`, run!, `${run}?view=timeline`, `${run}?view=activity`];
 }
 
-/** The first goal on the overview's goal map, whose id is only known at run time. */
+/** The first project on the overview's project map, whose id is only known at run time. */
 async function goalPage(page: Page): Promise<string> {
   await page.goto("/w/globex");
-  const href = await card(page, "Goal map").getByRole("link").first().getAttribute("href");
-  expect(href).toMatch(/^\/w\/globex\/goals\//);
+  const href = await card(page, "Project map").locator('a[href*="/projects/"]').first().getAttribute("href");
+  expect(href).toMatch(/^\/w\/globex\/projects\//);
   return href!;
 }
 
@@ -194,7 +197,7 @@ test.describe("signed in", () => {
     await expectAccessible(page);
   });
 
-  test("a goal page has no detectable accessibility violations", async ({ page }) => {
+  test("a project page has no detectable accessibility violations", async ({ page }) => {
     await page.goto(await goalPage(page));
     await expectAccessible(page);
   });
@@ -206,7 +209,7 @@ test.describe("signed in", () => {
     }
   });
 
-  test("a queue's tabs have no detectable accessibility violations", async ({ page }) => {
+  test("a goal's tabs have no detectable accessibility violations", async ({ page }) => {
     for (const path of await queuePages(page)) {
       await page.goto(path);
       await expectAccessible(page);
@@ -390,9 +393,9 @@ test.describe("signed in", () => {
     await expect(legend).toBeVisible();
   });
 
-  test("an unknown goal says so and leads back to the overview", async ({ page }) => {
-    await page.goto("/w/globex/goals/g_missing");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This goal does not exist or was removed");
+  test("an unknown project says so and leads back to the overview", async ({ page }) => {
+    await page.goto("/w/globex/projects/g_missing");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("This project does not exist or was removed");
     await expect(page.getByRole("link", { name: "Back to the overview" })).toHaveAttribute("href", "/w/globex");
   });
 
@@ -423,7 +426,7 @@ test.describe("signed in", () => {
       await expectNothingCutOff(page);
     });
 
-    test("a goal page keeps everything inside the screen", async ({ page }) => {
+    test("a project page keeps everything inside the screen", async ({ page }) => {
       await page.goto(await goalPage(page));
       await expectNothingCutOff(page);
       await expectNowClearOfDates(page);
@@ -441,7 +444,7 @@ test.describe("signed in", () => {
       }
     });
 
-    test("a queue's tabs keep everything inside the screen", async ({ page }) => {
+    test("a goal's tabs keep everything inside the screen", async ({ page }) => {
       for (const path of await queuePages(page)) {
         await page.goto(path);
         await expectNothingCutOff(page);
@@ -465,8 +468,8 @@ test.describe("signed in", () => {
 
     test("the overview puts what waits on you and late work first", async ({ page }) => {
       await page.goto("/w/globex");
-      const top = async (title: string) => (await card(page, title).boundingBox())!.y;
-      const order = ["Waiting on you", "Late", "On the line", "Next actions", "Goal map", "Agents", "Activity"];
+      const top = async (title: string | RegExp) => (await card(page, title).boundingBox())!.y;
+      const order = [/^The fleet/, "Waiting on you", "Late", "Up next", "On the line", "Project map", "Activity"];
       const tops = await Promise.all(order.map(top));
       expect(tops).toEqual([...tops].sort((a, b) => a - b));
     });
@@ -536,7 +539,7 @@ test.describe("signed in", () => {
       await page.goto("/w/globex");
       const entry = popover(page, "Add manually");
       await entry.locator("summary").click();
-      await entryKind(entry, "Goal").click();
+      await entryKind(entry, "Project").click();
       await expect(entry.getByRole("textbox", { name: "Title" })).toBeInViewport();
       await expectNothingCutOff(page);
       await expectAccessible(page);
@@ -572,7 +575,7 @@ test.describe("in the dark appearance", () => {
       });
     }
 
-    test("a goal page has no detectable accessibility violations", async ({ page }) => {
+    test("a project page has no detectable accessibility violations", async ({ page }) => {
       await page.goto(await goalPage(page));
       await expectAccessible(page);
     });

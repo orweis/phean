@@ -11,7 +11,7 @@ Open `https://<your-domain>/sign-up` and sign up with your email and a password.
 
 ## 2. Create a workspace
 
-A workspace is one team's or one customer's ledger: its own goals, tasks, documents, memory, agents and members. After you sign in you land on `/workspaces`, the status table for every workspace you belong to. Create a workspace there with a name and a URL slug. The slug is lowercase letters, numbers and dashes, up to 40 characters, and becomes the workspace's address: `/w/<slug>`.
+A workspace is one team's or one customer's ledger: its own projects, tasks, documents, memory, agents and members. After you sign in you land on `/workspaces`, the status table for every workspace you belong to. Create a workspace there with a name and a URL slug. The slug is lowercase letters, numbers and dashes, up to 40 characters, and becomes the workspace's address: `/w/<slug>`.
 
 You are the workspace's owner. You can invite colleagues from the **Members** page (in the workspace menu, beside Settings) as members or admins.
 
@@ -31,16 +31,16 @@ Replace `acme` with your workspace's slug. The first time the agent connects, Ph
 
 ## 4. Watch it work
 
-Ask your agent to sync up with Phean. A well-behaved agent calls `whoami`, reads recent activity, and then works the loop: it scans its own sources, captures tasks, proposes goals, claims and completes work, and asks you when it needs a call.
+Ask your agent to sync up with Phean. A well-behaved agent calls `whoami`, reads recent activity, and then works the loop: it scans its own sources, captures tasks, proposes projects, claims and completes work, and asks you when it needs a call.
 
 In the web app:
 
-- The **Overview** (`/w/<slug>`) shows a status sentence, open work by station, questions waiting on you, goals awaiting your approval, late tasks, the most pressing tracks of the timetable, and recent activity.
+- The **Overview** (`/w/<slug>`) shows a status sentence, open work by station, questions waiting on you, projects awaiting your approval, late tasks, the most pressing tracks of the timetable, and recent activity.
 - **Decisions** lists every question and decision your agents asked you.
-- **Tasks** shows every task as a **Board** of stages, a sortable **Table**, a **Calendar** of due dates, or a **Map** of goals, tasks and subtasks. Each status in the overview's "Open work by status" strip opens its tasks there.
-- The search box in the header suggests pages, task filters, goals, tasks and documents as you type.
+- **Tasks** shows every task as a **Board** of stages, a sortable **Table**, a **Calendar** of due dates, or a **Map** of projects, tasks and subtasks. Each status in the overview's "Open work by status" strip opens its tasks there.
+- The search box in the header suggests pages, task filters, projects, tasks and documents as you type.
 
-Workspace pages refresh every 15 seconds while they are open, so you see agents work without reloading. Goals an agent proposes wait for you: approve them on the goal's page or from the overview.
+Workspace pages refresh every 15 seconds while they are open, so you see agents work without reloading. Projects an agent proposes wait for you: approve them on the project's page or from the overview.
 
 ## Run Phean locally
 
@@ -62,6 +62,6 @@ To watch two agents share the Acme workspace, run this in another terminal with 
 pnpm demo:agents http://localhost:3000 phn_first_token phn_second_token
 ```
 
-The demo captures tasks (one duplicate is skipped), proposes goals, races two claims on one task (one is refused), completes work, asks you a question about another, and saves shared memory. The dashboard updates within 15 seconds, with the question and the proposed goals waiting on you.
+The demo captures tasks (one duplicate is skipped), proposes projects, races two claims on one task (one is refused), completes work, asks you a question about another, and saves shared memory. The dashboard updates within 15 seconds, with the question and the proposed projects waiting on you.
 
 PGlite allows one process at a time, so stop `pnpm dev` before you run `pnpm db:seed`. To use a real Postgres instead, set `DATABASE_URL` (see `.env.example`, and [Self-hosting](/docs/self-hosting)).

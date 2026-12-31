@@ -21,7 +21,7 @@ import { workspaceDeletionProof } from "@/server/entry";
 import { deleteWorkspace } from "@/server/domain/workspace-deletion";
 import { formToInput } from "@/server/forms";
 import { cancelInvitation, inviteMember, removeMember } from "@/server/auth/workspaces";
-import { archiveAgent, archiveRevokedAgents, createAgent, extendAgent, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
+import { archiveAgent, archiveRevokedAgents, createAgent, extendAgent, issueOwnKey, revokeAgent, unarchiveAgent } from "@/server/domain/agents";
 import { decideCommsAccount, saveCommsPrompt, updateCommsAccount, updateConversation } from "@/server/domain/comms";
 import {
   archiveGuest,
@@ -37,6 +37,7 @@ import {
 } from "@/server/domain/agent-messaging";
 import { callOffRound } from "@/server/domain/opening-rounds";
 import { answerSchedulingRequest, createOpeningsPage, deleteOpeningsPage, reviewSchedulingRequest, updateOpeningsPage } from "@/server/domain/openings";
+import { setOpeningsBrand } from "@/server/domain/openings-brand";
 import { setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { saveDigestSubscription, stopDigestSubscription } from "@/server/domain/digest";
 import { attachDocument, deleteDocument, updateDocument } from "@/server/domain/documents";
@@ -106,7 +107,7 @@ export const createGoalAction = tenantAction(createGoal, {
 });
 export const updateGoalAction = tenantAction(updateGoal, { success: "Saved." });
 export const setGoalStatusAction = tenantAction(setGoalStatus, {
-  success: (goal) => `Goal is now ${GOAL_STATUS_META[goal.status].label.toLowerCase()}.`,
+  success: (goal) => `Project is now ${GOAL_STATUS_META[goal.status].label.toLowerCase()}.`,
 });
 
 // Tasks
@@ -163,6 +164,7 @@ export const setQueueStatusAction = tenantAction(setQueueStatus, { success: (que
 export const setSchedulingAgentAction = tenantAction(setSchedulingAgent, { success: "Saved." });
 export const createOpeningsPageAction = tenantAction(createOpeningsPage, { redirectTo: (page, ctx) => routes.openingsPage(ctx.tenant.slug, page.id) });
 export const updateOpeningsPageAction = tenantAction(updateOpeningsPage, { success: "Saved." });
+export const setOpeningsBrandAction = tenantAction(setOpeningsBrand, { success: "Saved." });
 export const setOpeningsStatusAction = tenantAction(updateOpeningsPage, { success: (page) => (page.status === "live" ? "Live." : "Paused.") });
 export const deleteOpeningsPageAction = tenantAction(deleteOpeningsPage, { redirectTo: (_page, ctx) => routes.openings(ctx.tenant.slug) });
 export const answerSchedulingRequestAction = tenantAction(answerSchedulingRequest, { success: "Answered." });
@@ -170,12 +172,12 @@ export const reviewSchedulingRequestAction = tenantAction(reviewSchedulingReques
 export const callOffRoundAction = tenantAction(callOffRound, { success: "Called off." });
 
 export const saveQueueWorkerAction = tenantAction(saveQueueWorker, { success: "Saved." });
-export const removeQueueWorkerAction = tenantAction(removeQueueWorker, { success: "Taken off the queue." });
-export const addQueueTaskAction = tenantAction(addQueueTask, { success: "On the queue." });
-export const addToQueueAction = tenantAction(addToQueue, { success: ({ added }) => (added ? "On the queue." : "Already on the queue.") });
+export const removeQueueWorkerAction = tenantAction(removeQueueWorker, { success: "Taken off the goal." });
+export const addQueueTaskAction = tenantAction(addQueueTask, { success: "On the goal." });
+export const addToQueueAction = tenantAction(addToQueue, { success: ({ added }) => (added ? "On the goal." : "Already on the goal.") });
 export const changeQueueItemAction = tenantAction(changeQueueItem, { success: "Saved." });
-export const removeFromQueueAction = tenantAction(removeFromQueue, { success: "Taken off the queue." });
-export const restoreQueueItemAction = tenantAction(restoreQueueItem, { success: "Back on the queue." });
+export const removeFromQueueAction = tenantAction(removeFromQueue, { success: "Taken off the goal." });
+export const restoreQueueItemAction = tenantAction(restoreQueueItem, { success: "Back on the goal." });
 export const requestPlanAction = tenantAction(requestPlan, { success: "Asked the orchestrator for a fresh plan." });
 
 // Memory
@@ -195,6 +197,9 @@ export const deleteDocumentAction = tenantAction(deleteDocument, { redirectTo: (
 
 // Agents
 export const createAgentAction = tenantAction(createAgent, {
+  data: ({ agent, token }) => ({ token, agentName: agent.name }),
+});
+export const issueOwnKeyAction = tenantAction(issueOwnKey, {
   data: ({ agent, token }) => ({ token, agentName: agent.name }),
 });
 export const extendAgentAction = tenantAction(extendAgent, {

@@ -224,12 +224,12 @@ function Resume({ session, prominent }: { session: AgentSession | undefined; pro
   return prominent && session.url ? <ResumeLink session={session} variant="primary" /> : <ResumePopover sessions={[session]} />;
 }
 
-/** The full context under a request. With the agent's summary above it, a phone folds it, so the next request is not a brief away. */
-function RequestBrief({ request, className }: { request: InputRequest; className: string }) {
+/** The full context under a request. With the agent's summary above it, a phone folds it, and the overview does on any screen, so the next request is not a brief away. */
+function RequestBrief({ request, folded, className }: { request: InputRequest; folded: boolean; className: string }) {
   if (!request.context.trim()) return null;
   if (!request.summary) return <RequestContextBody request={request} className={className} />;
   return (
-    <FoldOnPhone label="Full context" className={className}>
+    <FoldOnPhone label="Full context" everywhere={folded} className={className}>
       <RequestContextBody request={request} />
     </FoldOnPhone>
   );
@@ -368,14 +368,14 @@ export function OpenQuestions({
                   </span>
                 </div>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestBrief request={request} className="mt-2.5" />
+                <RequestBrief request={request} folded={via === "inbox"} className="mt-2.5" />
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
               </>
             ) : (
               <>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestBrief request={request} className="mt-2" />
+                <RequestBrief request={request} folded={via === "inbox"} className="mt-2" />
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">

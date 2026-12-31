@@ -11,6 +11,7 @@ import { Button } from "../ui/button";
 import { Card } from "../ui/card";
 import { Field, Select, Textarea } from "../ui/field";
 import { segment, SEGMENTED } from "../ui/segmented";
+import { LatestTimes, useLatestTimes } from "./latest-times";
 import { RequestForm, type Contact, type Visitor } from "./request-form";
 import { SayWhenFree } from "./say-when-free";
 import { SlotTime } from "./slot-time";
@@ -34,7 +35,16 @@ export function BookingPicker({ page, visitor, sayFree = false }: { page: Public
   const [mode, setMode] = useState<"pick" | "suggest">(sayFree ? "suggest" : "pick");
   const [contact, setContact] = useState<Contact>({ name: visitor.name, email: visitor.email });
   const [slot, setSlot] = useState<Slot | null>(null);
+  const [place, setPlace] = useState(page.locations[0]);
+  const location = place && page.locations.includes(place) ? place : page.locations[0];
+  // Held here, since a form empties itself after each send, and the picked time may go while they write.
+  const [note, setNote] = useState("");
+  const latest = useLatestTimes(page.handle, page.freshness);
   const slots = useMemo(() => page.openings[String(minutes)] ?? [], [page.openings, minutes]);
+  // Sent only where there was a choice, so a host who changes the one place loses no request.
+  const choice = page.locations.length > 1 && location ? location : undefined;
+  // Fresh times came in and the one they had picked is not among them.
+  const gone = slot !== null && !slots.some((other) => other.start === slot.start);
 
   return (
     <Card className="grid md:grid-cols-[17rem_minmax(0,1fr)]">
@@ -63,7 +73,24 @@ export function BookingPicker({ page, visitor, sayFree = false }: { page: Public
         ) : (
           <Fact icon={<Clock />}>{minutes} minutes</Fact>
         )}
-        {page.location && <Fact icon={<MapPin />}>{page.location}</Fact>}
+        {page.locations.length > 1 ? (
+          <fieldset>
+            <legend className="flex items-center gap-2 text-xs font-semibold text-ink-2">
+              <MapPin aria-hidden className="size-4 text-muted" />
+              Where
+            </legend>
+            <div className="mt-1.5 space-y-1.5">
+              {page.locations.map((option) => (
+                <label key={option} className="flex min-h-9 cursor-pointer items-start gap-2 rounded-md border border-rule px-3 py-2 text-sm text-ink-2 has-checked:border-accent has-checked:bg-accent-tint has-checked:text-ink">
+                  <input type="radio" name="book-location" value={option} checked={location === option} onChange={() => setPlace(option)} className="mt-0.5 size-4 shrink-0 accent-accent" />
+                  <span className="min-w-0 wrap-anywhere">{option}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          location && <Fact icon={<MapPin />}>{location}</Fact>
+        )}
         {page.description && <p className="text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{page.description}</p>}
         <div className="space-y-1.5">
           <label htmlFor="book-zone" className="flex items-center gap-2 text-xs font-semibold text-ink-2">
@@ -78,12 +105,13 @@ export function BookingPicker({ page, visitor, sayFree = false }: { page: Public
             ))}
           </Select>
         </div>
+        <LatestTimes {...latest} hostName={page.hostName} anyTimes={slots.length > 0} checked={page.checked} />
       </div>
 
       <div className="min-w-0 p-5 sm:p-6">
         {!page.accepting ? (
           <p className="text-sm text-ink-2">Too many requests are waiting here right now. Try again later.</p>
-        ) : slot ? (
+        ) : slot && !gone ? (
           <div className="space-y-4">
             <Button variant="ghost" size="sm" onClick={() => setSlot(null)}>
               <ArrowLeft aria-hidden />
@@ -93,10 +121,15 @@ export function BookingPicker({ page, visitor, sayFree = false }: { page: Public
               <SlotTime start={slot.start} end={slot.end} zone={zone} shown={zone} />
               {slot.comment && <TimeComment>{slot.comment}</TimeComment>}
             </div>
-            <PickedTime page={page} zone={zone} minutes={minutes} slot={slot} visitor={visitor} contact={contact} onContact={setContact} />
+            <PickedTime page={page} zone={zone} minutes={minutes} slot={slot} location={choice} visitor={visitor} contact={contact} onContact={setContact} note={note} onNote={setNote} />
           </div>
         ) : (
           <div className="space-y-5">
+            {gone && (
+              <p role="alert" className="rounded-md bg-wait-tint p-3 text-sm text-ink">
+                The time you picked is no longer open. Pick another. What you wrote is kept.
+              </p>
+            )}
             <div role="group" aria-label="How to choose" className={cx(SEGMENTED, "w-fit")}>
               <button type="button" aria-pressed={mode === "pick"} className={segment(mode === "pick")} onClick={() => setMode("pick")}>
                 Pick a time
@@ -106,7 +139,7 @@ export function BookingPicker({ page, visitor, sayFree = false }: { page: Public
               </button>
             </div>
             {mode === "suggest" ? (
-              <SayWhenFree page={page} zone={zone} minutes={minutes} visitor={visitor} contact={contact} onContact={setContact} />
+              <SayWhenFree page={page} zone={zone} minutes={minutes} location={choice} visitor={visitor} contact={contact} onContact={setContact} />
             ) : slots.length === 0 ? (
               <p className="text-sm text-ink-2">No open times right now. Say when you&apos;re free instead, and {page.hostName}&apos;s agent looks for a match.</p>
             ) : (
@@ -128,7 +161,8 @@ function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (slot: Slot) => void }) {
+/** A month of days, and the times of the one picked. */
+export function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (slot: Slot) => void }) {
   const byDay = useMemo(() => {
     const days = new Map<string, Slot[]>();
     for (const slot of slots) {
@@ -138,8 +172,11 @@ function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (
     return days;
   }, [slots, zone]);
   const days = [...byDay.keys()].sort();
-  const [day, setDay] = useState(days[0]!);
-  const [month, setMonth] = useState(monthOf(days[0]!));
+  const [pickedDay, setDay] = useState(days[0]!);
+  const [pickedMonth, setMonth] = useState(monthOf(days[0]!));
+  // The agent may report while someone looks, and a day can fill up under them.
+  const day = byDay.has(pickedDay) ? pickedDay : (days.find((other) => other > pickedDay) ?? days[0]!);
+  const month = byDay.has(pickedDay) || (pickedMonth >= monthOf(days[0]!) && pickedMonth <= monthOf(days.at(-1)!)) ? pickedMonth : monthOf(day);
   const first = `${month}-01`;
   const length = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
   const cells = Array.from({ length }, (_, index) => addDays(first, index));
@@ -224,14 +261,25 @@ function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (
   );
 }
 
+interface PickedTimeProps {
+  page: PublicPage;
+  zone: string;
+  minutes: number;
+  slot: Slot;
+  location?: string;
+  visitor: Visitor;
+  contact: Contact;
+  onContact: (contact: Contact) => void;
+  note: string;
+  onNote: (note: string) => void;
+}
+
 /** A picked time's request, with a line on what it is about. */
-function PickedTime({ page, zone, minutes, slot, visitor, contact, onContact }: { page: PublicPage; zone: string; minutes: number; slot: Slot; visitor: Visitor; contact: Contact; onContact: (contact: Contact) => void }) {
-  // Held here, since a form empties itself after each send, and a refused one has to be there to change.
-  const [note, setNote] = useState("");
+function PickedTime({ page, zone, minutes, slot, location, visitor, contact, onContact, note, onNote }: PickedTimeProps) {
   return (
-    <RequestForm page={page} zone={zone} minutes={minutes} start={slot.start} visitor={visitor} contact={contact} onContact={onContact} submit={page.instant ? "Book it" : "Ask for this time"}>
+    <RequestForm page={page} zone={zone} minutes={minutes} location={location} start={slot.start} visitor={visitor} contact={contact} onContact={onContact} submit={page.instant ? "Book it" : "Ask for this time"}>
       <Field label="What it's about (optional)" htmlFor="book-note" hint={`An AI agent reads this for ${page.hostName}. Leave out anything private.`}>
-        <Textarea id="book-note" name="note" value={note} onChange={(event) => setNote(event.target.value)} rows={3} maxLength={OPENINGS_LIMITS.note} />
+        <Textarea id="book-note" name="note" value={note} onChange={(event) => onNote(event.target.value)} rows={3} maxLength={OPENINGS_LIMITS.note} />
       </Field>
     </RequestForm>
   );

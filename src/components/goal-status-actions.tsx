@@ -26,7 +26,7 @@ const TRANSITIONS: Record<GoalStatus, readonly Transition[]> = {
   ],
   active: [
     { label: "Mark achieved", to: "achieved", icon: Trophy, variant: "primary", decision: "achieved" },
-    { label: "Abandon", to: "abandoned", icon: X, variant: "ghost", confirm: "Abandon this goal? Its tasks stay where they are.", decision: "abandon" },
+    { label: "Abandon", to: "abandoned", icon: X, variant: "ghost", confirm: "Abandon this project? Its tasks stay where they are.", decision: "abandon" },
   ],
   achieved: [{ label: "Reopen", to: "active", icon: RotateCcw, variant: "secondary" }],
   abandoned: [{ label: "Reactivate", to: "active", icon: RotateCcw, variant: "secondary" }],

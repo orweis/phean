@@ -14,7 +14,7 @@ interface Task {
 
 /**
  * The whole loop on a fresh account: a person signs up and connects an agent, the agent
- * proposes a goal and captures work over MCP, the person approves it, moves the work along,
+ * proposes a project and captures work over MCP, the person approves it, moves the work along,
  * and reads it back on the diagrams.
  */
 test("an owner and an agent run a workspace end to end", async ({ page }) => {
@@ -44,22 +44,22 @@ test("an owner and an agent run a workspace end to end", async ({ page }) => {
     await expect(page.getByRole("tabpanel")).toContainText(token);
   });
 
-  await test.step("the agent proposes a goal and captures work over MCP", async () => {
+  await test.step("the agent proposes a project and captures work over MCP", async () => {
     await asAgent(token, async (agent) => {
       const me = await agent.call<{ workspace: { slug: string } }>("whoami");
       expect(me.workspace.slug).toBe(workspace.slug);
 
-      const { goal } = await agent.call<{ goal: { id: string; status: string } }>("create_goal", {
+      const { project } = await agent.call<{ project: { id: string; status: string } }>("create_project", {
         title: "Close the quarter",
         description: "Books reconciled and the board pack sent.",
       });
-      expect(goal.status).toBe("proposed");
-      goalId = goal.id;
+      expect(project.status).toBe("proposed");
+      goalId = project.id;
 
       const { created } = await agent.call<{ created: Task[] }>("capture_tasks", {
         tasks: [
-          { title: "Reconcile the payouts", source: "email", sourceRef: `gmail:${run}/1`, dueDate: isoDayFromToday(-1), goalId },
-          { title: "Send the board pack", source: "calendar", sourceRef: `gcal:${run}/2`, dueDate: isoDayFromToday(3), goalId, status: "todo" },
+          { title: "Reconcile the payouts", source: "email", sourceRef: `gmail:${run}/1`, dueDate: isoDayFromToday(-1), projectId: goalId },
+          { title: "Send the board pack", source: "calendar", sourceRef: `gcal:${run}/2`, dueDate: isoDayFromToday(3), projectId: goalId, status: "todo" },
           { title: "Book the offsite venue", source: "slack", sourceRef: `slack:${run}/3` },
         ],
       });
@@ -69,26 +69,27 @@ test("an owner and an agent run a workspace end to end", async ({ page }) => {
     });
   });
 
-  await test.step("the owner approves the proposed goal", async () => {
+  await test.step("the owner approves the proposed project", async () => {
     await openTab(page, workspace.slug, "Overview");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(workspace.name);
-    const sentence = page.getByText("1 goal awaits your approval, 1 task is late, and 3 tasks are open.");
+    const sentence = page.getByText("1 project awaits your approval and 1 task is late.");
     await expect(sentence).toBeVisible();
     // Each clause leads to the card that holds it.
     await expect(sentence.getByRole("link", { name: "1 task is late" })).toHaveAttribute("href", "#late");
 
     const pending = page.locator(`[data-goal="${goalId}"]`);
-    await expect(card(page, "1 goal to approve")).toBeVisible();
+    await expect(card(page, "1 project to approve")).toBeVisible();
     await expect(pending).toContainText("Proposed by Inbox sweeper");
     await pending.getByRole("button", { name: "Approve" }).click();
     await expect(pending).toHaveCount(0);
 
-    await expect(card(page, "Goal map").getByRole("link", { name: "Close the quarter" })).toBeVisible();
+    await expect(card(page, "Project map").getByRole("link", { name: "Close the quarter" })).toBeVisible();
     await expect(card(page, "Late").locator(`[data-task="${tasks.late.id}"]`)).toContainText("Reconcile the payouts");
-    await expect(card(page, "Next actions").locator(`[data-task="${tasks.claimed.id}"]`)).toContainText("Inbox sweeper");
     await expect(card(page, "On the line").locator(`[data-task="${tasks.late.id}"]`)).toContainText(/Late, due/);
-    await expect(card(page, "Agents")).toContainText("Inbox sweeper");
-    await expect(page.getByRole("region", { name: "Today on the line" }).getByRole("list", { name: "Open work by status" })).toHaveText(
+    // What an agent holds shows on its row, and not among the work still to pick up.
+    await expect(card(page, /^The fleet/).getByRole("row", { name: /Inbox sweeper/ })).toContainText(/Working.*Send the board pack/);
+    await expect(card(page, "Up next").locator(`[data-task="${tasks.claimed.id}"]`)).toHaveCount(0);
+    await expect(card(page, "On the line").getByRole("list", { name: "Open work by status" })).toHaveText(
       /Inbox 2.*In progress 1/,
     );
   });
@@ -132,20 +133,20 @@ test("an owner and an agent run a workspace end to end", async ({ page }) => {
     await expect(goalTracks.locator(`[data-task="${tasks.late.id}"]`)).toContainText(/Late, due/);
     await expect(goalTracks.locator(`[data-task="${tasks.claimed.id}"] [data-segment="in_progress"]`)).toHaveCount(1);
 
-    const unfiled = page.getByRole("region", { name: "Not filed under a goal" }).locator(`[data-task="${tasks.unfiled.id}"]`);
+    const unfiled = page.getByRole("region", { name: "Not filed under a project" }).locator(`[data-task="${tasks.unfiled.id}"]`);
     await expect(unfiled).toContainText("Done");
     await expect(unfiled.locator('[data-end="arrived"]')).toHaveCount(1);
     await expect(card(page, "How the work moved")).toContainText("The flow fills in after a few days");
-    await expect(page.getByText(/Where every task stood each day since \w+ \d+\./)).toBeVisible();
+    await expect(card(page, "How the work moved")).toContainText(/In these 14 days: \d+ finished/);
 
     await page.getByRole("link", { name: "30 days" }).click();
     await expect(page).toHaveURL(/days=30/);
     await expect(page.getByRole("link", { name: "30 days" })).toHaveAttribute("aria-current", "page");
   });
 
-  await test.step("the goal page rolls up its tasks", async () => {
+  await test.step("the project page rolls up its tasks", async () => {
     await page.getByRole("region", { name: "Close the quarter" }).getByRole("link", { name: "Close the quarter" }).click();
-    await expect(page).toHaveURL(`/w/${workspace.slug}/goals/${goalId}`);
+    await expect(page).toHaveURL(`/w/${workspace.slug}/projects/${goalId}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Close the quarter");
     await expect(page.getByRole("list", { name: "Tasks by status" })).toHaveText(/Inbox 1.*In progress 1/);
     await expect(card(page, "Tasks").locator("li[data-task]")).toHaveCount(2);

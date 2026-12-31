@@ -153,6 +153,7 @@ interface QuickDecisionsProps {
   doneTitle: string;
   /** Goals waiting for this workspace's approval, which the queue does not hold: the end says so. */
   approvals: number;
+  bookings: number;
 }
 
 /**
@@ -160,7 +161,7 @@ interface QuickDecisionsProps {
  * Decisions page's actions; the card leaves at once and comes back if the server refuses. The
  * request on screen and its view live in the URL, so Back steps through them.
  */
-export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, doneTitle, approvals }: QuickDecisionsProps) {
+export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, doneTitle, approvals, bookings }: QuickDecisionsProps) {
   const router = useRouter();
   // The request on screen, its view and its tab are read from the URL here, so picking another request
   // (history.replaceState) needs no new read of the page; a file needs one, for its body.
@@ -560,13 +561,13 @@ export function QuickDecisions({ slug, userId, items, file: loadedFile, entry, d
       <div data-quick-queue className="mx-auto flex w-full max-w-xl flex-1 flex-col">
         {header}
         {resting ? (
-          <SnoozedView slug={slug} snoozed={queue.length} approvals={approvals} onShow={() => {
+          <SnoozedView slug={slug} snoozed={queue.length} approvals={approvals} bookings={bookings} onShow={() => {
               track("quick_snoozed_show");
               acted.current = true;
               setShowSnoozed(true);
             }} />
         ) : (
-          <DoneView slug={slug} title={title} answered={answered} approvals={approvals} onUndo={undoFromList} />
+          <DoneView slug={slug} title={title} answered={answered} approvals={approvals} bookings={bookings} onUndo={undoFromList} />
         )}
       </div>
     );

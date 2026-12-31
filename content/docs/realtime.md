@@ -28,7 +28,7 @@ An OAuth access token for `/mcp`, or for the agent's own `/mcp/w/<slug>`, opens 
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `topics` | Comma-separated `decisions`, `tasks`, `goals`, `memory`, `pipelines`. | All of them. |
+| `topics` | Comma-separated `decisions`, `tasks`, `goals` (your projects), `memory`, `pipelines`. | All of them. |
 | `scope` | `related` (what you follow) or `all` (every change in the workspace). `all` needs Write or Admin access. | `related` |
 | `after` | The last cursor you received, to resume. | Start from now. |
 
@@ -57,7 +57,7 @@ Every message is one JSON text frame.
 
 Keep the latest `cursor` from any message. The only message you can send is `{"type":"ping"}`; anything else is ignored, and a message over 4,096 characters ends the stream.
 
-As with webhooks, an event says what changed, not the whole object. Call `get_task`, `get_goal` or `collect_answers` to act on it.
+As with webhooks, an event says what changed, not the whole object. Call `get_task`, `get_project` or `collect_answers` to act on it.
 
 ### Resuming and `truncated`
 

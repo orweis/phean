@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, BookOpen, Brain, CalendarClock, CalendarRange, FileText, KanbanSquare, LayoutDashboard, MessagesSquare, Scale, Target, Workflow, Zap } from "lucide-react";
+import { Bot, BookOpen, Brain, CalendarClock, FileText, KanbanSquare, LayoutDashboard, MessagesSquare, Scale, Target, Workflow, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -37,8 +37,7 @@ const SECTION_EXTRAS: Record<WorkspaceSectionKey, { icon: typeof Bot; count?: ke
 /** The icons of the pages inside a section, on its second row. */
 const PAGE_ICONS: Partial<Record<WorkspacePageKey, typeof Bot>> = {
   tasks: KanbanSquare,
-  goals: Target,
-  timeline: CalendarRange,
+  queues: Target,
   openings: CalendarClock,
   documents: FileText,
   memory: Brain,
@@ -54,7 +53,7 @@ const COUNT_LABELS: Record<keyof NavCounts, string> = {
 
 /**
  * The workspace's navigation: its sections on the tab rail, and the pages of the open section on a
- * quieter row beneath it (Work: Tasks, Goals, Timeline). A clicked tab turns active at once, before
+ * quieter row beneath it (Work: Tasks, Goals, Meeting Scheduling). A clicked tab turns active at once, before
  * its page arrives, so two tabs never look active together; on phones the rail scrolls the active
  * tab into view. While anything waits on the person, a Decide button at the rail's end opens Quick
  * Decisions from every page.

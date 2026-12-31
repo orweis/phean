@@ -44,7 +44,7 @@ interface EventSpec {
 const BOOL = "boolean" as const;
 const NUM = "number" as const;
 
-const LAYOUTS = ["board", "table", "calendar", "map"] as const;
+const LAYOUTS = ["board", "table", "projects", "timeline", "calendar", "map"] as const;
 const LEVELS = ["read", "write", "admin"] as const;
 const ROLES = ["owner", "admin", "member"] as const;
 const METHODS = ["password", "github", "google"] as const;
@@ -115,6 +115,7 @@ export const EVENTS = {
   },
   // The key event: a workspace's first answer, sent beside its `decision_answer` (`derivedEvents`).
   first_decision_answer: { params: { via: ANSWER_VIA }, key: true, server: "also" },
+  fleet_open: { params: { target: ["answer", "task", "tasks", "agent", "agents", "all", "fewer"] } },
   decision_snooze: { params: { gesture: ["swipe", "button", "keyboard"] } },
   decision_undo: { params: {} },
   decision_mark_answered: { params: {} },
@@ -135,7 +136,7 @@ export const EVENTS = {
   task_hand_off: { params: { to: HAND_OFF_TO, hand_back: BOOL } },
   task_take: { params: {} },
   task_release: { params: {} },
-  task_peek_open: { params: { from: ["board", "table", "calendar", "map", "search", "decisions", "goals", "other"] } },
+  task_peek_open: { params: { from: ["board", "table", "timeline", "projects", "calendar", "map", "search", "decisions", "goals", "other"] } },
   task_open_page: { params: {} },
   tasks_layout: { params: { layout: LAYOUTS } },
   filter_apply: { params: { filter: ["goal", "status", "kind", "operator", "stuck"] } },
@@ -168,11 +169,12 @@ export const EVENTS = {
 
   // Openings: scheduling pages (the request events are the public page's)
   openings_agent_save: { params: { only_scheduling: BOOL } },
+  openings_brand_save: { params: { has_logo: BOOL, has_color: BOOL } },
   openings_page_create: { params: { has_agent: BOOL } },
   openings_page_save: { params: {} },
   openings_page_status: { params: { status: ["live", "paused"] } },
   openings_request: { params: { how: ["picked", "suggested"], result: ["confirmed", "pending", "held"] } },
-  openings_request_answer: { params: { result: ["accept", "confirm", "decline", "cancel"] } },
+  openings_request_answer: { params: { result: ["accept", "confirm", "decline", "cancel", "move", "keep"] } },
   openings_request_review: { params: { result: ["release", "reject"] } },
   openings_round_end: { params: {} },
 

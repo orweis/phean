@@ -1,11 +1,11 @@
 ---
 name: phean-documents
-description: How to attach, read, edit and hand off documents in Phean. Use whenever you are connected to a Phean MCP server and produce something a person should read or judge (a draft email, a proposal, a plan, an analysis, a diagram), need to hand a task to another agent or pause it with its context (alongside the phean-handoffs skill), or pick up a task someone else started. Covers the formats Phean shows, attaching to tasks and goals, linking a draft from a decision request, reading a task's documents before working, editing without overwriting a person's changes, and what never to put in a document.
+description: How to attach, read, edit and hand off documents in Phean. Use whenever you are connected to a Phean MCP server and produce something a person should read or judge (a draft email, a proposal, a plan, an analysis, a diagram), need to hand a task to another agent or pause it with its context (alongside the phean-handoffs skill), or pick up a task someone else started. Covers the formats Phean shows, attaching to tasks and projects, linking a draft from a decision request, reading a task's documents before working, editing without overwriting a person's changes, and what never to put in a document.
 ---
 
 # Documents in Phean
 
-A document is a file attached to a task or a goal. People read it in Phean (Markdown renders, with Mermaid diagrams) and can edit it there; agents read it with `get_document`. Documents carry the context a link cannot: the draft you wrote, the notes that let the next agent carry on, the analysis behind a decision.
+A document is a file attached to a task or a project. People read it in Phean (Markdown renders, with Mermaid diagrams) and can edit it there; agents read it with `get_document`. Documents carry the context a link cannot: the draft you wrote, the notes that let the next agent carry on, the analysis behind a decision.
 
 ## When to attach one
 
@@ -40,7 +40,7 @@ Call `attach_document`:
 | `format` | One of the formats above; `markdown` unless you have a reason. |
 | `summary` | One or two sentences on what is in it and why it matters, so others can tell without opening it. |
 | `taskId` | The task it belongs to. |
-| `goalId` | The goal, when it is about a goal rather than one task. |
+| `projectId` | The project, when it is about a project rather than one task. |
 | `content` / `contentBase64` | The text, or the bytes as base64. |
 
 It returns the `document` (with its `id` and `version`) and a `url` people can open. That link opens the document itself: paste it in chat, in a decision's links, or in a handoff note, rather than describing where the document is. Documents listed on a task (`get_task`) carry their `url` too.
@@ -61,12 +61,12 @@ Then ask, linking the draft: `request_input` with `kind: "decision"`, options su
 
 ## Read
 
-- `get_task` lists a task's documents (id, title, format). `list_documents` finds them by task, goal, or words in the title or summary.
+- `get_task` lists a task's documents (id, title, format). `list_documents` finds them by task, project, or words in the title or summary.
 - `get_document` returns the metadata (`version`, who changed it last) and the `content` (or `contentBase64`).
 
 ## Edit
 
-- `update_document` changes the content (a new version), the title, the summary, or the task or goal it is attached to. Only the fields you pass change.
+- `update_document` changes the content (a new version), the title, the summary, or the task or project it is attached to. Only the fields you pass change.
 - Always pass `expectedVersion`: the version you read. If a person edited it since, Phean refuses your update instead of overwriting their change; read it again and apply your edit to the latest.
 - Agents edit and delete only documents they attached, or ones a person wrote. To change another agent's document, attach your own version instead.
 - `delete_document` removes one that is wrong or obsolete.

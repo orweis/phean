@@ -1,4 +1,4 @@
-import { Target } from "lucide-react";
+import { Folder } from "lucide-react";
 import Link from "next/link";
 
 import { GOAL_STATUS_META, type GoalStatus } from "@/lib/domain";
@@ -25,18 +25,20 @@ interface GoalTreeProps {
   slug: string;
   baseDepth?: number;
   empty?: { title: string; hint: string };
+  /** In a side column: each goal's bar takes a line of its own under its title. */
+  narrow?: boolean;
 }
 
-const DEFAULT_EMPTY = { title: "No goals yet", hint: "Agents propose goals as they triage the inbox. You can also start one with Add manually." };
+const DEFAULT_EMPTY = { title: "No projects yet", hint: "Agents propose projects as they triage the inbox. You can also start one with Add manually." };
 
 /**
  * The goal map: goals in depth-first order joined by rails, each with its tasks by station
  * rolled up from every sub-goal.
  */
-export function GoalTree({ goals, slug, baseDepth = 0, empty = DEFAULT_EMPTY }: GoalTreeProps) {
+export function GoalTree({ goals, slug, baseDepth = 0, empty = DEFAULT_EMPTY, narrow = false }: GoalTreeProps) {
   if (goals.length === 0) {
     return (
-      <EmptyState icon={<Target />} title={empty.title}>
+      <EmptyState icon={<Folder />} title={empty.title}>
         {empty.hint}
       </EmptyState>
     );
@@ -79,7 +81,7 @@ export function GoalTree({ goals, slug, baseDepth = 0, empty = DEFAULT_EMPTY }: 
                 </Link>
                 {goal.status !== "active" && <MetaBadge meta={GOAL_STATUS_META} value={goal.status} />}
               </div>
-              <div className="flex w-full items-center gap-3 sm:w-56">
+              <div className={cx("flex w-full items-center gap-3 sm:w-56", narrow && "lg:w-full")}>
                 <FlowBar counts={goal.rollup} label={`${goal.title} tasks by status`} className="flex-1" />
                 <span className="w-20 shrink-0 text-right text-xs text-muted">
                   <span className="font-semibold text-ink">{percent(goal.progress)}</span> {goal.rollup.done}/{goal.rollup.total}

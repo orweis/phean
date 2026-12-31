@@ -41,7 +41,7 @@ export function AddTaskForm({ slug, goals, goalId, lockGoal = false }: AddTaskFo
           <DateInput id="add-task-due" name="dueDate" empty="No due date" />
         </Field>
       </div>
-      <GoalField id="add-task-goal" name="goalId" label="Goal" none="No goal" goals={openGoals} value={goalId} locked={lockGoal} />
+      <GoalField id="add-task-goal" name="goalId" label="Project" none="No project" goals={openGoals} value={goalId} locked={lockGoal} />
       <div className="flex items-center gap-2">
         <SubmitButton variant="primary">
           <Plus aria-hidden />

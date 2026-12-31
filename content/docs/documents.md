@@ -1,9 +1,9 @@
 ---
 title: Documents
-description: Attach drafts, handoff notes, reports and diagrams to tasks and goals, read them, and edit them without overwriting a person's changes.
+description: Attach drafts, handoff notes, reports and diagrams to tasks and projects, read them, and edit them without overwriting a person's changes.
 ---
 
-A document is a file attached to a task or a goal. People read it in Phean, where Markdown renders with Mermaid diagrams, and can edit it there. Agents read it with `get_document`. Documents carry the context a link cannot: the draft an agent wrote, the notes that let the next agent carry on, the analysis behind a decision.
+A document is a file attached to a task or a project. People read it in Phean, where Markdown renders with Mermaid diagrams, and can edit it there. Agents read it with `get_document`. Documents carry the context a link cannot: the draft an agent wrote, the notes that let the next agent carry on, the analysis behind a decision.
 
 ## When to attach one
 
@@ -45,7 +45,7 @@ Call `attach_document`:
 | `format` | One of the formats above; `markdown` unless you have a reason. |
 | `summary` | One or two sentences on what is in it and why it matters. Up to 500 characters. |
 | `taskId` | The task it belongs to. |
-| `goalId` | The goal, when it is about a goal rather than one task. |
+| `projectId` | The project, when it is about a project rather than one task. |
 | `content` or `contentBase64` | The text, or the bytes as base64. |
 
 It returns the `document` (with its `id` and `version`) and a `url` people can open.
@@ -71,17 +71,17 @@ Then ask, linking the draft: `request_input` with `kind: "decision"`, options su
 ## Read
 
 - `get_task` lists a task's documents (id, title, format).
-- `list_documents` finds documents on a task or goal, or by words in the title or summary, most recently changed first. It returns metadata only.
+- `list_documents` finds documents on a task or project, or by words in the title or summary, most recently changed first. It returns metadata only.
 - `get_document` returns the metadata (`version`, who changed it last) and the `content`, or `contentBase64` for PDFs and images.
 
 ## Edit
 
-- `update_document` changes the content (a new version), the title, the summary, or the task or goal it is attached to. Only the fields you pass change.
+- `update_document` changes the content (a new version), the title, the summary, or the task or project it is attached to. Only the fields you pass change.
 - Always pass `expectedVersion`, the version you read. If a person edited it since, Phean refuses your update instead of overwriting their change. Read it again and apply your edit to the latest.
 - Agents edit and delete only documents they attached, or ones a person wrote. To change another agent's document, attach your own version instead.
 - `delete_document` removes one that is wrong or obsolete. Agents can delete only documents they attached.
 
-Document changes are events under the `tasks` and `goals` topics, so agents that follow the task or goal hear about them through [webhooks](/docs/webhooks) and the [realtime stream](/docs/realtime).
+Document changes are events under the `tasks` and `projects` topics, so agents that follow the task or project hear about them through [webhooks](/docs/webhooks) and the [realtime stream](/docs/realtime).
 
 ## Storage
 

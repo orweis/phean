@@ -4,7 +4,7 @@ import { byDueDay, gridRange, monthGrid, parseMonth } from "@/lib/calendar";
 import { routes } from "@/lib/routes";
 import { layoutMap } from "@/lib/task-map";
 import { nextSort, parseTableSort, sortTasks, type TableTask } from "@/lib/task-table";
-import { carriedFilters, parseHandoffFilter, parseStatusFilter, parseTaskLayout } from "@/lib/task-views";
+import { carriedFilters, NO_PROJECT, parseHandoffFilter, parseProjectView, parseStatusFilter, parseTaskLayout, projectScope } from "@/lib/task-views";
 
 const task = (title: string, fields: Partial<TableTask> = {}): TableTask => ({
   title,
@@ -32,14 +32,34 @@ describe("task layouts and filters", () => {
     expect(parseHandoffFilter(undefined)).toBe("all");
   });
 
-  it("carries goal, agent and status between layouts, and drops what belongs to one", () => {
-    expect(carriedFilters({ goal: "g1", agent: "a1", status: "todo", handoff: "to_me", sort: "due", dir: "asc", month: "2026-11", lane: "done" })).toStrictEqual({
-      goal: "g1",
+  it("carries project, agent and status between layouts, and drops what belongs to one", () => {
+    expect(carriedFilters({ project: "g1", agent: "a1", status: "todo", handoff: "to_me", sort: "due", dir: "asc", month: "2026-11", lane: "done" })).toStrictEqual({
+      project: "g1",
       agent: "a1",
       status: "todo",
       handoff: "to_me",
     });
-    expect(routes.board("acme", { view: "table", status: "inbox", goal: undefined })).toBe("/w/acme/board?view=table&status=inbox");
+    expect(routes.board("acme", { view: "table", status: "inbox", project: undefined })).toBe("/w/acme/board?view=table&status=inbox");
+  });
+});
+
+describe("the project filter and the Projects view", () => {
+  it("reads one project's subtree, tasks in none, or every task", () => {
+    expect(projectScope("g_1")).toEqual({ goalId: "g_1", unfiled: false });
+    expect(projectScope(NO_PROJECT)).toEqual({ unfiled: true });
+    expect(projectScope(undefined)).toEqual({ goalId: undefined, unfiled: false });
+  });
+
+  it("lists open projects unless asked for another view it knows", () => {
+    expect(parseProjectView("achieved")).toBe("achieved");
+    expect(parseProjectView("toString")).toBe("open");
+    expect(parseProjectView(undefined)).toBe("open");
+  });
+
+  it("has an address for each view", () => {
+    expect(routes.goals("acme")).toBe("/w/acme/board?view=projects");
+    expect(routes.goals("acme", "achieved")).toBe("/w/acme/board?view=projects&show=achieved");
+    expect(routes.timeline("acme", { project: "g_1", days: "30" })).toBe("/w/acme/board?view=timeline&project=g_1&days=30");
   });
 });
 
@@ -125,7 +145,7 @@ describe("the map", () => {
         { id: "t3", title: "Read the thread", goalId: null, parentTaskId: null },
       ],
     );
-    expect(layout.roots.map((root) => root.title)).toEqual(["Launch", "No goal"]);
+    expect(layout.roots.map((root) => root.title)).toEqual(["Launch", "No project"]);
     expect(layout.roots[0]!.children.map((child) => child.title)).toEqual(["Docs", "Own task"]);
   });
 

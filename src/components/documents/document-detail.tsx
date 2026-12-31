@@ -1,4 +1,4 @@
-import { Download, Pencil, Target, Trash2 } from "lucide-react";
+import { Download, Pencil, Folder, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import { deleteDocumentAction } from "@/app/w/[slug]/actions";
@@ -64,7 +64,7 @@ export async function DocumentDetail({ slug, documentId, editing, inPeek = false
             )}
             {goal && (
               <Link href={routes.goal(slug, goal.id)} className="inline-flex items-center gap-1 font-semibold text-ink-2 link">
-                <Target className="size-3" aria-hidden />
+                <Folder className="size-3" aria-hidden />
                 {goal.title}
               </Link>
             )}

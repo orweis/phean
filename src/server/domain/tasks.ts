@@ -1041,7 +1041,7 @@ export async function answerForPeople(ctx: Ctx, { taskId, requestId, answer, may
     if (open?.id !== requestId) throw conflict(`That question on "${current.title}" was already answered or closed.`);
     if (open.pipeline) throw forbidden(`"${open.question}" is a pipeline's approval, which only its approvers give.`);
     if (open.agentId === tx.actor.id) throw invalid("You asked this yourself, so a person answers it.");
-    if (open.kind === "decision" && !mayDecide) throw forbidden(`"${open.question}" is a decision, and this queue leaves decisions to people.`);
+    if (open.kind === "decision" && !mayDecide) throw forbidden(`"${open.question}" is a decision, and this goal leaves decisions to people.`);
     return settleRequest(tx, current, open, { written: answer, choices: [] });
   });
 }
@@ -1493,6 +1493,17 @@ export const suggestNextActions = service(NextActionsInput, async (ctx, { limit 
   )
     // Work handed to the agent comes first: someone is waiting for it to be picked up.
     .orderBy(...(me ? [sql`case when ${handedTo(ctx)} then 0 else 1 end`] : []), ...byUrgency)
+    .limit(limit);
+});
+
+/** Ready work no agent holds, asks about or is passing on (Handoffs has that): what a person, or the next free agent, could start. */
+export const listUpNext = service(NextActionsInput, async (ctx, { limit }): Promise<TaskView[]> => {
+  assertCan(ctx, "workspace:read");
+  return selectTaskViews(
+    ctx,
+    and(eq(tasks.status, "todo"), isNull(tasks.claimedByAgentId), isNull(tasks.inputRequest), isNull(tasks.delegation)),
+  )
+    .orderBy(...byUrgency)
     .limit(limit);
 });
 

@@ -212,7 +212,7 @@ export function notificationFor(push: PushPayload | null, previous: Notification
   if (!push) return spec("phean", "Phean", null, { body: "Something changed in Phean." });
   if (push.type === "notice") {
     const data: NotificationData = { slug: push.slug, requestId: push.queueId, taskId: null, request: null };
-    return spec(push.queueId, push.queueName ? `${push.queueName} stands still · ${push.workspaceName}` : `A queue stands still in ${push.workspaceName}`, data, { body: push.text ?? undefined });
+    return spec(push.queueId, push.queueName ? `${push.queueName} stands still · ${push.workspaceName}` : `A goal stands still in ${push.workspaceName}`, data, { body: push.text ?? undefined });
   }
   if (push.type === "resolved") {
     const data: NotificationData = { slug: push.slug, requestId: push.requestId, taskId: previous?.taskId ?? null, request: null };

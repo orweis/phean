@@ -97,7 +97,7 @@ export default async function AdminWorkspacePage({ params }: PageProps<"/admin/w
           <Fact label="Live agents">{live.length}</Fact>
           <Fact label="Open tasks">{openTasks}</Fact>
           <Fact label="Open decisions">{decisions.open}</Fact>
-          <Fact label="Goals · memories">
+          <Fact label="Projects · memories">
             {detail.goals} · {detail.memories}
           </Fact>
           <Fact label="Documents">{`${detail.storage.documents} · ${formatBytes(detail.storage.bytes)}`}</Fact>

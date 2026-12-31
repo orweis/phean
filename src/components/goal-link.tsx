@@ -1,4 +1,4 @@
-import { Target } from "lucide-react";
+import { Folder } from "lucide-react";
 import Link from "next/link";
 
 import { routes } from "@/lib/routes";
@@ -11,7 +11,7 @@ export function GoalLink({ slug, goalId, title }: { slug: string; goalId: string
       title={title}
       className="relative inline-flex max-w-56 items-center gap-1 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:text-ink link"
     >
-      <Target className="size-3 shrink-0" aria-hidden />
+      <Folder className="size-3 shrink-0" aria-hidden />
       <span className="truncate">{title}</span>
     </Link>
   );

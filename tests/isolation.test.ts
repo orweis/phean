@@ -32,6 +32,7 @@ import {
   updateCommsAccount,
   updateConversation,
 } from "@/server/domain/comms";
+import { getFleet } from "@/server/domain/fleet";
 import { getUsage, myUsageReporting, reportUsage, saveUsageReporting } from "@/server/domain/agent-usage";
 import type { Ctx } from "@/server/domain/context";
 import { pairKey } from "@/lib/agent-messaging";
@@ -102,13 +103,14 @@ import {
 } from "@/server/domain/queues";
 import { callOffRound, getRound, listRounds, startRound } from "@/server/domain/opening-rounds";
 import { getSchedulingAgent, setSchedulingAgent } from "@/server/domain/scheduling-agent";
-import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
+import { getOpeningsBrand, setOpeningsBrand } from "@/server/domain/openings-brand";
+import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, publicPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
 import { pulseWorkspace } from "@/server/domain/queue-engine";
 import { pipelineRuns } from "@/server/db/schema";
 import { answerFromNotification, muteWorkspace, openDecisions, undoFromNotification } from "@/server/domain/notifications";
 import { sendDuePushes } from "@/server/push/dispatch";
 import { handlePushAnswer, inboxFeed } from "@/server/push/http";
-import { browseTasks, getBoard, getGoalDetail, getStatusSummary } from "@/server/domain/overview";
+import { browseTasks, getBoard, getGoalDetail, getJourneys, getStatusSummary } from "@/server/domain/overview";
 import { search, suggest } from "@/server/domain/search";
 import {
   answerInput,
@@ -124,6 +126,7 @@ import {
   listDecisions,
   listGoalTasks,
   listTasks,
+  listUpNext,
   requestInput,
   retractAnswer,
   snoozeRequest,
@@ -187,6 +190,13 @@ describe("tenant isolation", () => {
       await expect(findGoal(ctx, acmeGoal.id)).rejects.toMatchObject({ code: "not_found" });
       await expect(getGoalDetail(ctx, { goalId: acmeGoal.id })).rejects.toMatchObject({ code: "not_found" });
       await expect(getBoard(ctx, { goalId: acmeGoal.id })).rejects.toMatchObject({ code: "not_found" });
+      // Tasks in no project are the workspace's own.
+      const unfiled = [
+        ...(await browseTasks(ctx, { unfiled: true, status: "all" })).tasks,
+        ...(await getBoard(ctx, { unfiled: true })).columns.flatMap((column) => column.tasks),
+        ...(await getJourneys(ctx, { unfiled: true })).journeys.map((journey) => journey.task),
+      ];
+      expect(unfiled.filter((task) => task.id === acmeTask.id || task.goalId)).toEqual([]);
       expect(await listGoals(ctx, {})).toEqual([]);
       expect(await listTasks(ctx, {})).toEqual([]);
       expect(await listGoalTasks(ctx, {})).toEqual([]);
@@ -287,10 +297,11 @@ describe("tenant isolation", () => {
   });
 
   it("keeps sub-agents and memory edits inside their workspace", async () => {
-    const { createAgent, revokeAgent } = await import("@/server/domain/agents");
+    const { createAgent, issueOwnKey, revokeAgent } = await import("@/server/domain/agents");
     const { updateMemory } = await import("@/server/domain/memory");
     await expect(createAgent(globexOwner, { name: "Sneaky", parentAgentId: acme.scout.agentId })).rejects.toMatchObject({ code: "not_found" });
     await expect(revokeAgent(globexOwner, { agentId: acme.scout.agentId })).rejects.toMatchObject({ code: "not_found" });
+    await expect(issueOwnKey(globexOwner, { agentId: acme.scout.agentId })).rejects.toMatchObject({ code: "not_found" });
     const { archiveAgent, archiveRevokedAgents, listAgents } = await import("@/server/domain/agents");
     await revokeAgent(acmeOwner, { agentId: acme.closer.agentId });
     await expect(archiveAgent(globexOwner, { agentId: acme.closer.agentId })).rejects.toMatchObject({ code: "not_found" });
@@ -449,6 +460,10 @@ describe("tenant isolation", () => {
       expect(await listRounds(ctx, {})).toEqual([]);
       expect(await listSchedulingRequests(ctx, { show: "all" })).toEqual({ requests: [], held: 0 });
     }
+    await setOpeningsBrand(globexOwner, { name: "Globex" });
+    await setOpeningsBrand(acmeOwner, { name: "Acme" });
+    expect((await getOpeningsBrand(globexOwner, {})).name).toBe("Globex");
+    expect((await publicPage(testDb.db, page.handle))!.brand!.name).toBe("Acme");
     await expect(getRound(globexAgent, { roundId: round.id })).rejects.toMatchObject({ code: "not_found" });
     await expect(startRound(globexAgent, { title: "Mine", agents: ["Closer"], pageId: page.id })).rejects.toMatchObject({ code: "not_found" });
   });
@@ -609,6 +624,19 @@ describe("tenant isolation", () => {
     await expect(reportUsage(globexAgent, { taskId: acmeTask.id, usage: { tokens: 5 } })).rejects.toMatchObject({ code: "not_found" });
   });
 
+  it("shows a fleet its own agents, work and plans alone", async () => {
+    await claimTask(acme.scout.ctx, { taskId: acmeTask.id });
+    await reportUsage(acme.scout.ctx, { plans: [{ name: "Acme plan", limits: [{ name: "Weekly", usedPercent: 50 }] }] });
+    expect((await getFleet(acmeOwner, {})).find((agent) => agent.id === acme.scout.agentId)?.holding).toMatchObject([{ id: acmeTask.id }]);
+    for (const ctx of [globexOwner, globexAgent]) {
+      const seen = await getFleet(ctx, {});
+      expect(seen.map((agent) => agent.id)).toContain(globex.scout.agentId);
+      expect(JSON.stringify(seen)).not.toMatch(/acme/i);
+      expect(seen.flatMap((agent) => agent.holding)).toEqual([]);
+    }
+    expect((await listUpNext(globexOwner, {})).map((task) => task.id)).not.toContain(acmeTask.id);
+  });
+
   it("reconnects, lists and hands over claims only among one workspace's own agents", async () => {
     const grant = { level: "write", lifetimeDays: 30, oauthClientId: "client_1" } as const;
     const { agent: acmeAgent } = await approveAgent(acmeOwner, { ...grant, name: "Claude" });
@@ -638,7 +666,7 @@ describe("tenant isolation", () => {
   describe("over an OAuth token", () => {
     afterEach(() => vi.unstubAllEnvs());
 
-    it.each(PROTOCOLS)("an OAuth token for one workspace never sees another's goals (%s)", async (protocol) => {
+    it.each(PROTOCOLS)("an OAuth token for one workspace never sees another's projects (%s)", async (protocol) => {
       const server = createOAuthServer(testDb.db);
       const connected = await connectOAuthAgent(testDb.db, server, "oauth-acme");
       await createGoal(connected.ctx, { title: "Connected workspace's goal" });
@@ -646,10 +674,14 @@ describe("tenant isolation", () => {
       try {
         const me = dataOf<{ workspace: { id: string } }>(await client.callTool({ name: "whoami", arguments: {} }));
         expect(me.workspace.id).toBe(connected.tenant.id);
-        const listed = textOf(await client.callTool({ name: "list_goals", arguments: {} }));
+        const listed = textOf(await client.callTool({ name: "list_projects", arguments: {} }));
         expect(listed).toContain("Connected workspace's goal");
         expect(listed).not.toContain(acmeGoal.title);
-        const reached = await client.callTool({ name: "get_goal", arguments: { goalId: acmeGoal.id } });
+        // By its own name, and by the name it had before projects were called projects.
+        const old = await client.callTool({ name: "get_goal", arguments: { goalId: acmeGoal.id } });
+        expect(old.isError).toBe(true);
+        expect(textOf(old)).not.toContain(acmeGoal.title);
+        const reached = await client.callTool({ name: "get_project", arguments: { projectId: acmeGoal.id } });
         expect(reached.isError).toBe(true);
       } finally {
         await client.close();
@@ -713,7 +745,7 @@ describe("tenant isolation", () => {
     const memberships = await listMemberships(testDb.db, acmeOwner.actor.id);
     expect(memberships.map((membership) => [membership.tenant.slug, membership.role])).toEqual([[acme.tenant.slug, "owner"]]);
 
-    const [overview] = await getWorkspaceOverviews(testDb.db, memberships);
+    const [overview] = await getWorkspaceOverviews(testDb.db, memberships, acmeOwner.actor.id);
     expect(overview).toMatchObject({ openTasks: 1, inbox: 1, activeGoals: 1, agents: 2 });
   });
 

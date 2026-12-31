@@ -68,7 +68,7 @@ export default async function InvitePage({ params }: PageProps<"/invite/[id]">) 
       <p>
         {invitation.inviterName} invited you to join as{" "}
         <strong className="text-ink">{ROLE_META[invitation.role].label.toLowerCase()}</strong>. You will
-        see the workspace&apos;s goals, tasks, memory, and agents.
+        see the workspace&apos;s projects, tasks, memory, and agents.
       </p>
       <ActionButton action={acceptInvitationAction} fields={{ invitationId: invitation.id }} variant="primary" className="w-full">
         <Check aria-hidden />

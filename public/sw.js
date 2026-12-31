@@ -170,7 +170,7 @@ function notificationFor(push, previous = null) {
         return spec("phean", "Phean", null, { body: "Something changed in Phean." });
     if (push.type === "notice") {
         const data = { slug: push.slug, requestId: push.queueId, taskId: null, request: null };
-        return spec(push.queueId, push.queueName ? `${push.queueName} stands still · ${push.workspaceName}` : `A queue stands still in ${push.workspaceName}`, data, { body: push.text ?? undefined });
+        return spec(push.queueId, push.queueName ? `${push.queueName} stands still · ${push.workspaceName}` : `A goal stands still in ${push.workspaceName}`, data, { body: push.text ?? undefined });
     }
     if (push.type === "resolved") {
         const data = { slug: push.slug, requestId: push.requestId, taskId: previous?.taskId ?? null, request: null };
@@ -294,19 +294,20 @@ exports.routes = {
     request: (slug, requestId) => withQuery(`/w/${slug}/decisions`, { focus: requestId }),
     quickDecisions: (slug, query) => withQuery(`/w/${slug}/decisions/quick`, query),
     approvals: (slug) => `/w/${slug}/decisions#approvals`,
-    board: (slug, filters) => withQuery(`/w/${slug}/board`, typeof filters === "string" ? { goal: filters } : filters),
-    tasksByStatus: (slug, status, goal) => exports.routes.board(slug, { view: "table", status, goal }),
-    timeline: (slug, filters) => withQuery(`/w/${slug}/timeline`, filters),
-    goals: (slug, show) => withQuery(`/w/${slug}/goals`, { show }),
-    goal: (slug, goalId) => `/w/${slug}/goals/${goalId}`,
+    bookings: (slug) => `/w/${slug}/decisions#bookings`,
+    board: (slug, filters) => withQuery(`/w/${slug}/board`, typeof filters === "string" ? { project: filters } : filters),
+    tasksByStatus: (slug, status, project) => exports.routes.board(slug, { view: "table", status, project }),
+    timeline: (slug, filters) => exports.routes.board(slug, { view: "timeline", ...filters }),
+    goals: (slug, show) => exports.routes.board(slug, { view: "projects", show }),
+    goal: (slug, goalId) => `/w/${slug}/projects/${goalId}`,
     task: (slug, taskId) => `/w/${slug}/tasks/${taskId}`,
     memory: (slug, filters) => withQuery(`/w/${slug}/memory`, filters),
     memoryItem: (slug, memoryId) => withQuery(`/w/${slug}/memory`, { focus: memoryId }),
     pipelines: (slug, query) => withQuery(`/w/${slug}/pipelines`, query),
     pipeline: (slug, pipelineId, query) => withQuery(`/w/${slug}/pipelines/${pipelineId}`, query),
     pipelineRun: (slug, runId, query) => withQuery(`/w/${slug}/pipelines/runs/${runId}`, query),
-    queues: (slug, query) => withQuery(`/w/${slug}/queues`, query),
-    queue: (slug, queueId, query) => withQuery(`/w/${slug}/queues/${queueId}`, query),
+    queues: (slug, query) => withQuery(`/w/${slug}/goals`, query),
+    queue: (slug, queueId, query) => withQuery(`/w/${slug}/goals/${queueId}`, query),
     pipelineTrigger: (pipelineId) => `/api/pipelines/${pipelineId}/trigger`,
     link: (slug, id) => `/w/${slug}/link/${id}`,
     messages: (slug, query) => withQuery(`/w/${slug}/messages`, query),
@@ -329,11 +330,14 @@ exports.routes = {
     agentGuests: (slug, query) => withQuery(`/w/${slug}/agents/guests`, query),
     meet: (token) => `/meet/${token}`,
     meetMarkdown: (token) => `/meet/${token}/agent.md`,
-    openings: (slug) => `/w/${slug}/openings`,
-    openingsPage: (slug, id) => `/w/${slug}/openings/${id}`,
+    openings: (slug) => `/w/${slug}/scheduling`,
+    openingsPage: (slug, id) => `/w/${slug}/scheduling/${id}`,
     bookRoot: "/book",
     book: (handle) => `/book/${handle}`,
+    bookLogo: (handle) => `/book/${handle}/logo`,
+    bookFreshness: (handle) => `/book/${handle}/freshness`,
     bookRequest: (handle, token) => `/book/${handle}/${token}`,
+    changeMeeting: (handle, token, change) => `/book/${handle}/${token}?change=${change}`,
     mcpGuest: "/mcp/guest",
     mcpJoin: (token) => `/mcp/join/${token}`,
     mcp: (slug) => (slug === undefined ? "/mcp" : `/mcp/w/${slug}`),

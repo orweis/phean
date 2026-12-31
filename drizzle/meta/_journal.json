@@ -267,6 +267,20 @@
       "when": 1798650816953,
       "tag": "0037_scheduling_agent",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798664082497,
+      "tag": "0038_openings_locations_brands",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798672710659,
+      "tag": "0039_openings_moved_from",
+      "breakpoints": true
     }
   ]
 }

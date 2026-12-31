@@ -6,6 +6,7 @@ import { DecisionKeys } from "@/components/decision-keys";
 import { NotificationMute } from "@/components/notification-mute";
 import { NotificationsPrompt } from "@/components/notifications-prompt";
 import { OpenQuestions } from "@/components/open-questions";
+import { BookingsWaiting } from "@/components/openings/bookings-waiting";
 import { PageHeader } from "@/components/page-header";
 import { PendingApprovals } from "@/components/pending-approvals";
 import { TrackOnMount } from "@/components/track-on-mount";
@@ -21,6 +22,7 @@ import { requireWorkspace } from "@/server/auth/session";
 import { vapidConfig } from "@/server/config";
 import { listGoals } from "@/server/domain/goals";
 import { isWorkspaceMuted } from "@/server/domain/notifications";
+import { listBookingsWaiting } from "@/server/domain/openings-waiting";
 import { can } from "@/server/domain/policy";
 import { describePipelineRequests } from "@/server/domain/pipelines";
 import { findRequest, listDecisions, type DecisionRecord } from "@/server/domain/tasks";
@@ -52,9 +54,10 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
   const { slug } = await params;
   const focus = queryParam((await searchParams).focus);
   const { ctx } = await requireWorkspace(slug);
-  const [{ open, closed }, goals, linked, muted] = await Promise.all([
+  const [{ open, closed }, goals, bookings, linked, muted] = await Promise.all([
     listDecisions(ctx, {}),
     listGoals(ctx, {}),
+    listBookingsWaiting(ctx, {}),
     // A link to one request: found wherever it is, even past the answers this page lists.
     focus ? findRequest(ctx, { requestId: focus }).catch(() => null) : null,
     // Only members get notifications, so only they have a mute.
@@ -95,7 +98,7 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
         }
       />
       <FocusOnLoad id={focus} />
-      <TrackOnMount name="decision_view" params={{ pending_count_bucket: countBucket(open.length) }} />
+      <TrackOnMount name="decision_view" params={{ pending_count_bucket: countBucket(open.length + bookings.length) }} />
       <div className="space-y-6">
         {/* On a phone the page leads with Quick Decisions; a link to one request (a notification's) still lands on it below. */}
         {quick && (
@@ -139,7 +142,7 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
             </CardBody>
           </Card>
         )}
-        {rest.length > 0 || (pinned.length === 0 && proposed.length === 0) ? (
+        {rest.length > 0 || (pinned.length === 0 && proposed.length === 0 && bookings.length === 0) ? (
           <Card id="questions" tone={rest.length ? "wait" : "plain"}>
             <CardHeader
               tone={rest.length ? "wait" : "plain"}
@@ -170,12 +173,13 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
           </Card>
         ) : null}
         </OpenRequests>
+        <BookingsWaiting slug={slug} requests={bookings} className="scroll-mt-2" />
         {proposed.length > 0 && (
           <Card id="approvals" tone="wait" className="scroll-mt-2">
             <CardHeader
               tone="wait"
-              title={`${pluralize(proposed.length, "goal")} to approve`}
-              description="Agents can propose goals; only people can approve them."
+              title={`${pluralize(proposed.length, "project")} to approve`}
+              description="Agents can propose projects; only people can approve them."
             />
             <CardBody className="py-1">
               <PendingApprovals goals={proposed} slug={slug} canDecide={can(ctx.actor, "goal:decide")} />

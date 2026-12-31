@@ -1,18 +1,21 @@
-import { Check, X } from "lucide-react";
+import { CalendarClock, Check, X } from "lucide-react";
 
 import { answerSchedulingRequestAction, reviewSchedulingRequestAction } from "@/app/w/[slug]/actions";
 import { timeAgo } from "@/lib/format";
 import { formatSlot, OPENINGS_LIMITS, REQUEST_STATE_META } from "@/lib/openings";
-import type { RequestForAgent } from "@/server/domain/openings";
+import type { ShownRequest } from "@/server/domain/openings";
 
 import { ActionButton } from "../ui/action-button";
 import { ActionForm } from "../ui/action-form";
-import { MetaBadge } from "../ui/badge";
+import { Badge, MetaBadge } from "../ui/badge";
 import { Field, Input } from "../ui/field";
 import { SubmitButton } from "../ui/submit-button";
 
-/** Requests on scheduling pages, with what the person can do: release a held one, or answer in the agent's place. */
-export function RequestList({ slug, requests, showPage = false }: { slug: string; requests: readonly RequestForAgent[]; showPage?: boolean }) {
+/**
+ * Requests on scheduling pages, with what the person can do: release a held one, or answer in the agent's place.
+ * Among other decisions (`asDecision`), each says that it is a booking.
+ */
+export function RequestList({ slug, requests, showPage = false, asDecision = false }: { slug: string; requests: readonly ShownRequest[]; showPage?: boolean; asDecision?: boolean }) {
   return (
     <ul className="divide-y divide-rule">
       {requests.map((request) => {
@@ -22,6 +25,12 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
         return (
           <li key={request.id} className="space-y-2 px-5 py-4" data-request={request.id}>
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              {asDecision && (
+                <Badge tone="info">
+                  <CalendarClock aria-hidden />
+                  Booking
+                </Badge>
+              )}
               <span className="font-semibold wrap-anywhere text-ink">{request.visitorName}</span>
               <MetaBadge meta={REQUEST_STATE_META} value={request.state} />
               {request.visitorEmail && <span className="text-xs wrap-anywhere text-muted">{request.visitorEmail}</span>}
@@ -36,6 +45,12 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
                     : `Free ${request.windows.map((window) => `${when(window.start)} to ${when(window.end).split(", ").at(-1)}`).join("; ")}`}
               , {request.minutes} min
             </p>
+            {request.movedFrom && (
+              <p className="text-xs text-muted">
+                {request.state === "confirmed" ? "Moved by the visitor from" : "Asks to move the meeting from"} {when(request.movedFrom)}
+              </p>
+            )}
+            {request.location && <p className="text-sm wrap-anywhere text-ink-2">{request.location}</p>}
             {request.note && <p className="max-h-40 overflow-auto rounded-md bg-fill p-3 text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{request.note}</p>}
             {request.state === "held" && !request.question && request.classification && <p className="text-xs text-wait-ink">{request.classification.reason}</p>}
             <p className="text-xs text-muted">
@@ -84,7 +99,7 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
                     variant="ghost"
                   >
                     <X aria-hidden />
-                    Turn down
+                    {request.movedFrom ? "Keep the first time" : "Turn down"}
                   </ActionButton>
                 </>
               )}
@@ -107,12 +122,12 @@ export function RequestList({ slug, requests, showPage = false }: { slug: string
                   action={answerSchedulingRequestAction}
                   workspace={slug}
                   fields={answer({ answer: "decline" })}
-                  notice={`Declined ${request.visitorName}'s request`}
+                  notice={request.movedFrom ? `Kept the first time with ${request.visitorName}` : `Declined ${request.visitorName}'s request`}
                   analytics={{ event: "openings_request_answer", params: { result: "decline" } }}
                   size="sm"
                   variant="ghost"
                 >
-                  Decline
+                  {request.movedFrom ? "Keep the first time" : "Decline"}
                 </ActionButton>
               )}
               {request.state === "confirmed" && request.endsAt && request.endsAt > new Date() && (

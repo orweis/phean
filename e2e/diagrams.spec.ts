@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { DEMO_SESSION } from "./support/env";
-import { card, lane } from "./support/locators";
+import { card, lane, popover } from "./support/locators";
 import { openTab } from "./support/navigation";
 
 /** Reads the seeded Globex workspace, which has three weeks of backdated history. Never writes. */
@@ -9,18 +9,17 @@ test.use({ storageState: DEMO_SESSION });
 
 const track = (page: Page, title: string) => page.locator("li[data-task]").filter({ hasText: title });
 
-test("the overview leads with status, the line and the goal map", async ({ page }) => {
+test("the overview shows the fleet, the line and the project map", async ({ page }) => {
   await page.goto("/w/globex");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Globex");
 
-  const today = page.getByRole("region", { name: "Today on the line" });
   // Each status in the strip opens its tasks as a table.
-  const statuses = today.getByRole("list", { name: "Open work by status" });
+  const statuses = card(page, "On the line").getByRole("list", { name: "Open work by status" });
   await expect(statuses.getByRole("link", { name: /^Inbox \d+\W+open them as a table$/ })).toBeVisible();
 
   const line = card(page, "On the line");
-  await expect(line).toContainText(/The 8 most pressing of \d+ open tasks/);
-  await expect(line.locator("li[data-task]")).toHaveCount(8);
+  await expect(line).toContainText(/The most pressing of \d+ open tasks/);
+  await expect(line.locator("li[data-task]")).toHaveCount(6);
   await expect(line.locator("[data-now]")).toContainText("Now");
   const onLine = (title: string) => line.locator("li[data-task]").filter({ hasText: title });
   await expect(onLine("Chase three overdue invoices")).toContainText(/Late, due/);
@@ -29,29 +28,30 @@ test("the overview leads with status, the line and the goal map", async ({ page 
   await expect(line.locator('[data-end="arrived"], [data-end="dropped"]')).toHaveCount(0);
 
   // A task with an open question is answered in the card above, so its controls show only there.
-  await expect(card(page, "Next actions").locator("li[data-task]")).not.toHaveCount(0);
-  await expect(card(page, "Next actions")).not.toContainText("Chase three overdue invoices");
+  await expect(card(page, "Up next").locator("li[data-task]")).not.toHaveCount(0);
+  await expect(card(page, "Up next")).not.toContainText("Chase three overdue invoices");
   // Each track's title opens its task.
   await expect(onLine("Chase three overdue invoices").getByRole("link", { name: "Chase three overdue invoices" })).toHaveAttribute("href", /\/w\/globex\/tasks\//);
 
-  const map = card(page, "Goal map");
+  const map = card(page, "Project map");
   await expect(map.getByRole("link", { name: "Launch the partner portal" })).toBeVisible();
   await expect(map.getByRole("link", { name: "Billing integration" })).toBeVisible();
   await expect(map.getByRole("link", { name: "Renew the office lease" })).toHaveCount(0);
-  await expect(map.getByRole("img", { name: "Migrate the CRM tasks by status: 3 done" })).toBeVisible();
+  // An achieved goal leaves the map; the Goals page keeps it.
+  await expect(map.getByRole("link", { name: "Migrate the CRM" })).toHaveCount(0);
 
   const waiting = card(page, "Waiting on you");
-  await expect(waiting).toContainText("2 agent questions and 1 goal to approve.");
+  await expect(waiting).toContainText("2 agent questions and 1 project to approve.");
   await expect(waiting.locator("#approvals")).toContainText("Renew the office lease");
   // Late work already waiting on a person collapses to one line that points at its entry.
   const late = card(page, "Late").locator("li[data-task]").filter({ hasText: "Chase three overdue invoices" });
   await expect(late.getByRole("link", { name: /^Also waiting on your/ })).toHaveAttribute("href", /^#task-/);
   await expect(late.getByRole("button")).toHaveCount(0);
-  for (const agent of ["Inbox sweeper", "Calendar planner", "Finance clerk"]) await expect(card(page, "Agents")).toContainText(agent);
+  for (const agent of ["Inbox sweeper", "Calendar planner", "Finance clerk"]) await expect(card(page, /^The fleet/).getByRole("row", { name: new RegExp(agent) })).toBeVisible();
 });
 
 test("the timeline charts how the work moved, with the numbers on request", async ({ page }) => {
-  await page.goto("/w/globex/timeline");
+  await page.goto("/w/globex/board?view=timeline");
   const flow = card(page, "How the work moved");
   await expect(flow.locator("figure svg path")).toHaveCount(5);
   const numbers = flow.getByRole("table", { name: "Tasks at each status at the end of each day" });
@@ -62,14 +62,14 @@ test("the timeline charts how the work moved, with the numbers on request", asyn
 });
 
 test("a window longer than the history starts with the history", async ({ page }) => {
-  await page.goto("/w/globex/timeline?days=90");
-  await expect(page.getByText(/Where every task stood each day since \w+ \d+\./)).toBeVisible();
+  await page.goto("/w/globex/board?view=timeline&days=90");
+  await expect(page.getByText(/at the end of each day since \w+ \d+\./)).toBeVisible();
   await expect(track(page, "Set up the partner Slack channel").locator('[data-end="arrived"]')).toHaveCount(1);
 });
 
 test("the timetable draws a track per task with its stations and ends", async ({ page }) => {
-  await page.goto("/w/globex/timeline");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Timeline");
+  await page.goto("/w/globex/board?view=timeline");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tasks");
   await expect(card(page, "Timetable").locator("[data-now]")).toContainText("Now");
 
   const books = page.getByRole("region", { name: "Close the Q4 books" });
@@ -78,7 +78,7 @@ test("the timetable draws a track per task with its stations and ends", async ({
   await expect(track(page, "Chase three overdue invoices").locator('[data-end="open"] [data-segment="in_progress"]')).not.toHaveCount(0);
   await expect(track(page, "Write the partner API quickstart").locator('[data-end="arrived"]')).toHaveCount(1);
   await expect(track(page, "Prepare the take-home exercise").locator('[data-end="dropped"]')).toHaveCount(1);
-  await expect(page.getByRole("region", { name: "Not filed under a goal" })).toContainText("Renew the SSL certificate");
+  await expect(page.getByRole("region", { name: "Not filed under a project" })).toContainText("Renew the SSL certificate");
 
   // Work finished before the window opened only appears once the window reaches back to it.
   await expect(track(page, "Set up the partner Slack channel")).toHaveCount(0);
@@ -88,7 +88,7 @@ test("the timetable draws a track per task with its stations and ends", async ({
 });
 
 test("hovering a track brings it forward and dims the rest", async ({ page }) => {
-  await page.goto("/w/globex/timeline");
+  await page.goto("/w/globex/board?view=timeline");
   const focused = track(page, "Chase three overdue invoices");
   const other = track(page, "Accrue December payroll");
   const opacity = (row: typeof focused) => row.evaluate((element) => Number(getComputedStyle(element).opacity));
@@ -99,36 +99,38 @@ test("hovering a track brings it forward and dims the rest", async ({ page }) =>
   await expect.poll(() => opacity(focused)).toBe(1);
 });
 
-test("the timeline narrows to one goal", async ({ page }) => {
-  await page.goto("/w/globex/timeline");
-  await page.getByLabel("Filter by goal").selectOption({ label: "Hire a support lead" });
-  await expect(page).toHaveURL(/goal=/);
+test("the timeline narrows to one project", async ({ page }) => {
+  await page.goto("/w/globex/board?view=timeline");
+  const filter = popover(page, "Project:");
+  await filter.locator("summary").click();
+  await filter.getByRole("link", { name: /^Hire a support lead/ }).click();
+  await expect(page).toHaveURL(/project=g_/);
   await expect(page.getByRole("region", { name: "Hire a support lead" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Close the Q4 books" })).toHaveCount(0);
 });
 
-test("a goal page rolls up its sub-goals and draws its own timetable", async ({ page }) => {
+test("a project page rolls up its sub-projects and draws its own timetable", async ({ page }) => {
   await page.goto("/w/globex");
-  await card(page, "Goal map").getByRole("link", { name: "Launch the partner portal" }).click();
+  await card(page, "Project map").getByRole("link", { name: "Launch the partner portal" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Launch the partner portal");
 
   await expect(page.getByRole("list", { name: "Tasks by status" }).getByRole("link", { name: /^Done \d+/ })).toBeVisible();
-  const subGoals = card(page, "Sub-goals");
+  const subGoals = card(page, "Sub-projects");
   await expect(subGoals.getByRole("link", { name: "Partner onboarding docs" })).toBeVisible();
   await expect(subGoals.getByRole("link", { name: "Billing integration" })).toBeVisible();
   await expect(card(page, "Timetable").locator("li[data-task]")).not.toHaveCount(0);
 });
 
-test("the goals page lists every open goal, and peeks into a goal's tasks", async ({ page }) => {
+test("the Projects view lists every open project, and peeks into a project's tasks", async ({ page }) => {
   await page.goto("/w/globex");
-  await openTab(page, "globex", "Goals");
+  await openTab(page, "globex", "Projects");
   const goal = (title: string) => page.locator("li[data-goal]").filter({ has: page.getByRole("link", { name: title, exact: true }) });
   await expect(goal("Launch the partner portal")).toBeVisible();
   await expect(goal("Renew the office lease")).toContainText("Proposed");
   await expect(goal("Migrate the CRM")).toHaveCount(0);
   await expect(goal("Close the Q4 books")).toContainText(/\d+ late/);
 
-  await goal("Close the Q4 books").getByRole("button", { name: /open tasks? in Close the Q4 books$/ }).click();
+  await goal("Close the Q4 books").getByRole("button", { name: /^Tasks in Close the Q4 books$/ }).click();
   const peek = page.getByRole("list", { name: "Open tasks in Close the Q4 books" });
   await expect(peek.locator("li[data-task]").first()).toContainText("Chase three overdue invoices");
   await expect(peek).not.toContainText("Reconcile November card spend");
@@ -138,9 +140,9 @@ test("the goals page lists every open goal, and peeks into a goal's tasks", asyn
   await peek.getByRole("link", { name: "Accrue December payroll" }).click();
   await expect(page.getByRole("dialog", { name: "Task" }).getByRole("heading", { name: "Accrue December payroll" })).toBeVisible();
 
-  await page.goto("/w/globex/goals");
-  await page.getByRole("navigation", { name: "Show goals" }).getByRole("link", { name: "Achieved" }).click();
-  await expect(page).toHaveURL("/w/globex/goals?show=achieved");
+  await page.goto("/w/globex/board?view=projects");
+  await page.getByRole("navigation", { name: "Show projects" }).getByRole("link", { name: "Achieved" }).click();
+  await expect(page).toHaveURL("/w/globex/board?view=projects&show=achieved");
   await expect(goal("Migrate the CRM")).toBeVisible();
   await expect(goal("Launch the partner portal")).toHaveCount(0);
 });
@@ -184,7 +186,7 @@ test("a status in the overview's strip opens its tasks, which switch between boa
 
   await layouts.getByRole("link", { name: "Map" }).click();
   await expect(page).toHaveURL("/w/globex/board?status=in_progress&view=map");
-  const map = page.getByRole("region", { name: "Map of goals and tasks" });
+  const map = page.getByRole("region", { name: "Map of projects and tasks" });
   await expect(map.getByRole("link", { name: "Close the Q4 books" })).toBeVisible();
   await expect(map.getByRole("link", { name: /^In progress: Chase three overdue invoices.*Decision for you.*Late$/ })).toBeVisible();
   await map.getByRole("link", { name: "Chase three overdue invoices" }).click();
@@ -192,7 +194,7 @@ test("a status in the overview's strip opens its tasks, which switch between boa
 });
 
 test("search in the header suggests places, filters and matches as you type, by keyboard or mouse", async ({ page }) => {
-  await page.goto("/w/globex/goals");
+  await page.goto("/w/globex/board?view=projects");
   // `/` focuses the header's search on a page without a search box of its own.
   const box = page.getByRole("combobox", { name: "Search the workspace" });
   // The shortcut listens once the page has hydrated, so press until it does.

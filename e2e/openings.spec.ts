@@ -3,11 +3,13 @@ import { expect, test } from "@playwright/test";
 import { addDays, instantOf, weekdayOf } from "../src/lib/openings";
 import { newWorkspace } from "./support/accounts";
 import { asAgent, issueToken } from "./support/agents";
+import { expectAccessible } from "./support/checks";
 import { DEMO_SESSION } from "./support/env";
 import { mailTo } from "./support/mail";
 import { popover } from "./support/locators";
 
 const BOOK = "/book/globex-renewals";
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48"><rect width="48" height="48" rx="12" fill="#0f7b4d"/><circle cx="24" cy="24" r="10" fill="#fff"/><text x="60" y="34" font-family="sans-serif" font-size="30" font-weight="700" fill="#0f7b4d">Hooli</text></svg>`;
 
 test.describe("the public scheduling page", () => {
   test.use({ timezoneId: "America/New_York" });
@@ -18,15 +20,32 @@ test.describe("the public scheduling page", () => {
     // Times are in the visitor's own zone.
     await expect(page.getByLabel("Times shown in")).toHaveValue("America/New_York");
     await page.getByRole("button", { name: "60 min" }).click();
+    await page.getByRole("radio", { name: "Phone, you get a call" }).check();
     await page.getByRole("button", { name: /, \d+ open$/ }).last().click();
     await page.locator("[data-slot]").first().click();
     await page.getByLabel("Your name").fill("Kim Lane");
     await page.getByLabel("Email").fill("kim@example.com");
     await page.getByRole("button", { name: "Book it" }).click();
     await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
-    const file = await page.request.get(`${page.url()}/calendar.ics`);
-    expect(await file.text()).toContain("SUMMARY:Renewal call with");
-    page.on("dialog", (dialog) => dialog.accept());
+    await expect(page.getByText("Phone, you get a call")).toBeVisible();
+    const file = await (await page.request.get(`${page.url()}/calendar.ics`)).text();
+    expect(file).toContain("SUMMARY:Renewal call with");
+    // What the calendar invite links to. Opening either changes nothing by itself.
+    const link = (change: string) => new URL(new RegExp(`https?://\\S+change=${change}`).exec(file)![0]);
+    const { pathname, search } = link("reschedule");
+    await page.goto(pathname + search);
+    await expect(page.getByRole("heading", { name: "Pick a new time" })).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: /, \d+ open$/ }).first().click();
+    const slot = page.locator("[data-slot]").first();
+    const time = (await slot.textContent())!.slice(0, 5);
+    await slot.click();
+    await page.getByRole("button", { name: "Move the meeting" }).click();
+    await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
+    await expect(page.locator("[data-request-state=confirmed]")).toContainText(`${time} to`);
+    await page.goto(pathname + link("cancel").search);
+    await expect(page.getByRole("heading", { name: "Cancel this meeting?" })).toBeVisible();
+    await expectAccessible(page);
     await page.getByRole("button", { name: "Cancel meeting" }).click();
     await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible();
   });
@@ -65,7 +84,7 @@ test.describe("in the workspace", () => {
   test.use({ storageState: DEMO_SESSION });
 
   test("a person releases a held request, and changes and pauses a page of their own", async ({ page }) => {
-    await page.goto("/w/globex/openings");
+    await page.goto("/w/globex/scheduling");
     const held = page.locator("[data-request]").filter({ hasText: "Lee Park" });
     await expect(held).toContainText("wire the $5,000");
     await held.getByRole("button", { name: "Release" }).click();
@@ -99,7 +118,7 @@ test.describe("in the workspace", () => {
     while (weekdayOf(day) !== 3) day = addDays(day, 1);
     const at = (on: string, time: string) => new Date(instantOf(on, time, "Europe/Berlin")).toISOString();
     const { id, url, bookingUrl } = await asAgent(token, async (agent) => {
-      const made = await agent.call<{ page: { id: string; url: string; bookingUrl: string } }>("set_up_openings", { title: "Planning call", durations: [30], timeZone: "Europe/Berlin", description: "Next year's plan, and what you need from us.", location: "Video call. The link comes with the invite." });
+      const made = await agent.call<{ page: { id: string; url: string; bookingUrl: string } }>("set_up_scheduling_page", { title: "Planning call", durations: [30], timeZone: "Europe/Berlin", description: "Next year's plan, and what you need from us.", location: "Video call. The link comes with the invite." });
       await agent.call("report_availability", {
         pageId: made.page.id,
         to: at(addDays(day, 10), "00:00"),
@@ -169,12 +188,108 @@ test.describe("in the workspace", () => {
   });
 });
 
+test.describe("a page of one's own", () => {
+  test("wears the host's brand, offers their places, and shows a visitor the agent's fresh times arriving", async ({ page, browser }) => {
+    const { slug } = await newWorkspace(page, "Hooli");
+    await page.goto(`/w/${slug}/agents`);
+    const token = await issueToken(page, "Planner");
+    await page.goto(`/w/${slug}/scheduling`);
+    const make = popover(page, "New page");
+    await make.locator("summary").click();
+    await make.getByLabel("What is the meeting?").fill("Intro call");
+    await make.getByLabel("Scheduling agent").selectOption({ label: "Planner" });
+    await make.getByRole("button", { name: "Create" }).click();
+    await page.getByLabel("Where", { exact: true }).fill("Google Meet\nOur office, 5 Main Street");
+    await page.getByLabel("Notice (hours)").fill("0");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.").first()).toBeVisible();
+    await page.getByRole("button", { name: "Put live" }).click();
+    const link = page.getByRole("link", { name: "Open it" });
+    await expect(link).toBeVisible();
+    const book = (await link.getAttribute("href"))!;
+
+    await page.goto(`/w/${slug}/scheduling`);
+    const branding = page.locator("[data-branding]");
+    await branding.getByLabel("Website").fill("hooli.example");
+    await branding.getByLabel("Color", { exact: true }).fill("#0f7b4d");
+    await branding.getByLabel("Name").fill("Hooli");
+    await branding.getByLabel("Logo file").setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from(LOGO) });
+    await expect(branding.locator("[data-brand-preview] img")).toBeVisible();
+    await expectAccessible(page);
+    await branding.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved. Your pages show it now.")).toBeVisible();
+
+    const visitor = await browser.newContext({ timezoneId: "Europe/Berlin", storageState: { cookies: [], origins: [] } });
+    const booking = await visitor.newPage();
+    await booking.goto(book);
+    const logo = booking.getByRole("link", { name: "Hooli" }).getByRole("img", { name: "Hooli" });
+    await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(booking.getByRole("link", { name: "Hooli" })).toHaveAttribute("href", "https://hooli.example");
+    // The agent was asked when the page was made, and has not answered yet.
+    const times = booking.locator("[data-times]");
+    await expect(times).toContainText("Getting the latest times");
+    // Nobody waits for it: the page's own hours are there to pick from, and the agent confirms.
+    await expect(times).toContainText("Pick one meanwhile");
+    await booking.locator("[data-slot]").first().click();
+    await expect(booking.getByRole("button", { name: "Ask for this time" })).toBeVisible();
+    await booking.getByRole("button", { name: "Other times" }).click();
+    await expectAccessible(booking);
+    await asAgent(token, (agent) => agent.call("report_availability", { to: new Date(Date.now() + 25 * 86_400_000).toISOString(), busy: [] }));
+    await expect(times).toContainText("Times are up to date", { timeout: 15_000 });
+    await expect(booking.getByRole("button", { name: /, \d+ open$/ }).first()).toBeVisible();
+    await expectAccessible(booking);
+
+    await booking.getByRole("radio", { name: "Our office, 5 Main Street" }).check();
+    await booking.locator("[data-slot]").first().click();
+    await booking.getByLabel("Your name").fill("Kim Lane");
+    await booking.getByLabel("Email").fill("kim@example.com");
+    await booking.getByRole("button", { name: "Book it" }).click();
+    await expect(booking.getByRole("heading", { name: "You're booked" })).toBeVisible();
+    await expect(booking.getByText("Our office, 5 Main Street")).toBeVisible();
+    await expect(booking.getByRole("img", { name: "Hooli" })).toBeVisible();
+    await visitor.close();
+  });
+});
+
 test.describe("the scheduling agent", () => {
+  test("that shares its parent's key is given its own, then limited", async ({ page }) => {
+    const { slug } = await newWorkspace(page, "Aviato");
+    await page.goto(`/w/${slug}/agents`);
+    const hub = await issueToken(page, "Hub");
+    await asAgent(hub, (agent) => agent.call("whoami", { actingAs: "Scheduler" }));
+
+    await page.goto(`/w/${slug}/scheduling`);
+    const choose = popover(page, "Choose agent");
+    await choose.locator("summary").click();
+    await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Scheduler" });
+    await expect(choose.getByRole("status")).toContainText("connects with Hub's key");
+    await expect(choose.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expectAccessible(page);
+    await choose.getByRole("link", { name: "Give Scheduler its own key" }).click();
+
+    await page.getByRole("button", { name: "Give own key to Scheduler" }).click();
+    const dialog = page.getByRole("dialog", { name: "Give Scheduler its own key" });
+    await dialog.getByRole("button", { name: "Issue key" }).click();
+    const key = dialog.locator("code").filter({ hasText: /^phn_/ });
+    await expect(key).toBeVisible();
+    await expectAccessible(page);
+    const token = (await key.textContent())!.trim();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("button", { name: "Give own key to Scheduler" })).toHaveCount(0);
+
+    await page.goto(`/w/${slug}/scheduling`);
+    await choose.locator("summary").click();
+    await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Scheduler" });
+    await choose.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator("[data-scheduling-agent]").getByText("It can use nothing else in Phean.")).toBeVisible();
+    await asAgent(token, (agent) => expect(agent.call("list_tasks", {})).rejects.toThrow(/limited to scheduling/));
+  });
+
   test("is chosen in the app, held to scheduling, and asks its person on the page", async ({ page }) => {
     const { slug } = await newWorkspace(page, "Pied Piper");
     await page.goto(`/w/${slug}/agents`);
     const token = await issueToken(page, "Booker");
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     const choose = popover(page, "Choose agent");
     await choose.locator("summary").click();
     await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Booker" });
@@ -186,11 +301,11 @@ test.describe("the scheduling agent", () => {
 
     const made = await asAgent(token, async (agent) => {
       await expect(agent.call("list_tasks", {})).rejects.toThrow(/limited to scheduling/);
-      const { page: made } = await agent.call<{ page: { id: string; handle: string } }>("set_up_openings", { title: "Intro call", timeZone: "UTC" });
+      const { page: made } = await agent.call<{ page: { id: string; handle: string } }>("set_up_scheduling_page", { title: "Intro call", timeZone: "UTC" });
       await agent.call("report_availability", { pageId: made.id, to: new Date(Date.now() + 14 * 86_400_000).toISOString(), busy: [] });
       return made;
     });
-    await page.goto(`/w/${slug}/openings/${made.id}`);
+    await page.goto(`/w/${slug}/scheduling/${made.id}`);
     await page.getByRole("button", { name: "Put live" }).click();
     await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
     // From an address of its own: requests are limited by the hour, and the specs share one.
@@ -205,11 +320,23 @@ test.describe("the scheduling agent", () => {
       const { requests } = await agent.call<{ requests: { id: string }[] }>("check_scheduling_requests", {});
       await agent.call("answer_scheduling_request", { requestId: requests[0]!.id, answer: "ask_person", question: ask });
     });
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     await expect(page.getByText(ask)).toBeVisible();
+    // It is a decision too: on the overview, in the count on the Decisions tab, and answered from there.
+    await page.goto(`/w/${slug}`);
+    await expect(page.locator("#bookings").getByText(ask)).toBeVisible();
+    await page.getByRole("link", { name: "Decisions 1 waiting on you" }).click();
+    // The overview has the same card: wait until it is gone, or the answer is typed into a page on its way out.
+    await page.waitForURL(/\/decisions/);
+    const bookings = page.locator("#bookings");
+    await expect(bookings.getByRole("heading", { name: "1 booking waiting on you" })).toBeVisible();
+    await expect(bookings.getByText("Booking", { exact: true })).toBeVisible();
+    await expect(bookings.getByText(ask)).toBeVisible();
+    await expect(page.getByText("Nothing waiting on you")).toHaveCount(0);
     await page.getByLabel("Your answer").fill("No, just the two of us");
     await page.getByRole("button", { name: "Answer", exact: true }).click();
     await expect(page.getByText(ask)).toHaveCount(0);
+    await expect(page.getByText("Nothing waiting on you")).toBeVisible();
     await asAgent(token, async (agent) => {
       const { requests } = await agent.call<{ requests: { personAnswer?: string }[] }>("check_scheduling_requests", {});
       expect(requests[0]!.personAnswer).toBe("No, just the two of us");

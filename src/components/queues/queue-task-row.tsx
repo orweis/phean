@@ -63,15 +63,15 @@ function TaskMenu({ task, slug, queueId, workers }: { task: QueueTaskView; slug:
         action={removeFromQueueAction}
         workspace={slug}
         fields={fields}
-        notice={`Took “${title}” off the queue`}
-        undo={{ action: restoreQueueItemAction, fields: { queueId, itemId: task.itemId }, done: `“${title}” is back on the queue.`, analytics: { event: "queue_item_change", params: { change: "restore" } } }}
+        notice={`Took “${title}” off the goal`}
+        undo={{ action: restoreQueueItemAction, fields: { queueId, itemId: task.itemId }, done: `“${title}” is back on the goal.`, analytics: { event: "queue_item_change", params: { change: "restore" } } }}
         analytics={{ event: "queue_item_change", params: { change: "remove" } }}
         closeOnSuccess
         size="menu"
         variant="ghost"
       >
         <ListX aria-hidden />
-        Take off the queue
+        Take off the goal
       </ActionButton>
       {workers.length > 0 && !task.worker && (
         <ActionForm

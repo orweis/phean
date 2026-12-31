@@ -14,10 +14,8 @@ const ALL_PAGES = [
   { key: "decisions", label: "Decisions", href: routes.decisions, words: ["questions", "answers", "approvals"] },
   { key: "messages", label: "Messages", href: routes.messages, words: ["email", "mail", "texts", "sms", "whatsapp", "slack", "comms", "conversations"] },
   { key: "tasks", label: "Tasks", href: routes.board, words: ["work", "board", "kanban", "table", "calendar", "map", "lanes"] },
-  { key: "queues", label: "Queues", href: routes.queues, words: ["smart queue", "orchestrator", "backlog", "up next", "usage", "workers"] },
-  { key: "goals", label: "Goals", href: routes.goals, words: ["outcomes", "progress", "objectives"] },
-  { key: "timeline", label: "Timeline", href: routes.timeline, words: ["timetable", "gantt", "history", "flow"] },
-  { key: "openings", label: "Openings", href: routes.openings, words: ["scheduling", "calendar", "booking", "availability", "meetings", "calendly"] },
+  { key: "queues", label: "Goals", href: routes.queues, words: ["queues", "smart queue", "orchestrator", "backlog", "up next", "usage", "workers"] },
+  { key: "openings", label: "Meeting Scheduling", href: routes.openings, words: ["openings", "calendar", "booking", "availability", "meetings", "calendly"] },
   { key: "pipelines", label: "Pipelines", href: routes.pipelines, words: ["lines", "workflows", "runs", "automations"] },
   { key: "memory", label: "Memory", href: routes.memory, words: ["facts", "notes", "preferences", "choices"] },
   { key: "documents", label: "Documents", href: routes.documents, words: ["knowledge", "library", "files", "drafts", "docs"] },
@@ -27,6 +25,12 @@ const ALL_PAGES = [
 ] as const;
 
 export const WORKSPACE_PAGES = ALL_PAGES.filter(isOn);
+
+/** Views of the Tasks page a person may look for by name, offered by search beside the pages. */
+export const TASK_VIEW_PAGES = [
+  { key: "goals", label: "Projects", href: (slug: string) => routes.goals(slug), words: ["outcomes", "progress", "objectives", "milestones"] },
+  { key: "timeline", label: "Timeline", href: (slug: string) => routes.timeline(slug), words: ["timetable", "gantt", "history", "flow"] },
+] as const;
 
 export type WorkspacePageKey = (typeof WORKSPACE_PAGES)[number]["key"];
 
@@ -39,7 +43,7 @@ export type WorkspacePageKey = (typeof WORKSPACE_PAGES)[number]["key"];
 const ALL_SECTIONS = [
   { key: "overview", label: "Overview", pages: ["overview"] },
   { key: "decisions", label: "Decisions", pages: ["decisions"] },
-  { key: "work", label: "Work", pages: ["tasks", "queues", "goals", "timeline", "openings"] },
+  { key: "work", label: "Work", pages: ["tasks", "queues", "openings"] },
   { key: "messages", label: "Messages", pages: ["messages"] },
   { key: "knowledge", label: "Knowledge", pages: ["documents", "memory"] },
   { key: "agents", label: "Agents", pages: ["agents", "pipelines"] },
@@ -49,18 +53,17 @@ export const WORKSPACE_SECTIONS = ALL_SECTIONS.filter(isOn);
 
 export type WorkspaceSectionKey = (typeof WORKSPACE_SECTIONS)[number]["key"];
 
-/** Paths that belong to a page beyond its own href: a task opened on its own page belongs to Tasks. */
-const EXTRA_PATHS: Partial<Record<WorkspacePageKey, (slug: string) => string>> = {
-  tasks: (slug) => `/w/${slug}/tasks`,
+/** Paths that belong to a page beyond its own href: a task or a project opened on its own page belongs to Tasks. */
+const EXTRA_PATHS: Partial<Record<WorkspacePageKey, readonly ((slug: string) => string)[]>> = {
+  tasks: [(slug) => `/w/${slug}/tasks`, (slug) => `/w/${slug}/projects`],
 };
 
-/** Whether `pathname` is on one of the workspace's pages (or under it, as a goal is under Goals). */
+/** Whether `pathname` is on one of the workspace's pages (or under it, as one goal is under Goals). */
 export function onPage(page: (typeof WORKSPACE_PAGES)[number], slug: string, pathname: string): boolean {
   const target = page.href(slug);
   if ("exact" in page) return pathname === target;
   const under = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
-  const extra = EXTRA_PATHS[page.key];
-  return under(target) || (extra ? under(extra(slug)) : false);
+  return under(target) || (EXTRA_PATHS[page.key] ?? []).some((extra) => under(extra(slug)));
 }
 
 /** The page `pathname` is on, if it is one of the workspace's pages. */

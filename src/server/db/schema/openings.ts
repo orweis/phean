@@ -59,7 +59,9 @@ export const openingsPages = pgTable(
     confirm: text("confirm", { enum: CONFIRM_MODES }).notNull().default("instant"),
     /** Minutes a meeting may last, shortest first. */
     durations: integer("durations").array().notNull(),
-    /** Where it happens, in words the visitor reads ("Google Meet, the link comes in the invite"). */
+    /** Where it may happen, in words the visitor reads ("Google Meet, the link comes in the invite"). With several, the visitor picks. */
+    locations: text("locations").array().notNull().default([]),
+    /** The one place a page had before `locations`. Unused; a later migration drops it. */
     location: text("location").notNull().default(""),
     rules: jsonb("rules").$type<OpeningRules>().notNull(),
     availability: jsonb("availability").$type<Availability>(),
@@ -77,6 +79,18 @@ export const openingsPages = pgTable(
     index("openings_pages_tenant_idx").on(t.tenantId, t.createdAt.desc()),
   ],
 );
+
+/** How a workspace's public scheduling pages look: whose they are, in their own colour. */
+export const openingsBrands = pgTable("openings_brands", {
+  tenantId: tenantId().primaryKey(),
+  name: text("name").notNull().default(""),
+  url: text("url").notNull().default(""),
+  /** `#rrggbb`. The pages work out readable shades of it (`lib/brand.ts`). */
+  color: text("color").notNull().default(""),
+  /** A PNG in base64, at most `OPENINGS_LIMITS.logo` characters. Served from the page's own address. */
+  logo: text("logo"),
+  updatedAt: timestampTz("updated_at").notNull().defaultNow(),
+});
 
 /** Someone asking for time on a page. Kept `OPENINGS_LIMITS.keepDays` after it is over. */
 export const openingsRequests = pgTable(
@@ -97,14 +111,17 @@ export const openingsRequests = pgTable(
     /** The time picked, or confirmed. */
     startsAt: timestampTz("starts_at"),
     endsAt: timestampTz("ends_at"),
+    /** When the meeting was to start before its visitor moved it. Until the new time is confirmed, the meeting stands at this one. */
+    movedFrom: timestampTz("moved_from"),
     /** When the visitor said they are free, if they offered times rather than picked one. */
     windows: jsonb("windows").$type<Span[]>().notNull().default([]),
     /** Other times the agent offered back. */
     proposed: jsonb("proposed").$type<Slot[]>().notNull().default([]),
     state: text("state", { enum: REQUEST_STATES }).notNull(),
     classification: jsonb("classification").$type<Classification>(),
-    /** The agent's words to the visitor, and where to meet. */
+    /** The agent's words to the visitor. */
     reply: text("reply").notNull().default(""),
+    /** Where to meet: what the visitor picked, until the agent says more exactly. */
     location: text("location").notNull().default(""),
     /** What the agent asked its person about it, which holds it for them, and what they answered. Neither is the visitor's to see. */
     question: text("question").notNull().default(""),
@@ -182,6 +199,7 @@ export const openingsRoundParties = pgTable(
 );
 
 export type OpeningsAgentRow = typeof openingsAgents.$inferSelect;
+export type OpeningsBrandRow = typeof openingsBrands.$inferSelect;
 export type OpeningsPageRow = typeof openingsPages.$inferSelect;
 export type OpeningsRequestRow = typeof openingsRequests.$inferSelect;
 export type OpeningsRoundRow = typeof openingsRounds.$inferSelect;

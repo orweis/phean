@@ -68,7 +68,7 @@ function pick(all: readonly ListedAgent[], nameOrId: string): ListedAgent {
 export const setSchedulingAgent = service(SetSchedulingAgentInput, async (ctx, input): Promise<SchedulingAgent & { pages: number }> => {
   assertCan(ctx, "openings:write");
   const person = await personFor(ctx);
-  if (!person) throw forbidden("Phean does not know which person you work for. Ask them to choose their scheduling agent on the Openings page.");
+  if (!person) throw forbidden("Phean does not know which person you work for. Ask them to choose their scheduling agent on the Meeting Scheduling page.");
   const agent = pick(await listAgents(ctx, {}), input.agent);
   return inTransaction(ctx, async (tx) => {
     const mine = and(inTenant(tx, openingsAgents), eq(openingsAgents.userId, person));
@@ -78,10 +78,10 @@ export const setSchedulingAgent = service(SetSchedulingAgentInput, async (ctx, i
     const theirs = (await personOf(tx, agent.id)) === person;
     if (tx.actor.type === "agent") {
       if (!theirs) throw forbidden("You can only choose an agent that works for the same person as you.");
-      if (before?.onlyScheduling && !onlyScheduling) throw forbidden("Only a person lifts the limit to scheduling, on the Openings page.");
+      if (before?.onlyScheduling && !onlyScheduling) throw forbidden("Only a person lifts the limit to scheduling, on the Meeting Scheduling page.");
     }
     if (onlyScheduling && !theirs && !can(tx.actor, "agent:manage")) throw forbidden(`${agent.name} was connected by someone else, so only they, or an owner or admin, can limit it to scheduling.`);
-    if (onlyScheduling && agent.sharesParentKey) throw invalid(`${agent.name} uses its parent agent's connection, so Phean can't limit it. Connect the scheduling agent on its own.`);
+    if (onlyScheduling && agent.sharesParentKey) throw invalid(`${agent.name} connects with its parent agent's key, so it could act as the parent and get round the limit. An owner or admin can give it its own key on the Agents page (Give own key); a webhook doesn't change this.`);
     await tx.db
       .insert(openingsAgents)
       .values({ tenantId: tx.tenant.id, userId: person, agentId: agent.id, onlyScheduling })

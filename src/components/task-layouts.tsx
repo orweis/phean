@@ -1,4 +1,4 @@
-import { CalendarDays, KanbanSquare, Network, Table2 } from "lucide-react";
+import { CalendarDays, CalendarRange, FolderKanban, KanbanSquare, Network, Table2 } from "lucide-react";
 
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
@@ -8,11 +8,12 @@ import { TrackedLink } from "./tracked-link";
 import { ChipRail } from "./ui/chip-rail";
 import { segment, SEGMENTED } from "./ui/segmented";
 
-const ICONS: Record<TaskLayout, typeof KanbanSquare> = { board: KanbanSquare, table: Table2, calendar: CalendarDays, map: Network };
+const ICONS: Record<TaskLayout, typeof KanbanSquare> = { board: KanbanSquare, table: Table2, projects: FolderKanban, timeline: CalendarRange, calendar: CalendarDays, map: Network };
 
 /**
- * Board, Table, Calendar and Map: one segmented control of links, so each layout has its own URL
- * and keeps the goal, agent and status filters. The board is the default and has no `?view=`.
+ * Board, Table, Projects, Timeline, Calendar and Map: one segmented control of links, so each layout
+ * has its own URL and keeps the project, agent and status filters. The board is the default and has
+ * no `?view=`. Projects lists them all: it keeps the filters in its URL, for the way back, and applies none.
  */
 export function TaskLayoutSwitcher({ slug, layout, query }: { slug: string; layout: TaskLayout; query: TaskQuery }) {
   const kept = carriedFilters(query);

@@ -166,7 +166,7 @@ export const getGoalDetail = service(GoalRefInput, async (ctx, { goalId }): Prom
   assertCan(ctx, "workspace:read");
   const all = await allGoalsWithProgress(ctx);
   const goal = all.find((candidate) => candidate.id === goalId);
-  if (!goal) throw notFound("goal", goalId);
+  if (!goal) throw notFound("project", goalId);
 
   const [chain, goalTasks, memories, activity] = await Promise.all([
     ancestorChain(ctx, goalId),
@@ -187,14 +187,15 @@ export const getGoalDetail = service(GoalRefInput, async (ctx, { goalId }): Prom
   };
 });
 
-/** Restricts task queries to a goal and its sub-goals; no filter when `goalId` is absent. */
-async function goalScope(ctx: Ctx, goalId: string | undefined): Promise<SQL | undefined> {
+/** Restricts task queries to a goal and its sub-goals, or to tasks in none; no filter when neither is asked for. */
+async function goalScope(ctx: Ctx, goalId: string | undefined, unfiled = false): Promise<SQL | undefined> {
+  if (unfiled) return isNull(tasks.goalId);
   if (!goalId) return undefined;
   const hierarchy = await ctx.db
     .select({ id: goals.id, parentId: goals.parentId })
     .from(goals)
     .where(inTenant(ctx, goals));
-  if (!hierarchy.some((goal) => goal.id === goalId)) throw notFound("goal", goalId);
+  if (!hierarchy.some((goal) => goal.id === goalId)) throw notFound("project", goalId);
   return inArray(tasks.goalId, subtreeIds(hierarchy, goalId));
 }
 
@@ -218,9 +219,9 @@ function inHandoff(ctx: Ctx, handoff: HandoffFilter): SQL | undefined {
   return eq(tasks.delegation, handoff);
 }
 
-export const getBoard = service(BoardInput, async (ctx, { goalId, doneLimit, heldBy, handoff }): Promise<Board> => {
+export const getBoard = service(BoardInput, async (ctx, { goalId, unfiled, doneLimit, heldBy, handoff }): Promise<Board> => {
   assertCan(ctx, "workspace:read");
-  const scope = await goalScope(ctx, goalId);
+  const scope = await goalScope(ctx, goalId, unfiled);
   // A finished task is held by no one and in no handover, so filtering by either leaves the Done lane empty.
   const [open, done] = await Promise.all([
     selectTaskViews(ctx, and(isOpenTask, scope, heldBy ? eq(tasks.claimedByAgentId, heldBy) : undefined, inHandoff(ctx, handoff)))
@@ -246,9 +247,9 @@ export const getBoard = service(BoardInput, async (ctx, { goalId, doneLimit, hel
  * dropped (`all`), or one status. Archived tasks stay off, as on the board. The same goal scope and
  * holder filter as the board, so switching layouts never changes which tasks are meant.
  */
-export const browseTasks = service(BrowseTasksInput, async (ctx, { goalId, heldBy, status, handoff, dueFrom, dueTo, undated, limit }): Promise<BrowsedTasks> => {
+export const browseTasks = service(BrowseTasksInput, async (ctx, { goalId, unfiled, heldBy, status, handoff, dueFrom, dueTo, undated, limit }): Promise<BrowsedTasks> => {
   assertCan(ctx, "workspace:read");
-  const scope = await goalScope(ctx, goalId);
+  const scope = await goalScope(ctx, goalId, unfiled);
   const which = status === "open" ? isOpenTask : status === "all" ? ne(tasks.status, "dropped") : eq(tasks.status, status);
   const where = and(
     which,
@@ -294,12 +295,12 @@ export interface Journeys {
 const JOURNEY_LIMIT = 300;
 
 /** Every task that was open at some point in the window, with the statuses it held over time. */
-export const getJourneys = service(JourneysInput, async (ctx, { goalId, days }): Promise<Journeys> => {
+export const getJourneys = service(JourneysInput, async (ctx, { goalId, unfiled, heldBy, handoff, days }): Promise<Journeys> => {
   assertCan(ctx, "workspace:read");
-  const scope = await goalScope(ctx, goalId);
+  const scope = await goalScope(ctx, goalId, unfiled);
   const window = timeWindow(days, new Date(), TIMELINE_AHEAD_DAYS);
   // A task closed before the window started has not been touched since, so its updatedAt is older.
-  const rows = await selectTaskViews(ctx, and(scope, or(isOpenTask, gte(tasks.updatedAt, window.start))))
+  const rows = await selectTaskViews(ctx, and(scope, heldBy ? eq(tasks.claimedByAgentId, heldBy) : undefined, inHandoff(ctx, handoff), or(isOpenTask, gte(tasks.updatedAt, window.start))))
     .orderBy(desc(tasks.createdAt))
     .limit(JOURNEY_LIMIT + 1);
   const shown = rows.slice(0, JOURNEY_LIMIT).reverse();
@@ -332,7 +333,8 @@ export interface AgentLoad {
   completedLast7Days: number;
 }
 
-const isCompletion = or(
+/** An event that finished a task. */
+export const isCompletion = or(
   eq(events.action, "task.completed"),
   and(eq(events.action, "task.updated"), sql`${events.data}->>'status' = 'done'`),
 );

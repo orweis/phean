@@ -1,154 +1,139 @@
-import { KanbanSquare, Target } from "lucide-react";
+import { Archive, Target } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { FlowBar } from "@/components/charts/flow-bar";
-import { STATION_MARK } from "@/components/goal-tree";
-import { ManualEntry } from "@/components/manual-entry";
 import { PageHeader } from "@/components/page-header";
-import { TaskLine } from "@/components/task-card";
-import { MetaBadge } from "@/components/ui/badge";
+import { queueAgents } from "@/components/queues/agent-choice";
+import { NewQueue } from "@/components/queues/new-queue";
+import { ProposalActions } from "@/components/queues/proposal-actions";
+import { Badge, MetaBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
-import { Card, CardBody } from "@/components/ui/card";
-import { ExpandableRow } from "@/components/ui/expandable-row";
-import { segment, SEGMENTED } from "@/components/ui/segmented";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/stat";
-import { cx } from "@/lib/cx";
-import { isPastDue } from "@/lib/dates";
-import { GOAL_STATUS_META, type GoalStatus } from "@/lib/domain";
-import { percent, pluralize } from "@/lib/format";
+import { QUEUE_ITEM_STATE_META, QUEUE_STATUS_META, type QueueItemState } from "@/lib/domain";
+import { pluralize, timeAgo } from "@/lib/format";
+import { formatCost, formatTokens, QUEUE_BLOCK_LABEL } from "@/lib/queues";
 import { queryParam, routes } from "@/lib/routes";
 import { requireWorkspace } from "@/server/auth/session";
-import { listGoals, type GoalWithProgress } from "@/server/domain/goals";
+import { listAgents } from "@/server/domain/agents";
 import { can } from "@/server/domain/policy";
-import { listGoalTasks, type TaskView } from "@/server/domain/tasks";
+import { listQueues, type QueueSummary } from "@/server/domain/queues";
 
 export const metadata: Metadata = { title: "Goals" };
 
-/** Which goals the page lists: the open ones by default, or what was finished. */
-const VIEWS = {
-  open: { label: "Open", statuses: ["proposed", "active"] },
-  achieved: { label: "Achieved", statuses: ["achieved"] },
-  abandoned: { label: "Abandoned", statuses: ["abandoned"] },
-  all: { label: "All", statuses: ["proposed", "active", "achieved", "abandoned"] },
-} as const satisfies Record<string, { label: string; statuses: readonly GoalStatus[] }>;
+/** The states a row counts, in the order they matter at a glance; the rest is on the queue's own page. */
+const COUNTED: readonly QueueItemState[] = ["stuck", "waiting", "working", "ready", "new", "blocked", "held"];
 
-type View = keyof typeof VIEWS;
-
-/** How many of a goal's tasks the peek lists before pointing to the goal itself. */
-const PEEK_LIMIT = 8;
-
-/** A goal's own tasks for the peek: open ones, most urgent first, then the done ones as a count. */
-function GoalPeek({ goal, tasks, slug }: { goal: GoalWithProgress; tasks: readonly TaskView[]; slug: string }) {
-  const open = tasks.filter((task) => task.status !== "done");
-  const done = tasks.length - open.length;
-  const shown = open.slice(0, PEEK_LIMIT);
+function QueueRow({ row, slug }: { row: QueueSummary; slug: string }) {
+  const { queue, counts } = row;
+  const shown = COUNTED.filter((state) => counts[state] > 0);
   return (
-    <div className="mt-2 mb-1 rounded-md bg-fill/60 px-4 py-1">
-      {shown.length > 0 ? (
-        <ul aria-label={`Open tasks in ${goal.title}`}>
-          {shown.map((task) => (
-            <TaskLine key={task.id} task={task} slug={slug} />
-          ))}
-        </ul>
-      ) : (
-        <p className="py-3 text-sm text-muted">{tasks.length ? "Every task here is done." : "No tasks filed directly under this goal."}</p>
-      )}
-      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-rule py-2.5 text-xs text-muted">
-        {open.length > shown.length && <span>{pluralize(open.length - shown.length, "more open task")}</span>}
-        {done > 0 && <span>{pluralize(done, "done task")}</span>}
-        <Link href={routes.goal(slug, goal.id)} className="font-semibold link">
-          Open the goal
-        </Link>
-        <Link href={routes.board(slug, goal.id)} className="font-semibold link">
-          See it on the board
-        </Link>
-      </p>
-    </div>
+    <li data-queue={queue.id} className="grid gap-x-6 gap-y-2 px-5 py-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:items-center">
+      <div className="min-w-0 space-y-1">
+        <p className="flex flex-wrap items-center gap-2">
+          <Link href={routes.queue(slug, queue.id)} className="text-sm font-semibold wrap-anywhere text-ink link">
+            {queue.name}
+          </Link>
+          {queue.status !== "active" && <MetaBadge meta={QUEUE_STATUS_META} value={queue.status} />}
+        </p>
+        {queue.purpose && <p className="text-sm text-ink-2">{queue.purpose}</p>}
+        {row.block && row.block !== "not_running" && <p className="text-xs font-semibold text-wait-ink">{QUEUE_BLOCK_LABEL[row.block]}.</p>}
+        <p className="flex flex-wrap gap-x-3 text-xs text-muted">
+          <span className={row.orchestratorLive ? undefined : "text-wait-ink"}>
+            {row.orchestratorName ? `Planned by ${row.orchestratorName}${row.orchestratorLive ? "" : ", which is no longer connected"}` : "No orchestrator yet"}
+          </span>
+          <span>{pluralize(row.workers, "worker")}</span>
+          {row.goals > 0 && <span>{pluralize(row.goals, "project")}</span>}
+          {queue.lastPlannedAt && <span>Last planned {timeAgo(queue.lastPlannedAt)}</span>}
+        </p>
+      </div>
+      <div className="space-y-1.5 md:text-right">
+        <p className="flex flex-wrap gap-1.5 md:justify-end">
+          {shown.length ? (
+            shown.map((state) => (
+              <Badge key={state} tone={QUEUE_ITEM_STATE_META[state].tone}>
+                {counts[state]} {QUEUE_ITEM_STATE_META[state].label.toLowerCase()}
+              </Badge>
+            ))
+          ) : (
+            <span className="text-xs text-muted">Nothing on it</span>
+          )}
+        </p>
+        <p className="text-xs text-muted">
+          {pluralize(counts.done, "task")} done this week · {formatTokens(row.today.tokens)} tokens{row.today.costMicros > 0 && `, ${formatCost(row.today.costMicros)}`} today
+        </p>
+      </div>
+    </li>
   );
 }
 
-/** Every goal as one line (its station, progress and what is late), each opening onto its own tasks. */
-export default async function GoalsPage({ params, searchParams }: PageProps<"/w/[slug]/goals">) {
+export default async function QueuesPage({ params, searchParams }: PageProps<"/w/[slug]/goals">) {
   const { slug } = await params;
-  const requested = queryParam((await searchParams).show);
-  const view: View = requested && requested in VIEWS ? (requested as View) : "open";
+  const archived = queryParam((await searchParams).show) === "archived";
   const { ctx } = await requireWorkspace(slug);
-  const [goals, tasks] = await Promise.all([listGoals(ctx, {}), listGoalTasks(ctx, {})]);
-  const statuses: readonly GoalStatus[] = VIEWS[view].statuses;
-  const shown = goals.filter((goal) => statuses.includes(goal.status));
-  // A goal's place in the tree only reads when its parents are listed too.
-  const listed = new Set(shown.map((goal) => goal.id));
-  const depthOf = (goal: GoalWithProgress): number => (goal.parentId && listed.has(goal.parentId) ? goal.depth : 0);
-  const byGoal = Map.groupBy(tasks, (task) => task.goalId ?? "");
+  const [rows, agents] = await Promise.all([listQueues(ctx, { archived }), listAgents(ctx, {})]);
+  const proposals = rows.filter((row) => row.queue.status === "proposed");
+  const queues = rows.filter((row) => row.queue.status !== "proposed");
 
   return (
     <>
       <PageHeader
-        title="Goals"
-        description="Every goal agents proposed or people set, with its progress rolled up from its sub-goals. Open a goal's tasks here for a quick look, or the goal itself for its timetable, memory and documents."
-        inlineActions
-        actions={<ManualEntry slug={slug} goals={goals} canAddTask={can(ctx.actor, "task:write")} canAddGoal={can(ctx.actor, "goal:write")} />}
+        title={archived ? "Archived goals" : "Goals"}
+        description="Goals: an orchestrating agent plans the tasks and projects on each one by your guidance, and hands them to its workers around the clock."
+        actions={
+          <>
+            <ButtonLink href={routes.queues(slug, archived ? undefined : { show: "archived" })} variant="ghost" size="sm">
+              {!archived && <Archive aria-hidden />}
+              {archived ? "Current goals" : "Archived"}
+            </ButtonLink>
+            {!archived && can(ctx.actor, "queue:write") && <NewQueue slug={slug} agents={queueAgents(agents)} />}
+          </>
+        }
       />
-      <nav aria-label="Show goals" className={cx(SEGMENTED, "mb-5 w-fit")}>
-        {(Object.keys(VIEWS) as View[]).map((key) => (
-          <Link key={key} href={routes.goals(slug, key === "open" ? undefined : key)} aria-current={key === view ? "page" : undefined} className={segment(key === view)}>
-            {VIEWS[key].label}
-          </Link>
-        ))}
-      </nav>
-      <Card>
-        <CardBody className="py-1">
-          {shown.length === 0 ? (
-            <EmptyState icon={<Target />} title={view === "open" ? "No open goals" : `No ${VIEWS[view].label.toLowerCase()} goals`}>
-              {view === "open" ? "Agents propose goals as they triage the inbox. You can also start one with Add manually." : "Goals land here once a person marks them."}
-              {view === "open" && (
-                <span className="mt-3 block">
-                  <ButtonLink href={routes.board(slug)} variant="secondary" size="sm">
-                    <KanbanSquare aria-hidden /> Open the board
-                  </ButtonLink>
-                </span>
-              )}
-            </EmptyState>
-          ) : (
-            <ul>
-              {shown.map((goal) => {
-                const own = byGoal.get(goal.id) ?? [];
-                const openTasks = own.filter((task) => task.status !== "done");
-                const late = openTasks.filter((task) => isPastDue(task.dueDate)).length;
-                const finished = goal.status === "achieved" || goal.status === "abandoned";
-                return (
-                  <li key={goal.id} data-goal={goal.id} className="border-b border-rule py-2.5 last:border-b-0" style={{ paddingLeft: `${depthOf(goal) * 1.5}rem` }}>
-                    <ExpandableRow
-                      subject={`in ${goal.title}`}
-                      count={own.length ? pluralize(openTasks.length, "open task") : "No tasks"}
-                      header={
-                        <>
-                          <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5">
-                            <span aria-hidden className={cx("size-3.5 shrink-0 rounded-full", STATION_MARK[goal.status])} />
-                            <Link href={routes.goal(slug, goal.id)} className={cx("truncate text-sm font-semibold link", finished ? "text-muted" : "text-ink")}>
-                              {goal.title}
-                            </Link>
-                            {goal.status !== "active" && <MetaBadge meta={GOAL_STATUS_META} value={goal.status} />}
-                            {late > 0 && <span className="text-xs font-semibold whitespace-nowrap text-late-ink">{late} late</span>}
-                          </div>
-                          <div className="flex w-full items-center gap-3 sm:w-56">
-                            <FlowBar counts={goal.rollup} label={`${goal.title} tasks by status`} className="flex-1" />
-                            <span className="w-20 shrink-0 text-right text-xs text-muted">
-                              <span className="font-semibold text-ink">{percent(goal.progress)}</span> {goal.rollup.done}/{goal.rollup.total}
-                            </span>
-                          </div>
-                        </>
-                      }
-                      panel={<GoalPeek goal={goal} tasks={own} slug={slug} />}
-                    />
+      <div className="space-y-6">
+        {proposals.length > 0 && (
+          <Card tone="wait">
+            <CardHeader tone="wait" title={`${pluralize(proposals.length, "goal")} proposed by agents`} description="A proposed goal does nothing until its owner, or a workspace owner or admin, starts it." />
+            <CardBody className="py-1">
+              <ul className="divide-y divide-rule">
+                {proposals.map(({ queue, orchestratorName, workers, canManage }) => (
+                  <li key={queue.id} data-queue={queue.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                    <div className="min-w-0">
+                      <Link href={routes.queue(slug, queue.id, { view: "settings" })} className="text-sm font-semibold wrap-anywhere text-ink link">
+                        {queue.name}
+                      </Link>
+                      <p className="text-xs text-muted">
+                        {queue.purpose && `${queue.purpose} · `}
+                        {queue.createdByName}, {timeAgo(queue.createdAt)} · {orchestratorName ? `planned by ${orchestratorName}` : "no orchestrator"} · {pluralize(workers, "worker")}
+                      </p>
+                    </div>
+                    {canManage && (
+                      <div className="flex items-center gap-2">
+                        <ProposalActions slug={slug} queue={queue} />
+                      </div>
+                    )}
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
+        )}
+        {(queues.length > 0 || proposals.length === 0) && (
+          <Card>
+            {queues.length === 0 ? (
+              <EmptyState icon={<Target />} title={archived ? "No archived goals" : "No goals yet"}>
+                {archived ? "A goal you archive is kept here with its history." : "Make one with New goal: write how work should be prioritized, pick the agent that plans it, and add the agents that do it."}
+              </EmptyState>
+            ) : (
+              <ul className="divide-y divide-rule">
+                {queues.map((row) => (
+                  <QueueRow key={row.queue.id} row={row} slug={slug} />
+                ))}
+              </ul>
+            )}
+          </Card>
+        )}
+      </div>
     </>
   );
 }

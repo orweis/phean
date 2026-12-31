@@ -220,7 +220,7 @@ const HANDOFFS: Record<string, Handoff> = {
     },
     hoursAgo: 20,
     question: "Which parts should the onboarding walkthrough cover? Pick any that apply.",
-    options: ["Connecting an agent", "Answering decisions", "Goals and the goal map", "The board"],
+    options: ["Connecting an agent", "Answering decisions", "Projects and the project map", "The board"],
     multiple: true,
     recommended: [0, 1, 2],
     context: "The recording slot is 15 minutes, which fits three parts comfortably. I recommend the first three; the board is self-explanatory.",

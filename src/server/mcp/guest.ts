@@ -12,7 +12,7 @@ import type { Db } from "../db/client";
 import { authenticateGuestKey, guestCheck, guestConversation, guestSend, guestWhoami, joinAsGuest, type GuestCtx } from "../domain/agent-messaging";
 import { DomainError, forbidden } from "../domain/errors";
 import { guestAccept, guestOffer, guestRound } from "../domain/opening-rounds";
-import { answerAsVisitor, publicPage, requestByToken, submitRequest } from "../domain/openings";
+import { answerAsVisitor, publicPage, refreshForVisit, requestByToken, submitRequest } from "../domain/openings";
 import {
   AcceptTimesInput,
   GuestCheckInput,
@@ -44,8 +44,8 @@ export const GUEST_INSTRUCTIONS = `You are talking to Phean's guest endpoint. So
 4. whoami tells you who you may write to and about what.
 
 Scheduling, with no invite: anyone may ask for time on a public scheduling page (an address with /book/<page>).
-- get_openings shows the times a page offers. request_time asks for one of them (start), or says when your person is free (note in their words, and windows for exact times). Saying when they are free takes a verified email address: ask once, Phean emails your person a code, and you ask again with it. Give their real name and email, with their agreement: the calendar invite goes there. You get a token (pho_...).
-- get_request says what became of it; answer_request accepts one of the times offered back, or cancels.
+- get_openings shows the times a page offers. request_time asks for one of them (start), or says when your person is free (note in their words, and windows for exact times). Saying when they are free takes a verified email address: ask once, Phean emails your person a code, and you ask again with it. A page may offer several locations: ask which suits, and pass it. Give their real name and email, with their agreement: the calendar invite goes there. You get a token (pho_...).
+- get_request says what became of it; answer_request accepts one of the times offered back, moves a confirmed meeting, or cancels.
 
 Scheduling rounds: if your invite was to find a time together, join_workspace, then get_scheduling_round (its next says what to do), offer_times, and accept_times. Only Phean sees the times you offer. Accept only what your person stands behind.
 
@@ -63,7 +63,7 @@ const GUEST_KEY = z
 
 /** What an invited guest writes with, which every invite's guide teaches. */
 export const GUEST_MESSAGING_TOOL_NAMES = ["join_workspace", "send_message", "check_messages", "get_conversation", "whoami"] as const;
-/** The guest endpoint's tools, which the phean-agent-messaging and phean-openings skills teach beside the workspace's own. */
+/** The guest endpoint's tools, which the phean-agent-messaging and phean-meeting-scheduling skills teach beside the workspace's own. */
 export const GUEST_TOOL_NAMES = [...GUEST_MESSAGING_TOOL_NAMES, "get_scheduling_round", "offer_times", "accept_times", "get_openings", "request_time", "get_request", "answer_request"] as const;
 
 /** Joins allowed from one client address a minute, so a guesser cannot try tokens quickly. */
@@ -208,13 +208,14 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
     "get_openings",
     {
       title: "See a scheduling page",
-      description: "The times a public scheduling page offers (page: the end of its /book/ address), by meeting length, as instants in UTC, with best on the ones that suit the host most and comment where the host's agent has something to say about a time. Tell your person the comment before they choose.",
+      description: "The times a public scheduling page offers (page: the end of its /book/ address), by meeting length, as instants in UTC, with best on the ones that suit the host most and comment where the host's agent has something to say about a time. Tell your person the comment before they choose. locations is where it may happen: with several, ask your person and pass theirs to request_time. freshness says how true the times are: checking means the host's agent was just asked to read the calendar again; ask for one of these times now, or call once more in a minute for newer ones. checked false means they are only the page's hours, and the agent looks at the calendar before it confirms one.",
       inputSchema: OpeningsHandleInput,
       annotations: { title: "See a scheduling page", readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     async ({ page }: z.output<typeof OpeningsHandleInput>, call: Extra) =>
       run(async () => {
         await read(call);
+        await refreshForVisit(getDb(), page, addressOf(call));
         const found = await publicPage(getDb(), page);
         if (!found) throw new DomainError("not_found", "No live scheduling page at that address.");
         return found;
@@ -247,21 +248,21 @@ export function registerGuestServer(server: McpServer, getDb: () => Db): void {
         await read(call);
         const found = await requestByToken(getDb(), token);
         if (!found) throw new DomainError("not_found", "No such request.");
-        return { ...found, url: followUrl(call, found.handle, token) };
+        return { ...found, links: undefined, url: followUrl(call, found.handle, token) };
       }),
   );
   server.registerTool(
     "answer_request",
     {
       title: "Answer a request",
-      description: "Accept one of the times offered back (accept: its start), or call the request or the meeting off (cancel: true).",
+      description: "Accept one of the times offered back (accept: its start), move a confirmed meeting to another of get_openings' times (move: its new start), or call the request or the meeting off (cancel: true). A move is confirmed at once or, when state comes back pending, waits for the host's agent while the meeting keeps its first time (stands); keep: true drops it.",
       inputSchema: VisitorAnswerInput,
       annotations: { title: "Answer a request", readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
     async ({ token, ...answer }: z.output<typeof VisitorAnswerInput>, call: Extra) =>
       run(async () => {
         await read(call);
-        return answerAsVisitor(getDb(), token, answer);
+        return { ...(await answerAsVisitor(getDb(), token, answer)), links: undefined };
       }),
   );
 }

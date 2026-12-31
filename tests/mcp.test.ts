@@ -19,6 +19,7 @@ import { agentContext, authenticateAgentToken, createAgent, listAgents, revokeAg
 import { answerInput } from "@/server/domain/tasks";
 import { SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
 import { createPheanMcpHandler, SKILLS_RETRY_MS } from "@/server/mcp/handler";
+import { inNewNames } from "@/server/mcp/names";
 import { toolCallsDaily } from "@/server/db/schema";
 import { setToolCountScheduler } from "@/server/domain/usage";
 import { toolAllowed } from "@/server/mcp/tool";
@@ -139,9 +140,9 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       const invalid = await call(scout, "capture_tasks", { tasks: [] });
       expect(invalid.isError).toBe(true);
 
-      const missing = await call(scout, "get_goal", { goalId: "g_nope" });
+      const missing = await call(scout, "get_project", { projectId: "g_nope" });
       expect(missing.isError).toBe(true);
-      expect(textOf(missing)).toContain('not_found: No goal with id "g_nope"');
+      expect(textOf(missing)).toContain('not_found: No project with id "g_nope"');
     });
 
     it("names a service's result after what it is, unless the result is already an object of its own", async () => {
@@ -246,17 +247,17 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
 
   describe("multiple agents sharing a workspace", () => {
     it("coordinates capture, goals, claims, completion, and activity", async () => {
-      const goal = dataOf<{ goal: { id: string; status: string }; reviewUrl: string; note: string }>(
-        await call(scout, "create_goal", { title: "Close Q3 books" }),
+      const goal = dataOf<{ project: { id: string; status: string }; reviewUrl: string; note: string }>(
+        await call(scout, "create_project", { title: "Close Q3 books" }),
       );
-      expect(goal.goal.status).toBe("proposed");
-      expect(goal.reviewUrl).toBe(`${TEST_ORIGIN}/w/${ws.tenant.slug}/goals/${goal.goal.id}`);
+      expect(goal.project.status).toBe("proposed");
+      expect(goal.reviewUrl).toBe(`${TEST_ORIGIN}/w/${ws.tenant.slug}/projects/${goal.project.id}`);
 
       const first = dataOf<{ created: { id: string }[] }>(
         await call(scout, "capture_tasks", {
           tasks: [
             { title: "Reconcile bank statements", source: "email", sourceRef: "msg-42", priority: "high" },
-            { title: "Chase missing receipts", source: "slack", sourceRef: "C1/p9", goalId: goal.goal.id },
+            { title: "Chase missing receipts", source: "slack", sourceRef: "C1/p9", projectId: goal.project.id },
           ],
         }),
       );
@@ -269,7 +270,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       expect(second.duplicates[0]?.existingTaskId).toBe(first.created[0]!.id);
 
       const taskId = first.created[0]!.id;
-      dataOf(await call(closer, "assign_tasks_to_goal", { taskIds: [taskId], goalId: goal.goal.id }));
+      dataOf(await call(closer, "assign_tasks_to_project", { taskIds: [taskId], projectId: goal.project.id }));
       dataOf(await call(scout, "claim_task", { taskId }));
 
       const contested = await call(closer, "claim_task", { taskId });
@@ -453,14 +454,14 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     });
 
     it("renders Mermaid views and the planning scaffold", async () => {
-      const { goal } = dataOf<{ goal: { id: string } }>(await call(scout, "create_goal", { title: "Year-end audit" }));
-      await call(scout, "capture_tasks", { tasks: [{ title: "Send the trial balance", goalId: goal.id, dueDate: isoDayFromToday(5) }] });
+      const { project } = dataOf<{ project: { id: string } }>(await call(scout, "create_project", { title: "Year-end audit" }));
+      await call(scout, "capture_tasks", { tasks: [{ title: "Send the trial balance", projectId: project.id, dueDate: isoDayFromToday(5) }] });
 
       const kanban = await call(scout, "visualize", { kind: "kanban" });
       expect(textOf(kanban)).toMatch(/^```mermaid\nkanban\n/);
       expect(textOf(kanban)).toContain("Inbox: 1");
 
-      const tree = await call(scout, "visualize", { kind: "goal_tree", goalId: goal.id });
+      const tree = await call(scout, "visualize", { kind: "project_tree", projectId: project.id });
       expect(textOf(tree)).toContain("flowchart TD");
       expect(textOf(tree)).toContain("classDef proposed");
       expect(textOf(tree)).toContain("Send the trial balance");
@@ -469,13 +470,13 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       expect(textOf(timeline)).toMatch(/^```mermaid\ngantt\n/);
       expect(textOf(timeline)).toContain("1 task with due dates.");
 
-      const plan = await call(scout, "plan_goal", { goalId: goal.id });
+      const plan = await call(scout, "plan_project", { projectId: project.id });
       expect(textOf(plan)).toContain("Definition of done");
     });
 
     it("never lets an agent reach another workspace", async () => {
-      const { goal } = dataOf<{ goal: { id: string } }>(await call(scout, "create_goal", { title: "Bank covenant review" }));
-      const probe = await call(outsider, "get_goal", { goalId: goal.id });
+      const { project } = dataOf<{ project: { id: string } }>(await call(scout, "create_project", { title: "Bank covenant review" }));
+      const probe = await call(outsider, "get_project", { projectId: project.id });
       expect(probe.isError).toBe(true);
       expect(textOf(probe)).toContain("not_found");
       expect(dataOf<{ results: unknown[] }>(await call(outsider, "search", { query: "bank" })).results).toEqual([]);
@@ -532,11 +533,11 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
 
     /** Valid input for every tool that changes something, so the refusal comes from the permission and not the schema. */
     const INPUT: Record<string, Record<string, unknown>> = {
-      create_goal: { title: "G" },
-      update_goal: { goalId: "g_x", title: "G" },
+      create_project: { title: "G" },
+      update_project: { projectId: "g_x", title: "G" },
       capture_tasks: { tasks: [{ title: "T" }] },
       update_task: { taskId: "t_x", title: "T" },
-      assign_tasks_to_goal: { taskIds: ["t_x"], goalId: "g_x" },
+      assign_tasks_to_project: { taskIds: ["t_x"], projectId: "g_x" },
       claim_task: { taskId: "t_x" },
       link_session: { taskId: "t_x", session: { sessionId: "s1" } },
       request_input: { taskId: "t_x", question: "Which?" },
@@ -573,11 +574,11 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       cancel_run: { runId: "r_x" },
       rerun_from: { runId: "r_x", stopId: "a" },
       update_run: { runId: "r_x", name: "Issue 42" },
-      define_queue: { name: "Q" },
-      update_queue: { queueId: "sq_x", reason: "Asked for", name: "Q" },
-      add_to_queue: { queueId: "sq_x", taskIds: ["t_x"] },
-      next_from_queue: {},
-      plan_queue: { queueId: "sq_x", summary: "Nothing to change" },
+      define_goal: { name: "Q" },
+      update_goal: { goalId: "sq_x", reason: "Asked for", name: "Q" },
+      add_to_goal: { goalId: "sq_x", taskIds: ["t_x"] },
+      next_from_goal: {},
+      plan_goal: { goalId: "sq_x", summary: "Nothing to change" },
       send_agent_message: { to: "Closer", body: "Hi" },
       check_agent_messages: {},
       invite_guest_agent: { label: "Max's assistant", agents: ["Scout"] },
@@ -586,8 +587,8 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       update_guest_agent: { guestId: "gu_x", note: "n" },
       update_messaging_settings: { retentionDays: 30 },
       set_scheduling_agent: { agent: "Scout", onlyScheduling: true },
-      set_up_openings: { title: "Intro call", timeZone: "UTC" },
-      update_openings: { pageId: "op_x", title: "T" },
+      set_up_scheduling_page: { title: "Intro call", timeZone: "UTC" },
+      update_scheduling_page: { pageId: "op_x", title: "T" },
       report_availability: { to: "2027-01-10T00:00:00Z", busy: [] },
       answer_scheduling_request: { requestId: "or_x", answer: "decline" },
       start_scheduling_round: { title: "Sync", guests: ["Max"] },
@@ -606,7 +607,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       it(`${tool.name} is refused for a read agent`, async () => {
         const { ctx, client } = await agentAt("read");
         try {
-          const result = await tool.execute(ctx, INPUT[tool.name]);
+          const result = await inNewNames(tool).execute(ctx, INPUT[tool.name]);
           expect(result.isError).toBe(true);
           expect(textOf(result)).toMatch(/^forbidden:/);
           // Over the wire it is not even offered, so calling it by name finds nothing.

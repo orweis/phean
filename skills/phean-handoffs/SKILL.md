@@ -57,7 +57,7 @@ The task stays yours, marked `handing_off`, until they pick it up, so keep it in
 
 ## Linking the work
 
-Every task, document, decision and goal you read from Phean carries a `url` that opens exactly that thing (and `whoami` gives a `linkTemplate` for any id). Use them:
+Every task, document, decision and project you read from Phean carries a `url` that opens exactly that thing (and `whoami` gives a `linkTemplate` for any id). Use them:
 
 - in the handoff note: link the task's documents, the decision that settled the approach, and any related task, instead of describing where they are;
 - in chat: when you hand something off or pick it up, post the task's `url` so the person can follow it ("Handed the launch post to Builder agent: <url>");

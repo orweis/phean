@@ -8,6 +8,7 @@ import { routes } from "@/lib/routes";
 import { digestSubscriptions, events, goals, queues, tasks } from "../db/schema";
 import { inTenant, type Ctx, type Tenant } from "./context";
 import { forbidden } from "./errors";
+import { listBookingsWaiting } from "./openings-waiting";
 import { assertCan } from "./policy";
 import { DigestInput, Empty, SaveDigestInput } from "./schemas";
 import { service } from "./service";
@@ -29,7 +30,7 @@ export interface DigestSection {
 export interface Digest {
   tenant: Tenant;
   since: Date;
-  /** Queues that stand still, questions and decisions agents asked, and goals they proposed: what waits on a person. */
+  /** Queues that stand still, questions and decisions agents asked, bookings held for the person, and goals they proposed: what waits on a person. */
   waiting: DigestSection;
   late: DigestSection;
   /** Tasks finished since `since`, newest first. */
@@ -58,9 +59,10 @@ export const getDigest = service(DigestInput, async (ctx, input): Promise<Digest
   const since = new Date(Math.max(input.since ? Date.parse(input.since) : now - DAY_MS, now - MAX_LOOKBACK_MS));
   const slug = ctx.tenant.slug;
 
-  const [stalled, asked, proposed, late, finished, [captured]] = await Promise.all([
+  const [stalled, asked, bookings, proposed, late, finished, [captured]] = await Promise.all([
     ctx.db.select({ id: queues.id, name: queues.name, why: queues.stalledAs }).from(queues).where(and(inTenant(ctx, queues), eq(queues.status, "active"), isNotNull(queues.stalledAs))).orderBy(queues.stalledAt),
     selectTaskViews(ctx, isAwaitingInput).orderBy(requestQueueOrder),
+    listBookingsWaiting(ctx, {}),
     ctx.db
       .select({ id: goals.id, title: goals.title, createdByName: goals.createdByName })
       .from(goals)
@@ -88,13 +90,19 @@ export const getDigest = service(DigestInput, async (ctx, input): Promise<Digest
   );
 
   const waitingItems: DigestItem[] = [
-    ...stalled.map((queue) => ({ title: `The queue “${queue.name}” stands still`, detail: QUEUE_STALL_LABEL[queue.why!], href: routes.queue(slug, queue.id) })),
+    ...stalled.map((queue) => ({ title: `The goal “${queue.name}” stands still`, detail: QUEUE_STALL_LABEL[queue.why!], href: routes.queue(slug, queue.id) })),
     ...asked.map((task) => ({
       title: task.inputRequest!.question,
       detail: `${askerName(task.inputRequest!)} asked, on “${task.title}”`,
       href: routes.decision(slug, task.id),
     })),
-    ...proposed.map((goal) => ({ title: `Approve “${goal.title}”`, detail: `Goal proposed by ${goal.createdByName}`, href: routes.approvals(slug) })),
+    // No visitor's name or words: Phean deletes those after a while, and could not take them back out of a mailbox.
+    ...bookings.map((request) => ({
+      title: `A booking on “${request.pageTitle}” needs you`,
+      detail: request.question ? "Booking: your scheduling agent has a question" : "Booking: held for your review",
+      href: routes.bookings(slug),
+    })),
+    ...proposed.map((goal) => ({ title: `Approve “${goal.title}”`, detail: `Project proposed by ${goal.createdByName}`, href: routes.approvals(slug) })),
   ];
   const lateItems = late.map((task) => ({
     title: task.title,

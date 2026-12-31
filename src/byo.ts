@@ -27,7 +27,7 @@ import { ADDRESSED, direct, related, routineNote, topicsOf } from "./server/webh
 
 /** What an actor is told when it may not do something. */
 const DENIAL_MESSAGES: Partial<Record<Action, string>> = {
-  "goal:decide": "Only a human can approve, complete, or abandon a goal. Ask them to review it in the Phean web app.",
+  "goal:decide": "Only a human can approve, complete, or abandon a project. Ask them to review it in the Phean web app.",
   "agent:manage": "Only workspace owners and admins, and agents with Admin access, can manage agents they did not connect themselves.",
   "agent:issue_key": "Only workspace owners and admins can issue agent keys. Connect the agent with OAuth instead.",
   "webhook:manage": "Only agents (for their own webhook) and workspace owners and admins can manage webhooks.",
@@ -35,7 +35,7 @@ const DENIAL_MESSAGES: Partial<Record<Action, string>> = {
   "workflow:manage": "Only workspace owners and admins can change the board's stages.",
   "notify:subscribe": "Only the workspace's members get its Decision notifications.",
   "workspace:delete": "Only the workspace's owner can delete it, in the Phean web app.",
-  "queue:manage": "Only a person can start, pause or change a queue: its owner, or a workspace owner or admin.",
+  "queue:manage": "Only a person can start, pause or change a goal: its owner, or a workspace owner or admin.",
   "pipeline:manage": "Only the pipeline's owner and workspace owners and admins can change a regular pipeline. Agents propose changes with update_pipeline instead.",
 };
 

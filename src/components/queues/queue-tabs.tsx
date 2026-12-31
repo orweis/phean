@@ -19,7 +19,7 @@ const TABS: { key: QueueTab; label: string; icon: typeof ListOrdered }[] = [
 /** Plan · Usage · Settings, as one segmented control of links, each its own URL. */
 export function QueueTabs({ slug, queueId, tab }: { slug: string; queueId: string; tab: QueueTab }) {
   return (
-    <ChipRail label="Queue views" selected={tab} glide className={cx(SEGMENTED, "mb-5 w-fit max-w-full")}>
+    <ChipRail label="Goal views" selected={tab} glide className={cx(SEGMENTED, "mb-5 w-fit max-w-full")}>
       {TABS.map(({ key, label, icon: Icon }) => (
         <TrackedLink
           key={key}

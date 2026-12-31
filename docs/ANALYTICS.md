@@ -151,7 +151,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `agent_connect_deny` | A person denies an agent | | | |
 | `agent_extend` | A person gives an agent more time on the Agents page | `lifetime_days`, `was_expired` | | |
 | `agent_revoke` | An agent is revoked | `is_subagent` | | |
-| `agent_key_issue` | A fixed key is issued | | | |
+| `agent_key_issue` | A fixed key is issued, to a new agent or to a sub-agent that shared its parent's | | | |
 
 ### App: decisions
 
@@ -160,6 +160,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `decision_view` | The Decisions page is viewed | `pending_count_bucket` | | |
 | `decision_answer` | A person answers a request | `via` (`page`, `inbox`, `notification`, `desktop`, `pipeline_card`, `quick`), `kind` (`decision`, `question`), `with_options`, `multiple`, `custom_answer`, `is_pipeline`, `first_answer` (the person's first answer in this workspace, from the server; a person-wide count would read across workspaces), `gesture` (Quick Decisions only: `swipe`, `tap` on an option or Send, `dock` in the full context, `composer` for a written answer, `keyboard`) | | also (answers from a notification or the desktop app, which no page sees) |
 | `first_decision_answer` | Sent beside a `decision_answer` whose `first_answer` is true, from the same side (`derivedEvents`): GA's own derived events cannot test a parameter | `via` | **key** | also (beside the server's `decision_answer`) |
+| `fleet_open` | A link on the Overview's fleet board is followed | `target`: `answer` (a request), `task`, `tasks` (all it holds), `agent` (its row on Agents), `agents`, `all`, `fewer` | | |
 | `decision_snooze` | A request is snoozed | `gesture` (Quick Decisions only: `swipe`, `button`, `keyboard`) | | |
 | `decision_undo` | An answer is taken back | | | |
 | `decision_mark_answered` | A request is marked answered | | | |
@@ -183,9 +184,9 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `task_hand_off` | A person hands a task off | `to` (`agent`, `person`, `anyone`), `hand_back` | | |
 | `task_take` | A person takes a task | | | |
 | `task_release` | A person releases a task | | | |
-| `task_peek_open` | A task opens in the peek | `from` (`board`, `table`, `calendar`, `map`, `search`, `decisions`, `goals`, `other`) | | |
+| `task_peek_open` | A task opens in the peek | `from` (`board`, `table`, `timeline`, `projects`, `calendar`, `map`, `search`, `decisions`, `goals`, `other`) | | |
 | `task_open_page` | A task opens as a full page | | | |
-| `tasks_layout` | The Tasks page's layout changes | `layout` (`board`, `table`, `calendar`, `map`) | | |
+| `tasks_layout` | The Tasks page's layout changes | `layout` (`board`, `table`, `projects`, `timeline`, `calendar`, `map`) | | |
 | `filter_apply` | A toolbar filter is applied | `filter` (`goal`, `status`, `kind`, `operator`, `stuck`) | | |
 | `search_submit` | A workspace search is run (never the term) | `has_results`, `used_suggestion`, `from` (`shortcut`, `click`) | | |
 | `goal_create` | A goal is created | | | |
@@ -218,11 +219,12 @@ Never a page's title or address, a visitor's name, email or note, or a time. A p
 | Event | When | Params | Key | Server |
 | --- | --- | --- | --- | --- |
 | `openings_agent_save` | A person chooses their scheduling agent | `only_scheduling` | | |
+| `openings_brand_save` | An owner or admin saves the look of scheduling pages | `has_logo`, `has_color` | | |
 | `openings_page_create` | A person makes a scheduling page | `has_agent` | | |
 | `openings_page_save` | A page's settings are saved | | | |
 | `openings_page_status` | A page is put live or paused | `status` (`live`, `paused`) | | |
 | `openings_request` | A visitor sends a request from the public page | `how` (`picked`, `suggested`), `result` (`confirmed`, `pending`, `held`) | | |
-| `openings_request_answer` | A visitor accepts a time or cancels, or a person answers in the agent's place | `result` (`accept`, `confirm`, `decline`, `cancel`) | | |
+| `openings_request_answer` | A visitor accepts a time, cancels, moves the meeting or keeps its first time, or a person answers in the agent's place | `result` (`accept`, `confirm`, `decline`, `cancel`, `move`, `keep`) | | |
 | `openings_request_review` | A person releases or turns down a held request | `result` (`release`, `reject`) | | |
 | `openings_round_end` | A person calls off a scheduling round | | | |
 

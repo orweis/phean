@@ -19,16 +19,17 @@ import { hashSecret } from "./invite-tokens";
 
 const CODE_WINDOW_MS = 15 * MINUTE;
 
-function sign(purpose: "code" | "pass", text: string): Buffer {
+/** A keyed hash for what a visitor holds: a code, a browser's pass, or a meeting's links (`meeting-links.ts`). */
+export function visitorSignature(purpose: "code" | "pass" | "meeting", text: string): Buffer {
   const secret = process.env.BETTER_AUTH_SECRET;
-  if (!secret && process.env.NODE_ENV === "production") throw new Error("Set BETTER_AUTH_SECRET to verify visitors' email addresses.");
+  if (!secret && process.env.NODE_ENV === "production") throw new Error("Set BETTER_AUTH_SECRET to sign what visitors hold.");
   return createHmac("sha256", secret ?? "phean-development-only-visitor-key").update(`phean visitor ${purpose} v1\n${text}`).digest();
 }
 
 const plain = (email: string) => email.trim().toLowerCase();
 export const sameEmail = (a: string, b: string) => plain(a) === plain(b);
 
-const codeAt = (email: string, window: number) => String(sign("code", `${plain(email)}\n${window}`).readUInt32BE(0) % 1_000_000).padStart(6, "0");
+const codeAt = (email: string, window: number) => String(visitorSignature("code", `${plain(email)}\n${window}`).readUInt32BE(0) % 1_000_000).padStart(6, "0");
 const windowOf = (now: number) => Math.floor(now / CODE_WINDOW_MS);
 
 /** Emails a code to the address. Asked again within minutes, it sends the same one. */
@@ -67,7 +68,7 @@ export async function checkVisitorCode(db: Db, email: string, code: string, now 
 /** What a browser keeps once its visitor's address is verified, so the next request needs no code. */
 export function visitorPass(email: string, now = Date.now()): string {
   const body = `${Buffer.from(plain(email)).toString("base64url")}.${now + VISITOR_PASS_DAYS * 24 * HOUR}`;
-  return `${body}.${sign("pass", body).toString("base64url")}`;
+  return `${body}.${visitorSignature("pass", body).toString("base64url")}`;
 }
 
 /** The address a pass stands for, or null when it is not one of ours or has run out. */
@@ -75,6 +76,6 @@ export function readVisitorPass(pass: string | undefined, now = Date.now()): str
   const [email, until, signature] = pass?.split(".") ?? [];
   if (!email || !until || !signature || !(Number(until) > now)) return null;
   const given = Buffer.from(signature, "base64url");
-  const expected = sign("pass", `${email}.${until}`);
+  const expected = visitorSignature("pass", `${email}.${until}`);
   return given.length === expected.length && timingSafeEqual(given, expected) ? Buffer.from(email, "base64url").toString("utf8") : null;
 }

@@ -36,7 +36,7 @@ Pipelines cannot loop. Instructions are templates: `{{input.topic}}`, `{{stops.d
 
 The [phean-pipelines skill](/docs/skills#phean-pipelines) has a complete example definition.
 
-A pipeline is a route you know in advance. For work whose order keeps changing, use a [Smart Queue](/docs/queues): its orchestrator can run a task as a pipeline, and plan other work around the result.
+A pipeline is a route you know in advance. For work whose order keeps changing, use a [Goal](/docs/goals): its orchestrator can run a task as a pipeline, and plan other work around the result.
 
 ## How a run moves
 

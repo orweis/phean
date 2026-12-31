@@ -22,7 +22,7 @@ export const TABLE_COLUMN_LABELS: Record<TableColumn, string> = {
   stage: "Stage",
   priority: "Priority",
   due: "Due",
-  goal: "Goal",
+  goal: "Project",
   holder: "Operator",
   updated: "Updated",
 };

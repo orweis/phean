@@ -43,7 +43,7 @@ export function FlowBar({ counts, label, size = "sm", stations = STATIONS, class
           hrefFor ? (
             <Link key={station} href={hrefFor(station)} tabIndex={-1} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
           ) : (
-            <span key={station} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
+            <span key={station} title={describeCounts({ [station]: counts[station] }, [station])} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
           ),
         )
       )}
@@ -107,7 +107,7 @@ interface FlowStatProps {
 /** The wide first cell of a `StatStrip`: work by station as a bar with its key. */
 export function FlowStat({ label, figure, counts, stations, caption = label, hrefFor }: FlowStatProps) {
   return (
-    <div className="col-span-2 min-w-0 bg-panel px-5 py-4 sm:col-span-4 lg:col-span-1">
+    <div className="col-span-full min-w-0 bg-panel px-5 py-4 lg:col-span-1">
       <p className="flex items-baseline justify-between gap-3 text-xs text-muted">
         {caption}
         <span className="text-sm font-bold text-ink">{figure}</span>

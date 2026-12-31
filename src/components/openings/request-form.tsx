@@ -40,12 +40,14 @@ interface RequestFormProps {
   /** The time picked. Without one, the visitor says when they are free, and their address is checked first. */
   start?: string;
   windows?: Span[];
+  /** The place picked, on a page that offers a choice. */
+  location?: string;
   onSent?: () => void;
   children: ReactNode;
 }
 
 /** A request on its way: the caller's fields, who it is from, and the code when their address has to be checked. */
-export function RequestForm({ page, zone, minutes, visitor, contact, onContact, submit, start, windows, onSent, children }: RequestFormProps) {
+export function RequestForm({ page, zone, minutes, visitor, contact, onContact, submit, start, windows, location, onSent, children }: RequestFormProps) {
   const router = useRouter();
   const [codeFor, setCodeFor] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -89,6 +91,7 @@ export function RequestForm({ page, zone, minutes, visitor, contact, onContact, 
       <input type="hidden" name="page" value={page.handle} />
       <input type="hidden" name="minutes" value={minutes} />
       <input type="hidden" name="timeZone" value={zone} />
+      {location && <input type="hidden" name="location" value={location} />}
       {start && <input type="hidden" name="start" value={start} />}
       {windows && windows.length > 0 && <input type="hidden" name="windows" value={JSON.stringify(windows)} />}
       {/* Nobody sees or tabs to this one; a bot fills it. */}

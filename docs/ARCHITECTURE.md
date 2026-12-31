@@ -57,7 +57,7 @@ src/
 │   ├── .well-known/             # OAuth protected resource and authorization server metadata
 │   ├── workspaces/              # Status per customer + create workspace
 │   ├── admin/                   # The backoffice: platform admins' read-only, audited console
-│   ├── w/[slug]/                # Overview, board, timeline, goals/[id], memory, search, agents, members
+│   ├── w/[slug]/                # Overview, board (every view of Tasks), projects/[id], goals, scheduling, memory, search, agents, members
 │   │   ├── actions.ts           # Every workspace mutation, one line each via tenantAction
 │   │   └── loading.tsx, error.tsx  # Tab-switch frame and in-workspace error boundary
 │   ├── error.tsx                # App-wide error boundary (both render ErrorNotice)
@@ -82,6 +82,20 @@ tests/                           # Vitest suites on in-memory PGlite
 e2e/                             # Playwright UI tests against a production build
 .github/workflows/ci.yml         # check and ui jobs on every pull request
 ```
+
+## Names
+
+On 2026-12-31 three things changed their names for people and agents. The code kept the old ones, so data, events, ids and links needed no migration:
+
+| People and agents say | The code, tables and events say | Id | Pages |
+| --- | --- | --- | --- |
+| Project | `goal` | `g_` | `/board?view=projects`, `/projects/[id]` |
+| Goal | `queue` | `sq_` | `/goals`, `/goals/[id]` |
+| Meeting Scheduling | `openings` | `op_` | `/scheduling`, `/scheduling/[id]` |
+
+- **MCP** (`server/mcp/names.ts`): tools are declared in the code's words and published in the new ones, inputs, results and descriptions included. Calls in the old names still work and answer with a note that points to the phean-new-names skill; since `goal` now means something else, an id of the wrong kind is refused with the tool to use instead.
+- **Events** keep their actions (`goal.created`, `queue.planned`), as webhooks do; `lib/activity.ts` words their stored summaries in today's names.
+- **Addresses**: `RENAMED_PAGES` in `next.config.ts` redirects the old pages and docs.
 
 ## Interfaces
 
@@ -353,7 +367,7 @@ A queue holds tasks and goals; one agent (the orchestrator) plans it by a person
 - **Standing still** (`stallOf`): when only a person can get a queue moving, `queue.stalled` is recorded once and `enqueuePushes` sends a `notice` to its owner; the queue's page and the digest show `stalledAs` until it moves.
 - **Services** (`domain/queues.ts`): `planQueue` applies a pass in one transaction through the ordinary task services: a mistake refuses it, a task that moved on meanwhile is skipped and named. What a person pinned or held is not the orchestrator's to change, nor is a pipeline's approval its to give; `mayAnswer` decides which questions are. `nextFromQueue` claims under the queue's lock, so two workers never get one task.
 - **Wake-ups** are the events `queue.plan_requested` and `queue.work_ready`, routed to the one agent they name whatever it subscribes to, and kept out of activity feeds (`WAKE_ACTIONS`).
-- **Pages** (`app/w/[slug]/queues`): the list with agents' proposals, and a queue's Plan, Usage and Settings. Only the owner, or a workspace owner or admin, starts a proposal or changes its settings.
+- **Pages** (`app/w/[slug]/goals`): the list with agents' proposals, and a queue's Plan, Usage and Settings. Only the owner, or a workspace owner or admin, starts a proposal or changes its settings.
 
 ## Usage: what agents spend and what is left of their plans
 
@@ -367,11 +381,15 @@ Any agent, on a queue or not and at any access level, reports with `report_usage
 
 ## Openings: scheduling run by an agent
 
-- **Model** (`db/schema/openings.ts`): `openings_pages` (the host, the agent, the rules and the agent's last report), `openings_requests` (a visitor's request, found by the hash of its token), `openings_rounds` and `openings_round_parties` (each party's windows and answers). `agent_invites.round_id` marks an invite to a round.
+- **Model** (`db/schema/openings.ts`): `openings_pages` (the host, the agent, the rules and the agent's last report), `openings_brands` (how a workspace's pages look), `openings_requests` (a visitor's request, found by the hash of its token), `openings_rounds` and `openings_round_parties` (each party's windows and answers). `agent_invites.round_id` marks an invite to a round.
 - **The scheduling agent** (`domain/scheduling-agent.ts`, `openings_agents`): one per person, and their pages follow it. With `only_scheduling`, `mcp/scheduling-only.ts` refuses that agent (and any sub-agent it names) every tool outside `SCHEDULING_TOOLS`, checked on each call. `tools/list` still shows them all, since the framework builds one list per access level. An agent may set the limit and never lift it. `ask_person` holds a request with the agent's question, so a limited agent can reach its person without tasks.
 - **Which times** (`lib/openings.ts`): `workableTimes` lists every start that fits the hours, buffers, notice and daily limit, scored by the day around it; `offeredTimes` keeps the best few a day. Both are pure. Agents report busy time without titles, so there are none to leak.
-- **Freshness**: the pipelines tick runs `sweepOpenings`, which asks an agent whose report is older than the page's interval (`openings.refresh_due`, reason `refresh_openings`), once per interval. After three intervals Phean no longer confirms by itself.
-- **Strangers** (`/book/<handle>`, and `get_openings`, `request_time`, `get_request`, `answer_request` on `/mcp/guest`): one path, `submitRequest`, with limits by address, page and email. The note goes through the guest classifier before any lock is taken; held and blocked requests reserve nothing. The page row is locked while a time is taken, so two people never get one.
+- **Freshness**: the pipelines tick runs `sweepOpenings`, which asks an agent whose report is older than the page's interval (`openings.refresh_due`, reason `refresh_openings`), once per interval. After three intervals Phean no longer confirms by itself. Visitors never wait for a report to see times: without one that reaches past now, `shownAvailability` offers the page's own hours, and a time picked from those waits for the agent. A visit asks too: the page's script posts to `/book/<handle>/freshness` (`refreshForVisit`), which asks only when the last report and the last ask are both older than `VISIT_REFRESH_MS`, decided under the page's row lock, and within `VISIT_REFRESH_LIMITS`. `freshnessOf` turns the two times into what the visitor is told; no other state is kept.
+- **Waiting on a person** (`domain/openings-waiting.ts`): held requests, listed and counted per person (the page's host, owners and admins) on Openings, Decisions, the overview and the digest. The counts in `getWorkspaceStats` are per workspace, so these are added beside them.
+- **Branding** (`domain/openings-brand.ts`, `openings_brands`): one look per workspace. The browser redraws the logo as a small PNG and the server keeps nothing else, served from `/book/<handle>/logo` under a sandboxing policy. `lib/brand.ts` derives readable shades from the color, set as CSS variables over the theme's.
+- **Strangers** (`/book/<handle>`, and `get_openings`, `request_time`, `get_request`, `answer_request` on `/mcp/guest`): one path, `submitRequest`, with limits by address, page and email. The note goes through the guest classifier before any lock is taken, with `schedulingOnly`: `lib/scheduling-asks.ts` finds asks to act on data or to use a browser, an app or a tool, and those are declined; held and blocked requests reserve nothing. The page row is locked while a time is taken, so two people never get one.
+- **Invite links** (`domain/meeting-links.ts`): the agent sends the invite, but Phean keeps only the hash of a visitor's token, so the invite carries a second token, an HMAC of the request's id under `BETTER_AUTH_SECRET`. Nothing is stored; a new secret ends the links already sent. MCP gives agents the finished lines (`inviteText`), and the `.ics` file has them too. A GET never changes anything.
+- **Moving a meeting** (`answerAsVisitor` with `move`): `moved_from` keeps the earlier start. Confirmed at once, it only tells the agent which event to change. While the move waits for an answer (`standingTime`), both times are reserved, and a decline, an expiry or the visitor's `keep` puts the meeting back (`backToFirstTime`). The meeting's own calendar event is left out of the busy times it is checked against (`withoutEvent`).
 - **Rounds**: parties offer windows, Phean intersects them (`roundCandidates`), everyone sees the same few candidates, and the first that all accept is agreed. Guests join by one-time invite with their own key; the round's end revokes them. `sweepRounds` closes rounds past their time.
 - **Email**: a request that picks no time (the visitor's own words, or exact stretches) takes an address known to be theirs: a signed-in account's, or one checked with a code (`domain/visitor-email.ts`), over the page and MCP alike. The code is a keyed hash of the address and the quarter hour, so nothing is stored; tries and sends are limited per address. The email carries no page's or host's words, so a page cannot be used to send someone a message, and it is the only mail visitors get. The browser keeps a signed `phean-visitor` pass for 7 days. Without email set up (`emailConfig`), only signing in works. The agent sends the calendar invite.
 - **Waiting**: `seen_at` is set when the scheduling agent first lists a request, and the visitor's page shows it.
@@ -439,7 +457,7 @@ Playwright drives Chromium against a production build (`next start` on port 3200
 - `backoffice`: a customer gets a 404 at `/admin` and its export, a signed-out visitor is sent to sign in, and the seeded platform admin (`ADMIN_SESSION`) searches workspaces, exports the filtered CSV, shows a workspace's content with a reason, and finds it in the audit log. `quality` scans every backoffice page (`BACKOFFICE_PAGES`) and checks it at 375px.
 - `public`: the landing page's sample timetable, sign-in redirects, a refused password, and accessibility of the signed-out pages.
 
-`pnpm check` runs typecheck, lint, and unit tests; `pnpm test:e2e` builds and runs the UI tests. GitHub Actions runs both on every pull request (`check` and `ui` jobs) and keeps the Playwright report and traces when the UI job fails. `next build` also runs on Vercel for every deployment.
+`pnpm check` runs typecheck, lint, and unit tests; `pnpm test:e2e` builds and runs the UI tests. GitHub Actions runs both on every pull request (`check` and `ui` jobs, the UI tests split across four machines) and keeps the Playwright report and traces of any UI job that fails. `next build` also runs on Vercel for every deployment.
 
 ## Design decisions
 

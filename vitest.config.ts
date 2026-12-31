@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    globalSetup: ["tests/support/global-setup.ts"],
     testTimeout: 30_000,
     // The guest classifier's language models are not fetched for tests; specs that need them set stand-ins.
     env: { PHEAN_CLASSIFIER_MODELS: "off" },
