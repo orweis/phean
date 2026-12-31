@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
 import { formatDueDate } from "@/lib/format";
-import { hasArrived, type ProgressPoint } from "@/lib/goal-journey";
+import { estimateDays, hasArrived, type ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, BELIEF_VERDICT_META, BELIEF_VERDICTS, OUTLOOK_META, type BeliefVerdict, type RetroBody, type Score, type StatusBody, type StrategyBody } from "@/lib/goal-records";
 import type { GoalRecord } from "@/server/domain/queue-records";
 
@@ -39,13 +39,6 @@ function Marked({ title, items, mark }: { title: string; items: readonly string[
       </ul>
     </Part>
   );
-}
-
-/** "12 Jan to 2 Feb", or the one date there is. */
-function dateRange({ earliest, latest }: { earliest: string | null; latest: string | null }): string | null {
-  if (earliest && latest && earliest !== latest) return `${formatDueDate(earliest)} to ${formatDueDate(latest)}`;
-  const one = earliest ?? latest;
-  return one && formatDueDate(one);
 }
 
 const moved = (now: number, before: number) => (now === before ? null : `${now > before ? "up" : "down"} ${Math.abs(now - before)}`);
@@ -104,19 +97,18 @@ interface StatusViewProps {
 
 function StatusView({ body, before, history, now, latest }: StatusViewProps) {
   const { estimate } = body;
-  const range = estimate && dateRange(estimate);
-  const likely = estimate?.likely ?? estimate?.latest ?? estimate?.earliest ?? null;
+  const days = estimateDays(estimate);
   const arrived = hasArrived(body);
-  const past = isPastDue(likely, now);
+  const past = isPastDue(days?.likely ?? null, now);
   const change = before && moved(body.progress, before.progress);
   const figures = (
     <>
         <Figure value={`${body.progress}%`} unit="done">
           {change && `${change} since the last status`}
         </Figure>
-        {arrived ? null : estimate && likely ? (
-          <Figure value={formatDueDate(likely)} unit={past ? "has passed" : "most likely"} late={past}>
-            {range}
+        {arrived ? null : estimate && days ? (
+          <Figure value={formatDueDate(days.likely)} unit={past ? "has passed" : "most likely"} late={past}>
+            {days.earliest !== days.latest && `${formatDueDate(days.earliest)} to ${formatDueDate(days.latest)}`}
           </Figure>
         ) : (
           <p className="text-sm text-muted">No date yet: too little to base one on.</p>
@@ -129,7 +121,7 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
         <GoalJourney history={history} body={body} now={now} latest={latest}>
           {figures}
         </GoalJourney>
-        {!arrived && estimate && likely && (
+        {!arrived && estimate && days && (
           <p className="max-w-prose text-sm text-ink-2">
             <span className="font-semibold text-ink">{`${estimate.confidence[0]!.toUpperCase()}${estimate.confidence.slice(1)} confidence.`}</span> {estimate.basis}
           </p>

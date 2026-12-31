@@ -51,7 +51,7 @@ test("a person reads a goal's status and retro, takes a lesson off, talks to the
     await page.locator("[data-standing]").click();
     await expect(page.getByRole("heading", { name: "Sign-up is blocked by the login loop" })).toBeVisible();
     await expect(page.getByText("At risk", { exact: true })).toBeVisible();
-    await page.getByText("Strengths and risks").click();
+    await page.getByText("Predictions, strengths and risks").click();
     await expect(page.getByText("The beta list goes cold")).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("link", { name: "Retro", exact: true }).click();

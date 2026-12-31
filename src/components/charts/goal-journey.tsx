@@ -19,8 +19,8 @@ const AXIS = "ml-9 sm:ml-8";
 /** More statuses than this are a line alone; each still says its figure on hover. */
 const MAX_DOTS = 14;
 
-/** Room a milestone's date needs beside its station, as a fraction of the axis. */
-const DATE_ROOM = 0.125;
+/** Room a milestone's date needs beside its station, as a fraction of the axis at its narrowest with dates on it (a tablet). */
+const DATE_ROOM = 0.22;
 
 interface Moment {
   plot: JourneyPlot;
@@ -99,8 +99,10 @@ function Milestone({ milestone, plot, latest, now }: Moment & { milestone: Statu
   const x = due !== null && done ? Math.min(due, plot.now) : due;
   const late = !done && isPastDue(by, now);
   const date = by ? `${due !== x ? "Due " : ""}${formatDueDate(by)}` : "No date";
-  // A late one's date follows its red stretch. Where there is no room before the now line or the edge, the date sits over the track instead.
-  const from = late ? plot.now : (x ?? 1);
+  // A late one's date follows its red stretch. Where there is no room before the now line or the edge, the date sits over the track instead, before its
+  // station when the stretch is too short to carry it.
+  const crowded = late && plot.now > 1 - DATE_ROOM && plot.now - x! < DATE_ROOM;
+  const from = late && !crowded ? plot.now : (x ?? 1);
   const over = from > 1 - DATE_ROOM || (!late && from > DATE_ROOM && from <= plot.now && plot.now - from < DATE_ROOM);
   return (
     <li className={ROW}>

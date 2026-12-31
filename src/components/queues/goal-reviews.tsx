@@ -1,4 +1,4 @@
-import { Compass, MessageCircle } from "lucide-react";
+import { ChevronDown, Compass, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { setLessonAction } from "@/app/w/[slug]/actions";
@@ -188,8 +188,11 @@ function Lessons({ lessons, slug, queueId, canManage }: { lessons: readonly Less
                 )}
               </div>
               <p className="text-sm wrap-anywhere text-ink">{lesson.text}</p>
-              <details className="text-xs text-muted">
-                <summary className="w-fit cursor-pointer list-none font-semibold link hover:text-ink [&::-webkit-details-marker]:hidden">Why</summary>
+              <details className="group/why text-xs text-muted">
+                <summary className="relative flex w-fit cursor-pointer list-none items-center gap-1 font-semibold text-ink-2 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink [&::-webkit-details-marker]:hidden">
+                  Why
+                  <ChevronDown aria-hidden className="size-3.5 transition-transform group-open/why:rotate-180" />
+                </summary>
                 <p className="mt-1 wrap-anywhere">{lesson.because}</p>
               </details>
             </li>

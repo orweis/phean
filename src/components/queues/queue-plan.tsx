@@ -5,7 +5,7 @@ import { removeFromQueueAction, restoreQueueItemAction } from "@/app/w/[slug]/ac
 import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
 import { PLAN_REASON_META, RUN_STATUS_META, type QueueItemState } from "@/lib/domain";
-import { hasArrived } from "@/lib/goal-journey";
+import { estimateDays, hasArrived } from "@/lib/goal-journey";
 import { formatDueDate, percent, pluralize, timeAgo } from "@/lib/format";
 import { formatCost, formatTokens, passCountsLabel, QUEUE_STALL_LABEL, WORKER_BLOCK_LABEL } from "@/lib/queues";
 import { routes } from "@/lib/routes";
@@ -187,7 +187,7 @@ function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
   const { status } = view.records;
   if (!status) return null;
   const { progress, estimate, outlook } = status.body;
-  const likely = hasArrived({ progress, outlook }) ? null : (estimate?.likely ?? estimate?.latest ?? estimate?.earliest ?? null);
+  const likely = hasArrived({ progress, outlook }) ? null : (estimateDays(estimate)?.likely ?? null);
   return (
     <Link href={routes.queue(slug, view.queue.id, { view: "reviews" })} data-standing className="surface grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule/80 px-5 py-4 transition-colors duration-(--dur-micro) hover:bg-fill lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
