@@ -53,7 +53,7 @@ export function SceneGround() {
 export function FleetScene({ fleet, slug, answeredHere }: { fleet: readonly FleetAgent[]; slug: string; answeredHere: ReadonlySet<string> }) {
   const crowd = fleet.slice(0, CROWD);
   const wide = places(crowd.length, 85, 38);
-  const phone = places(Math.min(crowd.length, ON_PHONE), 82, 66);
+  const phone = places(Math.min(crowd.length, ON_PHONE), 77, 58);
   return (
     <div className="scene" data-fleet-scene aria-hidden>
       <SceneGround />

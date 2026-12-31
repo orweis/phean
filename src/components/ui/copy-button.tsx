@@ -15,9 +15,11 @@ interface CopyButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   glass?: boolean;
+  /** On a phone, the mark alone: the word stays for screen readers. */
+  compact?: boolean;
 }
 
-export function CopyButton({ value, label = "Copy", subject, variant = "secondary", size = "sm", glass }: CopyButtonProps) {
+export function CopyButton({ value, label = "Copy", subject, variant = "secondary", size = "sm", glass, compact = false }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
@@ -32,7 +34,7 @@ export function CopyButton({ value, label = "Copy", subject, variant = "secondar
       }}
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-      {copied ? "Copied" : label}
+      <span className={cx(compact && "max-sm:sr-only")}>{copied ? "Copied" : label}</span>
     </Button>
   );
 }

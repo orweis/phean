@@ -289,7 +289,7 @@ export function OpenQuestions({
             className={cx(
               "relative -mx-3 scroll-mt-2 rounded-lg px-3 py-4 not-last:border-b not-last:border-rule outline-none motion-safe:transition-[color,background-color,opacity] motion-safe:duration-(--dur-micro)",
               // Selected (it holds focus, or J and K moved to it): a tint inside a ring, never a hue alone.
-              "ring-inset data-selected:bg-accent-tint/25 data-selected:ring-[1.5px] data-selected:ring-accent/45 pointer-coarse:data-selected:bg-transparent pointer-coarse:data-selected:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+              "ring-inset data-selected:bg-accent-tint/25 data-selected:ring-[1.5px] data-selected:ring-accent/45 pointer-coarse:data-selected:bg-transparent pointer-coarse:data-selected:ring-0 pointer-coarse:rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
               // The one a link pointed at keeps the same ring, so it reads as where the link landed.
               "data-focused:ring-[1.5px] data-focused:ring-accent/45",
             )}

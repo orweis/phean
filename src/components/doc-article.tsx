@@ -41,7 +41,7 @@ export function DocArticle({ page, previous, next }: { page: DocPage; previous: 
           <span aria-hidden data-seat={seat} className="doc-seat"><Art id={seat} sizes="8rem" decorative eager /></span>
         </header>
         {page.outline.length > 1 && (
-          <details className="group mt-5 rounded-lg bg-fill/70 xl:hidden">
+          <details className="group mt-5 rounded-lg border border-rule bg-panel/80 xl:hidden">
             <summary className="flex h-11 items-center justify-between px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
               On this page
               <ChevronDown aria-hidden className="size-4 text-muted motion-safe:transition-transform group-open:rotate-180" />

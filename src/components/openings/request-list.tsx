@@ -1,4 +1,4 @@
-import { CalendarClock, Check, X } from "lucide-react";
+import { CalendarClock, Check, TriangleAlert, X } from "lucide-react";
 
 import { answerSchedulingRequestAction, reviewSchedulingRequestAction } from "@/app/w/[slug]/actions";
 import { timeAgo } from "@/lib/format";
@@ -51,8 +51,13 @@ export function RequestList({ slug, requests, showPage = false, asDecision = fal
               </p>
             )}
             {request.location && <p className="text-sm wrap-anywhere text-ink-2">{request.location}</p>}
+            {request.state === "held" && !request.question && request.classification && (
+              <p className="flex items-start gap-1.5 text-sm font-semibold text-wait-ink">
+                <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                {request.classification.reason}
+              </p>
+            )}
             {request.note && <p className="max-h-40 overflow-auto rounded-md bg-fill p-3 text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{request.note}</p>}
-            {request.state === "held" && !request.question && request.classification && <p className="text-xs text-wait-ink">{request.classification.reason}</p>}
             <p className="text-xs text-muted">
               {showPage && `${request.pageTitle} · `}
               {request.source === "agent" ? "Sent by an agent" : request.source === "round" ? "Agreed in a round" : "From the page"} · <time dateTime={request.createdAt.toISOString()}>{timeAgo(request.createdAt)}</time>
@@ -86,7 +91,7 @@ export function RequestList({ slug, requests, showPage = false, asDecision = fal
                       variant="secondary"
                     >
                       <Check aria-hidden />
-                      Release
+                      Pass to agent
                     </ActionButton>
                   )}
                   <ActionButton

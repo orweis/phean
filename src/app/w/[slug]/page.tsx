@@ -59,7 +59,7 @@ function StatusLine({ stats, bookings }: { stats: WorkspaceStats; bookings: numb
     <>
       {waiting.length === 0
         ? "Nothing is waiting on you."
-        : list.formatToParts(waiting.map(({ count, noun }) => pluralize(count, noun))).map((part, index) => {
+        : list.formatToParts(waiting.map(({ count, noun }) => pluralize(count, noun).replace(" ", "\u00a0"))).map((part, index) => {
             if (part.type === "literal") return <span key={index}>{part.value}</span>;
             const { href } = waiting[kind++]!;
             return (
@@ -158,7 +158,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       <FirstTaskSeen slug={slug} hasTasks={Object.values(summary.tasksByStatus).some((count) => count > 0)} />
       <FleetScene fleet={fleet} slug={slug} answeredHere={asked} />
       {/* On the hill's sky, clear of the crew: beside it on a wide screen, above it on a phone. */}
-      <header className="relative mb-6 max-md:min-h-[19.5rem] md:mb-8 md:min-h-[12.25rem] md:max-w-[50%]">
+      <header className="relative mb-6 max-md:min-h-[20rem] md:mb-8 md:min-h-[10.5rem] md:max-w-[50%]">
         <div className="flex items-start justify-between gap-3">
           <h1 className="display min-w-0 text-[2.5rem] text-ink sm:text-[2.75rem]">{ctx.tenant.name}</h1>
           <div className="flex shrink-0 items-center gap-2 md:absolute md:bottom-6 md:left-0">
@@ -178,7 +178,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             </ButtonLink>
           </div>
         </div>
-        <p className="mt-2 text-md text-pretty text-ink max-md:max-w-[17rem]">
+        <p className="mt-2 text-md text-pretty text-ink">
           <StatusLine stats={summary} bookings={bookings.length} />
         </p>
         {things > 0 && canWrite && (
@@ -306,8 +306,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             }
           />
           <TodayStrip stats={summary} slug={slug} />
-          {/* A phone draws the three most pressing; Open timeline has the rest. */}
-          <CardBody className="max-sm:[&_ol>li:nth-child(n+4)]:hidden">
+          {/* A phone keeps the figures; Open timeline draws the tracks. */}
+          <CardBody className="max-sm:hidden">
             {pressing.length > 0 && <TimetableLegend className="mb-4" />}
             <Timetable
               window={window}

@@ -6,7 +6,7 @@
 @layer components {
   .scene {
     /* The picture's box: its height, its left edge and its width in percent of the window. */
-    --scene-h: 29.5rem;
+    --scene-h: 27.5rem;
     --pic-x: 0;
     --pic-w: 100;
     /* The ridge, in percent of the picture's height: where it starts at the left, and how far it climbs. */
@@ -17,7 +17,7 @@
     height: var(--scene-h);
 
     @media (width < 48rem) {
-      --scene-h: 33.5rem;
+      --scene-h: 34.5rem;
       --pic-x: -62;
       --pic-w: 215;
     }
@@ -54,7 +54,7 @@
 
   /* One agent, its feet on the ridge. The figure is sized by its pose so every head is the same size. */
   .fleet-member {
-    --head: 2.4rem;
+    --head: 2.15rem;
     --x: var(--wide-x);
     --at: calc((var(--x) - var(--pic-x)) / var(--pic-w));
     position: absolute;
@@ -66,7 +66,7 @@
     width: 0;
 
     @media (width < 48rem) {
-      --head: 2.15rem;
+      --head: 2rem;
       --x: var(--phone-x);
 
       &[data-extra] {
@@ -147,10 +147,14 @@
 
   /* The docs' masthead: the same hill, taller, with the figures nearer. */
   .docs-scene {
-    --scene-h: 42rem;
+    --scene-h: 41rem;
+
+    & .scene-ground {
+      mask-image: linear-gradient(black 62%, transparent 90%);
+    }
 
     @media (width < 48rem) {
-      --scene-h: 58rem;
+      --scene-h: 59rem;
     }
   }
 
@@ -244,7 +248,12 @@
 
   /* The night the loop runs through, lighter at its crest so the curve shows on a dark page too. */
   .loop-band {
+    color: var(--color-dusk-ink);
     background: linear-gradient(var(--color-dusk-2), var(--color-dusk) 70%);
+
+    @variant dark {
+      background: linear-gradient(color-mix(in oklab, var(--color-dusk-2), var(--color-dusk-hill) 16%), var(--color-dusk-2) 55%);
+    }
   }
 
   /* The loop: one line through its stops, down the left on a phone and across each row on a wide screen. */
@@ -317,6 +326,12 @@
    * stretches up with its card a beat after the page has settled, once, so the eye goes there first.
    */
   @media (prefers-reduced-motion: no-preference) {
+    /* A name comes in with its figure, never before it. */
+    .fleet-tag {
+      animation: enter var(--dur-long) var(--ease-out) backwards;
+      animation-delay: calc(var(--i) * 45ms);
+    }
+
     .fleet-figure {
       animation: fleet-land var(--dur-long) var(--ease-out) backwards;
       animation-delay: calc(var(--i) * 45ms);
@@ -325,7 +340,7 @@
     [data-pose="asks"] .fleet-figure {
       animation:
         fleet-land var(--dur-long) var(--ease-out) backwards,
-        fleet-ask 900ms 620ms var(--ease-out);
+        fleet-ask 700ms 340ms var(--ease-out);
     }
   }
 

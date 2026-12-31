@@ -127,8 +127,8 @@ export function MarkdownView({
               return (
                 <div className="code-block">
                   <pre tabIndex={0}>{children}</pre>
-                  <span className="mt-2.5 shrink-0">
-                    <CopyButton value={textOf(children).replace(/\n$/, "")} subject="this code" variant="dusk" />
+                  <span className="mt-1.5 shrink-0 sm:mt-2.5">
+                    <CopyButton compact value={textOf(children).replace(/\n$/, "")} subject="this code" variant="dusk" />
                   </span>
                 </div>
               );

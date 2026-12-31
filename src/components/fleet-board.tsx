@@ -112,10 +112,10 @@ function More({ agent, slug }: { agent: FleetAgent; slug: string }) {
 
 const MINUTE_MS = 60_000;
 
-const FILL: Partial<Record<FleetPlan["state"], string>> = { fast: "bg-station-todo", near: "bg-station-todo", beyond: "bg-station-todo", spent: "bg-late" };
+const FILL: Partial<Record<FleetPlan["state"], string>> = { fast: "bg-muted", near: "bg-muted", beyond: "bg-late", spent: "bg-late" };
 const PLAN_INK: Partial<Record<FleetPlan["state"], string>> = { spent: "text-late-ink" };
 
-/** Ember is kept for what waits on a person, so a plan to watch turns rose. What an agent's plan has left, as it last said: the word, the figure, and a bar that only repeats them. */
+/** Ember is kept for what waits on a person, so a plan to watch turns grey and one past its limit rose. What an agent's plan has left, as it last said: the word, the figure, and a bar that only repeats them. */
 function Plan({ plan, now }: { plan: FleetPlan | null; now: Date }) {
   if (!plan) return <p className="text-xs text-muted">Not reported</p>;
   const age = now.getTime() - plan.reportedAt.getTime();
@@ -133,7 +133,7 @@ function Plan({ plan, now }: { plan: FleetPlan | null; now: Date }) {
   const renews = planWorries(plan) && limit.resetsAt && !hasRenewed(limit, now) ? `renews in ${roughly(new Date(limit.resetsAt).getTime() - now.getTime())}` : null;
   const shared = plan.sharedWith > 0 ? `shared with ${pluralize(plan.sharedWith, "agent")}` : null;
   return (
-    <div data-plan={state} title={[plan.plan, shared].filter(Boolean).join(", ") || undefined}>
+    <div data-plan={state} title={[plan.plan, shared, reported].filter(Boolean).join(", ") || undefined}>
       <p className="flex items-baseline justify-between gap-3 text-sm">
         <span className={cx("font-semibold", PLAN_INK[state] ?? "text-ink")}>{LIMIT_STATE_META[state].label}</span>
         <span className="figure text-ink-2">
@@ -144,7 +144,7 @@ function Plan({ plan, now }: { plan: FleetPlan | null; now: Date }) {
       <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-rule">
         <span className={cx("block h-full rounded-full motion-safe:animate-reveal-x", FILL[state] ?? "bg-accent")} style={{ width: `${Math.min(100, limit.usedPercent)}%` }} />
       </span>
-      <p className="mt-1 text-xs text-muted"><Facts facts={[limit.name, renews, reported]} /></p>
+      <p className="mt-1 text-xs text-muted"><Facts facts={[limit.name, renews]} /></p>
     </div>
   );
 }
@@ -207,7 +207,7 @@ interface FleetBoardProps {
 }
 
 const HEAD = "px-5 pt-1 pb-2.5 text-left text-xs font-semibold text-muted";
-const CELL = "max-lg:block lg:px-5 lg:py-3 lg:align-middle";
+const CELL = "max-lg:block lg:px-5 lg:py-2 lg:align-middle";
 
 /**
  * The whole fleet on one board, as the homepage draws it: who each agent is, what it is on, how far its
@@ -308,7 +308,6 @@ function FleetRow({ agent, slug, foldedOnPhone, answeredHere, canAnswer, canConn
       data-state={agent.state}
       className={cx(
         "border-t border-rule/70 max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-4 max-lg:gap-y-2 max-lg:px-5 max-lg:py-4",
-        agent.state === "needs_you" && "bg-signal/9",
         foldedOnPhone && "max-lg:hidden",
       )}
     >

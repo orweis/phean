@@ -1479,6 +1479,13 @@
       color: var(--color-ink);
     }
 
+    /* A name or an address stays whole when a line can carry it. */
+    & :not(pre) > code {
+      display: inline-block;
+      max-width: 100%;
+      line-height: 1.35;
+    }
+
     /* Code sits on the site's night, in both appearances, with its copy button beside it, never over it. */
     & .code-block {
       display: flex;
@@ -1495,6 +1502,13 @@
         background: none;
         color: var(--color-dusk-ink);
         font-size: 0.9375rem;
+
+        /* A line too long for a phone fades at the edge, so it reads as one to swipe. */
+        @media (width < 40rem) {
+          padding-right: 1.5rem;
+          font-size: 0.875rem;
+          mask-image: linear-gradient(to right, black calc(100% - 1.5rem), transparent);
+        }
       }
 
       & button {

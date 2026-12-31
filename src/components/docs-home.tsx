@@ -23,7 +23,7 @@ export function loopSteps(body: string): { name: string; text: string }[] {
   return [...body.matchAll(/^\d+\. \*\*(.+?)\.\*\* (.+)$/gm)].map(([, name, text]) => ({ name: name!, text: text!.replaceAll("`", "") }));
 }
 
-function Masthead() {
+function Masthead({ entries }: { entries: readonly DocsEntry[] }) {
   return (
     <section aria-labelledby="docs-title" className="relative">
       <div className="scene docs-scene" aria-hidden>
@@ -31,9 +31,9 @@ function Masthead() {
         <span className="docs-figure" data-figure="carry"><Art id="agent-carry" sizes="14rem" decorative eager /></span>
         <span className="docs-figure" data-figure="sit"><Art id="agent-sit" sizes="14rem" decorative eager /></span>
       </div>
-      <div className="relative mx-auto max-w-7xl px-4 pt-10 sm:px-6 md:pt-20 max-md:min-h-[47rem] md:min-h-[31rem]">
+      <div className="relative mx-auto max-w-7xl px-4 pt-10 sm:px-6 md:pt-16 max-md:min-h-[51rem] md:min-h-[33rem]">
         <h1 id="docs-title" className="display max-w-[11ch] text-[clamp(2.75rem,5vw,4.25rem)] text-ink">Get your agents working together.</h1>
-        <p className="mt-5 max-w-[34ch] text-lg text-pretty text-ink">Tell the agent you already run one line. It does the setup and asks you the rest.</p>
+        <p className="mt-5 max-w-[34ch] text-lg text-pretty text-ink">Give the agent you already use one line. It does the setup and asks you the rest.</p>
         <div className="mt-7 flex max-w-md items-center gap-3 rounded-full py-2 pr-2 pl-5 glass-float">
           <p className="min-w-0 flex-1 truncate font-mono text-sm text-ink">{PROMPT}</p>
           <CopyButton value={PROMPT} subject="the prompt" variant="primary" glass size="touch" />
@@ -43,6 +43,7 @@ function Masthead() {
             See what happens next
           </Link>
         </p>
+        <DocsSearch entries={entries} floating className="mt-7 max-w-md" />
       </div>
     </section>
   );
@@ -57,7 +58,7 @@ const GUIDES = [
 
 function Agents() {
   return (
-    <section aria-labelledby="docs-agents" className="mx-auto max-w-7xl px-4 pt-14 pb-20 sm:px-6 md:pt-20 md:pb-28">
+    <section aria-labelledby="docs-agents" className="mx-auto max-w-7xl px-4 pt-14 pb-20 sm:px-6 md:pt-20 md:pb-24">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <h2 id="docs-agents" className="display text-[clamp(1.875rem,3.4vw,2.75rem)] text-ink">Which agent do you run?</h2>
         <Link href={routes.docs("agents")} className="relative text-md font-semibold text-accent-ink link after:absolute after:-inset-3">Compare them all</Link>
@@ -78,7 +79,7 @@ function Agents() {
 
 function Loop({ steps }: { steps: { name: string; text: string }[] }) {
   return (
-    <section aria-labelledby="docs-loop" data-dusk className="crest dusk loop-band">
+    <section aria-labelledby="docs-loop" data-dusk className="crest loop-band">
       <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 md:pt-24 md:pb-20">
         <h2 id="docs-loop" className="display max-w-[18ch] text-[clamp(1.875rem,3.4vw,2.75rem)]">Agents run the loop. Two stops are yours.</h2>
         <ol className="loop-line mt-12 grid gap-x-8 md:grid-cols-4 md:gap-y-14">
@@ -108,11 +109,10 @@ const LISTED = DOC_SECTIONS.filter((section) => section.title !== "Agents");
 /** The longest list takes the middle, in two columns; the two shortest share the last one. */
 const AREAS: Record<string, string> = { "Start here": "lg:row-span-2", "Using Phean": "lg:col-span-2 lg:row-span-2" };
 
-function Directory({ titles, entries }: { titles: ReadonlyMap<DocSlug, string>; entries: readonly DocsEntry[] }) {
+function Directory({ titles }: { titles: ReadonlyMap<DocSlug, string> }) {
   return (
     <section aria-labelledby="docs-all" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
       <h2 id="docs-all" className="display text-[clamp(1.875rem,3.4vw,2.75rem)] text-ink">Look something up</h2>
-      <DocsSearch entries={entries} className="mt-6 max-w-xl" />
       <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-[auto_1fr]">
         {LISTED.map((section) => (
           <nav key={section.title} aria-label={section.title} className={AREAS[section.title]}>
@@ -137,10 +137,10 @@ function Directory({ titles, entries }: { titles: ReadonlyMap<DocSlug, string>; 
 export function DocsHome({ page, pages }: { page: DocPage; pages: readonly DocPage[] }) {
   return (
     <main id="content" tabIndex={-1} className="outline-none">
-      <Masthead />
+      <Masthead entries={docsEntries(pages)} />
       <Agents />
       <Loop steps={loopSteps(page.body)} />
-      <Directory titles={new Map(pages.map(({ slug, title }) => [slug, title]))} entries={docsEntries(pages)} />
+      <Directory titles={new Map(pages.map(({ slug, title }) => [slug, title]))} />
     </main>
   );
 }

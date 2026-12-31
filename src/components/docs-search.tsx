@@ -36,14 +36,14 @@ export function findDocs(entries: readonly DocsEntry[], query: string): Hit[] {
 }
 
 /** Finds a page or a section of one as you type. Enter opens the first; the results are plain links, so Tab walks them. */
-export function DocsSearch({ entries, className }: { entries: readonly DocsEntry[]; className?: string }) {
+export function DocsSearch({ entries, floating = false, className }: { entries: readonly DocsEntry[]; /** The results lie over the page rather than push it down. */ floating?: boolean; className?: string }) {
   const [query, setQuery] = useState("");
   const id = useId();
   const hits = findDocs(entries, query);
   return (
     <form
       role="search"
-      className={className}
+      className={cx("relative", className)}
       onSubmit={(event) => {
         event.preventDefault();
         event.currentTarget.querySelector<HTMLAnchorElement>("a")?.click();
@@ -59,7 +59,7 @@ export function DocsSearch({ entries, className }: { entries: readonly DocsEntry
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted" />
         <input id={id} type="search" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search the docs" className="h-11 w-full rounded-full border border-edge bg-panel pr-4 pl-10 text-sm text-ink placeholder:text-muted" />
       </span>
-      <div aria-live="polite">
+      <div aria-live="polite" className={cx(floating && query.trim() !== "" && "absolute inset-x-0 top-full z-20 mt-2 rounded-xl border border-rule surface p-2 shadow-(--shadow-float)")}>
         {query.trim() !== "" &&
           (hits.length === 0 ? (
             <p className="px-3.5 pt-3 text-sm text-ink-2">Nothing in the docs matches “{query.trim()}”.</p>
