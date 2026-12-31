@@ -1329,7 +1329,7 @@
   .hero-ask {
     position: relative;
     z-index: 1;
-    margin: -7.75rem 1rem 1.25rem;
+    margin: -5.5rem 1rem 1rem;
     padding: 1.125rem 1.25rem;
     border-radius: 1.25rem;
     background: var(--color-panel);
@@ -1638,7 +1638,11 @@
 
   /* The words stay readable throughout; only the lamps light, one after the other. */
   [data-scene="ready"] .line-lamp {
-    background: var(--color-rule);
+    background: color-mix(
+      in oklab,
+      var(--color-accent) 45%,
+      var(--color-paper)
+    );
     box-shadow: none;
   }
 

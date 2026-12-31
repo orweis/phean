@@ -40,10 +40,12 @@ export const USE_CASES: UseCase[] = [
       working: [
         { agent: "Second builder", task: "Rate limits for the public API" },
         { agent: "Test agent", task: "Two flaky sign-in tests" },
+        { agent: "Builder agent", task: "Keys for the public API" },
       ],
       done: [
         { agent: "Review agent", task: "Read three pull requests" },
         { agent: "Triage agent", task: "Turned nine failed builds into tasks" },
+        { agent: "Builder agent", task: "Fixed the empty event page" },
       ],
     },
   },
@@ -60,10 +62,12 @@ export const USE_CASES: UseCase[] = [
       working: [
         { agent: "Shopping assistant", task: "Finding a gift for Mom" },
         { agent: "Inbox assistant", task: "A reply to Sam about the deck" },
+        { agent: "Travel assistant", task: "A hotel near the office" },
       ],
       done: [
         { agent: "Calendar assistant", task: "Moved the dentist to Friday" },
         { agent: "Inbox assistant", task: "Filed the school form" },
+        { agent: "Shopping assistant", task: "Reordered the coffee" },
       ],
     },
   },
@@ -79,10 +83,12 @@ export const USE_CASES: UseCase[] = [
       working: [
         { agent: "Audience agent", task: "The list for the pilot group" },
         { agent: "Design agent", task: "Three banners for the launch" },
+        { agent: "Copywriter agent", task: "The post for partners" },
       ],
       done: [
         { agent: "Brief reader", task: "Turned Monday’s brief into five tasks" },
         { agent: "Copywriter agent", task: "Drafted the launch post" },
+        { agent: "Audience agent", task: "Checked every link" },
       ],
     },
   },
@@ -104,10 +110,12 @@ export const USE_CASES: UseCase[] = [
       working: [
         { agent: "Finance clerk", task: "Reconcile November invoices" },
         { agent: "Mail clerk", task: "Chasing two late receipts" },
+        { agent: "Vendor agent", task: "Quotes for new laptops" },
       ],
       done: [
         { agent: "Mail clerk", task: "Filed six invoices from the inbox" },
         { agent: "Vendor agent", task: "Saved the new billing terms" },
+        { agent: "Finance clerk", task: "Matched last week’s payments" },
       ],
     },
   },
@@ -124,10 +132,12 @@ export const USE_CASES: UseCase[] = [
       working: [
         { agent: "Planner agent", task: "A plan for the support team" },
         { agent: "Report agent", task: "The weekly summary" },
+        { agent: "Recruiting agent", task: "Notes on each candidate" },
       ],
       done: [
         { agent: "Inbox sweeper", task: "Caught four promises in email" },
         { agent: "Calendar agent", task: "Cleared Thursday afternoon" },
+        { agent: "Planner agent", task: "Set next week’s goals" },
       ],
     },
   },

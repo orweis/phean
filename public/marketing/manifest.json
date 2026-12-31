@@ -1488,30 +1488,30 @@
       {
         "path": "/marketing/screen-task-phone-light-780.avif",
         "width": 780,
-        "height": 1632,
+        "height": 1080,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-phone-light-780.webp",
         "width": 780,
-        "height": 1632,
+        "height": 1080,
         "format": "webp"
       },
       {
         "path": "/marketing/screen-task-phone-light-1170.avif",
         "width": 1170,
-        "height": 2448,
+        "height": 1620,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-phone-light-1170.webp",
         "width": 1170,
-        "height": 2448,
+        "height": 1620,
         "format": "webp"
       }
     ],
     "alt": "A task opened in Phean, “Paginate the events API”: its goal, the agent that holds it, the issue it came from, a button that resumes the agent’s session, and the decision, a few first.",
-    "use": "Homepage, an opened task on a phone",
+    "use": "Homepage, an opened task on a phone, trimmed",
     "ground": "light"
   },
   {
@@ -1520,30 +1520,158 @@
       {
         "path": "/marketing/screen-task-phone-dark-780.avif",
         "width": 780,
-        "height": 1632,
+        "height": 1080,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-phone-dark-780.webp",
         "width": 780,
-        "height": 1632,
+        "height": 1080,
         "format": "webp"
       },
       {
         "path": "/marketing/screen-task-phone-dark-1170.avif",
         "width": 1170,
-        "height": 2448,
+        "height": 1620,
         "format": "avif"
       },
       {
         "path": "/marketing/screen-task-phone-dark-1170.webp",
         "width": 1170,
-        "height": 2448,
+        "height": 1620,
         "format": "webp"
       }
     ],
     "alt": "A task opened in Phean, “Paginate the events API”: its goal, the agent that holds it, the issue it came from, a button that resumes the agent’s session, and the decision, a few first.",
-    "use": "Homepage, an opened task on a phone, in the dark appearance",
+    "use": "Homepage, an opened task on a phone, trimmed, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "screen-desk-light",
+    "files": [
+      {
+        "path": "/marketing/screen-desk-light-1200.avif",
+        "width": 1200,
+        "height": 828,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-light-1200.webp",
+        "width": 1200,
+        "height": 828,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-desk-light-2250.avif",
+        "width": 2250,
+        "height": 1552,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-light-2250.webp",
+        "width": 2250,
+        "height": 1552,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean’s overview with sample data: open work by status, three agent questions waiting on you, and six agents with what each holds and has finished.",
+    "use": "Homepage, the overview",
+    "ground": "light"
+  },
+  {
+    "id": "screen-desk-phone-light",
+    "files": [
+      {
+        "path": "/marketing/screen-desk-phone-light-780.avif",
+        "width": 780,
+        "height": 1280,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-phone-light-780.webp",
+        "width": 780,
+        "height": 1280,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-desk-phone-light-1170.avif",
+        "width": 1170,
+        "height": 1920,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-phone-light-1170.webp",
+        "width": 1170,
+        "height": 1920,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean’s task list on a phone, with sample data: each task with its stage, two of them marked as a decision for you.",
+    "use": "Homepage, the task list on a phone",
+    "ground": "light"
+  },
+  {
+    "id": "screen-desk-dark",
+    "files": [
+      {
+        "path": "/marketing/screen-desk-dark-1200.avif",
+        "width": 1200,
+        "height": 828,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-dark-1200.webp",
+        "width": 1200,
+        "height": 828,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-desk-dark-2250.avif",
+        "width": 2250,
+        "height": 1552,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-dark-2250.webp",
+        "width": 2250,
+        "height": 1552,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean’s overview with sample data: open work by status, three agent questions waiting on you, and six agents with what each holds and has finished.",
+    "use": "Homepage, the overview, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "screen-desk-phone-dark",
+    "files": [
+      {
+        "path": "/marketing/screen-desk-phone-dark-780.avif",
+        "width": 780,
+        "height": 1280,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-phone-dark-780.webp",
+        "width": 780,
+        "height": 1280,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-desk-phone-dark-1170.avif",
+        "width": 1170,
+        "height": 1920,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-desk-phone-dark-1170.webp",
+        "width": 1170,
+        "height": 1920,
+        "format": "webp"
+      }
+    ],
+    "alt": "Phean’s task list on a phone, with sample data: each task with its stage, two of them marked as a decision for you.",
+    "use": "Homepage, the task list on a phone, in the dark appearance",
     "ground": "dark"
   }
 ]

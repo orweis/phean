@@ -1,39 +1,25 @@
 import { Check } from "lucide-react";
 
-import { ActorAvatar } from "@/components/ui/avatar";
-import { cx } from "@/lib/cx";
-
 import type { UseCase } from "./content";
 
-/** One look at a team's fleet: the question on top, then what is under way and what is finished. Sample data. */
+/** One look at a team's fleet: what is under way, what is finished, and the one thing that waits on a person. Sample data. */
 export function TeamBoard({ useCase }: { useCase: UseCase }) {
   const { ask, working, done } = useCase.board;
   return (
-    <div className="grid content-start gap-4 lg:content-stretch lg:grid-rows-[1fr_auto]">
-      <div className="product-frame flex flex-col justify-center p-5 sm:p-7">
+    <div className="product-frame flex flex-col justify-between">
+      <div className="grid gap-x-8 gap-y-6 p-5 sm:grid-cols-2 sm:p-7">
+        <Lane title="Working now" rows={working} />
+        <Lane title="Done this morning" rows={done} finished />
+      </div>
+      <div className="border-t border-rule bg-signal/15 p-5 sm:p-7">
         <p className="flex items-center gap-2 text-sm font-semibold text-wait-ink">
           <span aria-hidden className="size-2 rounded-full bg-wait" />
           Waiting on you
         </p>
-        <p className="mt-4 flex items-center gap-2 text-sm text-ink-2">
-          <ActorAvatar type="agent" className="mt-0" />
-          <span>
-            <b className="font-semibold text-ink">{ask.agent}</b> on {ask.task}
-          </span>
+        <p className="mt-2 font-display text-2xl leading-tight font-bold tracking-title text-ink">{ask.question}</p>
+        <p className="mt-2 text-md text-ink-2">
+          {ask.agent} recommends <b className="font-semibold text-ink">{ask.options.find((option) => option.recommended)?.label}</b>.
         </p>
-        <p className="mt-2 font-display text-2xl leading-tight font-bold tracking-title text-ink sm:text-3xl">{ask.question}</p>
-        <ul aria-label="Options" className="mt-5 flex flex-wrap gap-2">
-          {ask.options.map(({ label, recommended }) => (
-            <li key={label} className={cx("inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold", recommended ? "bg-signal text-on-signal" : "bg-fill text-ink")}>
-              {label}
-              {recommended && <span className="font-normal">(recommended)</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Lane title="Working now" rows={working} />
-        <Lane title="Done this morning" rows={done} finished />
       </div>
     </div>
   );
@@ -41,7 +27,7 @@ export function TeamBoard({ useCase }: { useCase: UseCase }) {
 
 function Lane({ title, rows, finished = false }: { title: string; rows: { agent: string; task: string }[]; finished?: boolean }) {
   return (
-    <section aria-label={title} className="rounded-2xl bg-panel p-5 shadow-card">
+    <section aria-label={title}>
       <h4 className="text-sm font-semibold text-ink-2">{title}</h4>
       <ul className="mt-3 grid gap-3">
         {rows.map(({ agent, task }) => (

@@ -68,7 +68,7 @@ const STEPS: { title: string; art: ArtId; body: string; shows: { about: string; 
     title: "Make the calls",
     art: "person",
     body: "Your agent files its work. You answer what it asks.",
-    shows: { about: "Release agent asks", what: "Ship it tonight?", press: "Ship it" },
+    shows: { about: "Builder agent asks", what: "Merge the fix?", press: "Merge it" },
   },
 ];
 
@@ -133,7 +133,7 @@ export default async function LandingPage() {
         <SectionViews />
         <section data-section="hero" aria-labelledby="hero-heading" data-sky>
           <div className="fleet-hero relative isolate overflow-hidden bg-(--sky)">
-            <div className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-16 lg:px-12 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
+            <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-16 lg:px-12 lg:pt-[clamp(2.5rem,5vw,5.5rem)]">
               <div className="max-w-[40rem] lg:max-w-[48vw] xl:max-w-[50rem]">
                 <h1 id="hero-heading" className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">
                   Run a fleet of agents from one desk.
@@ -141,7 +141,7 @@ export default async function LandingPage() {
                 <p className="mt-5 max-w-[27rem] text-lg leading-relaxed text-ink">
                   One task list and one decision inbox for the AI agents you already run. <span className="max-sm:hidden">They do the work. You decide what matters.</span>
                 </p>
-                <div className="mt-7 flex flex-wrap items-center gap-3">
+                <div className="mt-6 sm:mt-7 flex flex-wrap items-center gap-3">
                   <ButtonLink href={start.href} variant="primary" size="lg" className="max-sm:px-5" data-cta={`hero_${start.cta}`} data-cta-location="hero">
                     {start.label}
                   </ButtonLink>
@@ -170,9 +170,9 @@ export default async function LandingPage() {
                 </InfoTip>
               </div>
               <p className="mt-3 max-w-sm text-md leading-relaxed text-ink-2">
-                Open source, and an independent project by{" "}
+                Open source under the MIT license. Read every line on{" "}
                 <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="font-semibold link">
-                  Or Weis<span className="sr-only"> on GitHub (opens in a new tab)</span>
+                  GitHub<span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 .
               </p>
@@ -201,7 +201,7 @@ export default async function LandingPage() {
 
         <section id="floor" data-section="floor" aria-labelledby="floor-heading" className="relative scroll-mt-16">
           <OldAnchors ids={["flip", "handoffs"]} />
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
             <div className="grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
               <div>
                 <h2 id="floor-heading" className={cx(HEADING, "text-ink")}>
@@ -235,20 +235,26 @@ export default async function LandingPage() {
         </section>
 
         <section id="features" data-section="features" aria-labelledby="features-heading" className="relative scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12">
-            <InsideTask
-              heading={
-                <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
-                  Open one, and it’s all there.
-                </h2>
-              }
-            />
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
+            <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
+              This is the desk.
+            </h2>
+            <div className="screen-stage mt-10">
+              <div className="screen-frame">
+                <Art id="screen-desk-light" sizes="(min-width: 1280px) 66rem, 86vw" className="art-light h-auto w-full max-md:hidden" />
+                <Art id="screen-desk-dark" sizes="(min-width: 1280px) 66rem, 86vw" className="art-dark h-auto w-full max-md:hidden" />
+                <Art id="screen-desk-phone-light" sizes="86vw" className="art-light h-auto w-full md:hidden" />
+                <Art id="screen-desk-phone-dark" sizes="86vw" className="art-dark h-auto w-full md:hidden" />
+              </div>
+            </div>
+            <p className="mt-4 mb-16 text-sm text-muted sm:mb-20">Phean itself, with sample data.</p>
+            <InsideTask heading={<h3 className="display text-[clamp(2rem,3.4vw,3rem)] text-ink">Open any task. It’s all there.</h3>} />
           </div>
         </section>
 
         <section id="fleet" data-section="fleet" aria-labelledby="fleet-heading" className="relative fleet-wash scroll-mt-16">
           <OldAnchors ids={["assistants"]} />
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
             <h2 id="fleet-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
               The whole fleet, on one page.
             </h2>
@@ -262,7 +268,7 @@ export default async function LandingPage() {
         </section>
 
         <section id="use-cases" data-section="use-cases" aria-labelledby="use-cases-heading" className="scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
             <h2 id="use-cases-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
               What will your fleet run?
             </h2>

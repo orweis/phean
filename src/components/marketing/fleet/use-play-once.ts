@@ -18,8 +18,8 @@ export function usePlayOnce<T extends HTMLElement>(threshold = 0.45): RefObject<
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry?.isIntersecting) return;
-        // A scene taller than the screen never shows its whole share, so filling half the screen counts too.
-        if (entry.intersectionRatio < threshold && entry.intersectionRect.height < innerHeight * 0.5) return;
+        // A scene taller than the screen never shows its whole share, so filling a third of the screen counts too.
+        if (entry.intersectionRatio < threshold && entry.intersectionRect.height < innerHeight * 0.3) return;
         scene.dataset.scene = "playing";
         observer.disconnect();
       },
