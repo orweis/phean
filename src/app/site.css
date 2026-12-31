@@ -105,7 +105,7 @@
   }
 
   .climb .hill-ground {
-    mask-image: linear-gradient(transparent, black 22%, black 88%, transparent);
+    mask-image: linear-gradient(transparent, black 22%, black 95%, transparent);
   }
 
   /* A point on the slope, with the slope's own axes: x runs uphill, the ground is y = 0. */
@@ -630,7 +630,9 @@
 
   /* On the small lines some turn the other way, so no two rows stand alike. */
   .hero-agent[data-place="front"]:nth-of-type(3n),
-  .hero-agent[data-place="rear"]:nth-of-type(n + 9):nth-of-type(3n + 1) {
+  .hero-agent[data-place="rear"]:not([data-holds]):nth-of-type(
+      n + 9
+    ):nth-of-type(3n + 1) {
     scale: -1 1;
   }
 
@@ -666,11 +668,12 @@
 
       .hero-works[data-closing] & {
         --go: calc(
-          var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) - 0.5s
+          var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) -
+            0.75s
         );
         animation:
-          hero-jump 1.5s var(--go) both,
-          hero-poses 1.5s var(--go) step-end both;
+          hero-jump 1.7s var(--go) both,
+          hero-poses 1.7s var(--go) step-end both;
       }
     }
   }
@@ -678,8 +681,8 @@
   @media (prefers-reduced-motion: no-preference) {
     /* Whoever holds something reaches out for it, and stays so until the stone is by. */
     .hero-works:not([data-closing]) .hero-agent[data-holds] > .hero-agent-body {
-      animation: hero-reach 1.3s
-        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.65s)
+      animation: hero-poses 1.5s
+        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.75s)
         step-end;
     }
 
@@ -689,25 +692,6 @@
       > .hero-agent-body {
       animation: hero-lean 0.6s calc(var(--down-wait) + var(--down) * 0.93)
         var(--ease-out);
-    }
-  }
-
-  @keyframes hero-reach {
-    0% {
-      background-position: 33.333% 0;
-    }
-
-    10%,
-    80% {
-      background-position: 66.667% 0;
-    }
-
-    20% {
-      background-position: 100% 0;
-    }
-
-    92% {
-      background-position: 33.333% 0;
     }
   }
 
@@ -769,11 +753,11 @@
       background-position: 33.333% 0;
     }
 
-    13% {
+    10% {
       background-position: 66.667% 0;
     }
 
-    18% {
+    16% {
       background-position: 100% 0;
     }
 
@@ -841,113 +825,72 @@
 
     &[data-thing="envelope"] {
       aspect-ratio: 2.533;
+      margin-top: 0.4cqw;
       background-image: url("/marketing/hero-envelope.webp");
     }
   }
 
-  /* On the main line, whoever stands beside a thing takes it off the belt as the stone comes, and puts it back. */
-  .hero-thing[data-line] {
-    /* From the belt to the hand held out, and to the hand held up. */
-    --take: -2.1cqw, -1.3cqw;
-    --up-high: -2.6cqw, -3.5cqw;
-    --top: -2.6cqw, -4.7cqw;
-    --top-low: -2.6cqw, -4.1cqw;
+  /*
+   * What an agent on the main line holds. It lies on the belt beside them; as they reach for it and put
+   * their arms up it goes along, from hand to hand of the same poses.
+   */
+  .hero-agent-body[data-held] {
+    background: none;
 
-    @media (width < 48rem) {
-      --take: -2cqw, -4.6cqw;
-      --up-high: -3.4cqw, -9.6cqw;
-      --top: -3.4cqw, -12.6cqw;
-      --top-low: -3.4cqw, -11.2cqw;
-    }
+    & > .hero-thing {
+      left: 51.519%;
+      top: 98.855%;
+      width: calc(var(--size) * var(--tall));
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
 
-    @media (prefers-reduced-motion: no-preference) {
-      animation: hero-take 1.3s
-        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.65s) both;
-
-      .hero-works[data-closing] & {
-        animation: hero-lift 1.5s
-          calc(
-            var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) -
-              0.5s
-          )
+      @media (prefers-reduced-motion: no-preference) {
+        animation: hero-take 1.5s
+          calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.75s)
           both;
+
+        .hero-works[data-closing] & {
+          animation: hero-take 1.7s
+            calc(
+              var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) -
+                0.75s
+            )
+            both;
+        }
       }
     }
   }
 
   @keyframes hero-take {
     0%,
-    6% {
-      transform: none;
+    3% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
       animation-timing-function: ease-in;
     }
 
-    14% {
-      transform: translate(var(--take));
+    12% {
+      translate: calc(0.31 * var(--tall) - 50%)
+        calc(-0.655 * var(--tall) - 100%);
       animation-timing-function: ease-out;
     }
 
-    26%,
-    74% {
-      transform: translate(var(--up-high));
-      animation-timing-function: ease-in-out;
-    }
-
-    88% {
-      transform: translate(var(--take));
-      animation-timing-function: ease-in-out;
-    }
-
-    100% {
-      transform: none;
-    }
-  }
-
-  /* In step with `hero-jump`: it stays in the hand, up and down. */
-  @keyframes hero-lift {
-    0%,
-    8% {
-      transform: none;
+    19%,
+    85% {
+      translate: calc(0.25 * var(--tall) - 50%)
+        calc(-0.885 * var(--tall) - 100%);
       animation-timing-function: ease-in;
-    }
-
-    13% {
-      transform: translate(var(--take));
-      animation-timing-function: linear;
-    }
-
-    18% {
-      transform: translate(var(--up-high));
-      animation-timing-function: ease-out;
-    }
-
-    27% {
-      transform: translate(var(--top)) rotate(-6deg);
-      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
-    }
-
-    43% {
-      transform: translate(var(--up-high));
-      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
-    }
-
-    57% {
-      transform: translate(var(--top-low)) rotate(-3deg);
-      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
-    }
-
-    71%,
-    86% {
-      transform: translate(var(--up-high));
-      animation-timing-function: ease-in-out;
     }
 
     91% {
-      transform: translate(var(--take));
+      translate: calc(0.31 * var(--tall) - 50%)
+        calc(-0.655 * var(--tall) - 100%);
+      animation-timing-function: ease-out;
     }
 
     100% {
-      transform: none;
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
     }
   }
 
@@ -967,7 +910,7 @@
     }
 
     @media (width < 48rem) {
-      left: 73.5cqw;
+      left: 72.6cqw;
       top: 57cqw;
       width: 26cqw;
     }
@@ -1053,7 +996,7 @@
     /* As many turns as the way is long, for a stone this size. */
     --turns: -1700deg;
     --near: 1;
-    --far: 1;
+    --far: 0.9;
     --cold: saturate(0.32) hue-rotate(225deg) contrast(0.5) brightness(1.2);
 
     position: absolute;
@@ -1071,9 +1014,9 @@
       --stone: 9.4cqw;
       --hold: 24cqw 106cqw;
       --foot: 28cqw 104cqw;
-      --head: 73.6cqw 50.4cqw;
-      --edge: 75.4cqw 47.6cqw;
-      --rest: 77.9cqw 46.7cqw;
+      --head: 72.8cqw 51.2cqw;
+      --edge: 74.4cqw 47.6cqw;
+      --rest: 77cqw 46.7cqw;
       --turns: -900deg;
       --near: 1.25;
       --far: 0.7;
@@ -1103,7 +1046,7 @@
       inset: -55%;
       background:
         radial-gradient(
-          46% 17% at 50% 74%,
+          36% 11% at 52% 73%,
           oklch(80% 0.17 62 / 0.95),
           transparent
         ),
@@ -1116,14 +1059,15 @@
     }
 
     &::before {
-      left: -12%;
-      bottom: -9%;
-      width: 124%;
-      height: 30%;
+      left: -4%;
+      bottom: -10%;
+      width: 122%;
+      height: 27%;
+      rotate: -12deg;
       background: radial-gradient(
         closest-side,
-        oklch(24% 0.12 300 / 0.9),
-        oklch(26% 0.12 295 / 0.55) 45%,
+        oklch(17% 0.1 295),
+        oklch(20% 0.1 295 / 0.65) 50%,
         transparent
       );
     }
@@ -1366,6 +1310,19 @@
         var(--pic) * 0.65 + min(0px, (var(--high) - var(--pic)) * 0.38)
       );
       margin: 0;
+    }
+
+    /* On a phone it opens below the hill, tied to the stone it came from. */
+    @media (width < 48rem) {
+      &::before {
+        content: "";
+        position: absolute;
+        bottom: 100%;
+        right: calc(23vw - 1rem);
+        width: 0;
+        height: calc(66.5vw - 7.75rem);
+        border-right: 2px dashed var(--color-signal);
+      }
     }
 
     @media (width >= 64rem) {

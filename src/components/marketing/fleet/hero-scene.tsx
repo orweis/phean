@@ -6,10 +6,13 @@ import { CREW_PHONE, CREW_WIDE, THINGS_PHONE, THINGS_WIDE, type Lying, type Stan
 
 const place = (x: number, y: number, size: number, at?: number) => ({ "--x": x, "--y": y, "--size": size, "--at": at }) as CSSProperties;
 
-function Figures({ crew }: { crew: Standing[] }) {
+/** The figures themselves, or what they hold: the same bodies in the same places, moving together, but over the belt. */
+function Figures({ crew, held = false }: { crew: Standing[]; held?: boolean }) {
   return crew.map(({ place: stands, x, y, height, at, holds }, index) => (
-    <span key={index} className="hero-agent" data-place={stands} data-holds={holds} style={place(x, y, height, at)}>
-      <span className="hero-agent-body" />
+    <span key={index} className="hero-agent" data-place={stands} data-holds={holds ? "" : undefined} style={place(x, y, height, at)}>
+      <span className="hero-agent-body" data-held={held ? "" : undefined}>
+        {held && holds && <span className="hero-thing" data-thing={holds.thing} style={place(holds.x, holds.y, holds.width)} />}
+      </span>
     </span>
   ));
 }
@@ -26,9 +29,10 @@ function Scene({ day, night, sizes, crew, things, className }: { day: ArtId; nig
           <Art id={day} sizes={sizes} decorative className="hero-picture art-light" />
           <Art id={night} sizes={sizes} decorative className="hero-picture art-dark" />
         </div>
-        {things.map(({ thing, x, y, width, at }, index) => (
-          <span key={index} className="hero-thing" data-thing={thing} data-line={at === undefined ? undefined : ""} style={place(x, y, width, at)} />
+        {things.map(({ thing, x, y, width }, index) => (
+          <span key={index} className="hero-thing" data-thing={thing} style={place(x, y, width)} />
         ))}
+        <Figures held crew={crew.filter((figure) => figure.holds)} />
         <span className="hero-desk" />
         <span className="hero-desk-light" />
         <Figures crew={crew.filter((figure) => figure.place === "front")} />
