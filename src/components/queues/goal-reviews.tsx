@@ -57,20 +57,20 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId, his
   // The latest is what the page shows by itself, so the list holds only what came before it.
   const earlier = records.slice(1);
   const row = (other: GoalRecord) => (
-                <li key={other.id}>
-                  <TrackedLink
-                    href={href({ kind, record: other.id })}
-                    aria-current={other === record ? "true" : undefined}
-                    analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
-                    className={cx("flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
-                  >
-                    <span className="min-w-0 flex-1 max-sm:line-clamp-2 sm:truncate">{other.headline}</span>
-                    <Glance record={other} />
-                    <time dateTime={other.createdAt.toISOString()} className="w-20 shrink-0 text-right text-xs font-normal text-muted">
-                      {timeAgo(other.createdAt)}
-                    </time>
-                  </TrackedLink>
-                </li>
+    <li key={other.id}>
+      <TrackedLink
+        href={href({ kind, record: other.id })}
+        aria-current={other === record ? "true" : undefined}
+        analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
+        className={cx("flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
+      >
+        <span className="min-w-0 flex-1 max-sm:line-clamp-2 sm:truncate">{other.headline}</span>
+        <Glance record={other} />
+        <time dateTime={other.createdAt.toISOString()} className="w-20 shrink-0 text-right text-xs font-normal text-muted">
+          {timeAgo(other.createdAt)}
+        </time>
+      </TrackedLink>
+    </li>
   );
   return (
     <div className="grid gap-6 lg:grid-cols-3">

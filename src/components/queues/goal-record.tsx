@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
-import { formatDueDate } from "@/lib/format";
+import { formatFarDate } from "@/lib/format";
 import { estimateDays, hasArrived, type ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, BELIEF_VERDICT_META, BELIEF_VERDICTS, OUTLOOK_META, type BeliefVerdict, type RetroBody, type Score, type StatusBody, type StrategyBody } from "@/lib/goal-records";
 import type { GoalRecord } from "@/server/domain/queue-records";
@@ -103,16 +103,16 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
   const change = before && moved(body.progress, before.progress);
   const figures = (
     <>
-        <Figure value={`${body.progress}%`} unit="done">
-          {change && `${change} since the last status`}
+      <Figure value={`${body.progress}%`} unit="done">
+        {change && `${change} since the last status`}
+      </Figure>
+      {arrived ? null : estimate && days ? (
+        <Figure value={formatFarDate(days.likely, now)} unit={past ? "has passed" : "most likely"} late={past}>
+          {days.earliest !== days.latest && `${formatFarDate(days.earliest, now)} to ${formatFarDate(days.latest, now)}`}
         </Figure>
-        {arrived ? null : estimate && days ? (
-          <Figure value={formatDueDate(days.likely)} unit={past ? "has passed" : "most likely"} late={past}>
-            {days.earliest !== days.latest && `${formatDueDate(days.earliest)} to ${formatDueDate(days.latest)}`}
-          </Figure>
-        ) : (
-          <p className="text-sm text-muted">No date yet: too little to base one on.</p>
-        )}
+      ) : (
+        <p className="text-sm text-muted">No date yet: too little to base one on.</p>
+      )}
     </>
   );
   return (
@@ -142,12 +142,12 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
         </div>
       )}
       {(body.predictions.length > 0 || SWOT.some(([key]) => body.swot[key].length > 0)) && (
-        <details className="group border-t border-rule pt-4">
-          <summary className="flex min-h-8 items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+        <details className="group border-t border-rule pt-2">
+          <summary className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
             <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
             Predictions, strengths and risks
           </summary>
-          <div className="mt-4 space-y-8">
+          <div className="mt-2 space-y-8">
             <Marked title="Predictions" items={body.predictions} mark={<CornerDownRight aria-hidden className="text-muted" />} />
             <Swot swot={body.swot} />
           </div>
@@ -162,13 +162,13 @@ function ScoreRow({ name, score, before, trend }: { name: string; score: Score; 
   // One retro has no trend, so its rows keep no room for one.
   const trended = trend.length > 1;
   return (
-    <li className={cx("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-4 first:pt-0 last:pb-0", trended ? "sm:grid-cols-[9rem_minmax(0,1fr)_5rem_5rem]" : "sm:grid-cols-[9rem_minmax(0,1fr)_5rem]")}>
+    <li className={cx("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-4 first:pt-0 last:pb-0", trended ? "sm:grid-cols-[9rem_minmax(0,1fr)_6.5rem_5rem]" : "sm:grid-cols-[9rem_minmax(0,1fr)_6.5rem]")}>
       <p className="text-sm font-semibold wrap-anywhere text-ink">{name}</p>
       <ScoreMeter score={score.score} before={before?.score ?? null} className="max-sm:order-1 max-sm:col-span-2" />
-      <p className="text-right whitespace-nowrap">
+      <p className="flex items-baseline justify-end gap-1 whitespace-nowrap">
+        {change && <span className={cx("mr-1 text-xs font-semibold", score.score > before!.score ? "text-arrive-ink" : "text-wait-ink")}>{change}</span>}
         <span className="figure text-lg font-bold text-ink">{score.score}</span>
-        <span className="text-xs text-muted"> /10</span>
-        {change && <span className={cx("block text-xs font-semibold", score.score > before!.score ? "text-arrive-ink" : "text-wait-ink")}>{change}</span>}
+        <span className="text-xs text-muted">/10</span>
       </p>
       {trended && (
         <div className="mr-1.5 max-sm:hidden">

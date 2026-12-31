@@ -6,7 +6,7 @@ import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
 import { PLAN_REASON_META, RUN_STATUS_META, type QueueItemState } from "@/lib/domain";
 import { estimateDays, hasArrived } from "@/lib/goal-journey";
-import { formatDueDate, percent, pluralize, timeAgo } from "@/lib/format";
+import { formatFarDate, percent, pluralize, timeAgo } from "@/lib/format";
 import { formatCost, formatTokens, passCountsLabel, QUEUE_STALL_LABEL, WORKER_BLOCK_LABEL } from "@/lib/queues";
 import { routes } from "@/lib/routes";
 import type { QueueTaskView, QueueView } from "@/server/domain/queues";
@@ -37,7 +37,7 @@ function warningsOf(view: QueueView): string[] {
   const planners = [orchestrator, backup].filter((planner) => planner !== null);
   return [
     // The other two stops say so in their own words below.
-    ...(queue.stalledAs && queue.stalledAs !== "no_orchestrator" ? [`${QUEUE_STALL_LABEL[queue.stalledAs]}, since ${timeAgo(queue.stalledAt!)}.`] : []),
+    ...(queue.stalledAs && queue.stalledAs !== "no_orchestrator" ? [`${QUEUE_STALL_LABEL[queue.stalledAs]}. Noticed ${timeAgo(queue.stalledAt!)}.`] : []),
     ...(planners.length === 0 ? ["No orchestrator is connected, so tasks go out by priority and due date only."] : []),
     ...planners.filter((planner) => !planner.live).map((planner) => `${planner.name} is no longer connected, so it cannot plan this goal.`),
     ...planners.filter((planner) => planner.live && !planner.reachable).map((planner) => `Phean cannot wake ${planner.name}: it has no webhook or open stream, so it plans only when it asks.`),
@@ -198,7 +198,7 @@ function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
         <span className="min-w-0 flex-1 space-y-1.5">
           <span className="flex justify-between gap-3 text-xs text-muted">
             <span className="font-semibold text-ink">{progress}% done</span>
-            {!likely ? timeAgo(status.createdAt) : isPastDue(likely) ? <span className="font-semibold text-late-ink">{formatDueDate(likely)} has passed</span> : `Most likely ${formatDueDate(likely)}`}
+            {!likely ? timeAgo(status.createdAt) : isPastDue(likely) ? <span className="font-semibold text-late-ink">{formatFarDate(likely)} has passed</span> : `Most likely ${formatFarDate(likely)}`}
           </span>
           <ProgressBar value={progress / 100} label={`${progress}% of the goal reached`} />
         </span>

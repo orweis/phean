@@ -102,7 +102,7 @@ export default async function QueuesPage({ params, searchParams }: PageProps<"/w
         {proposals.length > 0 && (
           <Card tone="wait">
             <CardHeader tone="wait" title={`${pluralize(proposals.length, "goal")} proposed by agents`} description="A proposed goal does nothing until its owner, or a workspace owner or admin, starts it." />
-            <CardBody className="py-1">
+            <CardBody className="py-1!">
               <ul className="divide-y divide-rule">
                 {proposals.map(({ queue, orchestratorName, workers, canManage }) => (
                   <li key={queue.id} data-queue={queue.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">

@@ -1,3 +1,4 @@
+import { isPastDue } from "@/lib/dates";
 import { ArrowUpToLine, Ellipsis, ListX, Pause, Pin, PinOff, Play, Workflow } from "lucide-react";
 import Link from "next/link";
 
@@ -157,14 +158,14 @@ export function QueueTaskRow({ task, slug, queueId, workers, canWrite, orchestra
           )}
           {task.waitsFor.length > 0 && <span>after {task.waitsFor.map((blocker) => `“${truncate(blocker.title, 40)}”`).join(", ")}</span>}
           {task.heldBy && <span>held by {task.heldBy === "person" ? "a person" : "the orchestrator"}</span>}
-          {task.quiet && <span className="font-semibold text-wait-ink">no sign of work since {timeAgo(task.updatedAt)}</span>}
+          {task.quiet && <span className="font-semibold text-wait-ink">last sign of work {timeAgo(task.updatedAt)}</span>}
           {task.attempts > 0 && <span>{task.attempts === 1 ? "let go once" : `let go ${task.attempts} times`}</span>}
           {task.goalId && task.goalTitle && (
             <Link href={routes.goal(slug, task.goalId)} className="link">
               {truncate(task.goalTitle, 50)}
             </Link>
           )}
-          {task.dueDate && <span>{`Due ${relativeDue(task.dueDate).toLowerCase()}`}</span>}
+          {task.dueDate && <span>{isPastDue(task.dueDate) ? relativeDue(task.dueDate) : `Due ${relativeDue(task.dueDate).toLowerCase()}`}</span>}
         </p>
       </div>
       {canWrite && <TaskMenu task={task} slug={slug} queueId={queueId} workers={workers} />}

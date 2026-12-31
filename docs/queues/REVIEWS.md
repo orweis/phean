@@ -43,7 +43,7 @@ Anyone who can edit in the workspace may write. Each message says whether its au
 
 ## On the page
 
-A new **Reviews** tab between Plan and Usage: the latest of each review, earlier ones by date, the active lessons, and the chat beside them. Plan shows the latest status in one line and links there. Settings has the three frequencies.
+A new **Reviews** tab between Plan and Usage: the latest of each review, earlier ones by date, the active lessons, and the chat beside them. A status is drawn as a journey: progress at the end of each day, the forecast and the milestones on one axis (`lib/goal-journey.ts`); a retro as score meters with their trend; a strategy as a route. Plan shows the latest status in one line and links there. Settings has the three frequencies.
 
 ## Data
 

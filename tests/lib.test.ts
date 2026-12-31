@@ -31,7 +31,7 @@ import {
   WORKSPACE_SLUG_PATTERN,
   zeroCounts,
 } from "@/lib/domain";
-import { formatDueDate, percent, pluralize, relativeDue, timeAgo, truncate } from "@/lib/format";
+import { formatDueDate, formatFarDate, percent, pluralize, relativeDue, timeAgo, truncate } from "@/lib/format";
 import { EMPTY_COUNTS, flattenTree, subtreeIds, tallyStatus, toTree, treeGuides, withProgress } from "@/lib/goal-tree";
 
 describe("calendar dates", () => {
@@ -195,6 +195,8 @@ describe("formatting", () => {
     expect(truncate("a  b\n c", 10)).toBe("a b c");
     expect(truncate("abcdefghijk", 5)).toBe("abcd…");
     expect(formatDueDate("2026-03-01")).toBe("Mar 1");
+    expect(formatFarDate("2026-03-01", new Date("2026-01-01T12:00:00Z"))).toBe("Mar 1");
+    expect(formatFarDate("2028-03-01", new Date("2026-01-01T12:00:00Z"))).toBe("Mar 1, 2028");
     expect(percent(0.456)).toBe("46%");
     const now = new Date("2026-01-01T12:00:00Z");
     expect(timeAgo(new Date("2026-01-01T11:58:00Z"), now)).toBe("2 minutes ago");

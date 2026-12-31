@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
 import { dayOf, isPastDue } from "@/lib/dates";
-import { formatDay, formatDueDate } from "@/lib/format";
+import { formatDay, formatFarDate } from "@/lib/format";
 import { goalJourney, hasArrived, type JourneyPlot, type ProgressPoint } from "@/lib/goal-journey";
 import type { StatusBody } from "@/lib/goal-records";
 
@@ -98,7 +98,7 @@ function Milestone({ milestone, plot, latest, now }: Moment & { milestone: Statu
   // Reached ahead of its day, it is behind the now line all the same.
   const x = due !== null && done ? Math.min(due, plot.now) : due;
   const late = !done && isPastDue(by, now);
-  const date = by ? `${due !== x ? "Due " : ""}${formatDueDate(by)}` : "No date";
+  const date = by ? `${due !== x ? "Due " : ""}${formatFarDate(by, now)}` : "No date";
   // A late one's date follows its red stretch. Where there is no room before the now line or the edge, the date sits over the track instead, before its
   // station when the stretch is too short to carry it.
   const crowded = late && plot.now > 1 - DATE_ROOM && plot.now - x! < DATE_ROOM;
@@ -177,7 +177,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
           <div className={cx("relative h-6 border-t border-rule pt-1 text-2xs text-muted", AXIS)}>
             {plot.ticks.map((tick) => (
               <span key={tick.at.toISOString()} className={cx("absolute whitespace-nowrap", tick.x > 0.04 && "-translate-x-1/2")} style={{ left: at(tick.x) }}>
-                {formatDay(tick.at)}
+                {formatFarDate(tick.at, now)}
               </span>
             ))}
           </div>

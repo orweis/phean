@@ -576,6 +576,22 @@ Every task is a track on one time axis, grouped under its project (or flat, on t
 
 A stacked area of how many tasks stood at each station at the end of each day: done is the floor, the open stations ride on it, and a widening band is work piling up. "Show the numbers" opens the same data as a table. With fewer than three days of work it says the chart fills in instead of drawing a sliver.
 
+### Goal journey (`GoalJourney`)
+
+A goal's Status on one time axis, geometry in `lib/goal-journey.ts`. Progress at the end of each day is a solid brand line over a wash; from now a band widens to the earliest and latest day it may arrive, with a dashed line to a square terminus on the likely one. Under it each milestone is a station on its own track of the same axis: solid green to a ticked dot when reached, dashed to a hollow one ahead, and red from its day to now when late. The now line runs through every row, red for today and `edge` on an earlier status. Two figures (percent done, the likely date) sit beside it, above it on a phone. A date whose day has passed says so in `late-ink` and is not drawn as a forecast; a reached goal ends in a green tick; with one status and nothing to forecast a progress bar stands in for the plot. The milestones are an ordered list in words; the drawing is decorative.
+
+### Score meter and trend
+
+A retro's score is ten cells (`ScoreMeter`): brand to the score, green for what it gained since the last retro, a dashed outline for what it lost, always beside the figure and the move in words. `ScoreTrend` is the same score over the last twelve retros on a fixed scale of ten, only once there are two.
+
+### Route (`RouteMap`, `RouteList`)
+
+Things in order as stops on a line: ticked green and solid behind, hollow and dashed ahead, a flag at the end. Up to four run across; more, or any on a phone, run down. A strategy's "What if the opposite is true?" uses a three-stop scale from the belief to its opposite, the verdict in words under its marker.
+
+### Work line
+
+The goal's Plan leads with one bar in proportion (in line, under way, needs someone, done this week) over the four figures that are its key.
+
 ### Project map
 
 The project tree as a line with stations: a brand ring per active project, a dashed signal ring while proposed, a filled green dot when achieved, a grey one when abandoned, branches for sub-projects, and a flow bar of each project's tasks with its percentage done.
