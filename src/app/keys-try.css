@@ -1,0 +1,189 @@
+/*
+ * TRYOUT, not for merging as it is: two other makes of key for the front page, to be compared with today's glass
+ * (`?keys` on the front page shows the switch, `keys-try.tsx`). One is kept or none, and the rest of this goes.
+ */
+
+/* A. Felt: a thick cut of it, hand-stitched round the edge. */
+[data-keys="felt"] .key {
+  --felt: url("/marketing/keys/felt-violet.webp");
+  --side: oklch(27% 0.12 285);
+  --wash: oklch(34% 0.14 285 / 0.4);
+  --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect style='x:6px;y:7px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%23150a3a' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='0.55'/%3E%3Crect style='x:6px;y:6px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%23f3e3c8' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='1'/%3E%3Crect style='x:6px;y:5.5px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%23fffaf0' stroke-width='0.8' stroke-linecap='round' stroke-dasharray='5 7' stroke-opacity='0.9'/%3E%3C/svg%3E");
+  overflow: visible;
+  border-color: transparent;
+  background: none;
+  color: oklch(97% 0.02 85);
+  text-shadow: 0 -1px 0 oklch(20% 0.1 285 / 0.55);
+  box-shadow: none;
+
+  /* The felt itself, its edge roughened into fibres, with the thickness of the cut under it. */
+  &::before {
+    inset: -1.5px;
+    border-radius: inherit;
+    opacity: 1;
+    background:
+      radial-gradient(60% 80% at 50% 50%, var(--wash, transparent), transparent),
+      radial-gradient(120% 90% at 50% -10%, oklch(100% 0 0 / 0.2), transparent 70%),
+      linear-gradient(transparent 55%, oklch(15% 0.08 285 / 0.24)),
+      var(--felt) calc(var(--key-glare) * 40px) 0 / 384px;
+    box-shadow:
+      inset 0 1.5px 1.5px oklch(100% 0 0 / 0.24),
+      inset 0 -2px 3px oklch(15% 0.08 285 / 0.35),
+      0 3px 0 var(--side),
+      0 4px 1px var(--side),
+      0 7px 9px -2px oklch(18% 0.08 285 / 0.5),
+      0 16px 20px -12px oklch(18% 0.08 285 / 0.5);
+    filter: url("#key-fuzz");
+    transition:
+      box-shadow var(--dur-short) var(--ease-out),
+      filter var(--dur-short) var(--ease-out);
+  }
+
+  &::after {
+    inset: -1.5px;
+    translate: none;
+    rotate: none;
+    scale: none;
+    background: var(--stitch) 0 0 / 100% 100% no-repeat;
+  }
+
+  &:hover::after {
+    transform: none;
+  }
+
+  /* A finger sinks into it. */
+  &:active {
+    transform: translateY(3px);
+    box-shadow: none;
+
+    &::before {
+      box-shadow:
+        inset 0 3px 6px oklch(15% 0.08 285 / 0.5),
+        inset 0 -1px 2px oklch(15% 0.08 285 / 0.3),
+        0 1px 0 var(--side),
+        0 2px 3px oklch(18% 0.08 285 / 0.5);
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:active) {
+      transform: translateY(-1px);
+    }
+
+    &:hover:not(:active)::before {
+      filter: url("#key-fuzz") brightness(1.08);
+    }
+  }
+}
+
+[data-keys="felt"] .key-clear {
+  --felt: url("/marketing/keys/felt-cream.webp");
+  --side: oklch(70% 0.05 75);
+  --wash: transparent;
+  --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect style='x:6px;y:7px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%236b5535' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='0.55'/%3E%3Crect style='x:6px;y:6px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%235a45b5' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='1'/%3E%3Crect style='x:6px;y:5.5px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%238b78e0' stroke-width='0.8' stroke-linecap='round' stroke-dasharray='5 7' stroke-opacity='0.9'/%3E%3C/svg%3E");
+  color: oklch(27% 0.09 285);
+  text-shadow: 0 1px 0 oklch(100% 0 0 / 0.5);
+}
+
+[data-keys="felt"] .key-signal {
+  --felt: url("/marketing/keys/felt-ember.webp");
+  --side: oklch(47% 0.14 45);
+  --wash: oklch(84% 0.14 72 / 0.5);
+  --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect style='x:6px;y:7px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%236a2503' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='0.55'/%3E%3Crect style='x:6px;y:6px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%23fff0d6' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='1'/%3E%3Crect style='x:6px;y:5.5px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%23ffffff' stroke-width='0.8' stroke-linecap='round' stroke-dasharray='5 7' stroke-opacity='0.9'/%3E%3C/svg%3E");
+  color: oklch(22% 0.07 45);
+  text-shadow: 0 1px 0 oklch(90% 0.1 75 / 0.55);
+}
+
+[data-keys="felt"] .key-night {
+  --side: oklch(17% 0.08 285);
+  --stitch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect style='x:6px;y:7px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%230c0628' stroke-width='3.4' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='0.55'/%3E%3Crect style='x:6px;y:6px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%23b9a8f5' stroke-width='2.3' stroke-linecap='round' stroke-dasharray='6 6' stroke-opacity='1'/%3E%3Crect style='x:6px;y:5.5px;width:calc(100%25 - 12px);height:calc(100%25 - 12px)' rx='20' fill='none' stroke='%23e4dcff' stroke-width='0.8' stroke-linecap='round' stroke-dasharray='5 7' stroke-opacity='0.9'/%3E%3C/svg%3E");
+
+  &::before {
+    background:
+      linear-gradient(oklch(22% 0.09 285 / 0.5), oklch(17% 0.09 285 / 0.62)),
+      var(--felt) 0 0 / 384px;
+  }
+}
+
+/* B. The boulder under glass: its hot surface turns beneath the pane as the page goes by. */
+[data-keys="stone"] .key {
+  --molten: url("/marketing/keys/molten.webp");
+  --turn: calc(var(--key-glare) * -190px);
+  --rim: oklch(38% 0.13 40);
+  --core: oklch(84% 0.16 74 / 0.86);
+  --gleam: 0.5;
+  border-color: transparent;
+  color: oklch(20% 0.06 45);
+  text-shadow: 0 0 6px oklch(88% 0.14 80 / 0.75);
+  background:
+    linear-gradient(oklch(100% 0 0 / 0.42), oklch(100% 0 0 / 0.06) 42%, transparent 46%) padding-box,
+    radial-gradient(68% 90% at 50% 52%, var(--core), transparent) padding-box,
+    radial-gradient(80% 60% at 50% 112%, oklch(90% 0.15 88 / 0.85), transparent) padding-box,
+    var(--molten) var(--turn) 50% / auto 77px padding-box,
+    var(--bezel);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.65),
+    inset 0 0 0 1px var(--rim),
+    inset 0 0 12px 2px oklch(38% 0.14 38 / 0.6),
+    0 1px 2px oklch(25% 0.08 40 / 0.5),
+    0 0 18px -2px oklch(72% 0.18 55 / 0.55),
+    0 10px 26px -10px oklch(62% 0.19 45 / 0.75);
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    background-position 900ms var(--ease-out);
+
+  /* It burns brighter under the hand. */
+  &::before {
+    background: radial-gradient(90% 120% at 50% 100%, oklch(94% 0.13 92 / 0.75), transparent);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background-position:
+        0 0,
+        0 0,
+        0 0,
+        calc(var(--turn) - 70px) 50%,
+        0 0;
+      box-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.65),
+        inset 0 0 0 1px var(--rim),
+        inset 0 0 12px 2px oklch(38% 0.14 38 / 0.45),
+        0 1px 2px oklch(25% 0.08 40 / 0.5),
+        0 0 28px 0 oklch(74% 0.18 58 / 0.75),
+        0 12px 30px -10px oklch(62% 0.19 45 / 0.85);
+    }
+  }
+}
+
+/* No two show the same side of it. */
+[data-keys="stone"] .key:nth-child(even) {
+  --turn: calc(var(--key-glare) * -190px - 118px);
+}
+
+/* The same stone gone cold, with the fire still in its cracks. */
+[data-keys="stone"] :is(.key-clear, .key-night) {
+  --molten: url("/marketing/keys/molten-violet.webp");
+  --rim: oklch(24% 0.1 285);
+  --core: oklch(22% 0.09 285 / 0.72);
+  --gleam: 0.16;
+  color: oklch(97% 0.02 85);
+  text-shadow: 0 1px 3px oklch(12% 0.08 285 / 0.9);
+  background:
+    linear-gradient(oklch(100% 0 0 / 0.2), oklch(100% 0 0 / 0.03) 42%, transparent 46%) padding-box,
+    radial-gradient(68% 90% at 50% 50%, var(--core), transparent) padding-box,
+    radial-gradient(70% 45% at 50% 112%, oklch(74% 0.17 55 / 0.5), transparent) padding-box,
+    var(--molten) var(--turn) 50% / auto 77px padding-box,
+    var(--bezel);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.35),
+    inset 0 0 0 1px var(--rim),
+    inset 0 0 12px 2px oklch(16% 0.08 285 / 0.7),
+    0 1px 2px oklch(18% 0.06 285 / 0.5),
+    0 10px 22px -12px oklch(30% 0.14 285 / 0.8);
+
+  &::before {
+    background: radial-gradient(90% 100% at 50% 116%, oklch(78% 0.17 58 / 0.6), transparent);
+  }
+}
