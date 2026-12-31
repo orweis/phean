@@ -87,7 +87,7 @@ function ComposerForm({ item, onSend, inline = false }: { item: QuickItem; onSen
         onSend(answer);
       }}
     >
-      {!inline && <p className="line-clamp-3 border-l-2 border-wait pl-2.5 text-xs wrap-anywhere text-ink-2">{item.request.question}</p>}
+      {!inline && <p className="line-clamp-3 rounded-md bg-fill px-3 py-2 text-xs wrap-anywhere text-ink">{item.request.question}</p>}
       <ul aria-label="Start from" className="flex flex-wrap gap-1.5">
         {starters.map((starter) => (
           <li key={starter} className="max-w-full min-w-0">

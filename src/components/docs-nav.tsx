@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
@@ -11,11 +12,20 @@ export interface DocsNavSection {
   pages: { slug: string; title: string }[];
 }
 
-/** The docs sidebar: sections of pages, the current one marked by a violet bar and `aria-current`, never by colour alone. */
+/** The docs sidebar: sections of pages, the current one marked by a tint, a heavier weight and `aria-current`, never by colour alone. */
 export function DocsNav({ sections }: { sections: DocsNavSection[] }) {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // The rail scrolls on its own: a page far down the list is brought into its view, without moving the page.
+  useEffect(() => {
+    const here = nav.current?.querySelector<HTMLElement>("[aria-current]");
+    const rail = nav.current?.parentElement;
+    if (!here || !rail || rail.scrollHeight <= rail.clientHeight) return;
+    const top = here.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+    if (top < 40 || top > rail.clientHeight - 80) rail.scrollTop += top - rail.clientHeight / 2;
+  }, [pathname]);
   return (
-    <nav aria-label="Docs" className="space-y-6">
+    <nav ref={nav} aria-label="Docs" className="space-y-6">
       {sections.map((section) => (
         <div key={section.title}>
           <h2 className="px-3 text-xs font-semibold text-muted">{section.title}</h2>
@@ -32,7 +42,7 @@ export function DocsNav({ sections }: { sections: DocsNavSection[] }) {
                     className={cx(
                       "relative block rounded-md px-3 py-1.5 text-sm",
                       current
-                        ? "bg-accent-tint font-semibold text-accent-ink before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent"
+                        ? "bg-accent-tint font-semibold text-accent-ink"
                         : "text-ink-2 hover:bg-fill hover:text-ink",
                     )}
                   >

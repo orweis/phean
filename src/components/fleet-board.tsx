@@ -13,7 +13,6 @@ import type { FleetAgent } from "@/server/domain/fleet";
 
 import { ExtendAccess } from "./extend-access";
 import { AgentMark, markForApp } from "./marketing/agent-logo";
-import { Art } from "./marketing/art";
 import { TrackedLink } from "./tracked-link";
 import { ButtonLink, buttonClasses } from "./ui/button";
 import { EmptyState } from "./ui/stat";
@@ -221,10 +220,6 @@ export function FleetBoard({ fleet, slug, all, answeredHere, canAnswer, canConne
   const folds: [label: string, className: string][] = all ? [] : [[foldedLabel(fleet, FLEET_ROWS.phone), "lg:hidden"], [foldedLabel(fleet, FLEET_ROWS.wide), "max-lg:hidden"]];
   return (
     <section id="fleet" aria-labelledby="fleet-title" className="surface relative scroll-mt-2 rounded-xl border border-rule/80">
-      {/* The crew the homepage perches on this board, over its edge and clear of the header's buttons. */}
-      <span aria-hidden className="pointer-events-none absolute right-[21%] bottom-full w-36 translate-y-[12%] max-xl:hidden">
-        <Art id="agent-peek" sizes="9rem" decorative eager className="h-auto w-full" />
-      </span>
       <header className="flex items-baseline justify-between gap-4 px-5 pt-4 pb-2">
         <h2 id="fleet-title" className="font-display text-lg font-bold tracking-title text-ink">
           The fleet
@@ -311,7 +306,7 @@ function FleetRow({ agent, slug, foldedOnPhone, answeredHere, canAnswer, canConn
       data-state={agent.state}
       className={cx(
         "border-t border-rule/70 max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-4 max-lg:gap-y-2 max-lg:px-5 max-lg:py-4",
-        agent.state === "needs_you" && "bg-signal-tint/50",
+        agent.state === "needs_you" && "bg-signal/9",
         foldedOnPhone && "max-lg:hidden",
       )}
     >

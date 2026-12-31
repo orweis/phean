@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
+import { buttonClasses } from "@/components/ui/button";
 import { useChipRail } from "@/components/ui/chip-rail";
 import { GlideLight, useGlide } from "@/components/ui/glide";
 import { track } from "@/lib/analytics";
@@ -125,7 +126,7 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
         {counts.decisions > 0 && (
           <Link
             href={routes.quickDecisions(slug, { from: "rail" })}
-            className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-signal px-3 text-sm font-semibold text-on-signal shadow-sm transition-colors duration-(--dur-micro) hover:bg-signal-2 max-sm:px-2.5"
+            className={buttonClasses("signal", "sm", "text-sm max-sm:h-11 max-sm:px-3.5", true)}
           >
             <Zap className="size-4" aria-hidden />
             <span className="max-sm:sr-only">Decide</span>

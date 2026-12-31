@@ -21,6 +21,8 @@ interface ManualEntryProps {
   onlyProject?: boolean;
   canAddTask: boolean;
   canAddGoal: boolean;
+  /** On the overview's hill: a pane of clear glass, an icon under 768px. */
+  glass?: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ interface ManualEntryProps {
  * radios read by `:has()`, so it works without client JavaScript; the radios share one name, so
  * render this once per page.
  */
-export function ManualEntry({ slug, goals, goalId, onlyProject = false, canAddTask, canAddGoal }: ManualEntryProps) {
+export function ManualEntry({ slug, goals, goalId, onlyProject = false, canAddTask, canAddGoal, glass = false }: ManualEntryProps) {
   if (!canAddTask && !canAddGoal) return null;
   if (onlyProject) {
     if (!canAddGoal) return null;
@@ -41,7 +43,7 @@ export function ManualEntry({ slug, goals, goalId, onlyProject = false, canAddTa
   }
   const both = canAddTask && canAddGoal;
   return (
-    <Popover variant="ghost" className="sm:w-96" icon={<Plus aria-hidden />} label={<span className="max-sm:sr-only">Add manually</span>} triggerClassName="max-sm:px-2" title="Add manually">
+    <Popover variant={glass ? "secondary" : "ghost"} glass={glass} align={glass ? "left" : undefined} className="sm:w-96" icon={<Plus aria-hidden />} label={<span className={glass ? "max-md:sr-only" : "max-sm:sr-only"}>Add manually</span>} triggerClassName={glass ? "max-md:px-2.5" : "max-sm:px-2"} title="Add manually">
       <div className="group/entry">
         <p className="text-xs text-muted">Agents capture most work for you. Add what they cannot see.</p>
         {both && (

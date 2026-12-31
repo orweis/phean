@@ -15,6 +15,8 @@ interface PopoverProps {
   icon?: ReactNode;
   children: ReactNode;
   variant?: ButtonVariant;
+  /** The trigger as a pane of glass (`keys.css`), for an action of the page rather than of a row. */
+  glass?: boolean;
   /** The trigger's size: small by default; Quick Decisions' card takes a full-width `answer`. */
   size?: ButtonSize;
   /**
@@ -122,6 +124,7 @@ export function Popover({
   variant = "secondary",
   size = "sm",
   look = "button",
+  glass = false,
   align = "right",
   title,
   phone = "sheet",
@@ -246,7 +249,7 @@ export function Popover({
       <summary
         aria-label={triggerLabel}
         className={cx(
-          look === "link" ? LINK_TRIGGER : look === "capsule" ? CAPSULE_TRIGGER : cx(buttonClasses(variant, size), variant === "ghost" && "group-open/pop:bg-fill group-open/pop:text-ink"),
+          look === "link" ? LINK_TRIGGER : look === "capsule" ? CAPSULE_TRIGGER : cx(buttonClasses(variant, size, undefined, glass), variant === "ghost" && "group-open/pop:bg-fill group-open/pop:text-ink"),
           "list-none [&::-webkit-details-marker]:hidden",
           triggerClassName,
         )}

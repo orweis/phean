@@ -1,57 +1,73 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { MarkdownView } from "@/components/documents/markdown-view";
+import { headingId } from "@/lib/docs";
 import { routes } from "@/lib/routes";
-import type { DocPage } from "@/server/docs";
+import { DOC_SECTIONS, type DocPage } from "@/server/docs";
 
-type Neighbour = Pick<DocPage, "slug" | "title"> | undefined;
+import { Art, type ArtId } from "./marketing/art";
+
+type Neighbour = Pick<DocPage, "slug" | "title" | "description"> | undefined;
 
 const hrefOf = (slug: string) => (slug === "index" ? routes.docs() : routes.docs(slug));
 
-/** One docs page: its title and summary, the Markdown in a reading column, its outline beside it on wide screens, and the pages either side. */
+/** Who sits on the line under a page's title: one agent to a section. */
+const SEATED: Record<(typeof DOC_SECTIONS)[number]["title"], ArtId> = {
+  "Start here": "agent-sit",
+  Agents: "agent-peek",
+  "Using Phean": "agent-carry",
+  "Building on Phean": "agent-sit",
+  "Running Phean": "agent-sleep",
+};
+
+/** One docs page: where it is, its title and summary, the Markdown in a reading column, its outline beside it on wide screens, and the pages either side. */
 export function DocArticle({ page, previous, next }: { page: DocPage; previous: Neighbour; next: Neighbour }) {
+  const section = DOC_SECTIONS.find((candidate) => (candidate.slugs as readonly string[]).includes(page.slug))!;
+  const seat = SEATED[section.title];
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-12">
-      <article className="max-w-[72ch] min-w-0">
-        <header className="border-b border-rule pb-6">
-          <h1 className="text-[1.75rem] leading-[2.15rem] font-bold tracking-title text-ink">{page.title}</h1>
-          {page.description && <p className="mt-2 text-md text-ink-2">{page.description}</p>}
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_12rem] xl:gap-14">
+      <article className="max-w-[44rem] min-w-0">
+        <header className="relative border-b border-edge/40 pb-7 sm:pr-32">
+          <nav aria-label="Breadcrumb" className="text-sm text-ink-2">
+            <ol className="flex gap-2">
+              <li><Link href={routes.docs()} className="font-semibold text-ink link">Docs</Link></li>
+              <li aria-hidden className="text-muted">/</li>
+              <li>{section.title}</li>
+            </ol>
+          </nav>
+          <h1 className="display mt-4 text-[clamp(2.125rem,4vw,3rem)] text-ink">{page.title}</h1>
+          {page.description && <p className="mt-3 text-lg text-pretty text-ink-2">{page.description}</p>}
+          <span aria-hidden data-seat={seat} className="doc-seat"><Art id={seat} sizes="8rem" decorative eager /></span>
         </header>
-        <div className="docs-body mt-6" data-docs-body>
+        <div className="docs-body mt-8" data-docs-body data-section={headingId(section.title)}>
           <MarkdownView source={page.body} headings="anchored" agentMarks />
         </div>
         {(previous || next) && (
-          <nav aria-label="More docs" className="mt-12 grid gap-3 border-t border-rule pt-6 sm:grid-cols-2">
-            {previous && (
-              <Link href={hrefOf(previous.slug)} className="group rounded-lg border border-rule bg-panel px-4 py-3 hover:border-edge">
-                <span className="flex items-center gap-1 text-xs text-muted">
-                  <ArrowLeft aria-hidden className="size-3.5" /> Previous
-                </span>
-                <span className="mt-0.5 block text-sm font-semibold text-ink group-hover:underline">{previous.title}</span>
+          <nav aria-label="More docs" className="mt-16">
+            {next && (
+              <Link href={hrefOf(next.slug)} className="group surface hover-lift block rounded-xl border border-rule/80 p-6 sm:p-7">
+                <span className="text-sm text-muted">Next</span>
+                <span className="mt-1 block font-display text-xl font-bold tracking-title text-ink group-hover:text-accent-ink">{next.title}</span>
+                <span className="mt-1.5 line-clamp-2 text-sm text-ink-2">{next.description}</span>
               </Link>
             )}
-            {next && (
-              <Link href={hrefOf(next.slug)} className="group rounded-lg border border-rule bg-panel px-4 py-3 text-right hover:border-edge sm:col-start-2">
-                <span className="flex items-center justify-end gap-1 text-xs text-muted">
-                  Next <ArrowRight aria-hidden className="size-3.5" />
-                </span>
-                <span className="mt-0.5 block text-sm font-semibold text-ink group-hover:underline">{next.title}</span>
-              </Link>
+            {previous && (
+              <p className="mt-5 text-sm text-muted">
+                Before this:{" "}
+                <Link href={hrefOf(previous.slug)} className="relative font-semibold text-accent-ink link after:absolute after:-inset-3">{previous.slug === "index" ? "Docs front page" : previous.title}</Link>
+              </p>
             )}
           </nav>
         )}
       </article>
       {page.outline.length > 1 && (
         <aside className="hidden xl:block">
-          <nav aria-label="On this page" className="sticky top-24">
+          <nav aria-label="On this page" className="sticky top-24 pt-1">
             <h2 className="text-xs font-semibold text-muted">On this page</h2>
-            <ul className="mt-2 space-y-1.5 border-l border-rule">
+            <ul className="mt-3 space-y-2">
               {page.outline.map(({ id, title }) => (
                 <li key={id}>
-                  <a href={`#${id}`} className="-ml-px block border-l border-transparent pl-3 text-sm text-ink-2 hover:border-edge hover:text-ink">
-                    {title}
-                  </a>
+                  <a href={`#${id}`} className="block text-sm leading-snug text-ink-2 hover:text-accent-ink">{title}</a>
                 </li>
               ))}
             </ul>

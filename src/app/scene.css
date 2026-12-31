@@ -1,0 +1,345 @@
+/*
+ * The website's hill inside the product (DESIGN.md, App and docs). A scene lies behind the glass header
+ * and the head of its page, and melts into the ground below. The ridge is one straight line in the
+ * picture, so whoever stands on it is placed by `--x` (percent of the window) alone, at any width.
+ */
+@layer components {
+  .scene {
+    /* The picture's box: its height, its left edge and its width in percent of the window. */
+    --scene-h: 27rem;
+    --pic-x: 0;
+    --pic-w: 100;
+    /* The ridge, in percent of the picture's height: where it starts at the left, and how far it climbs. */
+    --ridge: 93.3;
+    --climb: 47.2;
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--scene-h);
+
+    @media (width < 48rem) {
+      --scene-h: 34.5rem;
+      --pic-x: -62;
+      --pic-w: 215;
+    }
+  }
+
+  .scene-ground {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    mask-image: linear-gradient(black 66%, transparent);
+
+    & img {
+      position: absolute;
+      top: 0;
+      left: calc(var(--pic-x) * 1%);
+      width: calc(var(--pic-w) * 1%);
+      max-width: none;
+      height: 100%;
+      object-fit: fill;
+    }
+  }
+
+  /* Neutral themes keep the hill and lose its hue. */
+  [data-theme="ink"] .scene-ground,
+  [data-theme="ink"] .fleet-member img {
+    filter: saturate(0.12);
+  }
+
+  [data-theme="console"] .scene-ground,
+  [data-theme="console"] .fleet-member img {
+    filter: saturate(0.3);
+  }
+
+  /* One agent, its feet on the ridge. The figure is sized by its pose so every head is the same size. */
+  .fleet-member {
+    --head: 2.4rem;
+    --x: var(--wide-x);
+    --at: calc((var(--x) - var(--pic-x)) / var(--pic-w));
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    top: calc((var(--ridge) - var(--climb) * var(--at)) * 1%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 0;
+
+    @media (width < 48rem) {
+      --head: 2.15rem;
+      --x: var(--phone-x);
+
+      &[data-extra] {
+        display: none;
+      }
+    }
+
+    @media (width < 64rem) {
+      &[data-last] {
+        display: none;
+      }
+    }
+  }
+
+  .fleet-figure {
+    position: absolute;
+    bottom: calc(100% - var(--sink, 0.3rem));
+    width: calc(var(--head) * var(--per-head));
+    transform-origin: 50% 100%;
+    transition: transform var(--dur-short) var(--ease-out);
+
+    & img {
+      width: 100%;
+      height: auto;
+    }
+
+    /* The shadow it stands in. */
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      left: 12%;
+      right: 12%;
+      bottom: -0.1rem;
+      height: 0.55rem;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, oklch(24% 0.1 290 / 0.55), transparent);
+    }
+  }
+
+  [data-pose="asks"] {
+    --per-head: 1.82;
+  }
+  [data-pose="works"] {
+    --per-head: 2.24;
+  }
+  [data-pose="free"] {
+    --per-head: 2.24;
+    --sink: 1.5rem;
+  }
+  [data-pose="free"] .fleet-figure::before {
+    display: none;
+  }
+  [data-pose="quiet"] {
+    --per-head: 2.6;
+  }
+
+  .fleet-tag {
+    position: relative;
+    margin-top: 0.55rem;
+    max-width: 8.5rem;
+    transition: transform var(--dur-short) var(--ease-out);
+
+    @media (width < 48rem) {
+      max-width: 6.9rem;
+    }
+  }
+
+  [data-pose="free"] .fleet-tag {
+    margin-top: 1.7rem;
+  }
+
+  @media (hover: hover) {
+    .fleet-member:hover .fleet-figure {
+      transform: translateY(-0.3rem);
+    }
+  }
+
+  /* The docs' masthead: the same hill, taller, with the figures nearer. */
+  .docs-scene {
+    --scene-h: 42rem;
+
+    @media (width < 48rem) {
+      --scene-h: 58rem;
+    }
+  }
+
+  .docs-figure {
+    --at: calc((var(--x) - var(--pic-x)) / var(--pic-w));
+    position: absolute;
+    left: calc(var(--x) * 1%);
+    bottom: calc((100 - var(--ridge) + var(--climb) * var(--at)) * 1%);
+    width: calc(var(--head) * 2.24);
+    margin-bottom: -0.6rem;
+    translate: -50% 0;
+    --head: clamp(4rem, 7vw, 6.5rem);
+
+    & img {
+      width: 100%;
+      height: auto;
+    }
+
+    &[data-figure="carry"] {
+      --x: 60;
+    }
+
+    &[data-figure="sit"] {
+      --x: 85;
+      margin-bottom: calc(var(--head) * -0.62);
+    }
+
+    @media (width < 48rem) {
+      &[data-figure="carry"] {
+        --x: 32;
+      }
+
+      &[data-figure="sit"] {
+        --x: 78;
+      }
+    }
+  }
+
+  /* A reading page's head stands under the same sky, without the hill: a picture never lies behind a page of text. */
+  .sky-band {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 30rem;
+    background:
+      radial-gradient(60% 70% at 88% 20%, oklch(90% 0.06 55 / 0.9), transparent),
+      radial-gradient(60% 90% at 45% 0%, oklch(88% 0.065 345 / 0.75), transparent),
+      linear-gradient(100deg, oklch(86% 0.07 298), oklch(89% 0.055 310));
+    mask-image: linear-gradient(black, transparent);
+
+    @variant dark {
+      background:
+        radial-gradient(50% 60% at 90% 60%, oklch(45% 0.12 30 / 0.4), transparent),
+        linear-gradient(100deg, oklch(30% 0.12 285), oklch(25% 0.1 287));
+    }
+  }
+
+  [data-theme="ink"] .sky-band {
+    filter: saturate(0.12);
+  }
+
+  [data-theme="console"] .sky-band {
+    filter: saturate(0.3);
+  }
+
+  .doc-seat {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 5.5rem;
+
+    @media (width < 40rem) {
+      display: none;
+    }
+
+    & img {
+      width: 100%;
+      height: auto;
+    }
+
+    /* The seat is drawn into the picture: legs hang over the line, hands hold it. */
+    &[data-seat="agent-sit"] {
+      margin-bottom: -1.35rem;
+    }
+
+    &[data-seat="agent-peek"],
+    &[data-seat="agent-sleep"] {
+      width: 7rem;
+    }
+  }
+
+  /* The loop: one line through its stops, down the left on a phone and across each row on a wide screen. */
+  .loop-stop {
+    position: relative;
+    padding: 0 0 2.25rem 2rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0.4375rem;
+      top: 0.9rem;
+      bottom: -0.9rem;
+      width: 2px;
+      background: var(--color-dusk-hill);
+      opacity: 0.45;
+    }
+
+    &:last-child::before {
+      display: none;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.4rem;
+      width: 1rem;
+      height: 1rem;
+      border-radius: 50%;
+      background: var(--color-dusk-hill);
+      box-shadow: 0 0 0 5px color-mix(in oklch, var(--color-dusk) 60%, var(--color-dusk-2));
+    }
+
+    &[data-yours]::after {
+      background: var(--color-signal);
+      box-shadow:
+        0 0 0 5px color-mix(in oklch, var(--color-dusk) 60%, var(--color-dusk-2)),
+        0 0 1.5rem 0.35rem color-mix(in oklch, var(--color-signal) 55%, transparent);
+    }
+
+    @media (width >= 48rem) {
+      padding: 2.25rem 0 0;
+
+      &::before {
+        left: 0;
+        right: -2rem;
+        top: 0.4375rem;
+        bottom: auto;
+        width: auto;
+        height: 2px;
+      }
+
+      &:nth-child(4n)::before {
+        right: 0;
+      }
+
+      &:last-child::before {
+        display: block;
+      }
+
+      &::after {
+        top: 0;
+      }
+    }
+  }
+
+  /*
+   * A change of state is seen on the hill: the figure of the new pose lands on the ridge. The one that asks
+   * stretches up with its card a beat after the page has settled, once, so the eye goes there first.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .fleet-figure {
+      animation: fleet-land var(--dur-long) var(--ease-out) backwards;
+      animation-delay: calc(var(--i) * 45ms);
+    }
+
+    [data-pose="asks"] .fleet-figure {
+      animation:
+        fleet-land var(--dur-long) var(--ease-out) backwards,
+        fleet-ask 900ms 620ms var(--ease-out);
+    }
+  }
+
+  @keyframes fleet-land {
+    from {
+      opacity: 0;
+      transform: translateY(-0.6rem);
+    }
+  }
+
+  @keyframes fleet-ask {
+    22% {
+      transform: scale(1.05, 0.93);
+    }
+    48% {
+      transform: translateY(-0.7rem) scale(0.97, 1.04);
+    }
+    72% {
+      transform: scale(1.03, 0.97);
+    }
+  }
+}
