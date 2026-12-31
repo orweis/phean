@@ -72,7 +72,7 @@ test("an owner and an agent run a workspace end to end", async ({ page }) => {
   await test.step("the owner approves the proposed goal", async () => {
     await openTab(page, workspace.slug, "Overview");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(workspace.name);
-    const sentence = page.getByText("1 goal awaits your approval, 1 task is late, and 3 tasks are open.");
+    const sentence = page.getByText("1 goal awaits your approval and 1 task is late.");
     await expect(sentence).toBeVisible();
     // Each clause leads to the card that holds it.
     await expect(sentence.getByRole("link", { name: "1 task is late" })).toHaveAttribute("href", "#late");
@@ -85,10 +85,11 @@ test("an owner and an agent run a workspace end to end", async ({ page }) => {
 
     await expect(card(page, "Goal map").getByRole("link", { name: "Close the quarter" })).toBeVisible();
     await expect(card(page, "Late").locator(`[data-task="${tasks.late.id}"]`)).toContainText("Reconcile the payouts");
-    await expect(card(page, "Next actions").locator(`[data-task="${tasks.claimed.id}"]`)).toContainText("Inbox sweeper");
     await expect(card(page, "On the line").locator(`[data-task="${tasks.late.id}"]`)).toContainText(/Late, due/);
-    await expect(card(page, "Agents")).toContainText("Inbox sweeper");
-    await expect(page.getByRole("region", { name: "Today on the line" }).getByRole("list", { name: "Open work by status" })).toHaveText(
+    // What an agent holds shows on its row, and not among the work still to pick up.
+    await expect(card(page, /^The fleet/).getByRole("row", { name: /Inbox sweeper/ })).toContainText(/Working.*Send the board pack/);
+    await expect(card(page, "Up next").locator(`[data-task="${tasks.claimed.id}"]`)).toHaveCount(0);
+    await expect(card(page, "On the line").getByRole("list", { name: "Open work by status" })).toHaveText(
       /Inbox 2.*In progress 1/,
     );
   });

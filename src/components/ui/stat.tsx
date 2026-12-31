@@ -14,8 +14,8 @@ const VALUE_TONES: Partial<Record<Tone, string>> = {
 };
 
 /** A row of figures separated by hairlines; each cell is a `Stat`. */
-export function StatStrip({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("card-shadow grid gap-px overflow-hidden rounded-lg border border-rule/80 bg-rule", className)}>{children}</div>;
+export function StatStrip({ children, className, inCard = false }: { children: ReactNode; className?: string; /** The top of a card, ruled off from what follows, rather than a card itself. */ inCard?: boolean }) {
+  return <div className={cx("grid gap-px bg-rule", inCard ? "border-b border-rule/70" : "card-shadow overflow-hidden rounded-lg border border-rule/80", className)}>{children}</div>;
 }
 
 interface StatProps {
