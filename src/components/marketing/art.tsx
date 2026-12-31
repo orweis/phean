@@ -32,6 +32,7 @@ export type ArtId =
   | "cta-band"
   | NightArtId
   | "hero-day"
+  | "hero-stone"
   | "hero-night"
   | "hero-phone-day"
   | "hero-phone-night"

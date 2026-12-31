@@ -1,27 +1,18 @@
 "use client";
 
 import { Bot } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import { CREW_PHONE, CREW_WIDE, type Spot } from "./hero-crew";
 import { HERO_CALLS } from "./story";
 
 /** The answer's way back down the line, then the next question sets off (`hero-*` in site.css). */
-const BACK_DOWN = 3400;
-
-const spot = ([left, top, width, height]: Spot) => ({ "--x": left, "--y": top, "--w": width, "--h": height }) as CSSProperties;
-
-/** The cheering twin of the picture on show (day or night, wide or phone), in the one size it comes in. */
-function cheerFor(stage: HTMLElement) {
-  const shown = [...stage.querySelectorAll<HTMLImageElement>("img.hero-picture")].find((picture) => picture.offsetWidth > 0)?.dataset.art;
-  return shown && `/marketing/${shown}-cheer-${shown.includes("phone") ? 1170 : 2000}.avif`;
-}
+const BACK_DOWN = 4300;
 
 /**
  * The hero at work. A question rides the line up to the desk and opens there. Answering it closes it: the
- * answer rolls back down, every agent it passes throws its arms up, the one who asked says what happens now, and the
+ * answer rolls back down, every agent it passes jumps with its arms up, the one who asked says what happens now, and the
  * next question sets off. It waits for the visitor each time. The server sends it finished: the first
  * question open at the desk. With reduced motion the next question is simply there.
  */
@@ -35,17 +26,7 @@ export function HeroStage({ children, ember }: { children: ReactNode; ember: Rea
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const call = HERO_CALLS[round % HERO_CALLS.length]!;
 
-
-  // The cheer is fetched while the first question is on its way up; and again if the appearance has changed since.
-  function warm() {
-    const cheer = cheerFor(works.current!);
-    if (cheer) new Image().src = cheer;
-  }
-
-  useEffect(() => {
-    timer.current = setTimeout(warm, 2500);
-    return () => clearTimeout(timer.current);
-  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   // Someone who answered with the keyboard is taken to the next question, not dropped at the top of the page.
   useEffect(() => {
@@ -64,10 +45,7 @@ export function HeroStage({ children, ember }: { children: ReactNode; ember: Rea
     held.current = true;
     setReply({ agent: call.agent, text });
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return next();
-    const cheer = cheerFor(works.current!);
-    if (cheer) works.current!.style.setProperty("--cheer", `url("${cheer}")`);
     setClosing(true);
-    clearTimeout(timer.current);
     timer.current = setTimeout(next, BACK_DOWN);
   }
 
@@ -75,17 +53,8 @@ export function HeroStage({ children, ember }: { children: ReactNode; ember: Rea
     <>
       <div ref={works} className="hero-works" data-closing={closing ? "" : undefined} data-again={round > 0 ? "" : undefined}>
         {children}
-        {closing && (
-          <span aria-hidden>
-            {CREW_WIDE.map((at, index) => (
-              <span key={index} className="hero-cheer max-md:hidden" style={spot(at)} />
-            ))}
-            {CREW_PHONE.map((at, index) => (
-              <span key={index} className="hero-cheer md:hidden" style={spot(at)} />
-            ))}
-          </span>
-        )}
-        <span key={`${round}${closing}`} aria-hidden className="hero-ember">
+        <span key={`${round}${closing}`} aria-hidden className="hero-stone">
+          <span className="hero-stone-glow" />
           {ember}
         </span>
         <p role="status" className="hero-reply" data-said={reply ? "" : undefined}>
@@ -107,8 +76,6 @@ export function HeroStage({ children, ember }: { children: ReactNode; ember: Rea
         data-closing={closing ? "" : undefined}
         data-again={round > 0 ? "" : undefined}
         inert={closing}
-        onPointerEnter={warm}
-        onFocus={warm}
       >
         <p className="flex items-center gap-2 text-sm text-ink-2">
           <Bot aria-hidden className="size-4 shrink-0" />

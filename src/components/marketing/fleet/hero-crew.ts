@@ -1,54 +1,104 @@
 /**
- * Where each figure cheers in the hero's pictures (`hero-*-cheer`), in hundredths of the picture's width:
- * left, top, width, height. Day and night are the same picture; the phone's is another. The first is the
- * one who asks; a later one stands in front of an earlier one.
+ * Who and what stands where in the hero's empty scenes, in hundredths of the scene's width: the point on
+ * the ground (or the belt) and the size. `at` is how far along the line it stands, from the foot (0, or
+ * before it) to the desk (1), which times what it does as the stone goes by. Later ones stand in front of earlier ones.
  */
-export type Spot = readonly [left: number, top: number, width: number, height: number];
+export interface Standing {
+  /** Behind a belt, before one, or the one at the foot of the line who sends the stone off. */
+  place: "rear" | "front" | "foot";
+  x: number;
+  y: number;
+  height: number;
+  at: number;
+}
 
-export const CREW_WIDE: Spot[] = [
-  [5, 39.6, 15.2, 12.2],
-  [16.8, 36.6, 7.4, 7.6],
-  [30, 33.6, 6.6, 7.4],
-  [36.8, 31.6, 7, 7.2],
-  [43.2, 30, 7, 7],
-  [54, 27.2, 6.4, 7],
-  [60, 25.8, 5.8, 6.6],
-  [65, 24.4, 7, 6.6],
-  [70.6, 23.2, 7, 6.2],
-  [87.6, 19, 8, 9.6],
-  [75.4, 34, 4.7, 6.3],
-  [83.2, 35.4, 4.7, 6.3],
-  [70.4, 35.9, 4.7, 6.3],
-  [86.6, 36.5, 4.7, 6.3],
-  [78.8, 37.1, 4.7, 6.3],
-  [95, 37.5, 4.7, 6.3],
-  [65.1, 37.9, 4.7, 6.3],
-  [81, 38.8, 4.7, 6.3],
-  [73.5, 39.2, 4.7, 6.3],
-  [90.9, 39.5, 4.7, 6.3],
-  [59.9, 39.9, 4.7, 6.3],
-  [69.2, 41.1, 4.7, 6.3],
-  [86.3, 41.6, 4.7, 6.3],
-  [74, 41.8, 4.7, 6.3],
-  [54.5, 42, 4.7, 6.3],
-  [64.1, 43, 4.7, 6.3],
-  [81.5, 43.8, 4.7, 6.3],
-  [68.4, 44.1, 4.7, 6.3],
-  [59.5, 44.8, 4.7, 6.3],
-  [77, 45.7, 4.7, 6.3],
-  [55.1, 46.7, 4.7, 6.3],
-  [72.6, 47.8, 4.7, 6.3],
+export interface Lying {
+  thing: "parcel" | "stack" | "envelope";
+  x: number;
+  y: number;
+  width: number;
+  /** On the main line only: when the one beside it takes it off the belt, to let the stone by. */
+  at?: number;
+}
+
+export const CREW_WIDE: Standing[] = [
+  { place: "rear", x: 20.43, y: 47.39, height: 8.43, at: 0.08 },
+  { place: "rear", x: 33.39, y: 43.76, height: 8.43, at: 0.29 },
+  { place: "rear", x: 44.21, y: 40.72, height: 8.43, at: 0.46 },
+  { place: "rear", x: 50.21, y: 39.04, height: 8.43, at: 0.55 },
+  { place: "rear", x: 56.61, y: 37.24, height: 8.43, at: 0.65 },
+  { place: "rear", x: 62.54, y: 35.58, height: 8.43, at: 0.75 },
+  { place: "rear", x: 67.71, y: 34.12, height: 8.43, at: 0.83 },
+  { place: "rear", x: 73.39, y: 32.53, height: 8.43, at: 0.92 },
+  { place: "rear", x: 56.87, y: 48.7, height: 5.36, at: 0.66 },
+  { place: "rear", x: 62.25, y: 46.62, height: 5.36, at: 0.74 },
+  { place: "rear", x: 67.41, y: 44.67, height: 5.36, at: 0.82 },
+  { place: "rear", x: 72.72, y: 42.66, height: 5.36, at: 0.91 },
+  { place: "rear", x: 77.73, y: 40.75, height: 5.36, at: 0.99 },
+  { place: "rear", x: 70.76, y: 50.78, height: 5.36, at: 0.88 },
+  { place: "rear", x: 76.34, y: 48.51, height: 5.36, at: 0.96 },
+  { place: "rear", x: 83.31, y: 45.52, height: 5.36, at: 1 },
+  { place: "rear", x: 89.04, y: 43.15, height: 5.36, at: 1 },
+  { place: "foot", x: 7.93, y: 51.43, height: 9.21, at: -0.12 },
+  { place: "front", x: 85.44, y: 41.67, height: 4.93, at: 1 },
+  { place: "front", x: 81.16, y: 43.33, height: 4.93, at: 1 },
+  { place: "front", x: 97.89, y: 43.75, height: 4.93, at: 1 },
+  { place: "front", x: 75.83, y: 45.58, height: 4.93, at: 0.96 },
+  { place: "front", x: 93.22, y: 45.83, height: 4.93, at: 1 },
+  { place: "front", x: 71.42, y: 47.37, height: 4.93, at: 0.89 },
+  { place: "front", x: 88.5, y: 47.79, height: 4.93, at: 1 },
+  { place: "front", x: 66.53, y: 49.33, height: 4.93, at: 0.81 },
+  { place: "front", x: 83.75, y: 50.16, height: 4.93, at: 1 },
+  { place: "front", x: 61.86, y: 51.14, height: 4.93, at: 0.74 },
+  { place: "front", x: 79.45, y: 51.99, height: 4.93, at: 1 },
+  { place: "front", x: 57.38, y: 53.09, height: 4.93, at: 0.66 },
+  { place: "front", x: 75.04, y: 54.15, height: 4.93, at: 0.94 },
 ];
 
-export const CREW_PHONE: Spot[] = [
-  [5.6, 87.1, 26, 32.6],
-  [20.5, 72.2, 22.5, 21.5],
-  [34.1, 60.2, 22.9, 22.9],
-  [46.2, 47.8, 19.6, 21.1],
-  [56.4, 37, 19, 21.3],
-  [82, 30, 13, 16.5],
-  [63, 94, 10.2, 12],
-  [73.2, 92.4, 10.5, 10.6],
-  [77.5, 96.2, 10.9, 20.4],
-  [88.3, 94.9, 9.7, 19.3],
+export const THINGS_WIDE: Lying[] = [
+  { thing: "envelope", x: 24.57, y: 43.16, width: 4, at: 0.15 },
+  { thing: "stack", x: 37.54, y: 39.34, width: 3.86, at: 0.35 },
+  { thing: "envelope", x: 48.36, y: 36.48, width: 3.71, at: 0.52 },
+  { thing: "stack", x: 60.75, y: 32.83, width: 3.71, at: 0.72 },
+  { thing: "parcel", x: 66.68, y: 31.24, width: 3.14, at: 0.81 },
+  { thing: "envelope", x: 71.86, y: 29.86, width: 3.57, at: 0.89 },
+  { thing: "parcel", x: 77.54, y: 28.19, width: 3.14, at: 0.98 },
+  { thing: "parcel", x: 56.87, y: 48.19, width: 2.21 },
+  { thing: "parcel", x: 60.24, y: 46.77, width: 2.21 },
+  { thing: "parcel", x: 63.55, y: 45.5, width: 2.21 },
+  { thing: "parcel", x: 66.78, y: 44.23, width: 2.21 },
+  { thing: "parcel", x: 69.98, y: 42.98, width: 2.21 },
+  { thing: "parcel", x: 73.16, y: 41.73, width: 2.21 },
+  { thing: "parcel", x: 76.27, y: 40.48, width: 2.21 },
+  { thing: "parcel", x: 79.28, y: 39.26, width: 2.21 },
+  { thing: "parcel", x: 82.26, y: 38.04, width: 2.21 },
+  { thing: "parcel", x: 73.45, y: 49.46, width: 2.21 },
+  { thing: "parcel", x: 76.76, y: 48.02, width: 2.21 },
+  { thing: "parcel", x: 80.06, y: 46.6, width: 2.21 },
+  { thing: "parcel", x: 83.24, y: 45.21, width: 2.21 },
+  { thing: "parcel", x: 86.32, y: 43.79, width: 2.21 },
+  { thing: "parcel", x: 89.48, y: 42.44, width: 2.21 },
+  { thing: "parcel", x: 92.97, y: 40.85, width: 2.21 },
+  { thing: "parcel", x: 96.15, y: 39.51, width: 2.21 },
+  { thing: "parcel", x: 99.26, y: 38.16, width: 2.21 },
+];
+
+export const CREW_PHONE: Standing[] = [
+  { place: "rear", x: 61.57, y: 57.71, height: 19.14, at: 0.7 },
+  { place: "rear", x: 51.79, y: 70.57, height: 20.71, at: 0.5 },
+  { place: "rear", x: 40.36, y: 85.07, height: 22.79, at: 0.28 },
+  { place: "rear", x: 27.5, y: 100.21, height: 25.21, at: 0.02 },
+  { place: "rear", x: 78.79, y: 110.79, height: 17.14, at: 1 },
+  { place: "rear", x: 68.57, y: 113.14, height: 17.71, at: 0.84 },
+  { place: "foot", x: 15, y: 118.93, height: 28.21, at: -0.12 },
+  { place: "front", x: 93.21, y: 113.71, height: 17.43, at: 1 },
+  { place: "front", x: 84.14, y: 115.71, height: 17.71, at: 1 },
+];
+
+export const THINGS_PHONE: Lying[] = [
+  { thing: "parcel", x: 68.21, y: 51.14, width: 8.71, at: 0.87 },
+  { thing: "envelope", x: 59.86, y: 62, width: 8.43, at: 0.71 },
+  { thing: "stack", x: 48.29, y: 75.14, width: 10.43, at: 0.48 },
+  { thing: "envelope", x: 34.71, y: 90.14, width: 10.43, at: 0.21 },
+  { thing: "envelope", x: 74.29, y: 105.86, width: 7.86 },
 ];

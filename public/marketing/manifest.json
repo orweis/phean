@@ -1362,5 +1362,36 @@
     "alt": "Four agents balance the books on a big scale: ivory coins on one side, a bundle of paper on the other. One coin glows ember, waiting for a person.",
     "use": "Use cases, operations, in the dark appearance",
     "ground": "dark"
+  },
+  {
+    "id": "hero-stone",
+    "files": [
+      {
+        "path": "/marketing/hero-stone-160.avif",
+        "width": 160,
+        "height": 160,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-stone-160.webp",
+        "width": 160,
+        "height": 160,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/hero-stone-320.avif",
+        "width": 320,
+        "height": 319,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/hero-stone-320.webp",
+        "width": 320,
+        "height": 319,
+        "format": "webp"
+      }
+    ],
+    "alt": "",
+    "ground": "any"
   }
 ]
