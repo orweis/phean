@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { JsonLd } from "@/components/site/json-ld";
 import { SectionViews } from "@/components/site/site-analytics";
+import { Answer } from "@/components/marketing/fleet/answer";
 import { DeskCalls } from "@/components/marketing/fleet/desk-calls";
 import { FleetBoard } from "@/components/marketing/fleet/fleet-board";
 import { FloorLine } from "@/components/marketing/fleet/floor-line";
@@ -49,21 +50,25 @@ export const metadata: Metadata = {
   }),
 };
 
-const STEPS: { title: string; art: ArtId; body: string }[] = [
+/** Each step, with what it looks like on screen: what it is about, and the button that does it. */
+const STEPS: { title: string; art: ArtId; body: string; shows: { about: string; what: string; press: string } }[] = [
   {
     title: "Create a workspace",
     art: "agent-sit",
     body: "One per team or customer.",
+    shows: { about: "New workspace", what: "Launch team", press: "Create" },
   },
   {
     title: "Connect an agent",
     art: "agent-carry",
     body: "Add Phean’s address, then approve the agent in your browser.",
+    shows: { about: "Claude Code", what: "Builder agent", press: "Allow" },
   },
   {
     title: "Make the calls",
     art: "person",
     body: "Your agent files its work. You answer what it asks.",
+    shows: { about: "Release agent asks", what: "Ship it tonight?", press: "Ship it" },
   },
 ];
 
@@ -301,10 +306,17 @@ export default async function LandingPage() {
               </div>
             </div>
             <ol className="mt-14 grid gap-x-10 gap-y-8 md:grid-cols-3">
-              {STEPS.map(({ title, art, body }, index) => (
+              {STEPS.map(({ title, art, body, shows }, index) => (
                 <li key={title} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-6 md:block">
                   <span data-night className="step-tile row-span-2">
                     <Art id={art} sizes="12rem" decorative className="h-[82%] w-auto" />
+                    <span aria-hidden className="step-shows">
+                      <span className="min-w-0">
+                        <span className="block text-xs text-ink-2">{shows.about}</span>
+                        <span className="block truncate text-md font-semibold text-ink">{shows.what}</span>
+                      </span>
+                      <span className={cx("shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold", index === 2 ? "bg-signal text-on-signal" : "bg-accent text-on-accent")}>{shows.press}</span>
+                    </span>
                   </span>
                   <h3 className="self-end md:mt-6 font-display text-2xl font-bold tracking-title text-ink">
                     {index + 1}. {title}
@@ -314,12 +326,9 @@ export default async function LandingPage() {
               ))}
             </ol>
             <h3 className="mt-20 font-display text-3xl font-bold tracking-title text-ink">Before you connect</h3>
-            <dl className="mt-6 grid gap-x-10 gap-y-8 border-t border-rule pt-8 sm:grid-cols-2 lg:grid-cols-3">
-              {ANSWERS.map(({ question, answer }) => (
-                <div key={question}>
-                  <dt className="text-md font-semibold text-ink">{question}</dt>
-                  <dd className="mt-1.5 text-md leading-relaxed text-ink-2">{answer}</dd>
-                </div>
+            <dl className="mt-6 grid gap-x-10 border-t border-rule sm:grid-cols-2 sm:gap-y-8 sm:pt-8 lg:grid-cols-3">
+              {ANSWERS.map((entry) => (
+                <Answer key={entry.question} {...entry} />
               ))}
             </dl>
             <p className="mt-10 text-md text-ink-2">

@@ -1509,6 +1509,35 @@
     & .art {
       margin-bottom: 7%;
     }
+
+    @media (width >= 48rem) {
+      position: relative;
+      overflow: visible;
+      height: clamp(13rem, 21vw, 17rem);
+
+      & .art {
+        margin-bottom: 4.5rem;
+        height: 68%;
+      }
+    }
+  }
+
+  /* The step itself, on screen: a slip laid over the foot of its picture. */
+  .step-shows {
+    display: none;
+
+    @media (width >= 48rem) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: absolute;
+      inset: auto 1rem 1rem;
+      padding: 0.75rem 0.875rem 0.75rem 1.125rem;
+      border-radius: 1rem;
+      background: var(--color-panel);
+      box-shadow: 0 18px 32px -16px oklch(16% 0.09 287 / 0.7);
+    }
   }
 
   .line-stations {
