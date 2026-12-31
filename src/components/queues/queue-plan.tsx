@@ -206,7 +206,7 @@ function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
       <OutlookBadge body={status.body} />
       <span className="min-w-0 flex-1 basis-60 text-sm font-semibold wrap-anywhere text-ink">{status.headline}</span>
       <span className="flex items-center gap-1 text-xs text-muted">
-        {status.body.progress}% there, {timeAgo(status.createdAt)}
+        {status.body.progress}% done, {timeAgo(status.createdAt)}
         <ChevronRight aria-hidden className="size-3.5" />
       </span>
     </Link>

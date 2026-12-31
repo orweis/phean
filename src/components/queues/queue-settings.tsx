@@ -186,7 +186,7 @@ const REVIEW_FIELDS: Record<RecordKind, { name: "statusEvery" | "retroEvery" | "
 function ReviewsCard({ form, queue }: { form: Omit<SettingsFormProps, "section" | "values" | "children">; queue: QueueView["queue"] }) {
   const every = Object.fromEntries(RECORD_KINDS.map((kind) => [REVIEW_FIELDS[kind].name, queue[REVIEW_FIELDS[kind].name]]));
   return (
-    <Card>
+    <Card id="reviews">
       <CardHeader title="Reviews" description="What the orchestrator writes when it steps back from planning. It reads the latest of each on every run. A retro or a strategy takes a run of its own, so more often costs more." />
       <CardBody>
         <SettingsForm {...form} section="reviews" values={every}>

@@ -1,4 +1,5 @@
-import { Compass } from "lucide-react";
+import { Compass, MessageCircle } from "lucide-react";
+import Link from "next/link";
 
 import { setLessonAction } from "@/app/w/[slug]/actions";
 import { cx } from "@/lib/cx";
@@ -41,50 +42,71 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
   const record = records[at];
   const every = { status: queue.statusEvery, retro: queue.retroEvery, strategy: queue.strategyEvery }[kind];
   const href = (query: { kind: RecordKind; record?: string }) => routes.queue(slug, queue.id, { view: "reviews", ...query });
+  const cadence = (
+    <Link href={`${routes.queue(slug, queue.id, { view: "settings" })}#reviews`} className="font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">
+      {every === "off" ? "turned off" : RECORD_CADENCE_META[every].label.toLowerCase()}
+    </Link>
+  );
+  // The latest is what the page shows by itself, so the list holds only what came before it.
+  const earlier = records.slice(1);
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="min-w-0 space-y-6 lg:col-span-2">
-        <nav aria-label="Kinds of review" className={cx(SEGMENTED, "w-fit max-w-full")}>
-          {RECORD_KINDS.map((one) => (
-            <TrackedLink key={one} href={href({ kind: one })} aria-current={one === kind ? "page" : undefined} analytics={one === kind ? undefined : { event: "goal_review_view", params: { kind: one, earlier: false } }} className={segment(one === kind)}>
-              {RECORD_KIND_META[one].label}
-            </TrackedLink>
-          ))}
-        </nav>
+        <div className="flex items-center justify-between gap-3">
+          <nav aria-label="Kinds of review" className={cx(SEGMENTED, "w-fit max-w-full")}>
+            {RECORD_KINDS.map((one) => (
+              <TrackedLink key={one} href={href({ kind: one })} aria-current={one === kind ? "page" : undefined} analytics={one === kind ? undefined : { event: "goal_review_view", params: { kind: one, earlier: false } }} className={cx(segment(one === kind), "after:absolute after:inset-x-0 after:-inset-y-1.5")}>
+                {RECORD_KIND_META[one].label}
+              </TrackedLink>
+            ))}
+          </nav>
+          {/* On a phone the conversation is below the review; this says it is there. */}
+          <ButtonLink href="#chat" variant="secondary" size="sm" className="lg:hidden">
+            <MessageCircle aria-hidden />
+            Ask
+          </ButtonLink>
+        </div>
         <Card data-record={record?.id}>
           {record ? (
             <CardBody className="space-y-6">
+              {at > 0 && (
+                <p className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-fill px-3 py-2 text-sm text-ink-2">
+                  Earlier {RECORD_KIND_META[kind].label.toLowerCase()}, {formatDay(record.createdAt)}
+                  <TrackedLink href={href({ kind })} analytics={{ event: "goal_review_view", params: { kind, earlier: false } }} className="font-semibold text-accent-ink hover:underline">
+                    See the latest
+                  </TrackedLink>
+                </p>
+              )}
               <header className="space-y-1.5">
                 {record.kind === "status" && <OutlookBadge body={record.body} />}
                 <h2 className="text-lg font-semibold tracking-title wrap-anywhere text-ink">{record.headline}</h2>
                 <p className="text-xs text-muted">
-                  {record.agentName}, {timeAgo(record.createdAt)}
+                  {record.agentName}, {timeAgo(record.createdAt)}. {every === "off" ? "Now" : "Written"} {cadence}.
                 </p>
               </header>
               <GoalRecordView record={record} before={records[at + 1] ?? null} />
             </CardBody>
           ) : (
             <EmptyState icon={<Compass />} title={every === "off" ? `${RECORD_KIND_META[kind].label} is turned off` : EMPTY[kind].title}>
-              {every === "off" ? "Choose how often in Settings." : EMPTY[kind].text}
+              {every === "off" ? <>It is {cadence} in Settings.</> : <>{EMPTY[kind].text} Written {cadence}.</>}
             </EmptyState>
           )}
         </Card>
-        {records.length > 1 && (
+        {earlier.length > 0 && (
           <Card>
             <CardHeader title="Earlier" />
             <ul className="max-h-96 divide-y divide-rule overflow-y-auto">
-              {records.map((other, index) => (
+              {earlier.map((other) => (
                 <li key={other.id}>
                   <TrackedLink
-                    href={href({ kind, ...(index > 0 && { record: other.id }) })}
-                    scroll={false}
-                    aria-current={index === at ? "true" : undefined}
-                    analytics={{ event: "goal_review_view", params: { kind, earlier: index > 0 } }}
-                    className={cx("flex items-baseline justify-between gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", index === at ? "font-semibold text-ink" : "text-ink-2")}
+                    href={href({ kind, record: other.id })}
+                    aria-current={other === record ? "true" : undefined}
+                    analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
+                    className={cx("flex items-baseline justify-between gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
                   >
                     <span className="min-w-0 truncate">{other.headline}</span>
                     <time dateTime={other.createdAt.toISOString()} className="shrink-0 text-xs font-normal text-muted">
-                      {index === 0 ? "Latest" : formatDay(other.createdAt)}
+                      {timeAgo(other.createdAt)}
                     </time>
                   </TrackedLink>
                 </li>
@@ -92,12 +114,6 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
             </ul>
           </Card>
         )}
-        <p className="text-xs text-muted">
-          {RECORD_KIND_META[kind].label}: {RECORD_CADENCE_META[every].label.toLowerCase()}.{" "}
-          <ButtonLink href={routes.queue(slug, queue.id, { view: "settings" })} variant="ghost" size="sm">
-            Change
-          </ButtonLink>
-        </p>
       </div>
       <div className="min-w-0 space-y-6">
         <GoalChat view={view} slug={slug} canWrite={canWrite} />

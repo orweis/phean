@@ -89,8 +89,8 @@ export const BELIEF_VERDICTS = ["holds", "shaken", "overturned"] as const;
 export type BeliefVerdict = (typeof BELIEF_VERDICTS)[number];
 export const BELIEF_VERDICT_META: Record<BeliefVerdict, EnumMeta> = {
   holds: { label: "Still holds", tone: "neutral" },
-  shaken: { label: "Shaken", tone: "warning" },
-  overturned: { label: "Overturned", tone: "danger" },
+  shaken: { label: "In doubt", tone: "neutral" },
+  overturned: { label: "Overturned", tone: "neutral" },
 };
 
 export const LESSON_AUDIENCES = ["orchestrator", "team", "worker"] as const;

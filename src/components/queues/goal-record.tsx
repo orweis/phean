@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Circle } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Circle } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
@@ -13,7 +13,7 @@ import { ProgressBar } from "../ui/stat";
 function Part({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
   return (
     <section className={cx("min-w-0 space-y-2", className)}>
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+      <h3 className="text-md font-semibold text-ink">{title}</h3>
       {children}
     </section>
   );
@@ -60,7 +60,7 @@ function StatusView({ body, before }: { body: StatusBody; before: StatusBody | n
         <div className="space-y-2">
           <p className="flex items-baseline gap-2">
             <span className="figure text-2xl font-bold text-ink">{progress}%</span>
-            <span className="text-xs text-muted">there{moved !== 0 && `, ${moved > 0 ? "up" : "down"} ${Math.abs(moved)} since the status before`}</span>
+            <span className="text-xs text-muted">done{moved !== 0 && `, ${moved > 0 ? "up" : "down"} ${Math.abs(moved)} since the last status`}</span>
           </p>
           <ProgressBar value={progress / 100} label={`${progress}% of the goal reached`} />
         </div>
@@ -95,16 +95,22 @@ function StatusView({ body, before }: { body: StatusBody; before: StatusBody | n
         </Part>
       )}
       <div className="grid gap-6 sm:grid-cols-2">
-        <Lines title="Done" items={body.done} />
         <Lines title="Next" items={body.next} />
+        <Lines title="Done" items={body.done} />
       </div>
-      <Lines title="What it expects" items={body.predictions} />
+      <Lines title="Predictions" items={body.predictions} />
       {SWOT.some(([key]) => swot[key].length > 0) && (
-        <div className="grid gap-x-6 gap-y-5 border-t border-rule pt-5 sm:grid-cols-2">
-          {SWOT.map(([key, label]) => (
-            <Lines key={key} title={label} items={swot[key]} />
-          ))}
-        </div>
+        <details className="group border-t border-rule pt-4">
+          <summary className="flex min-h-8 items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+            <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+            Strengths, weaknesses, opportunities, threats
+          </summary>
+          <div className="mt-3 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            {SWOT.map(([key, label]) => (
+              <Lines key={key} title={label} items={swot[key]} />
+            ))}
+          </div>
+        </details>
       )}
     </div>
   );
@@ -143,15 +149,12 @@ function RetroView({ body, before }: { body: RetroBody; before: RetroBody | null
         </ul>
       </Part>
       {added.length > 0 && (
-        <Part title="What changes from now on">
+        <Part title="New lessons">
           <ul className="space-y-3">
             {added.map((lesson) => (
-              <li key={lesson.lessonId} className="space-y-0.5 text-sm">
-                <p className="flex flex-wrap items-center gap-2 text-ink">
-                  <Badge>{audienceLabel(lesson.audience, lesson.name)}</Badge>
-                  <span className="min-w-0 wrap-anywhere">{lesson.text}</span>
-                </p>
-                <p className="wrap-anywhere text-muted">{lesson.because}</p>
+              <li key={lesson.lessonId} className="flex flex-wrap items-center gap-2 text-sm text-ink">
+                <Badge>{audienceLabel(lesson.audience, lesson.name)}</Badge>
+                <span className="min-w-0 wrap-anywhere">{lesson.text}</span>
               </li>
             ))}
           </ul>
@@ -168,7 +171,7 @@ function RetroView({ body, before }: { body: RetroBody; before: RetroBody | null
 
 function StrategyView({ body }: { body: StrategyBody }) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <Part title="Once this is reached">
         <p className="max-w-prose text-md whitespace-pre-line text-ink-2">{body.vision}</p>
       </Part>
@@ -209,7 +212,7 @@ function StrategyView({ body }: { body: StrategyBody }) {
                   <span className="font-semibold wrap-anywhere text-ink">{belief}</span>
                   <MetaBadge meta={BELIEF_VERDICT_META} value={verdict} />
                 </p>
-                <p className="wrap-anywhere text-ink-2">Or: {opposite}</p>
+                <p className="wrap-anywhere text-ink-2">Opposite: {opposite}</p>
                 <p className="wrap-anywhere text-muted">{evidence}</p>
               </li>
             ))}
@@ -232,7 +235,7 @@ export function GoalRecordView({ record, before }: { record: GoalRecord; before:
   }
 }
 
-/** Where a goal stands, in one line: its latest status, for pages that are not about it. */
+/** Whether the goal is on track, as a status has it. */
 export function OutlookBadge({ body }: { body: StatusBody }) {
   return <MetaBadge meta={OUTLOOK_META} value={body.outlook} />;
 }

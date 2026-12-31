@@ -30,7 +30,7 @@ export function GoalChat({ view, slug, canWrite }: { view: QueueView; slug: stri
     <Card id="chat">
       <CardHeader title={`Ask ${orchestrator?.name ?? "the orchestrator"}`} description="Ask why something is planned the way it is, or for a change. It answers here, and changes only what it may change." />
       {chat.length > 0 && (
-        <ol aria-label="Messages" className="flex max-h-96 flex-col-reverse overflow-y-auto px-5 py-4">
+        <ol aria-label="Messages" tabIndex={0} className="flex max-h-96 flex-col-reverse overflow-y-auto px-5 py-4">
           {/* Newest first in the markup of a reversed column keeps the latest in view without a script. */}
           {[...chat].reverse().map((message) => (
             <li key={message.id} data-chat={message.from} className={cx("mt-3 flex last:mt-0", message.from === "person" ? "justify-end" : "justify-start")}>
@@ -55,7 +55,7 @@ export function GoalChat({ view, slug, canWrite }: { view: QueueView; slug: stri
           <label htmlFor="goal-chat" className="sr-only">
             Message
           </label>
-          <CountedTextarea id="goal-chat" name="text" rows={3} required maxLength={RECORD_LIMITS.message} placeholder="Why is the invite not first? Move the docs up." />
+          <CountedTextarea id="goal-chat" name="text" rows={3} required maxLength={RECORD_LIMITS.message} placeholder="Ask why, or ask for a change" />
           <SubmitButton size="sm" variant="primary">
             <SendHorizontal aria-hidden />
             Send
