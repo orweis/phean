@@ -1,0 +1,200 @@
+/*
+ * Keys: the site's calls to action (DESIGN.md, Buttons). A pane of tinted glass, lit from its foot, in a
+ * satin metal bezel; its quiet sibling is the same pane in clear glass. Every colour is mixed from the
+ * theme's own tokens, so a key belongs to whatever colourway it stands in.
+ */
+
+/* Where the reflection stands on its way across the pane: 0 at the foot of the screen, 1 at the top. */
+@property --key-glare {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.15;
+}
+
+@layer components {
+  .key {
+    --bezel: linear-gradient(oklch(96% 0.008 295), oklch(75% 0.02 295) 26%, oklch(48% 0.03 295) 68%, oklch(80% 0.02 295)) border-box;
+    --glass: var(--color-accent);
+    --lift: color-mix(in oklch, var(--glass) 55%, transparent);
+    --gleam: 0.16;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    border: 1.5px solid transparent;
+    background:
+      radial-gradient(90% 70% at 50% 118%, color-mix(in oklch, var(--glass) 45%, oklch(97% 0.03 300 / 0.75)), transparent) padding-box,
+      linear-gradient(color-mix(in oklch, var(--glass) 92%, white), var(--glass) 48%, color-mix(in oklch, var(--glass) 88%, black)) padding-box,
+      var(--bezel);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.3),
+      inset 0 0 0 1px oklch(20% 0.06 290 / 0.22),
+      0 1px 2px oklch(20% 0.04 290 / 0.35),
+      0 10px 22px -12px var(--lift);
+    transition:
+      transform var(--dur-short) var(--ease-out),
+      box-shadow var(--dur-short) var(--ease-out);
+
+    /* The light at the pane's foot rises under the hand. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(110% 100% at 50% 116%, oklch(97% 0.04 300 / 0.42), transparent);
+      opacity: 0;
+      transition: opacity var(--dur-glide) var(--ease-out);
+    }
+
+    /* The reflection. Taller than the pane, so a tilted one still reaches both edges. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -50% 0;
+      z-index: -1;
+      background: linear-gradient(
+        108deg,
+        transparent 66%,
+        oklch(100% 0 0 / var(--gleam)) 70%,
+        oklch(100% 0 0 / calc(var(--gleam) * 0.4)) 79%,
+        transparent 82%,
+        transparent 83%,
+        oklch(100% 0 0 / calc(var(--gleam) * 0.6)) 85%,
+        transparent 89%
+      );
+      transform-origin: 79% 50%;
+      translate: calc(8% - 56% * var(--key-glare)) 0;
+      rotate: calc(8deg - 16deg * var(--key-glare));
+      scale: calc(0.8 + 0.45 * sin(var(--key-glare) * 180deg)) 1;
+      transition:
+        transform var(--dur-long) var(--ease-out),
+        translate 700ms var(--ease-out),
+        rotate 700ms var(--ease-out),
+        scale 700ms var(--ease-out);
+    }
+
+    /* Pressed, it sits down into its bezel. */
+    &:active {
+      transform: translateY(1px);
+      box-shadow:
+        inset 0 2px 5px oklch(20% 0.08 290 / 0.45),
+        0 1px 1px oklch(20% 0.04 290 / 0.3);
+    }
+
+    &:active::before {
+      opacity: 1;
+    }
+
+    @media (hover: hover) {
+      &:hover::before {
+        opacity: 1;
+      }
+
+      &:hover::after {
+        transform: translateX(-30%);
+      }
+    }
+  }
+
+  .key-signal {
+    --glass: var(--color-signal);
+    --gleam: 0.34;
+  }
+
+  /* Clear glass: what stands behind shows faintly through it. */
+  .key-clear {
+    --gleam: 0.75;
+    background:
+      linear-gradient(color-mix(in oklab, var(--color-panel) 94%, transparent), color-mix(in oklab, var(--color-fill) 90%, transparent)) padding-box,
+      var(--bezel);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.5),
+      0 1px 2px oklch(20% 0.04 290 / 0.16),
+      0 8px 16px -12px oklch(20% 0.04 290 / 0.4);
+
+    &::before {
+      background: radial-gradient(110% 100% at 50% 116%, color-mix(in oklch, var(--color-accent) 24%, transparent), transparent);
+    }
+
+    @variant dark {
+      --gleam: 0.1;
+      box-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.14),
+        0 1px 2px oklch(12% 0.03 290 / 0.5);
+    }
+  }
+
+  /* Smoked glass, on a night band. */
+  .key-night {
+    --gleam: 0.09;
+    border-color: oklch(85% 0.03 297 / 0.42);
+    background: linear-gradient(oklch(42% 0.09 288 / 0.62), oklch(27% 0.09 287 / 0.7)) padding-box;
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.16),
+      0 1px 2px oklch(12% 0.05 287 / 0.45);
+
+    &::before {
+      background: radial-gradient(110% 100% at 50% 116%, oklch(76% 0.12 295 / 0.4), transparent);
+    }
+  }
+}
+
+/*
+ * The pane is fixed and the eye moves past it: on its way up the screen the reflection crosses from right
+ * to left, thin at a slant and broad when level with the eye. Scrolling moves `--key-glare` and the
+ * reflection's own transition follows it, so the light glides instead of jumping with a wheel's notch.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .key {
+      animation: key-glare linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key,
+  .key::before,
+  .key::after {
+    transition: none;
+  }
+
+  .key:hover::after {
+    transform: none;
+  }
+}
+
+@keyframes key-glare {
+  from {
+    --key-glare: 0;
+  }
+  to {
+    --key-glare: 1;
+  }
+}
+
+/*
+ * The homepage's main button: a pane over the hero's glowing stone, banked down to a warm grain. Nothing in it
+ * moves but the reflection. A choice that is only switched on (`aria-pressed`) stays plain glass.
+ */
+.fleet-page .key-stone:not([aria-pressed]) {
+  --gleam: 0.36;
+  color: oklch(21% 0.055 45);
+  background:
+    linear-gradient(oklch(100% 0 0 / 0.24), oklch(100% 0 0 / 0.04) 46%, transparent 50%) padding-box,
+    linear-gradient(oklch(78% 0.1 64 / 0.84), oklch(75% 0.105 61 / 0.84)) padding-box,
+    url("/marketing/key-stone.webp") 0 50% / auto 77px padding-box,
+    var(--bezel);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.42),
+    inset 0 0 0 1px oklch(48% 0.09 48 / 0.5),
+    inset 0 -3px 8px oklch(48% 0.1 45 / 0.22),
+    0 1px 2px oklch(25% 0.06 45 / 0.32),
+    0 8px 16px -12px oklch(50% 0.1 50 / 0.5);
+
+  @media (hover: hover) {
+    &:hover:not(:active)::before {
+      opacity: 0;
+    }
+  }
+}

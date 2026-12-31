@@ -386,13 +386,14 @@ interface TaskViewProps {
 const LEAVING = "has-[[data-exit][data-pending]]:opacity-40 motion-safe:transition-opacity motion-safe:duration-300";
 
 /** The row of actions every task listing shares: the next step, Edit, Resume and ⋯, in that order. */
-export function TaskActionRow({ task, slug, canWrite, goals, className, quiet = false }: TaskViewProps & { className?: string; quiet?: boolean }) {
+export function TaskActionRow({ task, slug, canWrite, goals, className, quiet = false, children }: TaskViewProps & { className?: string; quiet?: boolean; children?: ReactNode }) {
   if (!canWrite && task.agentSessions.length === 0) return null;
   return (
     <div data-quiet-actions={quiet || undefined} className={cx("flex flex-wrap items-center gap-x-3 gap-y-1.5", className)}>
       {canWrite && <NextStep task={task} slug={slug} />}
       {canWrite && <EditTaskPopover task={task} slug={slug} goals={goals ?? []} compact={task.agentSessions.length > 0} />}
       <ResumePopover sessions={task.agentSessions} />
+      {children}
       {canWrite && (
         <div className="ml-auto">
           <MoreActions task={task} slug={slug} />

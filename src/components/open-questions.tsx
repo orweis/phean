@@ -350,7 +350,7 @@ export function OpenQuestions({
                 <div
                   role="group"
                   aria-label={`Answer ${task.title}`}
-                  className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2 max-sm:[&>form:has([data-option])]:basis-full"
+                  className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-2 max-sm:gap-x-0 max-sm:[&>form:has([data-option])]:basis-full"
                 >
                   {request.multiple ? (
                     <MultipleChoice taskId={task.id} slug={slug} request={request} title={task.title} analytics={answerEvent(request, via, false)} />
@@ -359,11 +359,13 @@ export function OpenQuestions({
                   )}
                   <OtherAnswer taskId={task.id} slug={slug} request={request} via={via} />
                   <Snooze taskId={task.id} slug={slug} request={request} title={task.title} />
-                  <span className="ml-1.5">
+                  <span className="sm:ml-1.5">
                     <Resume session={session} prominent={false} />
                   </span>
                   <MoreAnswers taskId={task.id} slug={slug} request={request} title={task.title} />
-                  <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
+                  <span className="max-sm:-mr-3 max-sm:-ml-2">
+                    <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
+                  </span>
                 </div>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
                 <RequestBrief request={request} folded={via === "inbox"} className="mt-2.5" />

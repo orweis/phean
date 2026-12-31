@@ -93,14 +93,14 @@ function SheetGroup({ group }: { group: SiteGroup }) {
  * the Product, Use cases and Agents menus, Docs and Blog, and the account buttons. Under 1024px the
  * menus fold into one sheet holding the whole site map. Every link is in the HTML from the server.
  */
-export async function SiteHeader({ current, wide = true }: { current: SiteSection; wide?: boolean }) {
+export async function SiteHeader({ current, wide = true, roomy = false }: { current: SiteSection; wide?: boolean; roomy?: boolean }) {
   const signedIn = await hasSessionCookie();
   const start = signedIn ? { href: routes.app(), label: "Open Phean", cta: "nav_open_phean" } : { href: routes.signUp(), label: "Get started", cta: "nav_get_started" };
 
   return (
     <header className="glass-bar text-ink">
       <SiteClicks />
-      <div className={cx("mx-auto flex h-16 items-center gap-2 px-4 sm:px-6", wide ? "max-w-7xl" : "max-w-5xl")}>
+      <div className={cx("mx-auto flex h-16 items-center gap-2 px-4 sm:px-6", wide ? "max-w-7xl" : "max-w-5xl", roomy && "lg:px-12")}>
         <Logo className="shrink-0 lg:mr-4" />
         <nav aria-label="Site" className="flex items-center gap-0.5 max-lg:hidden">
           <NavMenu label="Product">
@@ -136,7 +136,7 @@ export async function SiteHeader({ current, wide = true }: { current: SiteSectio
               Sign in
             </ButtonLink>
           )}
-          <ButtonLink href={start.href} variant="primary" data-cta={start.cta} data-cta-location="nav">
+          <ButtonLink href={start.href} variant="primary" glass className="max-lg:h-11" data-cta={start.cta} data-cta-location="nav">
             {start.label}
           </ButtonLink>
         </nav>

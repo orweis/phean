@@ -1,24 +1,37 @@
 "use client";
 
-import { Bot, Check, Scale } from "lucide-react";
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
+import { useChipRail } from "@/components/ui/chip-rail";
 import { segment, SEGMENTED } from "@/components/ui/segmented";
 import { cx } from "@/lib/cx";
 
 import { anchorForUseCase } from "@/components/site/site-links";
 
-import { ActivityLog } from "./activity-log";
+import { DayNightArt, type ArtId, type NightArtId } from "./art";
 import { USE_CASES } from "./content";
+import { TeamBoard } from "./team-board";
+
+/** Each team's picture of its fleet at work. */
+const SCENE: Record<string, { day: ArtId; night: NightArtId }> = {
+  assistants: { day: "assistants", night: "assistants-night" },
+  marketing: { day: "make-marketing", night: "make-marketing-night" },
+  software: { day: "make-software", night: "make-software-night" },
+  operations: { day: "make-operations", night: "make-operations-night" },
+  founders: { day: "make-founders", night: "make-founders-night" },
+};
 
 /**
- * The teams Phean is for, as tabs (the WAI-ARIA tabs pattern: arrow keys move between them): what
- * the agents run, what reaches a person, and a sample day as the activity log shows it.
+ * The teams Phean is for, as tabs (the WAI-ARIA tabs pattern: arrow keys move between them): its
+ * picture, and one look at its board: what waits on a person, what is under way, what is finished.
  */
 export function UseCases() {
   const [selected, setSelected] = useState(0);
+  const rail = useRef<HTMLDivElement>(null);
+  useChipRail(rail, selected);
   const id = useId();
   const current = USE_CASES[selected]!;
+  const scene = SCENE[current.key]!;
 
   // The site's menus link each use case as an anchor (`#use-case-software`): select the tab the address names.
   useEffect(() => {
@@ -50,7 +63,13 @@ export function UseCases() {
       {USE_CASES.map((useCase) => (
         <span key={useCase.key} id={anchorForUseCase(useCase.key)} aria-hidden className="absolute -top-24" />
       ))}
-      <div role="tablist" aria-label="Who runs a fleet of agents" onKeyDown={onKeyDown} className={cx(SEGMENTED, "w-fit max-w-full flex-wrap")}>
+      <div
+        ref={rail}
+        role="tablist"
+        aria-label="Who runs a fleet of agents"
+        onKeyDown={onKeyDown}
+        className={cx(SEGMENTED, "chip-rail w-fit max-w-full *:min-h-11 *:shrink-0 *:px-4.5! *:text-sm!")}
+      >
         {USE_CASES.map((useCase, index) => (
           <button
             key={useCase.key}
@@ -70,44 +89,12 @@ export function UseCases() {
 
       <div id={`${id}-panel`} role="tabpanel" tabIndex={0} aria-labelledby={`${id}-tab-${selected}`} className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div>
-          <h3 className="display text-[clamp(1.75rem,3.2vw,2.5rem)] text-ink">{current.headline}</h3>
-          <p className="mt-4 text-md text-ink-2">{current.pitch}</p>
-          <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-                <Bot aria-hidden className="size-3.5" /> The agents run
-              </p>
-              <ul className="mt-2 space-y-1.5 text-sm text-ink">
-                {current.agents.map((line) => (
-                  <li key={line} className="flex gap-2">
-                    <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-arrive-ink" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-                <Scale aria-hidden className="size-3.5" /> You decide
-              </p>
-              <ul className="mt-2 space-y-1.5 text-sm text-ink">
-                {current.decisions.map((line) => (
-                  <li key={line} className="flex gap-2">
-                    <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-wait" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </div>
+          <h3 className="display text-[clamp(1.75rem,3.2vw,2.75rem)] text-ink">{current.headline}</h3>
+          <div className="art-window mt-8">
+            <DayNightArt key={current.key} id={scene.day} night={scene.night} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
           </div>
         </div>
-        <div className="product-frame p-5">
-          <p className="mb-2 flex items-center justify-between gap-3 text-xs">
-            <span className="font-semibold text-ink">A sample morning</span>
-            <span className="text-muted">Illustrative</span>
-          </p>
-          <ActivityLog key={current.key} entries={current.story} label={`A sample morning for ${current.label.toLowerCase()}`} />
-        </div>
+        <TeamBoard key={current.key} useCase={current} />
       </div>
     </div>
   );

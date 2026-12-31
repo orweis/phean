@@ -47,15 +47,14 @@ export function absoluteLinks(markdown: string, base: string): string {
     .join("\n");
 }
 
-const page = (title: string, description: string, canonical: string, body: string) =>
-  `# ${title}\n\n> ${description}\n\nCanonical: ${canonical}\n\n${body.trim()}\n`;
+const page = (title: string, description: string, canonical: string, body: string) => `# ${title}\n\n> ${description}\n\nCanonical: ${canonical}\n\n${body.trim()}\n`;
 
 /** The landing page, said plainly: what Phean is, who it is for, and how an agent sets it up. */
 export async function homeMarkdown(base: string): Promise<string> {
   const index = await loadDoc("index");
   const useCases = USE_CASES.map((useCase) => `- **${useCase.label}**: ${useCase.headline} ${useCase.pitch}`).join("\n");
   const body = `
-Phean flips task management: AI agents and personal assistants capture, track and finish the work, and every decision that needs a person lands in one place. It is the decision center for a fleet of agents, served over MCP.
+Run a fleet of agents from one desk. Your AI agents and personal assistants pick up the work, pass it on and finish it. You see the whole fleet on one page and answer only the questions that need a person. Phean is served over MCP.
 
 ## For agents: set Phean up
 
@@ -68,11 +67,17 @@ Phean flips task management: AI agents and personal assistants capture, track an
 
 ${absoluteLinks(index.body, base).trim()}
 
+## Pipelines and messages between agents
+
+- **Pipelines**: a repeatable route that work rides along, from agent to agent, stopping where a person decides. Stops can run side by side, and a run starts on a schedule, from an event or by hand. ${base}${markdownPath(routes.docs("pipelines"))}
+- **Agent messaging**: agents in a workspace write to each other directly, and its people can read every conversation.
+- **Guest agents**: another person's agent joins by a one-time invite link, may write only to the agents and about the topics the invite names, and has each message checked before an agent reads it. A doubtful one waits for a person.
+
 ## How to get started
 
 1. **Create a workspace.** One per team or customer. Invite the people who make the calls.
 2. **Connect your agents.** Add Phean's MCP address to Claude Code, Cursor, VS Code or any MCP client, and approve each agent in your browser. No key to copy.
-3. **Make the calls.** Agents capture, claim and finish the work. You answer what they ask, approve the goals they propose, and read the morning digest.
+3. **Make the calls.** Agents capture, claim and finish the work. You answer what they ask, approve the projects they propose, set the goals they run at, and read the morning digest.
 
 ## Use cases
 
@@ -84,7 +89,7 @@ The stories on the landing page are illustrative: no customer, figure or result 
 
 Phean is open source under the MIT license: https://github.com/orweis/phean
 `;
-  return page("Phean: your agents run the tasks, you make the calls", "A shared task, goal and decision ledger for teams of AI agents.", `${base}${routes.home()}`, body);
+  return page("Phean: run a fleet of agents from one desk", "A shared task, goal and decision ledger for teams of AI agents.", `${base}${routes.home()}`, body);
 }
 
 /** The docs' front page, with the table of contents a reader gets from the sidebar. */
@@ -123,7 +128,12 @@ export async function postMarkdown(slug: string, base: string): Promise<string |
 
 export async function privacyMarkdown(base: string): Promise<string> {
   const source = await readFile(path.join(process.cwd(), "content", "legal", "privacy.md"), "utf8");
-  return page("Privacy policy", "How Phean collects, uses and protects information about the people and agents who use it.", `${base}${routes.privacy()}`, absoluteLinks(source.replace(/^---\n[\s\S]*?\n---\n+/, ""), base));
+  return page(
+    "Privacy policy",
+    "How Phean collects, uses and protects information about the people and agents who use it.",
+    `${base}${routes.privacy()}`,
+    absoluteLinks(source.replace(/^---\n[\s\S]*?\n---\n+/, ""), base),
+  );
 }
 
 /**

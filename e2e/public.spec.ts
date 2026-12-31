@@ -4,43 +4,42 @@ import { expectAccessible } from "./support/checks";
 
 test("the landing page leads with the value, shows the product at work, and the way in", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI agents do the tasks. You make the calls.");
-  // The animated pictures of the product say what they show to a screen reader.
-  await expect(page.getByRole("figure").filter({ hasText: /copywriter agent asks which subject line goes out/i })).toBeAttached();
-  await expect(page.getByRole("list", { name: "Waiting on you" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run a fleet of agents from one desk.");
 
-  // Use cases are tabs: arrow keys move between them and show each team's sample morning.
+  // One task crosses the floor, told by its own log.
+  await expect(page.getByRole("list", { name: "What happens to “Paginate the events API”" }).getByRole("heading", { level: 3 })).toHaveText([
+    "Captured",
+    "Lined up",
+    "Claimed",
+    "Your call",
+    "Handed on",
+    "Done",
+  ]);
+
+  // The fleet: five agents, and the one that waits for a person says so.
+  const fleet = page.getByRole("region", { name: "The whole fleet, on one page." });
+  await expect(fleet.getByRole("rowheader")).toHaveCount(6);
+  await expect(fleet.getByRole("row", { name: /^Builder agent/ })).toContainText("Needs you");
+
+  // Use cases are tabs: arrow keys move between them and show each team's sample board.
   const tabs = page.getByRole("tablist", { name: "Who runs a fleet of agents" });
   // Click until the tab takes it: a click that lands before the page hydrates does nothing.
   await expect(async () => {
     await tabs.getByRole("tab", { name: "Marketing teams" }).click();
     await expect(tabs.getByRole("tab", { name: "Marketing teams" })).toHaveAttribute("aria-selected", "true", { timeout: 1000 });
   }).toPass();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Home");
   await expect(tabs.getByRole("tab", { name: "Software factories" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Coding agents in parallel");
-  await expect(page.getByRole("list", { name: "A sample morning for software factories" })).toContainText("cursor or offset pagination");
+  await expect(page.getByRole("tabpanel")).toContainText("Count the limit by key, or by workspace?");
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Founders & chiefs of staff" })).toBeFocused();
   await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "Personal assistants" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("list", { name: "A sample morning for personal assistants" })).toContainText("aisle seat");
+  await expect(page.getByRole("tabpanel")).toContainText("The 7:40 tomorrow, or the 11:15?");
 
-  // The name, explained, and drawn: agents roll the boulder up the hill and stop for the person's call.
-  const name = page.getByRole("region", { name: "Why Phean? Because the work is Sisyphean." });
-  await expect(name).toContainText("short for Sisyphean");
-  await expect(name.getByRole("img", { name: /three AI agents rolling a boulder up a hill/ })).toBeVisible();
-  await expect(name.getByRole("heading", { level: 3 })).toHaveText(["Agents push", "You make the call", "The next one is waiting"]);
-
-  // Personal assistants, named, with their requests on one page.
-  const assistants = page.getByRole("region", { name: "Built for personal assistants." });
-  await expect(assistants).toContainText("Grok, Dots, Instinct, Muse");
-  await expect(assistants.getByRole("list", { name: "Your assistants are asking" }).getByRole("listitem").filter({ has: page.getByRole("list", { name: "Options" }) })).toHaveCount(3);
-
-  // The real timetable, drawn from sample data.
-  const line = page.getByRole("region", { name: "Every task on one line." });
-  await expect(line.locator("li[data-task]")).not.toHaveCount(0);
-  await expect(line.locator("[data-now]")).toContainText("Now");
+  await expect(page.getByRole("region", { name: /We imagine him delegating/ })).toContainText("short for Sisyphean");
 
   await page.getByRole("navigation", { name: "Account" }).getByRole("link", { name: "Get started" }).click();
   await expect(page).toHaveURL("/sign-up");
@@ -49,17 +48,8 @@ test("the landing page leads with the value, shows the product at work, and the 
 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
-  // The hero shows one hill, the appearance's: the light one here, and the dark one is never fetched.
-  const hero = page.locator("[data-section=hero] .hill");
-  await expect(hero).toHaveAccessibleName(/boulder up a/);
-  await expect(hero.locator('img[data-art="hill-light"]')).toBeVisible();
-  await expect(hero.locator('img[data-art="hill-dark"]')).toBeHidden();
-  // Three agents push, each with two arms on the one ahead and two legs on the grass.
-  await expect(hero.locator('img[data-art="rig-body"]')).toHaveCount(3);
-  await expect(hero.locator('img[data-art="rig-arm"]')).toHaveCount(6);
-  await expect(hero.locator('img[data-art="rig-leg"]')).toHaveCount(6);
-  for (const id of ["capture", "assistants", "decisions", "memory", "hearback"]) {
-    const art = page.locator(`img[data-art="${id}"]`);
+  for (const id of ["hero-day", "capture", "goals", "screen-task-light", "make-software"]) {
+    const art = page.locator(`img[data-art="${id}"]`).first();
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);
     await expect(art).toHaveAttribute("width", /\d+/);
@@ -90,217 +80,104 @@ test("the landing page names the agents it works with, each with its mark and it
   await expect(page).toHaveURL("/docs/grok");
 });
 
-test("the landing page's animations can be paused and played again", async ({ page }) => {
-  await page.goto("/");
-  const toggle = page.getByRole("button", { name: "Pause the animations" });
-  const playing = () =>
-    page.evaluate(() => [...document.querySelectorAll("[data-demo] *, [data-hill] *, [data-marquee]")].filter((element) => getComputedStyle(element).animationName !== "none" && getComputedStyle(element).animationPlayState === "running").length);
-  expect(await playing()).toBeGreaterThan(0);
-  await toggle.click();
-  await expect(page.getByRole("button", { name: "Play the animations" })).toHaveAttribute("aria-pressed", "true");
-  expect(await playing()).toBe(0);
-  await page.getByRole("button", { name: "Play the animations" }).click();
-  expect(await playing()).toBeGreaterThan(0);
+test("a visitor says what matters, and the goal's plan changes", async ({ page }) => {
+  await page.goto("/#goals");
+  const goal = page.locator("[data-goal]");
+  await expect(goal.getByRole("listitem").first()).toContainText("Send a first test payout");
+  // Click until it is taken: a click that lands before the page hydrates does nothing.
+  await expect(async () => {
+    await goal.getByRole("button", { name: "People hear about it" }).click({ timeout: 1000 });
+    await expect(goal.getByRole("status")).toContainText("The email goes first", { timeout: 1000 });
+  }).toPass();
+  await expect(goal.getByRole("button", { name: "People hear about it" })).toHaveAttribute("aria-pressed", "true");
+  await expect(goal.getByRole("listitem")).toContainText(["Draft the launch email", "Write the partner guide", "Fix the sign-up form on phones", "Send a first test payout"]);
 });
 
-test("the name is climbed by scrolling: the crew nears the person as the section goes by", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  const scene = page.locator("[data-section=name] .hill");
-  const gap = async (progress: number) => {
-    await page.evaluate((at) => {
-      const hill = document.querySelector("[data-section=name] .hill")!.getBoundingClientRect();
-      window.scrollTo({ top: window.scrollY + hill.top - window.innerHeight * (0.6 - 0.6 * at), behavior: "instant" });
-    }, progress);
-    await page.waitForTimeout(1800);
-    const person = (await scene.locator('img[data-art="person"]').boundingBox())!;
-    const boulder = (await scene.locator('img[data-art="boulder"]').boundingBox())!;
-    return person.x - (boulder.x + boulder.width);
-  };
-  const far = await gap(0.1);
-  const near = await gap(0.9);
-  expect(near).toBeLessThan(far);
-  // They stop short of the person.
-  expect(near).toBeGreaterThan(0);
+test("a visitor answers at the pipeline's stop, and decides on a guest agent's held message", async ({ page }) => {
+  await page.goto("/#pipelines");
+  const pipeline = page.locator("[data-pipeline]");
+  await expect(pipeline.getByRole("listitem")).toContainText(["Research agent", "Copywriter agent", "Design agent", "You", "Launch agent", "Held"]);
+  // Click until it is taken: a click that lands before the page hydrates does nothing.
+  await expect(async () => {
+    await pipeline.getByRole("button", { name: "Hold it" }).click({ timeout: 1000 });
+    await expect(pipeline.getByRole("status")).toContainText("Held.", { timeout: 1000 });
+  }).toPass();
+  await pipeline.getByRole("button", { name: "Send it" }).click();
+  await expect(pipeline.getByRole("status")).toContainText("The launch agent has it now.");
+
+  const talk = page.locator("[data-talk]");
+  await expect(talk.getByRole("region", { name: "Calendar agent and Dana’s assistant" })).toContainText("Guest");
+  await talk.getByRole("button", { name: "Reject" }).click();
+  await expect(talk.getByRole("status")).toContainText("Your agent never sees it.");
 });
 
-test("the hero's crew pushes the boulder up as the page scrolls; scrolling back sends it off and brings the next one in", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("answering the hero's question closes it, and the next one comes up", async ({ page }) => {
   await page.goto("/");
-  const hill = page.locator("[data-section=hero] .hill");
-  const pushed = async () => Number(await hill.getAttribute("data-pushed"));
-  const scrollTo = (top: number) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
-  await expect(hill).toHaveAttribute("data-pushed", "0.00");
-  const top = (await hill.boundingBox())!.y;
-  await scrollTo(150);
-  await expect.poll(pushed).toBeGreaterThan(8);
-  // The page has moved as far as it was scrolled: nothing holds it.
-  expect((await hill.boundingBox())!.y).toBeCloseTo(top - 150, 0);
-  await scrollTo(300);
-  await expect.poll(pushed).toBeGreaterThan(25);
-  // Nobody rolls it back: they go on over the top, and others come in from below.
-  await scrollTo(0);
-  await expect(hill).toHaveAttribute("data-crew", "leave");
-  await expect.poll(pushed).toBeGreaterThan(60);
-  await expect(hill).toHaveAttribute("data-crew", "arrive", { timeout: 10_000 });
-  expect(await pushed()).toBeLessThan(0);
-  await expect(hill).toHaveAttribute("data-pushed", "0.00", { timeout: 10_000 });
+  const ask = page.locator(".hero-ask");
+  await ask.getByRole("button", { name: "Ship it" }).click();
+  await expect(ask).toBeHidden();
+  await expect(page.locator(".hero-reply")).toHaveText("Release agent: Shipping it now.");
+  await expect(ask.getByRole("button", { name: "Refund it" })).toBeVisible({ timeout: 15_000 });
+});
+
+test("left alone, the hero goes with what the agent recommends, without saying it aloud", async ({ page }) => {
+  await page.goto("/");
+  const reply = page.locator(".hero-reply");
+  await expect(reply).toHaveText("Release agent: Shipping it now.", { timeout: 20_000 });
+  await expect(reply).toHaveAttribute("aria-hidden", "true");
+});
+
+test("with reduced motion the hero's next question is simply there", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const ask = page.locator(".hero-ask");
+  await ask.getByRole("button", { name: "Wait for morning" }).click();
+  await expect(page.locator(".hero-reply")).toHaveText("Release agent: Holding it until 9:00.");
+  await expect(ask).toContainText("A customer paid twice. Refund one?");
+});
+
+test("the task crosses the floor once, when it is seen, and then stands finished", async ({ page }) => {
+  await page.goto("/");
+  const line = page.locator(".line");
+  await expect(line).toHaveAttribute("data-scene", "ready");
+  await line.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await expect(line).toHaveAttribute("data-scene", "playing");
+  await expect.poll(() => line.evaluate((element) => element.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length), { timeout: 10_000 }).toBe(0);
+  await expect(line.locator(".line-lamp").last()).toHaveCSS("opacity", "1");
 });
 
 test("the landing page keeps still for people who ask for less motion", async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
-  // On a busy machine a frame's time is earlier than when it was asked for; the crew must not step back for it.
-  await page.addInitScript(() => {
-    const ask = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (callback) => ask((now) => callback(now - 40));
-  });
   await page.goto("/");
-  const animated = await page.evaluate(() =>
-    [...document.querySelectorAll("[data-demo] *, [data-hill] *, [data-marquee], [data-rise], [data-drift]")].filter((element) => getComputedStyle(element).animationName !== "none").length,
-  );
-  expect(animated).toBe(0);
-  // The crew has arrived, and stands there.
-  const crew = page.locator("[data-section=hero] .crew");
-  await expect(page.locator("[data-section=hero] .hill")).toHaveAttribute("data-pushed", "31.50");
-  const pose = await crew.innerHTML();
-  await page.waitForTimeout(400);
-  expect(await crew.innerHTML()).toBe(pose);
+  const line = page.locator(".line");
+  // Again if the page swaps the section in as it streams.
+  await expect(() => line.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass();
+  // Every scene stands finished: nothing is set back to its start, and nothing runs.
+  await expect(line).not.toHaveAttribute("data-scene", /./);
+  // (A link's colour easing in as the page settles is a transition, not motion.)
+  expect(
+    await page.evaluate(
+      () =>
+        document
+          .querySelector("main")!
+          .getAnimations({ subtree: true })
+          .filter((animation) => animation instanceof CSSAnimation).length,
+    ),
+  ).toBe(0);
   await context.close();
 });
 
-test("the landing page shows agents handing a task between them, and tells it in words", async ({ page }) => {
-  await page.goto("/#handoffs");
-  const section = page.getByRole("region", { name: "Agents pass the work along. You see the whole picture." });
-  const steps = section.getByRole("list", { name: "The handoff, step by step" }).getByRole("listitem");
-  await expect(steps).toHaveCount(6);
-  await expect(steps.getByRole("heading", { level: 3 })).toHaveText([
-    "You ask Grok Bot",
-    "Grok Bot drafts and hands off",
-    "Claude's routine picks it up",
-    "Claude researches and adds",
-    "Claude hands it back",
-    "Grok Bot sends it and finishes",
-  ]);
-  await expect(steps.nth(4)).toContainText("Handed back to Grok Bot: added 3 points");
-  await expect(steps.nth(1)).toContainText("Handing off to Claude");
-
-  // The picture plays while it is on screen, moving from beat to beat, and its own Pause holds it.
-  const stage = section.locator("[data-handoff]");
-  await stage.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  const beat = () => stage.evaluate((element) => Number(getComputedStyle(element).getPropertyValue("--beat")));
-  await expect.poll(beat, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
-  // Each app comes to the front as its part plays: the chat first, then Phean, then Claude's session.
-  await expect(stage).toHaveAttribute("data-front", "phean", { timeout: 10_000 });
-  await expect(stage).toHaveAttribute("data-front", "claude", { timeout: 10_000 });
-  await section.getByRole("button", { name: "Pause the handoff" }).click();
-  await expect(section.getByRole("button", { name: "Play the handoff" })).toHaveAttribute("aria-pressed", "true");
-  const held = await beat();
-  await page.waitForTimeout(2500);
-  expect(await beat()).toBe(held);
-  await section.getByRole("button", { name: "Play the handoff" }).click();
-  await expect.poll(beat, { timeout: 5000 }).not.toBe(held);
-});
-
-test("on a desktop the handoff shows Phean as the server, and its window on hover, focus or tap", async ({ page }) => {
-  await page.goto("/#handoffs");
-  const section = page.getByRole("region", { name: "Agents pass the work along. You see the whole picture." });
-  const node = section.getByRole("button", { name: /^Phean/ });
-  await expect(node).toBeVisible();
-  await expect(node).toHaveAccessibleDescription(/where the agents hand the task over/);
-  const tip = page.locator(`[id="${await node.getAttribute("aria-controls")}"]`);
-  const window = tip.locator('[data-window="phean"]');
-  await expect(window).toBeHidden();
-
-  // From the keyboard: focus shows it, Escape puts it away and keeps the focus.
-  await expect(async () => {
-    await node.focus();
-    await expect(node).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
-  }).toPass();
-  await expect(window).toBeVisible();
-  await expect(window).toContainText("Follow up with Dana at Acme");
-  await page.keyboard.press("Escape");
-  await expect(node).toHaveAttribute("aria-expanded", "false");
-  await expect(window).toBeHidden();
-  await expect(node).toBeFocused();
-
-  // With a mouse: hovering shows it, and it goes when the pointer leaves.
-  await node.hover();
-  await expect(window).toBeVisible();
-  await page.mouse.move(5, 5);
-  await expect(window).toBeHidden();
-
-  // With a tap: it stays until a tap elsewhere.
-  await node.click();
-  await page.mouse.move(5, 5);
-  await expect(window).toBeVisible();
-  await page.mouse.click(5, 5);
-  await expect(window).toBeHidden();
-});
-
-test("on a phone the handoff's apps are windows on a small desktop, about one screen tall", async ({ browser }) => {
-  const phone = await browser.newContext({ viewport: { width: 375, height: 740 } });
-  const page = await phone.newPage();
-  await page.goto("/#handoffs");
-  const stage = page.locator("[data-handoff]");
-  await stage.evaluate((element) => element.scrollIntoView({ block: "center" }));
-  const desk = stage.locator("[data-desk]");
-  const { width, height } = (await desk.boundingBox())!;
-  expect(height).toBeGreaterThanOrEqual(540);
-  expect(height).toBeLessThanOrEqual(640);
-  // The windows overlap, cascaded, and each stays inside the desk (where it sits when open, not as it opens).
-  const boxes = await desk.locator("[data-window]").evaluateAll((windows) =>
-    windows.map((window) => {
-      const element = window as HTMLElement;
-      return {
-        app: element.dataset.window,
-        left: element.offsetLeft,
-        top: element.offsetTop,
-        right: element.offsetLeft + element.offsetWidth,
-        bottom: element.offsetTop + element.offsetHeight,
-      };
-    }),
-  );
-  expect(boxes).toHaveLength(3);
-  for (const box of boxes) {
-    expect(box.left).toBeGreaterThanOrEqual(0);
-    expect(box.right).toBeLessThanOrEqual(width + 1);
-    expect(box.bottom).toBeLessThanOrEqual(height + 1);
+test("older links to the landing page's sections still land on what replaced them", async ({ page }) => {
+  for (const [old, now] of [
+    ["flip", "floor"],
+    ["handoffs", "floor"],
+    ["assistants", "fleet"],
+  ]) {
+    await page.goto(`/#${old}`);
+    await expect(page.locator(`#${now} #${old}`)).toBeInViewport({ ratio: 0 });
+    await expect(page.locator(`#${now} h2`)).toBeInViewport();
   }
-  // Cascaded: the chat at the back, then Claude's session, then Phean, each a step lower.
-  const top = (app: string) => boxes.find((box) => box.app === app)!.top;
-  expect(top("claude")).toBeGreaterThan(top("grok"));
-  expect(top("phean")).toBeGreaterThan(top("claude"));
-  // Everything on it reads at 12px or more.
-  const small = await desk.evaluate((element) =>
-    [...element.querySelectorAll("*")]
-      .filter((node) => [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent!.trim()))
-      .filter((node) => parseFloat(getComputedStyle(node).fontSize) < 12)
-      .map((node) => node.textContent!.trim().slice(0, 30)),
-  );
-  expect(small).toEqual([]);
-  // The chat opens first, and the others open over it as the story reaches them.
-  await expect(stage).toHaveAttribute("data-open", "grok");
-  await expect(stage).toHaveAttribute("data-open", /phean/, { timeout: 10_000 });
-  await expect(stage).toHaveAttribute("data-open", /claude/, { timeout: 10_000 });
-  await phone.close();
-});
-
-test("the handoff story is a still storyboard for people who ask for less motion", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "reduce" });
-  const page = await context.newPage();
-  await page.goto("/#handoffs");
-  const section = page.getByRole("region", { name: "Agents pass the work along. You see the whole picture." });
-  // Every step shows, numbered, with its state; the moving picture and its Pause are gone.
-  const steps = section.getByRole("list", { name: "The handoff, step by step" }).getByRole("listitem");
-  await expect(steps).toHaveCount(6);
-  for (const step of await steps.all()) await expect(step).toBeVisible();
-  await expect(steps.first()).toContainText("1");
-  await expect(section.getByRole("button", { name: /the handoff$/ })).toBeHidden();
-  await expect(section.locator("[data-handoff] > [aria-hidden]")).toBeHidden();
-  const moving = await section.evaluate((element) => [...element.querySelectorAll("*")].filter((node) => getComputedStyle(node).animationName !== "none").length);
-  expect(moving).toBe(0);
-  await context.close();
 });
 
 test("the docs are one click from the landing page, and walk page to page", async ({ page }) => {
@@ -324,7 +201,6 @@ test("the docs are one click from the landing page, and walk page to page", asyn
   await expect(page.getByRole("heading", { level: 1, name: "Getting started" })).toBeVisible();
   // The sidebar marks the page you are on (on a phone it sits in the collapsed "All docs pages").
   await expect(page.locator('nav[aria-label="Docs"] [aria-current="page"]').first()).toHaveText("Getting started");
-
 
   // Each agent has its own page under Agents, from connecting it to hearing back.
   await page.goto("/docs/agents");

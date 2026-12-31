@@ -17,20 +17,24 @@
   [data-sky] {
     --sky: oklch(85.3% 0.0624 300.7);
     --hillside: oklch(48.2% 0.1192 292.2);
+    --meadow: oklch(54% 0.148 297);
 
     @variant dark {
       --sky: oklch(25.6% 0.1007 286.4);
       --hillside: oklch(26.2% 0.0961 288.9);
+      --meadow: oklch(24.5% 0.095 289);
+    }
+
+    /* Narrow windows already end the hill in its plain colour, under the question. */
+    @media (width < 64rem) {
+      --meadow: var(--hillside);
     }
   }
 
   /* A band that rises like a hill, and one that ends like one. */
   .crest {
-    border-radius: 50% 50% 0 0 / clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem) 0 0;
-  }
-
-  .foot {
-    border-radius: 0 0 50% 50% / 0 0 clamp(1.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem);
+    border-radius: 50% 50% 0 0 / clamp(1.5rem, 5vw, 5rem)
+      clamp(1.5rem, 5vw, 5rem) 0 0;
   }
 
   /* A picture held up on the page, as round as its agents. */
@@ -45,9 +49,45 @@
 
   /* The night pictures run from edge to edge, and melt into their band above and below. */
   .night-scene {
-    height: clamp(17rem, 38vw, 46rem);
-    margin-block: -1rem 2rem;
-    mask-image: linear-gradient(transparent, black 24%, black 78%, transparent);
+    height: clamp(20rem, 38vw, 46rem);
+    margin-top: -1.5rem;
+
+    /*
+     * It fades only where it is empty: the star's tip is 13% down, and the last feet stand 93% down. The stair
+     * climbs from under the words, so the picture starts beside them and its first heads stay below them.
+     */
+    mask-image: linear-gradient(transparent, black 11%, black 93%, transparent);
+
+    @media (width >= 64rem) {
+      height: 37.3vw;
+      margin-top: max(-15rem, 1.5rem - 15.4vw);
+      mask-image: linear-gradient(
+        transparent,
+        black 10%,
+        black 94%,
+        transparent
+      );
+
+      & .art {
+        object-position: 50% 100%;
+      }
+    }
+
+    /* The mist goes dark behind the words that stand in it. */
+    @media (width >= 64rem) {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          60% 75% at 12% 12%,
+          oklch(20.5% 0.092 285 / 0.92),
+          transparent
+        );
+      }
+    }
   }
 
   /* On a phone the hill sits under the words; from 64rem the words stand in its sky. */
@@ -75,7 +115,17 @@
 
   /* A night picture melts into its band at the top. */
   .night-edge {
-    mask-image: linear-gradient(transparent, black 22%);
+    mask-image: linear-gradient(transparent, black 16%);
+  }
+
+  /* The closing picture keeps clear sky over the stone: however wide the window, no more than its top 14% goes. */
+  .night-close {
+    @media (width >= 64rem) {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 36.5vw;
+    }
   }
 
   /*
@@ -103,7 +153,7 @@
   }
 
   .climb .hill-ground {
-    mask-image: linear-gradient(transparent, black 22%, black 88%, transparent);
+    mask-image: linear-gradient(transparent, black 22%, black 95%, transparent);
   }
 
   /* A point on the slope, with the slope's own axes: x runs uphill, the ground is y = 0. */
@@ -213,8 +263,16 @@
     position: absolute;
     inset: -8%;
     background:
-      radial-gradient(34% 30% at 36% 26%, oklch(92% 0.14 88 / 0.7), transparent),
-      radial-gradient(66% 66% at 37% 29%, transparent 40%, oklch(44% 0.15 30 / 0.78));
+      radial-gradient(
+        34% 30% at 36% 26%,
+        oklch(92% 0.14 88 / 0.7),
+        transparent
+      ),
+      radial-gradient(
+        66% 66% at 37% 29%,
+        transparent 40%,
+        oklch(44% 0.15 30 / 0.78)
+      );
   }
 
   /* The boulder is the lamp: its light falls on the grass and on whoever is pushing. */
@@ -223,7 +281,12 @@
     --h: 36cqw;
     --px: 0.5;
     --py: 0.5;
-    background: radial-gradient(closest-side, oklch(80% 0.15 65 / 0.75), oklch(76% 0.15 55 / 0.28) 50%, transparent);
+    background: radial-gradient(
+      closest-side,
+      oklch(80% 0.15 65 / 0.75),
+      oklch(76% 0.15 55 / 0.28) 50%,
+      transparent
+    );
   }
 
   .part[data-far] {
@@ -335,8 +398,16 @@
       inset: 3%;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 34% 26%, oklch(94% 0.12 90 / 0.65), transparent 38%),
-        radial-gradient(circle at 36% 30%, transparent 42%, oklch(44% 0.15 30 / 0.7) 78%);
+        radial-gradient(
+          circle at 34% 26%,
+          oklch(94% 0.12 90 / 0.65),
+          transparent 38%
+        ),
+        radial-gradient(
+          circle at 36% 30%,
+          transparent 42%,
+          oklch(44% 0.15 30 / 0.7) 78%
+        );
     }
   }
 
@@ -420,7 +491,7 @@
 
   8% {
     opacity: 1;
-    translate: 0cqw calc((var(--from) + (50 - var(--from)) * 0.000) * 1cqh);
+    translate: 0cqw calc((var(--from) + (50 - var(--from)) * 0) * 1cqh);
   }
 
   16.4% {
@@ -440,7 +511,7 @@
   }
 
   50% {
-    translate: 50.0cqw calc((var(--from) + (50 - var(--from)) * 0.500) * 1cqh);
+    translate: 50cqw calc((var(--from) + (50 - var(--from)) * 0.5) * 1cqh);
   }
 
   58.4% {
@@ -460,7 +531,7 @@
   }
 
   92% {
-    translate: 100.0cqw calc((var(--from) + (50 - var(--from)) * 1.000) * 1cqh);
+    translate: 100cqw calc((var(--from) + (50 - var(--from)) * 1) * 1cqh);
   }
 
   100% {
@@ -471,5 +542,3403 @@
 @keyframes lane-roll {
   to {
     rotate: 360deg;
+  }
+}
+
+/*
+ * The fleet's homepage (components/marketing/fleet). A scene is finished in the HTML; `data-scene`
+ * (use-play-once.ts) sets it back to its first frame and plays it once, so nothing here loops.
+ */
+@layer components {
+  /*
+   * The hero: the whole works on one hill. The picture spans the window and stands on the hero's foot;
+   * its sky goes on above it, for the words. A short, wide window takes a little off its foot and its sky.
+   */
+  .fleet-hero {
+    --cut: 0px;
+    --wide: 100vw;
+    --pic: calc(var(--wide) * 0.5581);
+
+    @media (width < 64rem) {
+      --wide: 130vw;
+      background-image: linear-gradient(
+        transparent calc(100% - 28rem),
+        var(--hillside) calc(100% - 21rem)
+      );
+    }
+
+    /* A phone has a picture of its own: the same line, climbing steeply. */
+    @media (width < 48rem) {
+      --wide: 100vw;
+      --pic: calc(var(--wide) * 1.2414);
+      background-image: linear-gradient(
+        transparent calc(100% - 26rem),
+        var(--hillside) calc(100% - 16rem)
+      );
+    }
+
+    /* A short, wide window gets the whole line, a little smaller, from the desk back. */
+    @media (width >= 64rem) {
+      --wide: min(100vw, (100svh - 4rem) * 2.18);
+      --high: clamp(
+        max(38rem, var(--pic) * 0.8),
+        100svh - 4rem,
+        max(40rem, var(--pic))
+      );
+      /* How much of the picture's foot goes below the hero's: grass only, never the nearest feet. */
+      --cut: clamp(0px, (var(--pic) - var(--high)) * 0.38, var(--pic) * 0.02);
+      height: var(--high);
+    }
+  }
+
+  .hero-works {
+    /* From out of sight on the left, wherever the picture starts. */
+    --walk: calc(var(--wide) - 100vw - 15cqw);
+    --run: var(--run-wide, 0.7058);
+
+    container-type: inline-size;
+    position: relative;
+    z-index: -1;
+    width: var(--wide);
+    height: var(--pic);
+    margin-left: calc(100vw - var(--wide));
+
+    @media (width < 64rem) {
+      margin-top: -5.75rem;
+    }
+
+    @media (width < 48rem) {
+      --walk: -36cqw;
+      /* Sky enough over the desk for the question. */
+      margin-top: 1.75rem;
+      --run: var(--run-phone, 0.7456);
+    }
+
+    @media (width >= 64rem) {
+      position: absolute;
+      right: 0;
+      margin: 0;
+      /* What a short window can't hold goes off the sky, and a little off the foot. */
+      bottom: calc(var(--cut) * -1);
+    }
+
+    & .hero-picture {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* The grass loses its blades towards the foot, where the next section takes up its colour. */
+    --foot: linear-gradient(
+      to top,
+      var(--meadow) var(--cut),
+      transparent calc(var(--cut) + 17%)
+    );
+  }
+
+  .hero-foot {
+    position: absolute;
+    inset: 0;
+    background: var(--foot);
+  }
+
+  /* Where that leaves the window's left edge bare, the picture's own edge is folded back over it. */
+  .hero-works {
+    --edge-of: url("/marketing/hero-day-1800.webp");
+
+    @variant dark {
+      --edge-of: url("/marketing/hero-night-1800.webp");
+    }
+
+    @media (width >= 64rem) {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 calc(100% - 1px) 0 auto;
+        width: calc(100vw - var(--wide) + 1px);
+        background:
+          var(--foot),
+          var(--edge-of) 0 0 / 1000% 100% no-repeat;
+        mask-image: linear-gradient(transparent, black 28%);
+        transform: scaleX(-1);
+      }
+    }
+  }
+
+  .hero-scene {
+    position: absolute;
+    inset: 0;
+    container-type: inline-size;
+    mask-image: linear-gradient(transparent, black 28%);
+
+    /* The one who sends the stone off stands before it, one hand around it. */
+    &[data-front] {
+      z-index: 2;
+      pointer-events: none;
+      mask-image: none;
+    }
+
+    @media (width < 64rem) {
+      mask-image: linear-gradient(
+        transparent,
+        black 22%,
+        black 88%,
+        transparent
+      );
+    }
+  }
+
+  /*
+   * One turn of the hero (hero-stage.tsx). An agent brings a stone to the belt (`--lead`), the belt runs
+   * and takes it up at one speed (`--full` is the whole way), and it hops onto the desk (`--land`). `--by` is
+   * how far along the one who brings it stands, `--at` how far along anyone else does, so each knows when it
+   * comes past. Without a script it is the one at the foot who brings it.
+   */
+  .hero-turn {
+    --lead: 1.9s;
+    --full: 3s;
+    --by: var(--by-wide, 0);
+    --trip: calc(var(--full) * (1 - var(--by)));
+    --land: calc(var(--lead) + var(--trip) + 0.4s);
+
+    &[data-by="line"] {
+      --lead: 1.8s;
+    }
+
+    @media (width < 48rem) {
+      --by: var(--by-phone, 0);
+    }
+  }
+
+  /* Anything that stands or lies in the scene: a point on the ground, and a size. */
+  .hero-agent {
+    --tall: calc(var(--size) * 1cqw);
+
+    position: absolute;
+    left: calc(var(--x) * 1cqw);
+    top: calc(var(--y) * 1cqw);
+
+    /* Its shadow stays on the ground when it jumps. */
+    &:not([data-place="rear"])::before {
+      content: "";
+      position: absolute;
+      left: calc(var(--tall) * -0.3);
+      top: calc(var(--tall) * -0.075);
+      width: calc(var(--tall) * 0.66);
+      height: calc(var(--tall) * 0.13);
+      border-radius: 50%;
+      background: radial-gradient(
+        closest-side,
+        oklch(28% 0.12 288 / 0.62),
+        transparent
+      );
+    }
+  }
+
+  /* Nor do any two cheer alike. */
+  .hero-agent:nth-child(3n + 1) {
+    --hop: 0.55;
+    --tip: 6deg;
+  }
+
+  .hero-agent:nth-child(3n + 2) {
+    --hop: 1.3;
+    --tip: -5deg;
+  }
+
+  .hero-hands .hero-agent[data-seat] {
+    visibility: hidden;
+  }
+
+  /* On the small lines some turn the other way, so no two rows stand alike. */
+  .hero-agent[data-turned] {
+    scale: -1 1;
+  }
+
+  /*
+   * A strip of ten poses: at the belt, crouching, arms out, cheering, holding up, carrying, at the belt again,
+   * scratching a head, looking up the line, and without arms, for those whose arms move by themselves (`.hero-arm`).
+   * The box's foot line stands on the point.
+   */
+  .hero-agent-body {
+    --poses: url("/marketing/hero-crew-day.webp");
+    --frames: 1000%;
+
+    position: absolute;
+    height: calc(var(--tall) * 1.068);
+    aspect-ratio: 0.771;
+    left: 0;
+    top: 0;
+    translate: -51.519% -98.855%;
+    background: var(--poses) 0 0 / var(--frames) 100% no-repeat;
+    transform-origin: 51.519% 98.855%;
+
+    @variant dark {
+      --poses: url("/marketing/hero-crew-night.webp");
+    }
+
+    [data-place="foot"] > & {
+      background-position: 88.889% 0;
+    }
+
+    [data-works] > & {
+      background-position: 100% 0;
+    }
+
+    [data-place="front"] > & {
+      --poses: url("/marketing/hero-back-day.webp");
+      --frames: 400%;
+
+      @variant dark {
+        --poses: url("/marketing/hero-back-night.webp");
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      --past: calc(var(--lead) + var(--full) * (var(--at) - var(--by)));
+      /* It never comes past whoever stands further down than the one who brings it. */
+      --never: calc(9999s * max(0, var(--by) - var(--at)));
+      /* The cheer runs down the line from the desk. */
+      --go: calc(0.2s + 1.1s * (1 - var(--at)));
+      /* Whoever has something on the belt lifts it out of the stone's way, and puts it back once that has gone by. */
+      --pick: calc(var(--past) - 0.72s + var(--never));
+      --hold: 1.6s;
+
+      @media (width < 48rem) {
+        --hold: 2.05s;
+      }
+
+      --breathe: hero-breathe 1.9s calc(var(--x) * -0.37s) ease-in-out infinite
+        alternate;
+      --sway: hero-sway 7.3s calc(var(--x) * -1.3s) ease-in-out infinite;
+      --lean: hero-lean 0.55s calc(var(--past) - 0.2s + var(--never))
+        var(--ease-out);
+
+      animation: var(--breathe), var(--sway), var(--lean);
+
+      [data-place="front"] > & {
+        animation: var(--breathe), var(--sway);
+      }
+
+      [data-works] > & {
+        --sway: hero-nod 1.2s calc(var(--x) * -0.7s) ease-in-out infinite
+          alternate;
+
+        animation: var(--breathe), var(--sway);
+      }
+
+      [data-seat] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          var(--lean),
+          hero-hold-up var(--hold) var(--pick) step-end;
+      }
+
+      .hero-works[data-closing] & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          hero-jump 1.7s var(--go),
+          hero-cheer 1.7s var(--go) step-end;
+      }
+
+      .hero-works[data-closing] [data-works] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          hero-jump 1.7s var(--go),
+          hero-cheer-working 1.7s var(--go) step-end;
+      }
+
+      .hero-works[data-closing] [data-place="front"] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          hero-jump 1.7s var(--go),
+          hero-cheer-back 1.7s var(--go) step-end;
+      }
+
+      /* Down on the small lines every other one only hops, so the cheer stays with the stone. */
+      .hero-works[data-closing] [data-calm] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          hero-jump 1.7s var(--go);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Whoever brings the stone puts their own thing away, ducks for it, and heaves it over onto the belt. */
+    .hero-works[data-by="line"]:not([data-closing])
+      .hero-agent[data-brings]
+      > .hero-agent-body {
+      animation:
+        var(--breathe),
+        hero-heave var(--lead),
+        hero-see-off calc(var(--land) + 0.5s) step-end,
+        hero-heave-arms var(--lead) step-end;
+    }
+
+    /* Its hands stay on the stone until the belt takes it. */
+    .hero-works[data-by="line"]:not([data-closing])
+      .hero-hands
+      .hero-agent[data-brings] {
+      visibility: visible;
+      animation: hero-hands calc(var(--lead) + 0.3s) step-end both;
+    }
+
+    /* The one at the foot walks in with it, and then watches it go. */
+    .hero-works[data-by="foot"]:not([data-closing])
+      .hero-agent[data-place="foot"] {
+      animation: hero-walk var(--lead) linear both;
+
+      & > .hero-agent-body {
+        animation:
+          var(--breathe),
+          hero-waddle 0.37s linear 4,
+          hero-give 0.8s calc(var(--lead) * 0.78),
+          hero-carry calc(var(--lead) + 0.45s) step-end;
+      }
+    }
+
+    .hero-agent[data-place="foot"] > .hero-agent-body {
+      animation:
+        var(--breathe),
+        var(--sway),
+        hero-wait 11s step-end infinite;
+    }
+
+    /* Its answer is in: it is the happiest of them all. */
+    .hero-works[data-closing]
+      .hero-agent[data-place="foot"]
+      > .hero-agent-body {
+      animation:
+        var(--breathe),
+        hero-jump 1.5s 1.15s,
+        hero-cheer-foot 1.5s 1.15s step-end;
+    }
+
+    /* And walks off to fetch the next one, if it is their turn. */
+    .hero-works[data-closing][data-next="foot"] .hero-agent[data-place="foot"] {
+      animation: hero-leave 1.1s 1.9s ease-in both;
+
+      & > .hero-agent-body {
+        animation:
+          hero-jump 1s 0.9s,
+          hero-cheer-foot 1s 0.9s step-end,
+          hero-waddle 0.37s 1.9s linear 3;
+      }
+    }
+  }
+
+  /* Nobody stands quite still: a breath, and a slow look one way and the other. */
+  @keyframes hero-breathe {
+    to {
+      scale: 0.992 1.018;
+    }
+  }
+
+  @keyframes hero-sway {
+    0%,
+    18%,
+    100% {
+      rotate: 0deg;
+    }
+
+    30%,
+    46% {
+      rotate: 2.4deg;
+    }
+
+    62%,
+    80% {
+      rotate: -2deg;
+    }
+  }
+
+  /* The stone goes by: a small dip, and up again to see it off. */
+  @keyframes hero-lean {
+    35% {
+      transform: scale(1.035, 0.95);
+    }
+
+    70% {
+      transform: scale(0.985, 1.035);
+    }
+  }
+
+  @keyframes hero-walk {
+    0% {
+      translate: var(--walk) 0;
+    }
+
+    78%,
+    100% {
+      translate: 0 0;
+    }
+  }
+
+  @keyframes hero-leave {
+    to {
+      translate: var(--walk) 0;
+    }
+  }
+
+  @keyframes hero-waddle {
+    25% {
+      transform: translateY(-2.5%) rotate(-5deg);
+    }
+
+    50% {
+      transform: none;
+    }
+
+    75% {
+      transform: translateY(-2.5%) rotate(5deg);
+    }
+  }
+
+  @keyframes hero-heave {
+    0%,
+    8% {
+      transform: none;
+    }
+
+    22%,
+    30% {
+      transform: scale(1.08, 0.8);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    }
+
+    50% {
+      transform: translateY(-3%) scale(0.98, 1.05);
+    }
+
+    58%,
+    68% {
+      transform: scale(1.04, 0.95);
+      animation-timing-function: ease-in;
+    }
+
+    92% {
+      transform: translateY(3%) scale(1.04, 0.95);
+    }
+
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes hero-hands {
+    0%,
+    100% {
+      visibility: hidden;
+    }
+
+    58% {
+      visibility: visible;
+    }
+  }
+
+  @keyframes hero-heave-arms {
+    0% {
+      background-position: 0% 0;
+    }
+
+    17% {
+      background-position: 11.111% 0;
+    }
+
+    26% {
+      background-position: 55.556% 0;
+    }
+
+    42% {
+      background-position: 44.444% 0;
+    }
+
+    86%,
+    100% {
+      background-position: 55.556% 0;
+    }
+  }
+
+  /* Something held up over the head for as long as the belt runs. */
+  @keyframes hero-hold-up {
+    0% {
+      background-position: 66.667% 0;
+    }
+
+    7% {
+      background-position: 55.556% 0;
+    }
+
+    13% {
+      background-position: 44.444% 0;
+    }
+
+    85% {
+      background-position: 55.556% 0;
+    }
+
+    93%,
+    100% {
+      background-position: 100% 0;
+    }
+  }
+
+  /* A step up to the belt, and the stone put down on it at arm's length. */
+  @keyframes hero-give {
+    0% {
+      transform: none;
+      animation-timing-function: ease-in-out;
+    }
+
+    22% {
+      transform: translateX(4%) scale(1.04, 0.94);
+      animation-timing-function: ease-out;
+    }
+
+    52%,
+    62% {
+      transform: translateX(15%) rotate(11deg);
+      animation-timing-function: ease-in-out;
+    }
+
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes hero-wait {
+    0%,
+    100% {
+      background-position: 66.667% 0;
+    }
+
+    38% {
+      background-position: 88.889% 0;
+    }
+
+    64% {
+      background-position: 0% 0;
+    }
+  }
+
+  @keyframes hero-carry {
+    0% {
+      background-position: 55.556% 0;
+    }
+
+    84% {
+      background-position: 0% 0;
+    }
+
+    97%,
+    100% {
+      background-position: 66.667% 0;
+    }
+  }
+
+  /* Answered: down, off the ground with both arms up, and again, lower. */
+  @keyframes hero-jump {
+    0% {
+      transform: none;
+      animation-timing-function: ease-out;
+    }
+
+    10% {
+      transform: scale(1.05, 0.93);
+      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+    }
+
+    27% {
+      transform: translateY(calc(-15% * var(--hop, 1))) rotate(var(--tip, 0deg))
+        scale(0.98, 1.03);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+    }
+
+    43% {
+      transform: scale(1.04, 0.95);
+      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+    }
+
+    57% {
+      transform: translateY(calc(-8% * var(--hop, 1)))
+        rotate(calc(var(--tip, 0deg) * -1)) scale(0.99, 1.02);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+    }
+
+    71% {
+      transform: scale(1.03, 0.96);
+      animation-timing-function: ease-out;
+    }
+
+    82%,
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes hero-cheer {
+    0% {
+      background-position: 11.111% 0;
+    }
+
+    10% {
+      background-position: 22.222% 0;
+    }
+
+    16% {
+      background-position: 33.333% 0;
+    }
+
+    88% {
+      background-position: 22.222% 0;
+    }
+
+    94%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
+  /* The same, by someone who goes back to work after it. */
+  @keyframes hero-cheer-working {
+    0% {
+      background-position: 11.111% 0;
+    }
+
+    10% {
+      background-position: 22.222% 0;
+    }
+
+    16% {
+      background-position: 33.333% 0;
+    }
+
+    88% {
+      background-position: 22.222% 0;
+    }
+
+    93%,
+    100% {
+      background-position: 100% 0;
+    }
+  }
+
+  /* The stone is on its way: it watches, hands on the belt, until it has landed. */
+  @keyframes hero-see-off {
+    0%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
+  @keyframes hero-nod {
+    from {
+      rotate: -0.7deg;
+    }
+
+    to {
+      rotate: 0.7deg;
+    }
+  }
+
+  @keyframes hero-cheer-foot {
+    0% {
+      background-position: 11.111% 0;
+    }
+
+    10% {
+      background-position: 22.222% 0;
+    }
+
+    16% {
+      background-position: 33.333% 0;
+    }
+
+    88% {
+      background-position: 22.222% 0;
+    }
+
+    96%,
+    100% {
+      background-position: 66.667% 0;
+    }
+  }
+
+  @keyframes hero-cheer-back {
+    0% {
+      background-position: 0% 0;
+    }
+
+    10% {
+      background-position: 66.667% 0;
+    }
+
+    88%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
+  /*
+   * The belt runs: its own top, without its slats, and slats that go up it. They shrink towards the point where
+   * the belt's edges meet, so moving them is scaling them about it, by a whole number of slats a run.
+   */
+  .hero-belt {
+    --top: url("/marketing/hero-belt-day.webp");
+
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(
+      14.43% 81.14%,
+      78.71% 49.53%,
+      80.86% 49.81%,
+      16.36% 82.47%
+    );
+    background: var(--top) 43.478% 74.291% / 67.143% 34.549% no-repeat;
+
+    @variant dark {
+      --top: url("/marketing/hero-belt-night.webp");
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: -71.43%;
+      top: 44.79%;
+      width: 153.57%;
+      height: 79.97%;
+      background: url("/marketing/hero-slats.svg") 0 0 / 100% 100%;
+      transform-origin: 170.47% -62.76%;
+    }
+
+    @media (width < 48rem) {
+      --top: url("/marketing/hero-belt-phone-day.webp");
+
+      clip-path: polygon(
+        21.43% 81.93%,
+        69.71% 37.51%,
+        80.07% 37.51%,
+        36.86% 81.93%
+      );
+      background-position: 51.852% 68.232%;
+      background-size: 61.429% 46.03%;
+
+      @variant dark {
+        --top: url("/marketing/hero-belt-phone-night.webp");
+      }
+
+      &::after {
+        left: -42.86%;
+        top: 34.52%;
+        width: 128.57%;
+        height: 103.57%;
+        background-image: url("/marketing/hero-slats-phone.svg");
+        transform-origin: 168.56% -89.94%;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-works:not([data-closing]) &::after {
+        animation: hero-run calc(var(--trip) + 0.5s) calc(var(--lead) - 0.25s)
+          cubic-bezier(0.12, 0.06, 0.88, 0.94) both;
+      }
+    }
+  }
+
+  @keyframes hero-run {
+    from {
+      transform: scale(1);
+    }
+
+    to {
+      transform: scale(var(--run));
+    }
+  }
+
+  /* The air over the small lines, which are farther off than their place on the hill says. */
+  .hero-haze {
+    position: absolute;
+    inset: 60% 0 0 46%;
+    background: radial-gradient(
+      62% 60% at 66% 52%,
+      oklch(69% 0.115 300 / 0.72),
+      transparent
+    );
+
+    @variant dark {
+      background: radial-gradient(
+        62% 60% at 66% 52%,
+        oklch(29% 0.11 287 / 0.62),
+        transparent
+      );
+    }
+  }
+
+  /* The belts once more, over those who stand behind them. */
+  .hero-belts {
+    position: absolute;
+    inset: 0;
+    mask: url("/marketing/hero-belts.svg") 0 0 / 100% 100%;
+
+    @media (width < 48rem) {
+      mask-image: url("/marketing/hero-belts-phone.svg");
+    }
+  }
+
+  .hero-thing {
+    position: absolute;
+    left: calc(var(--x) * 1cqw);
+    top: calc(var(--y) * 1cqw);
+    width: calc(var(--size) * 1cqw);
+    translate: -50% -100%;
+    background: no-repeat 0 0 / 100% 100%;
+    filter: drop-shadow(0 0.12cqw 0.12cqw oklch(28% 0.12 288 / 0.6));
+
+    @variant dark {
+      filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg)
+        drop-shadow(0 0.12cqw 0.12cqw oklch(12% 0.08 288 / 0.8));
+    }
+
+    &[data-thing="parcel"] {
+      aspect-ratio: 1.403;
+      background-image: url("/marketing/hero-parcel.webp");
+    }
+
+    &[data-thing="stack"] {
+      aspect-ratio: 1.614;
+      background-image: url("/marketing/hero-stack.webp");
+    }
+
+    &[data-thing="envelope"] {
+      aspect-ratio: 2.533;
+      margin-top: 0.4cqw;
+      background-image: url("/marketing/hero-envelope.webp");
+    }
+
+    &[data-thing="sheet"] {
+      aspect-ratio: 3.211;
+      background-image: url("/marketing/hero-sheet.webp");
+    }
+
+    /* Its back to us: the keys are the agent's, and so their hands are behind it. */
+    &[data-thing="typewriter"] {
+      z-index: 1;
+      aspect-ratio: 1.604;
+      background-image: url("/marketing/hero-typewriter.webp");
+    }
+
+    &[data-thing="bag"] {
+      z-index: 1;
+      aspect-ratio: 0.776;
+      background-image: url("/marketing/hero-bag.webp");
+    }
+
+    /* The panel of the bag facing us, over what falls in behind it. */
+    &[data-thing="bag-front"] {
+      z-index: 2;
+      aspect-ratio: 0.776;
+      background-image: url("/marketing/hero-bag.webp");
+      clip-path: polygon(
+        0 30%,
+        15% 32%,
+        19.6% 35%,
+        100% 27%,
+        100% 100%,
+        0 100%
+      );
+      filter: none;
+
+      @variant dark {
+        filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg);
+      }
+    }
+
+    &[data-thing="xylophone"] {
+      aspect-ratio: 1.887;
+      background-image: url("/marketing/hero-xylophone.webp");
+    }
+
+    /* What changes as they work on it. */
+    &::before {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* Its front board lies over the hand that reaches in. */
+    &[data-thing="crate"],
+    &[data-thing="crate-front"] {
+      aspect-ratio: 1.456;
+      background-image: url("/marketing/hero-crate.webp");
+    }
+
+    &[data-thing="crate-front"] {
+      z-index: 3;
+      background-image: url("/marketing/hero-crate-front.webp");
+      filter: none;
+
+      @variant dark {
+        filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg);
+      }
+    }
+
+    &[data-thing="abacus"] {
+      z-index: 1;
+      aspect-ratio: 0.909;
+
+      &::before {
+        content: "";
+        background: url("/marketing/hero-abacus.webp") 0 0 / 200% 100%;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: hero-beads 2.4s var(--late) step-end infinite;
+        }
+      }
+    }
+
+    &[data-thing="canvas"] {
+      aspect-ratio: 1.802;
+
+      &::before {
+        content: "";
+        background: url("/marketing/hero-canvas.webp") 50% 0 / 300% 100%;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: hero-picture 7.2s var(--late) step-end infinite;
+        }
+      }
+    }
+
+    /* The mark a stamp leaves on it. */
+    &[data-thing="letter"] {
+      aspect-ratio: 2.533;
+      background-image: url("/marketing/hero-envelope.webp");
+
+      &::after {
+        content: "";
+        position: absolute;
+        left: 40%;
+        top: 40%;
+        width: 27%;
+        aspect-ratio: 2.299;
+        background: url("/marketing/hero-stamp-mark.webp") 0 0 / 100% 100%;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: hero-stamped 1.8s var(--late) infinite;
+        }
+      }
+    }
+  }
+
+  /*
+   * What an agent on the main line holds. It lies on the belt beside them; as they reach for it and put
+   * their arms up it goes along, from hand to hand of the same poses.
+   */
+  .hero-agent-body[data-held] {
+    background-image: none;
+
+    --arms: url("/marketing/hero-arms-day.webp");
+
+    @variant dark {
+      --arms: url("/marketing/hero-arms-night.webp");
+    }
+
+    /*
+     * The hands, over the belt: the same poses, only the arms. What they hold is between the two, so the far
+     * arm goes under it and the near one over it.
+     */
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--arms) 0 0 / 1000% 100% no-repeat;
+      background-position: inherit;
+    }
+
+    &::before {
+      clip-path: inset(0 0 0 68%);
+    }
+
+    &::after {
+      clip-path: inset(0 32% 0 0);
+    }
+
+    /* Over the stone too, so only the near one. */
+    .hero-hands [data-works] > &::before {
+      content: none;
+    }
+
+    & > :is(.hero-thing, .hero-notes) {
+      left: 51.519%;
+      top: 98.855%;
+      width: calc(var(--size) * var(--tall));
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
+
+      @media (prefers-reduced-motion: no-preference) {
+        [data-seat] & {
+          animation: hero-take-up var(--hold) var(--pick);
+        }
+
+        /* What lies on the belt stays there while its agent jumps. */
+        .hero-works[data-closing] & {
+          animation: hero-stay 1.7s var(--go);
+        }
+
+        .hero-works[data-by="line"]:not([data-closing])
+          .hero-agent[data-brings]
+          & {
+          animation:
+            hero-stash calc(var(--lead) * 0.3) both,
+            hero-unstash 0.6s calc(var(--land) + 0.2s) forwards;
+        }
+      }
+    }
+  }
+
+  /*
+   * The arms of someone at work, each turning about its own shoulder: writing, typing, stamping, or sorting one
+   * pile into another. Without motion they stand still, tool in hand. They go when the whole body takes a pose.
+   */
+  .hero-arms {
+    position: absolute;
+    inset: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      [data-seat] & {
+        animation: hero-off var(--hold) var(--pick) step-end;
+      }
+
+      .hero-works[data-closing] .hero-agent:not([data-calm]) & {
+        animation: hero-off-again 1.7s var(--go) step-end;
+      }
+
+      .hero-works[data-by="line"]:not([data-closing])
+        .hero-agent[data-brings]
+        & {
+        animation: hero-gone calc(var(--land) + 0.5s) step-end;
+      }
+    }
+  }
+
+  /* The notes a xylophone gives off, over everything there: nothing round them has an edge to cut them at. */
+  .hero-notes {
+    --note: url("/marketing/hero-note.webp");
+
+    position: absolute;
+    z-index: 3;
+    aspect-ratio: 1.887;
+    transition: opacity 0.3s;
+
+    @variant dark {
+      --note: url("/marketing/hero-note-night.webp");
+    }
+
+    &[data-shift="stow"] {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -2% auto auto 66%;
+        width: 15%;
+        aspect-ratio: 0.86;
+        background: var(--note) 0 0 / 100% 100%;
+        opacity: 0;
+        animation: hero-note 2.4s var(--late) linear infinite;
+      }
+
+      &::after {
+        left: 88%;
+        animation-delay: calc(var(--late) - 1.2s);
+      }
+    }
+  }
+
+  .hero-arm {
+    --work: url("/marketing/hero-work-day.webp");
+
+    position: absolute;
+    inset: 0;
+    background: var(--work) 14.286% 0 / 800% 100% no-repeat;
+    transform-origin: 42.4% 38.2%;
+
+    @variant dark {
+      --work: url("/marketing/hero-work-night.webp");
+    }
+
+    &[data-arm="far"] {
+      background-position: 0 0;
+      transform-origin: 71.9% 38.2%;
+    }
+  }
+
+  /* The apple let go over the bag: with the arms, since it is theirs until it is behind the bag's front. */
+  .hero-drop {
+    position: absolute;
+    z-index: 1;
+    left: 77.2%;
+    top: 27.4%;
+    width: 10.7%;
+    aspect-ratio: 0.943;
+    background: url("/marketing/hero-apple.webp") 0 0 / 100% 100%;
+    opacity: 0;
+
+    @variant dark {
+      filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: hero-drop 3.2s var(--late) infinite;
+    }
+  }
+
+  .hero-agent {
+    --late: calc(var(--x) * -0.77s);
+  }
+
+  /* Changing jobs: the old work goes down behind the belt, hands with it, and the new comes up. */
+  .hero-arms[data-shift],
+  .hero-thing[data-shift] {
+    --late: 0s;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-works .hero-arms[data-job][data-shift="stow"] .hero-arm {
+      animation: hero-reach-down 0.42s ease-in both;
+    }
+
+    .hero-works .hero-arms[data-job][data-shift="fetch"] .hero-arm {
+      animation: hero-reach-up 0.5s var(--ease-out) both;
+    }
+
+    /* The arms start on new work once they are up, so what changes as they work waits for them. */
+    .hero-works
+      :is(.hero-thing, .hero-notes):is(
+        [data-shift="stow"],
+        [data-shift="fetch"]
+      )::before,
+    .hero-works
+      :is(.hero-thing, .hero-notes):is(
+        [data-shift="stow"],
+        [data-shift="fetch"]
+      )::after,
+    .hero-works
+      .hero-arms:is([data-shift="stow"], [data-shift="fetch"])
+      .hero-drop {
+      animation: none;
+    }
+
+    /* At rest nothing has a part to play on the belt, so what is new there keeps still. */
+    .hero-works[data-rest] .hero-agent-body > .hero-thing {
+      animation: none;
+    }
+
+    .hero-works:not([data-closing])
+      .hero-agent-body[data-held]
+      > .hero-thing[data-shift="stow"] {
+      animation: hero-stash 0.42s both;
+    }
+
+    .hero-works:not([data-closing])
+      .hero-agent-body[data-held]
+      > .hero-thing[data-shift="fetch"] {
+      animation: hero-unstash 0.5s both;
+    }
+  }
+
+  @keyframes hero-reach-down {
+    from {
+      rotate: var(--from, 0deg);
+    }
+
+    to {
+      rotate: 12deg;
+    }
+  }
+
+  @keyframes hero-reach-up {
+    from {
+      rotate: 12deg;
+    }
+  }
+
+  .hero-arms[data-job="write"] .hero-arm[data-arm="near"] {
+    background-position: 28.571% 0;
+    rotate: -14deg;
+  }
+
+  .hero-arms[data-job="type"] .hero-arm {
+    rotate: -6deg;
+
+    &[data-arm="near"] {
+      rotate: -32deg;
+    }
+  }
+
+  .hero-arms[data-job="stamp"] .hero-arm {
+    rotate: 2deg;
+
+    &[data-arm="near"] {
+      background-position: 42.857% 0;
+      rotate: -38deg;
+    }
+  }
+
+  .hero-arms[data-job="sort"] .hero-arm[data-arm="far"] {
+    rotate: -6deg;
+  }
+
+  .hero-arms[data-job="shop"] .hero-arm {
+    rotate: -14deg;
+
+    &[data-arm="near"] {
+      z-index: 2;
+      background-position: 71.429% 0;
+      rotate: -34deg;
+    }
+  }
+
+  /* Empty-handed, and on the way to the crate. */
+  .hero-arms[data-job="shop"][data-shift="fetch"] .hero-arm[data-arm="near"] {
+    background-position: 14.286% 0;
+    rotate: 3deg;
+  }
+
+  .hero-arms[data-job="books"] .hero-arm {
+    rotate: -14deg;
+
+    &[data-arm="near"] {
+      z-index: 2;
+    }
+  }
+
+  .hero-arms[data-job="paint"] .hero-arm {
+    rotate: -20deg;
+
+    &[data-arm="near"] {
+      background-position: 85.714% 0;
+      rotate: -14deg;
+    }
+  }
+
+  .hero-arms[data-job="music"] .hero-arm {
+    rotate: -26deg;
+
+    &[data-arm="near"] {
+      background-position: 100% 0;
+      rotate: -14deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-arms[data-job="write"] .hero-arm[data-arm="near"] {
+      animation: hero-write 2.4s var(--late) linear infinite;
+    }
+
+    .hero-arms[data-job="type"] .hero-arm {
+      animation: hero-type-far 1.6s var(--late) ease-in-out infinite;
+
+      &[data-arm="near"] {
+        animation-name: hero-type-near;
+      }
+    }
+
+    .hero-arms[data-job="stamp"] .hero-arm[data-arm="near"] {
+      animation: hero-stamp 1.8s var(--late) ease-in-out infinite;
+    }
+
+    .hero-arms[data-job="sort"] .hero-arm {
+      animation: hero-pat 2s var(--late) ease-in-out infinite;
+
+      &[data-arm="near"] {
+        animation:
+          hero-sort 2s var(--late) ease-in-out infinite,
+          hero-letter 2s var(--late) step-end infinite;
+      }
+    }
+
+    .hero-arms[data-job="shop"] .hero-arm[data-arm="near"] {
+      animation:
+        hero-shop 3.2s var(--late) ease-in-out infinite,
+        hero-shop-hand 3.2s var(--late) step-end infinite;
+    }
+
+    .hero-arms[data-job="books"] .hero-arm[data-arm="near"] {
+      animation: hero-count 2.4s var(--late) ease-in-out infinite;
+    }
+
+    .hero-arms[data-job="paint"] .hero-arm[data-arm="near"] {
+      animation: hero-paint 2.4s var(--late) ease-in-out infinite;
+    }
+
+    .hero-arms[data-job="music"] .hero-arm {
+      animation: hero-play-far 1.2s var(--late) ease-in-out infinite;
+
+      &[data-arm="near"] {
+        animation: hero-play 2.4s var(--late) ease-in-out infinite;
+      }
+    }
+  }
+
+  @keyframes hero-off {
+    0% {
+      visibility: hidden;
+    }
+
+    93%,
+    100% {
+      visibility: visible;
+    }
+  }
+
+  /* By another name, since an animation that keeps its name does not start over. */
+  @keyframes hero-off-again {
+    0% {
+      visibility: hidden;
+    }
+
+    93%,
+    100% {
+      visibility: visible;
+    }
+  }
+
+  @keyframes hero-gone {
+    from,
+    to {
+      visibility: hidden;
+    }
+  }
+
+  /* Along the line in small strokes, and back to the start of the next. */
+  @keyframes hero-write {
+    0% {
+      rotate: -9deg;
+      translate: 0 0;
+    }
+
+    5.714% {
+      rotate: -8.214deg;
+      translate: 0 0;
+    }
+
+    11.43% {
+      rotate: -11.93deg;
+      translate: 0 0;
+    }
+
+    17.14% {
+      rotate: -9.643deg;
+      translate: 0 0;
+    }
+
+    22.86% {
+      rotate: -13.36deg;
+      translate: 0 0;
+    }
+
+    28.57% {
+      rotate: -11.07deg;
+      translate: 0 0;
+    }
+
+    34.29% {
+      rotate: -14.79deg;
+      translate: 0 0;
+    }
+
+    40% {
+      rotate: -12.5deg;
+      translate: 0 0;
+    }
+
+    45.71% {
+      rotate: -16.21deg;
+      translate: 0 0;
+    }
+
+    51.43% {
+      rotate: -13.93deg;
+      translate: 0 0;
+    }
+
+    57.14% {
+      rotate: -17.64deg;
+      translate: 0 0;
+    }
+
+    62.86% {
+      rotate: -15.36deg;
+      translate: 0 0;
+    }
+
+    68.57% {
+      rotate: -19.07deg;
+      translate: 0 0;
+    }
+
+    74.29% {
+      rotate: -16.79deg;
+      translate: 0 0;
+    }
+
+    80% {
+      rotate: -19deg;
+      translate: 0 0;
+    }
+
+    90% {
+      rotate: -14deg;
+      translate: 0 -1.6%;
+    }
+
+    100% {
+      rotate: -9deg;
+      translate: 0 0;
+    }
+  }
+
+  /* The hands take turns, two taps each. */
+  @keyframes hero-type-near {
+    0%,
+    25%,
+    50%,
+    100% {
+      rotate: -24deg;
+    }
+
+    12%,
+    37% {
+      rotate: -41deg;
+    }
+  }
+
+  @keyframes hero-type-far {
+    0%,
+    50%,
+    75%,
+    100% {
+      rotate: 2deg;
+    }
+
+    62%,
+    87% {
+      rotate: -15deg;
+    }
+  }
+
+  @keyframes hero-stamp {
+    0% {
+      rotate: -38deg;
+    }
+
+    30%,
+    50% {
+      rotate: -58deg;
+      animation-timing-function: ease-in;
+    }
+
+    60%,
+    100% {
+      rotate: -38deg;
+    }
+  }
+
+  @keyframes hero-stamped {
+    0%,
+    34% {
+      opacity: 1;
+    }
+
+    46%,
+    59% {
+      opacity: 0;
+    }
+
+    60%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* A letter from one pile to the other, and back with an empty hand. */
+  @keyframes hero-sort {
+    0%,
+    10% {
+      rotate: 2deg;
+      translate: 0 0;
+    }
+
+    30% {
+      rotate: -15deg;
+      translate: 0 -2.6%;
+    }
+
+    50%,
+    60% {
+      rotate: -32deg;
+      translate: 0 -1.7%;
+    }
+
+    95%,
+    100% {
+      rotate: 2deg;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes hero-letter {
+    0%,
+    55%,
+    100% {
+      background-position: 14.286% 0;
+    }
+
+    5% {
+      background-position: 57.143% 0;
+    }
+  }
+
+  /* An apple out of the crate, up over the bag, let go there, and back into the crate for the next. */
+  @keyframes hero-shop {
+    0%,
+    8%,
+    100% {
+      rotate: 3deg;
+      translate: 0 1.5%;
+    }
+
+    18% {
+      rotate: -10deg;
+      translate: 0 -5%;
+    }
+
+    42%,
+    52% {
+      rotate: -72deg;
+      translate: 0 0;
+    }
+
+    60% {
+      rotate: -78deg;
+      translate: 0 -1.5%;
+    }
+
+    88% {
+      rotate: -10deg;
+      translate: 0 -5%;
+    }
+  }
+
+  /* The hand fills and empties where nobody sees it fill: down in the crate. */
+  @keyframes hero-shop-hand {
+    0%,
+    50%,
+    100% {
+      background-position: 14.286% 0;
+    }
+
+    14% {
+      background-position: 71.429% 0;
+    }
+  }
+
+  @keyframes hero-drop {
+    0%,
+    49.9% {
+      opacity: 0;
+    }
+
+    50% {
+      opacity: 1;
+      transform: rotate(-72deg);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+    }
+
+    62% {
+      opacity: 1;
+      transform: translate(20%, 255%) rotate(-30deg);
+    }
+
+    62.1%,
+    100% {
+      opacity: 0;
+      transform: translate(20%, 255%) rotate(-30deg);
+    }
+  }
+
+  /* Beads pushed along, and back. */
+  @keyframes hero-count {
+    0%,
+    85%,
+    100% {
+      rotate: -12deg;
+    }
+
+    35%,
+    50% {
+      rotate: -32deg;
+    }
+  }
+
+  @keyframes hero-beads {
+    0%,
+    70%,
+    100% {
+      background-position: 0 0;
+    }
+
+    20% {
+      background-position: 100% 0;
+    }
+  }
+
+  @keyframes hero-paint {
+    0%,
+    100% {
+      rotate: -6deg;
+    }
+
+    17% {
+      rotate: -3deg;
+    }
+
+    33% {
+      rotate: -12deg;
+    }
+
+    50% {
+      rotate: -15deg;
+    }
+
+    67% {
+      rotate: -22deg;
+    }
+
+    83% {
+      rotate: -13deg;
+    }
+  }
+
+  /* The picture gets on: begun, half done, done, and a fresh one. */
+  @keyframes hero-picture {
+    0%,
+    100% {
+      background-position: 0 0;
+    }
+
+    33.333% {
+      background-position: 50% 0;
+    }
+
+    66.667% {
+      background-position: 100% 0;
+    }
+  }
+
+  @keyframes hero-play {
+    0%,
+    100% {
+      rotate: -11deg;
+      translate: 0 0;
+    }
+
+    25% {
+      rotate: -19deg;
+      translate: 0 0;
+    }
+
+    50% {
+      rotate: -14deg;
+      translate: 0 0;
+    }
+
+    75% {
+      rotate: -23deg;
+      translate: 0 0;
+    }
+
+    12%,
+    37%,
+    62%,
+    87% {
+      rotate: -20deg;
+      translate: 0 -3.25%;
+    }
+  }
+
+  @keyframes hero-play-far {
+    50% {
+      rotate: -29deg;
+    }
+  }
+
+  @keyframes hero-note {
+    0% {
+      opacity: 0;
+      transform: none;
+    }
+
+    20%,
+    60% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate(30%, -355%) rotate(14deg);
+    }
+  }
+
+  @keyframes hero-pat {
+    0%,
+    40%,
+    70%,
+    100% {
+      rotate: -6deg;
+    }
+
+    55% {
+      rotate: -14deg;
+    }
+  }
+
+  @keyframes hero-take-up {
+    0%,
+    100% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
+    }
+
+    9%,
+    91% {
+      translate: calc(0.2 * var(--tall) - 50%) calc(-0.47 * var(--tall) - 100%);
+    }
+
+    19%,
+    82% {
+      translate: -50% calc((-0.93 - var(--lift, 0)) * var(--tall) - 100%);
+    }
+  }
+
+  /* Off the belt and tucked away behind it, and back again. */
+  @keyframes hero-stay {
+    0%,
+    10% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+    }
+
+    27% {
+      transform: translateY(calc(0.16 * var(--hop, 1) * var(--tall)));
+      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+    }
+
+    43% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+    }
+
+    57% {
+      transform: translateY(calc(0.085 * var(--hop, 1) * var(--tall)));
+      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+    }
+
+    71%,
+    100% {
+      transform: none;
+    }
+  }
+
+  /* Tucked away behind the belt while their hands are full, and out again. */
+  @keyframes hero-stash {
+    20% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc((var(--y) - 0.16) * var(--tall) - 100%);
+      clip-path: inset(-20% -20% -20%);
+      animation-timing-function: ease-in;
+    }
+
+    100% {
+      translate: calc((var(--x) - 0.24) * var(--tall) - 50%)
+        calc((var(--y) + 0.02) * var(--tall));
+      clip-path: inset(-20% -20% 100%);
+    }
+  }
+
+  @keyframes hero-unstash {
+    0% {
+      translate: calc((var(--x) - 0.24) * var(--tall) - 50%)
+        calc((var(--y) + 0.02) * var(--tall));
+      clip-path: inset(-20% -20% 100%);
+    }
+
+    80% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc((var(--y) - 0.16) * var(--tall) - 100%);
+      clip-path: inset(-20% -20% -20%);
+    }
+
+    100% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
+      clip-path: inset(-20% -20% -20%);
+    }
+  }
+
+  /* The person at the desk: at work, and with a thumb up for whoever asked. */
+  .hero-desk {
+    --set: url("/marketing/hero-desk-day.webp");
+
+    position: absolute;
+    left: 82.3cqw;
+    top: 33.4cqw;
+    width: 15.6cqw;
+    aspect-ratio: 1848 / 1522;
+    translate: 0 -100%;
+
+    @variant dark {
+      --set: url("/marketing/hero-desk-night.webp");
+    }
+
+    @media (width < 48rem) {
+      left: 72.6cqw;
+      top: 57cqw;
+      width: 26cqw;
+    }
+
+    /* Its shadow on the hill, and by night the lamp's light around it. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 80% -3% -7%;
+      background:
+        radial-gradient(
+          14% 13% at 26% 40%,
+          oklch(20% 0.1 290 / 0.9),
+          transparent
+        ),
+        radial-gradient(
+          19% 14% at 57% 65%,
+          oklch(20% 0.1 290 / 0.95),
+          transparent
+        ),
+        radial-gradient(
+          11% 10% at 86% 42%,
+          oklch(20% 0.1 290 / 0.8),
+          transparent
+        ),
+        radial-gradient(
+          50% 42% at 52% 50%,
+          oklch(28% 0.12 288 / 0.7),
+          transparent
+        );
+    }
+
+    /* The desk itself, its feet down in the grass. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--set) 0 0 / 200% 100% no-repeat;
+      mask: url("/marketing/hero-desk-grass.svg") 0 0 / 100% 100%;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-works[data-closing] &::after {
+        animation: hero-thumb 1.7s 0.2s step-end;
+      }
+    }
+  }
+
+  .hero-desk-light {
+    display: none;
+
+    @variant dark {
+      display: block;
+      position: absolute;
+      left: 80cqw;
+      top: 20cqw;
+      width: 20cqw;
+      height: 17cqw;
+      background: radial-gradient(
+        closest-side,
+        oklch(80% 0.14 65 / 0.34),
+        oklch(72% 0.14 55 / 0.12) 55%,
+        transparent
+      );
+    }
+
+    @media (width < 48rem) {
+      left: 70cqw;
+      top: 33cqw;
+      width: 34cqw;
+      height: 30cqw;
+    }
+  }
+
+  @keyframes hero-thumb {
+    0% {
+      background-position: 100% 0;
+    }
+
+    100% {
+      background-position: 0 0;
+    }
+  }
+
+  /*
+   * What needs a person: a glowing stone. It is placed by the point it touches, so it sits in a pair of hands, on
+   * the belt or on the desk at any size. Finished, it is on the desk.
+   */
+  .hero-stone-room {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+
+    /* While it comes up from behind the belt, the belt's far edge hides the rest of it. */
+    --behind: polygon(0 0, 100% 0, 100% 49.5%, 78.75% 49.5%, 0 88.2%);
+
+    @media (width < 48rem) {
+      --behind: polygon(
+        0 0,
+        100% 0,
+        100% 36.8%,
+        70% 36.8%,
+        20.6% 82.3%,
+        0 100%
+      );
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-works[data-by="line"]:not([data-closing]) & {
+        animation: hero-behind calc(var(--lead) * 0.52) step-end;
+      }
+    }
+  }
+
+  @keyframes hero-behind {
+    from,
+    to {
+      clip-path: var(--behind);
+    }
+  }
+
+  .hero-stone,
+  .hero-stone-shade {
+    /* The hands at the foot, the line's two ends, the top of the hop, and the desk: measured on each picture. */
+    --stone: 4.4cqw;
+    --hold-x: 9.43cqw;
+    --hold-y: 48.84cqw;
+    --foot: 15.6cqw 45.5cqw;
+    --head: 80.3cqw 27.45cqw;
+    --edge: 82.5cqw 26.95cqw;
+    --rest: 86cqw 27.15cqw;
+    --near: 1;
+    --far: 0.86;
+    /* How the belt and the desk lie under it. */
+    --belt-lies: -13deg;
+    --desk-lies: 1deg;
+    /* Where the one who brings it stands, holds it up, and puts it down. */
+    --low: var(--low-wide);
+    --over: var(--over-wide);
+    --set: var(--set-wide, var(--foot));
+
+    @media (width < 48rem) {
+      --stone: 9.4cqw;
+      --hold-x: 19.6cqw;
+      --hold-y: 109.96cqw;
+      --foot: 28cqw 104cqw;
+      --head: 72.8cqw 51.2cqw;
+      --edge: 74.4cqw 46.2cqw;
+      --rest: 78.6cqw 46.9cqw;
+      --near: 1.25;
+      --far: 0.7;
+      --belt-lies: 2deg;
+      --desk-lies: 1deg;
+      --low: var(--low-phone);
+      --over: var(--over-phone);
+      --set: var(--set-phone, var(--foot));
+    }
+
+    --size-here: calc(var(--near) + (var(--far) - var(--near)) * var(--by));
+  }
+
+  .hero-stone {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--stone);
+    height: var(--stone);
+    margin: calc(var(--stone) * -0.97) 0 0 calc(var(--stone) * -0.5);
+    translate: var(--rest);
+    scale: var(--far);
+    transform-origin: 50% 97%;
+
+    & .art {
+      position: relative;
+      width: 100%;
+      height: auto;
+    }
+
+    &::after,
+    & .hero-stone-glow {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    & .hero-stone-glow {
+      z-index: -1;
+      inset: -55%;
+      background: radial-gradient(
+        closest-side,
+        oklch(78% 0.18 58 / 0.78),
+        oklch(78% 0.17 60 / 0.24) 60%,
+        transparent
+      );
+    }
+
+    /* The light on it stays where the light is, however it turns. */
+    &::after {
+      inset: 0.5%;
+      background:
+        radial-gradient(
+          circle at 32% 24%,
+          oklch(96% 0.08 90 / 0.6),
+          transparent 38%
+        ),
+        radial-gradient(
+          circle at 40% 34%,
+          transparent 46%,
+          oklch(34% 0.13 330 / 0.6) 92%
+        );
+    }
+
+    /* The belt carries it, so it only turns over a little on the way. */
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-works:not([data-closing]) & {
+        animation:
+          hero-walked var(--lead) both,
+          hero-ride var(--trip) var(--lead) linear forwards,
+          hero-hop 0.4s calc(var(--lead) + var(--trip)) forwards;
+
+        [data-by="line"] & .hero-stone-glow {
+          animation: hero-kindle calc(var(--lead) * 0.56) both;
+        }
+
+        & .art {
+          animation:
+            hero-turn-over var(--trip) var(--lead) ease-in-out both,
+            hero-settle 0.5s calc(var(--lead) + var(--trip)) var(--ease-out)
+              forwards;
+        }
+      }
+
+      .hero-works[data-by="line"]:not([data-closing]) & {
+        animation-name: hero-lifted, hero-ride, hero-hop;
+      }
+    }
+
+    /* Answered: it comes apart where it lies (teleport.ts). What is drawn is the dust; the stone itself is gone. */
+    [data-closing] & {
+      & .hero-stone-glow {
+        animation: hero-flare 1.3s both;
+      }
+    }
+
+    &[data-gone]::after,
+    &[data-gone] .art {
+      visibility: hidden;
+    }
+
+    &[data-gone="soft"] .art {
+      visibility: visible;
+      animation: hero-thin 0.9s ease-in both;
+    }
+  }
+
+  /*
+   * Its light on whatever is under it, and the dark where it touches. It lies on the belt or the desk, not on the
+   * stone: held up, it is wide and faint on the spot the stone will come down to.
+   */
+  .hero-stone-shade {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: calc(var(--stone) * 1.7);
+    height: calc(var(--stone) * 0.36);
+    margin: calc(var(--stone) * -0.15) 0 0 calc(var(--stone) * -0.85);
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        32% 38% at 50% 50%,
+        oklch(17% 0.1 295),
+        oklch(20% 0.1 295 / 0.65) 50%,
+        transparent
+      ),
+      radial-gradient(closest-side, oklch(80% 0.17 62 / 0.9), transparent);
+    translate: var(--rest);
+    rotate: var(--desk-lies);
+    scale: var(--far);
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-works:not([data-closing]) & {
+        animation:
+          hero-shade-down var(--lead) both,
+          hero-shade-ride var(--trip) var(--lead) linear forwards,
+          hero-shade-hop 0.4s calc(var(--lead) + var(--trip)) forwards;
+      }
+
+      .hero-works[data-by="line"]:not([data-closing]) & {
+        animation-name: hero-shade-under, hero-shade-ride, hero-shade-hop;
+      }
+    }
+
+    /* Answered: it goes with the stone. */
+    [data-closing] & {
+      animation: hero-shade-gone 1.5s both;
+    }
+  }
+
+  /* The answer, on its way down the belt to the one who asked. */
+  .hero-spark {
+    --off: 86cqw 25.6cqw;
+    /* The near side of the belt, clear of what lies on it. */
+    --lane: 80.3cqw 28.3cqw;
+    --aside: 0.75cqw;
+    --home: var(--set-wide, 15.6cqw 45.5cqw);
+    --mote: calc(0.4cqw + 0.17cqw * mod(var(--n) * 5, 6));
+
+    position: absolute;
+    left: 0;
+    top: calc(-0.1cqw * mod(var(--n) * 3, 7));
+    width: calc(var(--mote) * 5);
+    height: var(--mote);
+    margin: calc(var(--mote) * -0.5) 0 0 calc(var(--mote) * -0.5);
+    border-radius: 999px;
+    background:
+      radial-gradient(
+          closest-side,
+          oklch(98% 0.08 95) 18%,
+          oklch(82% 0.17 66 / 0.9) 46%,
+          transparent
+        )
+        0 0 / var(--mote) 100% no-repeat,
+      radial-gradient(
+        ellipse 88% 34% at 10% 50%,
+        oklch(77% 0.18 57 / 0.95),
+        oklch(76% 0.18 52 / 0.4) 45%,
+        transparent
+      );
+    transform-origin: calc(var(--mote) * 0.5) 50%;
+    rotate: -14.8deg;
+    opacity: 0;
+    animation: hero-homeward 0.9s
+      calc(0.42s + 0.05s * var(--n) + 0.03s * mod(var(--n) * 7, 5)) ease-in;
+
+    /* One goes ahead of the rest. */
+    &[data-first] {
+      --mote: 1.9cqw;
+    }
+
+    @media (width < 48rem) {
+      --off: 78.6cqw 44cqw;
+      --lane: 74.6cqw 53cqw;
+      --aside: 2.2cqw;
+      --home: var(--set-phone, 28cqw 104cqw);
+      --mote: calc(1.4cqw + 0.4cqw * mod(var(--n) * 5, 6));
+      top: calc(-0.3cqw * mod(var(--n) * 3, 7));
+      rotate: -49.5deg;
+
+      &[data-first] {
+        --mote: 4.4cqw;
+      }
+    }
+  }
+
+  @keyframes hero-homeward {
+    0% {
+      translate: var(--off);
+      scale: 0.2 1;
+      opacity: 0;
+    }
+
+    16% {
+      translate: var(--lane);
+      scale: 0.6 1;
+      opacity: 1;
+      animation-timing-function: linear;
+    }
+
+    90% {
+      scale: 1;
+      opacity: 1;
+    }
+
+    100% {
+      translate: var(--home);
+      opacity: 0;
+    }
+  }
+
+  /* And lights up the place as it gets there. */
+  .hero-arrived {
+    --home: var(--set-wide, 8.6cqw 47.4cqw);
+    --round: 13cqw;
+
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--round);
+    height: var(--round);
+    margin: calc(var(--round) * -0.6) 0 0 calc(var(--round) * -0.5);
+    translate: var(--home);
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      oklch(88% 0.15 75 / 0.75),
+      oklch(78% 0.17 60 / 0.25) 55%,
+      transparent
+    );
+    opacity: 0;
+    animation: hero-arrive 0.9s 1.24s ease-out;
+
+    @media (width < 48rem) {
+      --home: var(--set-phone, 16.5cqw 107cqw);
+      --round: 34cqw;
+    }
+  }
+
+  @keyframes hero-arrive {
+    0% {
+      scale: 0.3;
+    }
+
+    25% {
+      opacity: 1;
+    }
+
+    100% {
+      scale: 1.1;
+    }
+  }
+
+  .hero-dust {
+    position: absolute;
+    max-width: none;
+  }
+
+  @keyframes hero-flare {
+    0% {
+      scale: 1;
+      opacity: 1;
+    }
+
+    30% {
+      scale: 1.45;
+      opacity: 1;
+    }
+
+    100% {
+      scale: 1.9 2.6;
+      opacity: 0;
+      translate: 0 -40%;
+    }
+  }
+
+  @keyframes hero-thin {
+    to {
+      opacity: 0;
+      filter: blur(0.5rem);
+      scale: 1.3;
+    }
+  }
+
+  /* In the arms of the one who walks in, then up onto the belt's end. */
+  @keyframes hero-walked {
+    0% {
+      translate: calc(var(--hold-x) + var(--walk)) var(--hold-y);
+      scale: var(--near);
+      animation-timing-function: linear;
+    }
+
+    78%,
+    84% {
+      translate: var(--hold-x) var(--hold-y);
+      scale: var(--near);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+    }
+
+    93% {
+      translate: calc(var(--hold-x) + 3.4cqw) calc(var(--hold-y) - 2.7cqw);
+      scale: var(--near);
+      animation-timing-function: ease-in;
+    }
+
+    100% {
+      translate: var(--foot);
+      scale: var(--near);
+    }
+  }
+
+  /* Up from behind the belt, over the head of the one who brings it, and down before them. */
+  @keyframes hero-lifted {
+    0%,
+    22% {
+      opacity: 0;
+    }
+
+    30% {
+      opacity: 1;
+    }
+
+    0%,
+    30% {
+      translate: var(--low);
+      scale: var(--size-here);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    }
+
+    52%,
+    68% {
+      translate: var(--over);
+      scale: var(--size-here);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+    }
+
+    90% {
+      translate: var(--set);
+      scale: calc(var(--size-here) * 1.05) calc(var(--size-here) * 0.93);
+    }
+
+    100% {
+      translate: var(--set);
+      scale: var(--size-here);
+    }
+  }
+
+  @keyframes hero-ride {
+    from {
+      translate: var(--set);
+      scale: var(--size-here);
+    }
+
+    to {
+      translate: var(--head);
+      scale: var(--far);
+    }
+  }
+
+  @keyframes hero-hop {
+    0% {
+      translate: var(--head);
+      scale: var(--far);
+      animation-timing-function: ease-out;
+    }
+
+    45% {
+      translate: var(--edge);
+      animation-timing-function: ease-in;
+    }
+
+    78% {
+      translate: var(--rest);
+      scale: var(--far);
+    }
+
+    88% {
+      translate: var(--rest);
+      scale: calc(var(--far) * 1.06) calc(var(--far) * 0.92);
+    }
+
+    100% {
+      translate: var(--rest);
+      scale: var(--far);
+    }
+  }
+
+  @keyframes hero-turn-over {
+    from {
+      rotate: -200deg;
+    }
+
+    to {
+      rotate: -70deg;
+    }
+  }
+
+  @keyframes hero-settle {
+    from {
+      rotate: -70deg;
+    }
+
+    to {
+      rotate: 0deg;
+    }
+  }
+
+  /* Its light comes up with it, so whoever ducks for it isn't lit through. */
+  @keyframes hero-kindle {
+    0%,
+    45% {
+      opacity: 0;
+    }
+  }
+
+  /* Carried up from the side: it has no shadow on the belt until it is over it. */
+  @keyframes hero-shade-down {
+    0%,
+    88% {
+      opacity: 0;
+      scale: calc(var(--near) * 1.3);
+    }
+
+    0%,
+    100% {
+      translate: var(--foot);
+      rotate: var(--belt-lies);
+    }
+
+    100% {
+      opacity: 1;
+      scale: var(--near);
+    }
+  }
+
+  /* Held up over the belt: wide and faint under it, and dark as it comes down. */
+  @keyframes hero-shade-under {
+    0%,
+    34% {
+      opacity: 0;
+      scale: calc(var(--size-here) * 1.45);
+    }
+
+    52%,
+    68% {
+      opacity: 0.34;
+      scale: calc(var(--size-here) * 1.35);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+    }
+
+    90%,
+    100% {
+      opacity: 1;
+      scale: var(--size-here);
+    }
+
+    0%,
+    100% {
+      translate: var(--set);
+      rotate: var(--belt-lies);
+    }
+  }
+
+  @keyframes hero-shade-gone {
+    0%,
+    30% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hero-shade-ride {
+    from {
+      translate: var(--set);
+      rotate: var(--belt-lies);
+      scale: var(--size-here);
+    }
+
+    to {
+      translate: var(--head);
+      rotate: var(--belt-lies);
+      scale: var(--far);
+    }
+  }
+
+  /* Off the belt it fades behind the stone, and it is on the desk before the stone is. */
+  @keyframes hero-shade-hop {
+    0% {
+      opacity: 1;
+      translate: var(--head);
+      rotate: var(--belt-lies);
+      scale: var(--far);
+    }
+
+    30% {
+      opacity: 0;
+      translate: var(--head);
+      rotate: var(--belt-lies);
+      scale: calc(var(--far) * 1.25);
+      animation-timing-function: step-end;
+    }
+
+    45% {
+      opacity: 0;
+      translate: var(--rest);
+      rotate: var(--desk-lies);
+      scale: calc(var(--far) * 1.25);
+      animation-timing-function: ease-in;
+    }
+
+    78%,
+    100% {
+      opacity: 1;
+      translate: var(--rest);
+      rotate: var(--desk-lies);
+      scale: var(--far);
+    }
+  }
+
+  /* What the one who asked says back, over its head at the foot of the line. */
+  .hero-reply {
+    position: absolute;
+    --head-x: var(--say-x-wide, 7.93);
+    --head-y: var(--say-y-wide, 40.2);
+    --left: clamp(1cqw, var(--head-x) * 1cqw - 2.5rem, 99cqw - 14rem);
+
+    left: var(--left);
+    top: calc(var(--head-y) * 1cqw);
+    z-index: 2;
+    padding: 0.625rem 1.125rem;
+    border-radius: 1.25rem;
+    background: var(--color-panel);
+    color: var(--color-ink);
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 16px 32px -14px oklch(16% 0.09 287 / 0.55);
+    transform: translateY(-100%);
+    transform-origin: 1.75rem 110%;
+
+    @media (width < 48rem) {
+      --head-x: var(--say-x-phone, 15);
+      --head-y: var(--say-y-phone, 89.5);
+      --left: clamp(4cqw, var(--head-x) * 1cqw - 8.5rem, 50cqw);
+      padding: 0.5rem 0.875rem;
+      font-size: var(--text-sm);
+
+      /* Beside the one at the foot, over the end of the belt, where it hides nobody. */
+      [data-by="foot"] > & {
+        --left: 29cqw;
+        top: 111cqw;
+        transform-origin: 0 60%;
+
+        &::after {
+          left: -0.3125rem;
+          bottom: calc(50% - 0.4375rem);
+          border-radius: 0 0 0 0.25rem;
+        }
+      }
+    }
+
+    @variant dark {
+      background: var(--color-ink);
+      color: var(--color-paper);
+    }
+
+    /* Its tail points at whoever is speaking. */
+    &::after {
+      content: "";
+      position: absolute;
+      left: clamp(1rem, var(--head-x) * 1cqw - var(--left) - 0.4375rem, 12rem);
+      bottom: -0.375rem;
+      width: 0.875rem;
+      height: 0.875rem;
+      border-radius: 0 0 0.25rem;
+      background: inherit;
+      rotate: 45deg;
+    }
+
+    &:not([data-said]) {
+      visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      opacity: 0;
+
+      /* Gone before the next one starts, whoever that is. */
+      .hero-works[data-closing] & {
+        animation: hero-reply 1.6s 1.35s both;
+
+        /* A phone has no room by its head; the line over the desk says it. */
+        @media (width < 48rem) {
+          animation: none;
+        }
+      }
+    }
+  }
+
+  @keyframes hero-reply {
+    0% {
+      scale: 0;
+      animation-timing-function: var(--ease-out);
+    }
+
+    19%,
+    90% {
+      scale: 1;
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  /* What it carries: the question, opening from the desk once it lands. */
+  /*
+   * The time left before the hero goes with what the agent recommends: a line that fills the foot of that
+   * button. It is also the clock (hero-stage.tsx), so whatever holds the line holds the answer.
+   */
+  .hero-soon {
+    display: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      display: block;
+      position: absolute;
+      inset: auto 0 0;
+      height: 3px;
+      background: currentColor;
+      opacity: 0.6;
+      transform-origin: 0 50%;
+      animation: hero-soon 5s calc(var(--land) + 0.9s) linear both;
+
+      [data-paused] &,
+      .hero-works[data-away] ~ .hero-ask &,
+      .hero-ask:is(:focus-visible, :has(:focus-visible)) & {
+        animation-play-state: paused;
+      }
+    }
+  }
+
+  @keyframes hero-soon {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  .hero-ask {
+    position: relative;
+    z-index: 1;
+    margin: -5.5rem 1rem 1rem;
+    padding: 1.125rem 1.25rem;
+    border-radius: 1.25rem;
+    background: var(--color-panel);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.3),
+      0 24px 48px -20px oklch(16% 0.09 287 / 0.6);
+    transform-origin: 80% 100%;
+
+    @variant dark {
+      background: var(--color-raised);
+      outline: 1px solid oklch(100% 0 0 / 0.16);
+      outline-offset: -1px;
+    }
+
+    @media (width < 64rem) {
+      transform-origin: 80% 0;
+    }
+
+    @media (width >= 40rem) {
+      width: 24rem;
+      margin-left: auto;
+      margin-right: 3rem;
+    }
+
+    /* On a phone it stands in the sky over the desk, so the line under it stays in sight. */
+    @media (width < 48rem) {
+      position: absolute;
+      right: 1rem;
+      bottom: calc(var(--pic) - 34.5vw);
+      left: 1rem;
+      width: auto;
+      margin: 0;
+      padding: 0.875rem 1rem;
+      transform-origin: 82% 100%;
+
+      &::after {
+        content: "";
+        position: absolute;
+        right: calc(21.4vw - 1.5rem);
+        bottom: -0.4375rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 0 0 0.25rem;
+        background: inherit;
+        rotate: 45deg;
+      }
+    }
+
+    /* It stands over the stone, wherever the window's width puts that. */
+    @media (width >= 64rem) {
+      --from-edge: max(1.5rem, var(--wide) * 0.135 - 10rem);
+
+      position: absolute;
+      right: var(--from-edge);
+      /* On a short window it stops short of the bar. */
+      bottom: min(var(--pic) * 0.65 - var(--cut), var(--high) - 11rem);
+      margin: 0;
+    }
+
+    @media (width >= 64rem) {
+      &::after {
+        content: "";
+        position: absolute;
+        right: calc(var(--wide) * 0.135 - var(--from-edge) - 0.5rem);
+        bottom: -0.4375rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 0 0 0.25rem;
+        background: inherit;
+        rotate: 45deg;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: hero-ask-open 0.5s calc(var(--land) + 0.05s) var(--ease-out)
+        both;
+
+      &[data-closing] {
+        animation: hero-ask-close 0.2s var(--ease-in, ease-in) both;
+      }
+    }
+  }
+
+  /* What is left where the question was, while its answer goes out. */
+  .hero-receipt {
+    position: absolute;
+    z-index: 1;
+    right: 1rem;
+    bottom: 4.5rem;
+    left: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.75rem 1.25rem 0.75rem 1rem;
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    box-shadow: 0 16px 32px -16px oklch(16% 0.09 287 / 0.6);
+    animation: hero-receipt 2.75s 0.2s var(--ease-out) both;
+
+    @variant dark {
+      background: var(--color-raised);
+      outline: 1px solid oklch(100% 0 0 / 0.16);
+      outline-offset: -1px;
+    }
+
+    @media (width >= 64rem) {
+      right: max(1.5rem, var(--wide) * 0.135 - 10rem);
+      bottom: calc(var(--pic) * 0.65 - var(--cut));
+      left: auto;
+      margin: 0;
+    }
+
+    @media (width >= 64rem) {
+      --from-edge: max(1.5rem, var(--wide) * 0.135 - 10rem);
+
+      &::after {
+        content: "";
+        position: absolute;
+        right: calc(var(--wide) * 0.135 - var(--from-edge) - 0.5rem);
+        bottom: -0.375rem;
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: 0 0 0.25rem;
+        background: inherit;
+        rotate: 45deg;
+      }
+    }
+
+    @media (width < 48rem) {
+      bottom: calc(var(--pic) - 30vw);
+    }
+  }
+
+  /* On a phone it also says what the agent says back, once the answer has reached them. */
+  @media (width < 48rem) {
+    .hero-taken {
+      animation: hero-hush 0.25s 1.35s both;
+    }
+
+    .hero-told {
+      animation: hero-hush 0.25s 1.45s reverse both;
+    }
+  }
+
+  @keyframes hero-hush {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hero-receipt {
+    0% {
+      opacity: 0;
+      scale: 0.8;
+    }
+
+    8%,
+    88% {
+      opacity: 1;
+      scale: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hero-ask-close {
+    to {
+      visibility: hidden;
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+
+  @keyframes hero-ask-open {
+    from {
+      visibility: hidden;
+      opacity: 0;
+      scale: 0.5;
+    }
+  }
+
+  /* Over a night band the bar goes to night with it; its menus too. */
+  .night-surface,
+  .glass-bar[data-over-night] {
+    --color-paper: oklch(20.5% 0.092 285);
+    --color-panel: oklch(25% 0.09 286);
+    --color-raised: oklch(29% 0.09 286);
+    --color-fill: oklch(32% 0.09 286);
+    --color-ink: oklch(96% 0.01 80);
+    --color-ink-2: oklch(86% 0.03 300);
+    --color-muted: oklch(78% 0.04 300);
+    --color-rule: oklch(100% 0 0 / 0.16);
+    --color-accent-tint: oklch(34% 0.1 286);
+    --color-accent-ink: oklch(86% 0.07 285);
+    --color-glass-rim: oklch(100% 0 0 / 0.08);
+  }
+
+  .night-surface {
+    color: var(--color-ink);
+  }
+
+  /* The closing hill darkens into the footer's own night, so the one runs on into the other. */
+  .into-footer {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    height: clamp(5rem, 16vw, 18rem);
+    background: linear-gradient(transparent, oklch(20.5% 0.092 285));
+  }
+
+  /* The hill goes on under the hero and thins into the page; the words start where it is nearly gone. */
+  .ledge {
+    --fall: 9rem;
+    --dawn: oklch(88% 0.075 312);
+
+    @variant dark {
+      --dawn: var(--color-paper);
+    }
+
+    padding-top: calc(var(--fall) * 0.8);
+    background: linear-gradient(
+        in oklab,
+        var(--meadow),
+        color-mix(in oklab, var(--meadow) 90%, var(--color-paper)) 14%,
+        color-mix(in oklab, var(--meadow) 56%, var(--dawn)) 36%,
+        color-mix(in oklab, var(--meadow) 18%, var(--dawn)) 60%,
+        color-mix(in oklab, var(--dawn) 45%, var(--color-paper)) 82%,
+        var(--color-paper)
+      )
+      0 0 / 100% var(--fall) no-repeat;
+
+    @media (width >= 64rem) {
+      --fall: 17rem;
+    }
+  }
+
+  /* The homepage's own night: the dark appearance takes the pictures' violet, so the two are one. */
+  .fleet-page {
+    background: var(--color-paper);
+
+    [data-theme="dusk"] & {
+      @variant dark {
+        --color-paper: oklch(16.5% 0.05 285);
+        --color-panel: oklch(21% 0.056 285);
+        --color-fill: oklch(27.5% 0.06 285);
+        --color-raised: oklch(33% 0.065 285);
+        --color-rule: oklch(31% 0.055 285);
+        --color-ink-2: oklch(84% 0.03 295);
+        --color-muted: oklch(74% 0.035 295);
+      }
+    }
+  }
+
+  /* The fleet's page of the page: the hill's light comes up through it and goes again, with no seam. */
+  .fleet-wash {
+    --wash: oklch(91% 0.036 300);
+
+    background: linear-gradient(transparent, var(--wash) 38% 72%, transparent);
+
+    @variant dark {
+      --wash: oklch(22% 0.085 286);
+    }
+  }
+
+  /* What passes behind the bar never shows through as words. */
+  .glass-bar {
+    --color-glass: color-mix(in oklab, var(--color-paper) 97%, transparent);
+  }
+
+  .glass-bar::before {
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+
+  .glass-bar::after {
+    display: none;
+  }
+
+  /* The app's own screen, on a hill at night, so it reads as a thing held up and not as more page. */
+  .screen-stage {
+    /* A phone has no room for a frame around a frame. */
+    @media (width >= 40rem) {
+      padding: clamp(0.75rem, 4.5vw, 3.75rem);
+      border-radius: clamp(1.5rem, 3vw, 2.75rem);
+      background:
+        radial-gradient(
+          90% 60% at 62% 118%,
+          oklch(50% 0.13 292) 60%,
+          transparent 60.4%
+        ),
+        linear-gradient(oklch(24% 0.1 286), oklch(36% 0.12 292));
+    }
+  }
+
+  /* The app itself, held up as a pane. */
+  .screen-frame {
+    overflow: hidden;
+    border-radius: clamp(1rem, 1.6vw, 1.5rem);
+    box-shadow:
+      0 0 0 1px var(--color-rule),
+      0 2px 6px oklch(14% 0.07 287 / 0.08),
+      0 40px 70px -36px oklch(20% 0.09 287 / 0.5);
+  }
+
+  /* A step's figure, on a small night of its own. */
+  .step-tile {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    height: clamp(7rem, 18vw, 15rem);
+    border-radius: clamp(1.25rem, 2.4vw, 2rem);
+    background:
+      radial-gradient(
+        120% 90% at 50% 112%,
+        oklch(52% 0.13 292) 42%,
+        transparent 43%
+      ),
+      linear-gradient(oklch(24% 0.1 286), oklch(38% 0.12 292));
+
+    & .art {
+      margin-bottom: 7%;
+    }
+
+    @media (width >= 48rem) {
+      position: relative;
+      overflow: visible;
+      height: clamp(13rem, 21vw, 17rem);
+
+      & .art {
+        margin-bottom: 4.5rem;
+        height: 68%;
+      }
+    }
+  }
+
+  /* The step itself, on screen: a slip laid over the foot of its picture. */
+  .step-shows {
+    display: none;
+
+    @media (width >= 48rem) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: absolute;
+      inset: auto 1rem 1rem;
+      padding: 0.75rem 0.875rem 0.75rem 1.125rem;
+      border-radius: 1rem;
+      background: var(--color-panel);
+      box-shadow: 0 18px 32px -16px oklch(16% 0.09 287 / 0.7);
+    }
+  }
+
+  .line-stations {
+    display: grid;
+    gap: 1.125rem;
+    margin-top: 2rem;
+
+    @media (width >= 64rem) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+  }
+
+  /* The track runs behind the lamps: down the side of a phone, across a wide screen. */
+  .line-station {
+    position: relative;
+    padding-left: 2.25rem;
+
+    &:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      top: 1.25rem;
+      left: 0.5625rem;
+      width: 0.25rem;
+      height: calc(100% + 1.125rem);
+      border-radius: 9px;
+      background: var(--color-rule);
+    }
+
+    @media (width >= 64rem) {
+      padding: 2.25rem 0.75rem 0 0;
+
+      &:not(:last-child)::before {
+        top: 0.5625rem;
+        left: 1.25rem;
+        width: calc(100% + 0.5rem);
+        height: 0.25rem;
+      }
+    }
+  }
+
+  .line-lamp {
+    position: absolute;
+    top: 0.25rem;
+    left: 0;
+    z-index: 1;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 4px solid var(--color-paper);
+    border-radius: 50%;
+    background: var(--color-accent);
+
+    @media (width >= 64rem) {
+      top: 0;
+    }
+  }
+
+  .line-lamp-done {
+    background: var(--color-arrive);
+  }
+
+  /* The one stop that needs a person burns. */
+  .line-lamp-you {
+    background: var(--color-signal);
+    box-shadow: 0 0 0.875rem
+      color-mix(in oklch, var(--color-signal) 70%, transparent);
+  }
+
+  /* The words stay readable throughout; only the lamps light, one after the other. */
+  [data-scene="ready"] .line-lamp {
+    background: color-mix(
+      in oklab,
+      var(--color-accent) 45%,
+      var(--color-paper)
+    );
+    box-shadow: none;
+  }
+
+  [data-scene="playing"] .line-lamp {
+    animation: line-arrive 500ms var(--ease-out) calc(var(--i) * 420ms)
+      backwards;
+  }
+
+  /* The goal's card stands under its picture, its top edge up in the grass. */
+  .desk-row > .desk-card {
+    position: relative;
+    max-width: 56rem;
+    margin-inline: auto;
+
+    @media (width >= 64rem) {
+      /* On the grass before the stair, never over anyone. */
+      margin-top: 1vw;
+    }
+  }
+
+  /* Daylight pictures in a dark room: turned down further on this page, where they are large. */
+  .art-window .art[data-ground="light"] {
+    @variant dark {
+      --art-dim: brightness(0.7) saturate(1.45) hue-rotate(-8deg) contrast(1.08);
+    }
+  }
+
+  /* The goal and its plan: one pane on the night, big enough to be the thing you do here. */
+  .desk-card {
+    overflow: clip;
+    border-radius: clamp(1.25rem, 2vw, 1.75rem);
+    background: var(--color-panel);
+    box-shadow:
+      inset 0 1px 0 oklch(100% 0 0 / 0.3),
+      0 2px 6px oklch(14% 0.07 287 / 0.4),
+      0 30px 60px -24px oklch(12% 0.08 287 / 0.8);
+  }
+
+  .fleet-board {
+    overflow: hidden;
+    border-radius: clamp(1.25rem, 2vw, 1.75rem);
+    background: var(--color-panel);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .fleet-row[data-state="waiting"] {
+    background: color-mix(in oklab, var(--color-signal) 9%, transparent);
+
+    @variant dark {
+      background: none;
+      box-shadow: inset 3px 0 0 var(--color-signal);
+    }
+  }
+
+  /* A pipeline's line: stops are discs on one drawing, placed in its units, with the wires drawn between them. */
+  .pipe {
+    position: relative;
+    height: 760px;
+    max-width: 24rem;
+    margin: 2rem auto 0;
+
+    @media (width >= 64rem) {
+      height: clamp(28rem, 38vw, 30rem);
+      max-width: none;
+    }
+  }
+
+  .pipe-wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+
+    &[data-cut="tall"] {
+      width: 176px;
+    }
+
+    &[data-cut="wide"] {
+      display: none;
+    }
+
+    @media (width >= 64rem) {
+      &[data-cut="wide"] {
+        display: block;
+      }
+
+      &[data-cut="tall"] {
+        display: none;
+      }
+    }
+  }
+
+  .pipe-wire,
+  .pipe-lit {
+    fill: none;
+    stroke: var(--color-edge);
+    stroke-width: 6px;
+    stroke-linecap: round;
+  }
+
+  .pipe-lit {
+    stroke: var(--color-accent);
+  }
+
+  /* Seen only while it travels. */
+  .pipe-work {
+    offset-path: var(--path);
+    offset-rotate: 0deg;
+    opacity: 0;
+  }
+
+  .pipe-stop {
+    --disc: 4.5rem;
+
+    /* Down a phone: the line runs at the left, each stop's words beside it, clear of the branch that passes. */
+    position: absolute;
+    top: calc(var(--tall-y) - var(--disc) / 2);
+    right: 0;
+    left: calc(var(--tall-x) - var(--disc) / 2);
+    display: grid;
+    grid-template-columns: var(--disc) minmax(0, 1fr);
+    align-items: center;
+    column-gap: calc(11.5rem - var(--tall-x) - var(--disc) / 2);
+    min-height: var(--disc);
+
+    &:is([data-stop="research"], [data-stop="you"]) {
+      column-gap: 1.375rem;
+    }
+
+    &[data-stop="you"] {
+      align-items: start;
+    }
+
+    @media (width >= 64rem) {
+      --disc: 8rem;
+
+      top: calc(var(--y) * 100% - var(--disc) / 2);
+      right: auto;
+      left: calc(var(--x) * 100%);
+      display: flex;
+      flex-direction: column;
+      width: 15rem;
+      translate: -50%;
+      text-align: center;
+
+      &[data-stop="you"] {
+        align-items: center;
+      }
+    }
+  }
+
+  .pipe-disc {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    width: var(--disc);
+    height: var(--disc);
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        120% 90% at 50% 112%,
+        oklch(52% 0.13 292) 42%,
+        transparent 43%
+      ),
+      linear-gradient(oklch(24% 0.1 286), oklch(38% 0.12 292));
+    box-shadow:
+      0 0 0 5px var(--color-paper),
+      0 0 0 9px var(--color-accent);
+    transition:
+      box-shadow 0.4s 0.5s,
+      filter 0.4s 0.5s;
+
+    [data-stop="you"] > & {
+      box-shadow:
+        0 0 0 5px var(--color-paper),
+        0 0 0 9px var(--color-signal);
+    }
+
+    /* An end no answer has led to yet. */
+    [data-off] > & {
+      box-shadow:
+        0 0 0 5px var(--color-paper),
+        0 0 0 9px var(--color-edge);
+      filter: saturate(0.45) brightness(0.9);
+      transition-delay: 0s;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-scene="ready"] :is(.pipe-lit, .pipe-says) {
+      opacity: 0;
+    }
+
+    [data-scene="ready"] .pipe-disc {
+      box-shadow:
+        0 0 0 5px var(--color-paper),
+        0 0 0 9px var(--color-edge);
+    }
+
+    [data-scene="playing"] .pipe-lit,
+    [data-branch] .pipe-lit {
+      stroke-dasharray: 1;
+      animation: pipe-draw 0.9s var(--at) ease-in-out both;
+    }
+
+    [data-scene="playing"] .pipe-work,
+    [data-branch] .pipe-work {
+      animation: pipe-ride 0.9s var(--at) ease-in-out;
+    }
+
+    [data-scene="playing"] .pipe-disc {
+      animation: pipe-reach 0.4s var(--at) both;
+    }
+
+    [data-scene="playing"]
+      [data-stop]:is([data-stop="launch"], [data-stop="held"])
+      .pipe-disc {
+      animation: none;
+    }
+
+    [data-scene="playing"] .pipe-says {
+      animation: pipe-says 0.4s 2.8s both;
+    }
+  }
+}
+
+@keyframes line-arrive {
+  from {
+    scale: 0.7;
+    background: var(--color-rule);
+    box-shadow: none;
+  }
+}
+
+@keyframes pipe-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pipe-ride {
+  0% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+
+  99% {
+    opacity: 1;
+  }
+
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes pipe-reach {
+  from {
+    box-shadow:
+      0 0 0 5px var(--color-paper),
+      0 0 0 9px var(--color-edge);
+  }
+}
+
+@keyframes pipe-says {
+  from {
+    opacity: 0;
   }
 }
