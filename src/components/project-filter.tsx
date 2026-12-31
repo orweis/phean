@@ -29,8 +29,6 @@ interface ProjectFilterProps {
   selected?: string;
   /** Open tasks in no project. */
   unfiled: number;
-  /** Where every project is listed with its progress. */
-  allHref: string;
 }
 
 /** With more projects than this, or with finished ones out of sight, the panel gets a box to find one by name. */
@@ -42,7 +40,7 @@ const ROW = "flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 py-1.5 tex
  * Narrows the Tasks page to one project through `?project=`, or to tasks in none. Each option is a
  * link that keeps the page's other filters. Finished projects with nothing open stay out of the way until a search finds them.
  */
-export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectFilterProps) {
+export function ProjectFilter({ projects, selected, unfiled }: ProjectFilterProps) {
   const pathname = usePathname();
   const params = useSearchParams();
   const [query, setQuery] = useState("");
@@ -114,7 +112,7 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Find a project"
+              placeholder="Find a project, open or finished"
               className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted pointer-coarse:text-md"
             />
           </label>
@@ -129,7 +127,7 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
               project.id === selected,
               <>
                 <span aria-hidden className={cx("size-3 shrink-0 rounded-full", STATION_MARK[project.status])} />
-                <span className="min-w-0 truncate">{project.title}</span>
+                <span title={project.title} className="min-w-0 truncate">{project.title}</span>
                 {project.status !== "active" && <span className="shrink-0 text-xs font-normal text-muted">{GOAL_STATUS_META[project.status].label}</span>}
               </>,
               project.open,
@@ -138,11 +136,6 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
           )}
         </ul>
         {searching && shown.length === 0 && <p className="px-1 py-2 text-sm text-muted">No project by that name.</p>}
-        <p className="mt-2 border-t border-rule pt-2.5">
-          <Link href={allHref} className="text-xs font-semibold text-accent-ink link">
-            Open the Projects view
-          </Link>
-        </p>
       </div>
     </Popover>
   );

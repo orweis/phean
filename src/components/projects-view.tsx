@@ -1,5 +1,6 @@
 import { ArrowRight, Folder } from "lucide-react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
 import { FlowLegend } from "@/components/charts/flow-bar";
 import { TaskLine } from "@/components/task-card";
@@ -72,12 +73,14 @@ interface ProjectsViewProps {
   slug: string;
   view: ProjectView;
   goals: GoalWithProgress[];
+  /** The project the other layouts are narrowed to, marked here so that going back holds no surprise. */
+  selected?: string;
   /** Open tasks in no project. */
   unfiled: number;
 }
 
 /** The Tasks page's Projects: every project as one line (its station, progress and what is late), each opening onto its own tasks and edited in place. */
-export async function ProjectsView({ ctx, slug, view, goals, unfiled }: ProjectsViewProps) {
+export async function ProjectsView({ ctx, slug, view, goals, selected, unfiled }: ProjectsViewProps) {
   const tasks = await listGoalTasks(ctx, {});
   const statuses: readonly GoalStatus[] = PROJECT_VIEWS[view].statuses;
   const among = goals.filter((goal) => statuses.includes(goal.status));
@@ -108,7 +111,7 @@ export async function ProjectsView({ ctx, slug, view, goals, unfiled }: Projects
             {shown.map((goal) => {
               const own = byGoal.get(goal.id) ?? [];
               return (
-                <li key={goal.id} data-goal={goal.id} className="border-b border-rule py-2.5 last:border-b-0" style={{ paddingLeft: `${depthOf(goal) * 1.5}rem` }}>
+                <li key={goal.id} data-goal={goal.id} aria-current={goal.id === selected || undefined} data-selected={goal.id === selected || undefined} className="-mx-2 border-b border-rule py-2.5 pr-2 pl-[calc(var(--depth)*var(--step)+0.5rem)] [--step:1.5rem] last:border-b-0 max-sm:[--step:0.875rem] data-selected:rounded-md data-selected:bg-accent-tint/50" style={{ "--depth": depthOf(goal) } as CSSProperties}>
                   <ExpandableRow
                     subject={`in ${goal.title}`}
                     count="Tasks"
@@ -121,7 +124,7 @@ export async function ProjectsView({ ctx, slug, view, goals, unfiled }: Projects
             })}
           </ul>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-rule py-3 empty:hidden">
+        <div className="-mx-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-rule px-2 py-3 empty:hidden">
           {unfiled > 0 && (view === "open" || view === "all") && (
             <Link href={routes.board(slug, { project: NO_PROJECT })} className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink link">
               {pluralize(unfiled, "open task")} in no project

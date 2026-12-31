@@ -67,7 +67,7 @@ async function Layout({ layout, ctx, slug, query, goals, unfiled, canWrite, rows
     return <KanbanBoard board={board} slug={slug} canWrite={canWrite} goals={goals} query={query} rows={rows} />;
   }
   if (layout === "timeline") return <TimelineView ctx={ctx} slug={slug} query={query} goals={goals} />;
-  if (layout === "projects") return <ProjectsView ctx={ctx} slug={slug} view={parseProjectView(query.show)} goals={goals} unfiled={unfiled} />;
+  if (layout === "projects") return <ProjectsView ctx={ctx} slug={slug} selected={query.project} view={parseProjectView(query.show)} goals={goals} unfiled={unfiled} />;
   const grid = layout === "calendar" ? monthGrid(parseMonth(query.month)) : null;
   // The calendar asks only for the weeks it shows, and counts what it cannot place.
   const [{ tasks, total }, undated] = await Promise.all([
@@ -167,7 +167,6 @@ export default async function TasksPage({ params, searchParams }: PageProps<"/w/
                   projects={goals.map(({ id, title, depth, status, rollup }) => ({ id, title, depth, status, open: rollup.open }))}
                   selected={query.project}
                   unfiled={unfiled}
-                  allHref={routes.goals(slug)}
                 />
               </Suspense>
               <TaskOptions slug={slug} layout={layout} query={query} rows={rows} canEditLanes={can(ctx.actor, "workflow:manage")} />
