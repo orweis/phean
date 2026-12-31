@@ -6,8 +6,9 @@ const TABS = {
   Overview: routes.workspace,
   Decisions: routes.decisions,
   Tasks: routes.board,
-  Goals: routes.goals,
+  Projects: routes.goals,
   Timeline: routes.timeline,
+  Goals: routes.queues,
   Pipelines: routes.pipelines,
   Memory: routes.memory,
   Documents: routes.documents,
@@ -20,7 +21,6 @@ const TABS = {
 const SECTION_OF: Partial<Record<keyof typeof TABS, string>> = {
   Tasks: "Work",
   Goals: "Work",
-  Timeline: "Work",
   Documents: "Knowledge",
   Memory: "Knowledge",
   Pipelines: "Agents",
@@ -40,6 +40,10 @@ export async function openTab(page: Page, slug: string, tab: keyof typeof TABS):
     await page.getByRole("link", { name: "Members", exact: true }).click();
   } else if (tab === "Search") {
     await page.goto(routes.search(slug));
+  } else if (tab === "Projects" || tab === "Timeline") {
+    // Two of the Tasks page's views.
+    await openTab(page, slug, "Tasks");
+    await page.getByRole("navigation", { name: "Task layout" }).getByRole("link", { name: tab, exact: true }).click();
   } else if (section) {
     await rail.getByRole("link", { name: new RegExp(`^${section}`) }).click();
     await page.getByRole("navigation", { name: section }).getByRole("link", { name: tab, exact: true }).click();

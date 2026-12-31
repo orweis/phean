@@ -14,7 +14,7 @@ import { openTab } from "./support/navigation";
  * memory, search, cut off an agent, and bring in a colleague (the seeded demo account, in a browser
  * of its own). One test, because sign-ups are rate limited.
  */
-test("an owner manages goals, memory, search, agents and members", async ({ page, browser }) => {
+test("an owner manages projects, memory, search, agents and members", async ({ page, browser }) => {
   test.slow();
   const workspace = await newWorkspace(page, "Hooli");
   const { slug } = workspace;
@@ -37,10 +37,10 @@ test("an owner manages goals, memory, search, agents and members", async ({ page
     await expect(keys.getByText("cannot be shown again")).toBeVisible();
   });
 
-  await test.step("an agent connects and proposes a goal", async () => {
+  await test.step("an agent connects and proposes a project", async () => {
     goalId = await asAgent(token, async (agent) => {
-      const { goal } = await agent.call<{ goal: { id: string } }>("create_goal", { title: "Renew vendor contracts" });
-      return goal.id;
+      const { project } = await agent.call<{ project: { id: string } }>("create_project", { title: "Renew vendor contracts" });
+      return project.id;
     });
   });
 
@@ -76,8 +76,8 @@ test("an owner manages goals, memory, search, agents and members", async ({ page
     await expect(signedIn).toContainText(/(in 3 months|in 90 days|in 89 days)/);
   });
 
-  await test.step("the owner edits the goal, then approves, abandons and reactivates it", async () => {
-    await page.goto(`/w/${slug}/goals/${goalId}`);
+  await test.step("the owner edits the project, then approves, abandons and reactivates it", async () => {
+    await page.goto(`/w/${slug}/projects/${goalId}`);
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toHaveText("Renew vendor contracts");
 
@@ -94,8 +94,8 @@ test("an owner manages goals, memory, search, agents and members", async ({ page
     await page.getByRole("button", { name: "Abandon" }).click();
     await page.getByRole("button", { name: "Reactivate" }).click();
     await expect(page.getByRole("button", { name: "Mark achieved" })).toBeVisible();
-    await expect(card(page, "Activity")).toContainText("reactivated goal");
-    await expect(card(page, "Activity")).toContainText("abandoned goal");
+    await expect(card(page, "Activity")).toContainText("reactivated project");
+    await expect(card(page, "Activity")).toContainText("abandoned project");
   });
 
   await test.step("remember a choice and filter memory by kind", async () => {
@@ -105,7 +105,7 @@ test("an owner manages goals, memory, search, agents and members", async ({ page
     await form.getByRole("textbox", { name: "What should agents remember?" }).fill("Vendor contracts renew on the first of the month.");
     await form.getByRole("combobox", { name: "Kind" }).selectOption("decision");
     await form.getByRole("textbox", { name: "Tags" }).fill("vendors, legal");
-    await form.getByRole("combobox", { name: "About goal" }).selectOption({ label: "Renew the vendor contracts" });
+    await form.getByRole("combobox", { name: "About project" }).selectOption({ label: "Renew the vendor contracts" });
     await form.getByRole("button", { name: "Remember" }).click();
     await expect(page.locator("[data-status-region]")).toContainText("Saved to memory");
 
@@ -121,14 +121,14 @@ test("an owner manages goals, memory, search, agents and members", async ({ page
     await expect(page.getByText("No memories match")).toBeVisible();
   });
 
-  await test.step("search finds the goal and the memory, and links to them", async () => {
+  await test.step("search finds the project and the memory, and links to them", async () => {
     await openTab(page, slug, "Search");
     await page.getByRole("combobox", { name: "Search", exact: true }).fill("vendor");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(`/w/${slug}/search?q=vendor`);
     await expect(card(page, "Memories")).toContainText("Vendor contracts renew");
-    await card(page, "Goals").getByRole("link", { name: /Renew the vendor contracts/ }).click();
-    await expect(page).toHaveURL(`/w/${slug}/goals/${goalId}`);
+    await card(page, "Projects").getByRole("link", { name: /Renew the vendor contracts/ }).click();
+    await expect(page).toHaveURL(`/w/${slug}/projects/${goalId}`);
 
     await page.goto(`/w/${slug}/search?q=zeppelin`);
     await expect(page.getByText('Nothing matches "zeppelin"')).toBeVisible();

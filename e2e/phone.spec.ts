@@ -178,10 +178,10 @@ test("live updates go on once a person is done typing", async ({ page, context }
   await expect(page.getByRole("link", { name: "Water the plants" })).toBeVisible({ timeout: 2 * REFRESH_MS });
 });
 
-test("queue settings typed and not saved are back after a look at the plan", async ({ page }) => {
+test("goal settings typed and not saved are back after a look at the plan", async ({ page }) => {
   const { slug } = await newWorkspace(page, "Guide");
-  await page.goto(`/w/${slug}/queues`);
-  const form = popover(page, "New queue");
+  await page.goto(`/w/${slug}/goals`);
+  const form = popover(page, "New goal");
   await form.locator("summary").tap();
   await form.getByLabel("Name").fill("Launch");
   await form.getByLabel("Guidance").fill("Sign-up first.");
@@ -189,7 +189,7 @@ test("queue settings typed and not saved are back after a look at the plan", asy
   await expect(page).toHaveURL(/view=settings$/);
 
   const guidance = page.getByLabel("Guidance", { exact: true });
-  const tabs = page.getByRole("navigation", { name: /queue/i });
+  const tabs = page.getByRole("navigation", { name: /goal/i });
   const back = page.getByText("Your unsaved changes are back.");
   await guidance.fill("Sign-up first.\nThen billing.");
   await tabs.getByRole("link", { name: "Plan" }).tap();
