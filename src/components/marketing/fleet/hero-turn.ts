@@ -8,8 +8,8 @@ const CREW = { wide: CREW_WIDE, phone: CREW_PHONE };
 
 /** Everyone who works on the main belt, and so can bring a stone to it. */
 export const LINE: Record<Cut, Standing[]> = {
-  wide: CREW.wide.filter(({ holds }) => holds),
-  phone: CREW.phone.filter(({ holds }) => holds),
+  wide: CREW.wide.filter(({ main }) => main),
+  phone: CREW.phone.filter(({ main }) => main),
 };
 
 /** Who brings the stone this time: the one at the foot, or someone along the line, by their place in `LINE`. */

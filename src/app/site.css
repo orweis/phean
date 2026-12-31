@@ -745,7 +745,7 @@
     --tip: -5deg;
   }
 
-  .hero-hands .hero-agent[data-holds] {
+  .hero-hands .hero-agent[data-seat] {
     visibility: hidden;
   }
 
@@ -755,12 +755,13 @@
   }
 
   /*
-   * A strip of nine poses: at work on the belt, crouching, arms out, cheering, holding up, carrying, at work again,
-   * scratching a head, looking up the line. The box's foot line stands on the point.
+   * A strip of ten poses: at the belt, crouching, arms out, cheering, holding up, carrying, at the belt again,
+   * scratching a head, looking up the line, and without arms, for those whose arms move by themselves (`.hero-arm`).
+   * The box's foot line stands on the point.
    */
   .hero-agent-body {
     --poses: url("/marketing/hero-crew-day.webp");
-    --frames: 900%;
+    --frames: 1000%;
 
     position: absolute;
     height: calc(var(--tall) * 1.068);
@@ -776,6 +777,10 @@
     }
 
     [data-place="foot"] > & {
+      background-position: 88.889% 0;
+    }
+
+    [data-job] > & {
       background-position: 100% 0;
     }
 
@@ -805,21 +810,26 @@
       --breathe: hero-breathe 1.9s calc(var(--x) * -0.37s) ease-in-out infinite
         alternate;
       --sway: hero-sway 7.3s calc(var(--x) * -1.3s) ease-in-out infinite;
-      --busy: hero-busy 13s calc(var(--x) * -3.7s) step-end infinite;
       --lean: hero-lean 0.55s calc(var(--past) - 0.2s + var(--never))
         var(--ease-out);
 
-      animation: var(--breathe), var(--sway), var(--busy), var(--lean);
+      animation: var(--breathe), var(--sway), var(--lean);
 
       [data-place="front"] > & {
         animation: var(--breathe), var(--sway);
       }
 
-      [data-holds] > & {
+      [data-job] > & {
+        --sway: hero-nod 1.2s calc(var(--x) * -0.7s) ease-in-out infinite
+          alternate;
+
+        animation: var(--breathe), var(--sway);
+      }
+
+      [data-seat] > & {
         animation:
           var(--breathe),
           var(--sway),
-          var(--busy),
           var(--lean),
           hero-hold-up var(--hold) var(--pick) step-end;
       }
@@ -828,9 +838,16 @@
         animation:
           var(--breathe),
           var(--sway),
-          var(--busy),
           hero-jump 1.7s var(--go),
           hero-cheer 1.7s var(--go) step-end;
+      }
+
+      .hero-works[data-closing] [data-job] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          hero-jump 1.7s var(--go),
+          hero-cheer-working 1.7s var(--go) step-end;
       }
 
       .hero-works[data-closing] [data-place="front"] > & {
@@ -858,8 +875,8 @@
       > .hero-agent-body {
       animation:
         var(--breathe),
-        var(--busy),
         hero-heave var(--lead),
+        hero-see-off calc(var(--land) + 0.5s) step-end,
         hero-heave-arms var(--lead) step-end;
     }
 
@@ -1030,84 +1047,44 @@
     }
 
     17% {
-      background-position: 12.5% 0;
+      background-position: 11.111% 0;
     }
 
     26% {
-      background-position: 62.5% 0;
+      background-position: 55.556% 0;
     }
 
     42% {
-      background-position: 50% 0;
+      background-position: 44.444% 0;
     }
 
     86%,
     100% {
-      background-position: 62.5% 0;
+      background-position: 55.556% 0;
     }
   }
 
   /* Something held up over the head for as long as the belt runs. */
   @keyframes hero-hold-up {
     0% {
-      background-position: 75% 0;
+      background-position: 66.667% 0;
     }
 
     7% {
-      background-position: 62.5% 0;
+      background-position: 55.556% 0;
     }
 
     13% {
-      background-position: 50% 0;
+      background-position: 44.444% 0;
     }
 
     85% {
-      background-position: 62.5% 0;
+      background-position: 55.556% 0;
     }
 
     93%,
     100% {
-      background-position: 75% 0;
-    }
-  }
-
-  /* At the belt: hands along it, now and then a scratch of the head. */
-  @keyframes hero-busy {
-    0% {
-      background-position: 0% 0;
-    }
-
-    9% {
-      background-position: 75% 0;
-    }
-
-    14% {
-      background-position: 0% 0;
-    }
-
-    19% {
-      background-position: 75% 0;
-    }
-
-    24% {
-      background-position: 0% 0;
-    }
-
-    52% {
-      background-position: 87.5% 0;
-    }
-
-    62% {
-      background-position: 0% 0;
-    }
-
-    80% {
-      background-position: 75% 0;
-    }
-
-    86%,
-    100% {
-      background-position: 0% 0;
+      background-position: 100% 0;
     }
   }
 
@@ -1137,11 +1114,11 @@
   @keyframes hero-wait {
     0%,
     100% {
-      background-position: 75% 0;
+      background-position: 66.667% 0;
     }
 
     38% {
-      background-position: 100% 0;
+      background-position: 88.889% 0;
     }
 
     64% {
@@ -1151,7 +1128,7 @@
 
   @keyframes hero-carry {
     0% {
-      background-position: 62.5% 0;
+      background-position: 55.556% 0;
     }
 
     84% {
@@ -1160,7 +1137,7 @@
 
     97%,
     100% {
-      background-position: 75% 0;
+      background-position: 66.667% 0;
     }
   }
 
@@ -1206,19 +1183,19 @@
 
   @keyframes hero-cheer {
     0% {
-      background-position: 12.5% 0;
+      background-position: 11.111% 0;
     }
 
     10% {
-      background-position: 25% 0;
+      background-position: 22.222% 0;
     }
 
     16% {
-      background-position: 37.5% 0;
+      background-position: 33.333% 0;
     }
 
     88% {
-      background-position: 25% 0;
+      background-position: 22.222% 0;
     }
 
     94%,
@@ -1227,26 +1204,68 @@
     }
   }
 
-  @keyframes hero-cheer-foot {
+  /* The same, by someone who goes back to work after it. */
+  @keyframes hero-cheer-working {
     0% {
-      background-position: 12.5% 0;
+      background-position: 11.111% 0;
     }
 
     10% {
-      background-position: 25% 0;
+      background-position: 22.222% 0;
     }
 
     16% {
-      background-position: 37.5% 0;
+      background-position: 33.333% 0;
     }
 
     88% {
-      background-position: 25% 0;
+      background-position: 22.222% 0;
+    }
+
+    93%,
+    100% {
+      background-position: 100% 0;
+    }
+  }
+
+  /* The stone is on its way: it watches, hands on the belt, until it has landed. */
+  @keyframes hero-see-off {
+    0%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
+  @keyframes hero-nod {
+    from {
+      rotate: -0.7deg;
+    }
+
+    to {
+      rotate: 0.7deg;
+    }
+  }
+
+  @keyframes hero-cheer-foot {
+    0% {
+      background-position: 11.111% 0;
+    }
+
+    10% {
+      background-position: 22.222% 0;
+    }
+
+    16% {
+      background-position: 33.333% 0;
+    }
+
+    88% {
+      background-position: 22.222% 0;
     }
 
     96%,
     100% {
-      background-position: 75% 0;
+      background-position: 66.667% 0;
     }
   }
 
@@ -1400,6 +1419,36 @@
       margin-top: 0.4cqw;
       background-image: url("/marketing/hero-envelope.webp");
     }
+
+    &[data-thing="sheet"] {
+      aspect-ratio: 2.479;
+      background-image: url("/marketing/hero-sheet.webp");
+    }
+
+    &[data-thing="typewriter"] {
+      aspect-ratio: 1.376;
+      background-image: url("/marketing/hero-typewriter.webp");
+    }
+
+    /* The mark a stamp leaves on it. */
+    &[data-thing="letter"] {
+      aspect-ratio: 2.533;
+      background-image: url("/marketing/hero-envelope.webp");
+
+      &::after {
+        content: "";
+        position: absolute;
+        left: 40%;
+        top: 40%;
+        width: 27%;
+        aspect-ratio: 2.299;
+        background: url("/marketing/hero-stamp-mark.webp") 0 0 / 100% 100%;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: hero-stamped 1.8s var(--late) infinite;
+        }
+      }
+    }
   }
 
   /*
@@ -1424,7 +1473,7 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: var(--arms) 0 0 / 900% 100% no-repeat;
+      background: var(--arms) 0 0 / 1000% 100% no-repeat;
       background-position: inherit;
     }
 
@@ -1437,7 +1486,7 @@
     }
 
     /* Over the stone too, so only the near one. */
-    .hero-hands [data-holds] > &::before {
+    .hero-hands [data-job] > &::before {
       content: none;
     }
 
@@ -1449,7 +1498,14 @@
         calc(var(--y) * var(--tall) - 100%);
 
       @media (prefers-reduced-motion: no-preference) {
-        animation: hero-take-up var(--hold) var(--pick);
+        [data-seat] & {
+          animation: hero-take-up var(--hold) var(--pick);
+        }
+
+        /* Of two piles, the second goes on top of the first. */
+        & + .hero-thing {
+          --lift: 0.085;
+        }
 
         /* What lies on the belt stays there while its agent jumps. */
         .hero-works[data-closing] & {
@@ -1467,6 +1523,335 @@
     }
   }
 
+  /*
+   * The arms of someone at work, each turning about its own shoulder: writing, typing, stamping, or sorting one
+   * pile into another. Without motion they stand still, tool in hand. They go when the whole body takes a pose.
+   */
+  .hero-arms {
+    position: absolute;
+    inset: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      [data-seat] & {
+        animation: hero-off var(--hold) var(--pick) step-end;
+      }
+
+      .hero-works[data-closing] .hero-agent:not([data-calm]) & {
+        animation: hero-off-again 1.7s var(--go) step-end;
+      }
+
+      .hero-works[data-by="line"]:not([data-closing])
+        .hero-agent[data-brings]
+        & {
+        animation: hero-gone calc(var(--land) + 0.5s) step-end;
+      }
+    }
+  }
+
+  .hero-arm {
+    --work: url("/marketing/hero-work-day.webp");
+
+    position: absolute;
+    inset: 0;
+    background: var(--work) 25% 0 / 500% 100% no-repeat;
+    transform-origin: 42.4% 38.2%;
+
+    @variant dark {
+      --work: url("/marketing/hero-work-night.webp");
+    }
+
+    &[data-arm="far"] {
+      background-position: 0 0;
+      transform-origin: 71.9% 38.2%;
+    }
+  }
+
+  .hero-agent {
+    --late: calc(var(--x) * -0.77s);
+  }
+
+  [data-job="write"] .hero-arm[data-arm="near"] {
+    background-position: 50% 0;
+    rotate: -14deg;
+  }
+
+  [data-job="type"] .hero-arm[data-arm="near"] {
+    rotate: -14deg;
+  }
+
+  [data-job="stamp"] .hero-arm {
+    rotate: 2deg;
+
+    &[data-arm="near"] {
+      background-position: 75% 0;
+      rotate: -38deg;
+    }
+  }
+
+  [data-job="sort"] .hero-arm[data-arm="far"] {
+    rotate: -6deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-job="write"] .hero-arm[data-arm="near"] {
+      animation: hero-write 2.4s var(--late) linear infinite;
+    }
+
+    [data-job="type"] .hero-arm {
+      animation: hero-type-far 1.6s var(--late) ease-in-out infinite;
+
+      &[data-arm="near"] {
+        animation-name: hero-type-near;
+      }
+    }
+
+    [data-job="stamp"] .hero-arm[data-arm="near"] {
+      animation: hero-stamp 1.8s var(--late) ease-in-out infinite;
+    }
+
+    [data-job="sort"] .hero-arm {
+      animation: hero-pat 2s var(--late) ease-in-out infinite;
+
+      &[data-arm="near"] {
+        animation:
+          hero-sort 2s var(--late) ease-in-out infinite,
+          hero-letter 2s var(--late) step-end infinite;
+      }
+    }
+  }
+
+  @keyframes hero-off {
+    0% {
+      visibility: hidden;
+    }
+
+    93%,
+    100% {
+      visibility: visible;
+    }
+  }
+
+  /* By another name, since an animation that keeps its name does not start over. */
+  @keyframes hero-off-again {
+    0% {
+      visibility: hidden;
+    }
+
+    93%,
+    100% {
+      visibility: visible;
+    }
+  }
+
+  @keyframes hero-gone {
+    from,
+    to {
+      visibility: hidden;
+    }
+  }
+
+  /* Along the line in small strokes, and back to the start of the next. */
+  @keyframes hero-write {
+    0% {
+      rotate: -9deg;
+      translate: 0 0;
+    }
+
+    5.714% {
+      rotate: -8.214deg;
+      translate: 0 0;
+    }
+
+    11.43% {
+      rotate: -11.93deg;
+      translate: 0 0;
+    }
+
+    17.14% {
+      rotate: -9.643deg;
+      translate: 0 0;
+    }
+
+    22.86% {
+      rotate: -13.36deg;
+      translate: 0 0;
+    }
+
+    28.57% {
+      rotate: -11.07deg;
+      translate: 0 0;
+    }
+
+    34.29% {
+      rotate: -14.79deg;
+      translate: 0 0;
+    }
+
+    40% {
+      rotate: -12.5deg;
+      translate: 0 0;
+    }
+
+    45.71% {
+      rotate: -16.21deg;
+      translate: 0 0;
+    }
+
+    51.43% {
+      rotate: -13.93deg;
+      translate: 0 0;
+    }
+
+    57.14% {
+      rotate: -17.64deg;
+      translate: 0 0;
+    }
+
+    62.86% {
+      rotate: -15.36deg;
+      translate: 0 0;
+    }
+
+    68.57% {
+      rotate: -19.07deg;
+      translate: 0 0;
+    }
+
+    74.29% {
+      rotate: -16.79deg;
+      translate: 0 0;
+    }
+
+    80% {
+      rotate: -19deg;
+      translate: 0 0;
+    }
+
+    90% {
+      rotate: -14deg;
+      translate: 0 -1.6%;
+    }
+
+    100% {
+      rotate: -9deg;
+      translate: 0 0;
+    }
+  }
+
+  /* The hands take turns, two taps each. */
+  @keyframes hero-type-near {
+    0%,
+    25%,
+    50%,
+    100% {
+      rotate: -11deg;
+    }
+
+    12%,
+    37% {
+      rotate: -20deg;
+    }
+  }
+
+  @keyframes hero-type-far {
+    0%,
+    50%,
+    75%,
+    100% {
+      rotate: 1deg;
+    }
+
+    62%,
+    87% {
+      rotate: -8deg;
+    }
+  }
+
+  @keyframes hero-stamp {
+    0% {
+      rotate: -38deg;
+    }
+
+    30%,
+    50% {
+      rotate: -58deg;
+      animation-timing-function: ease-in;
+    }
+
+    60%,
+    100% {
+      rotate: -38deg;
+    }
+  }
+
+  @keyframes hero-stamped {
+    0%,
+    34% {
+      opacity: 1;
+    }
+
+    46%,
+    59% {
+      opacity: 0;
+    }
+
+    60%,
+    100% {
+      opacity: 1;
+    }
+  }
+
+  /* A letter from one pile to the other, and back with an empty hand. */
+  @keyframes hero-sort {
+    0%,
+    10% {
+      rotate: 2deg;
+      translate: 0 0;
+    }
+
+    30% {
+      rotate: -15deg;
+      translate: 0 -2.6%;
+    }
+
+    50%,
+    60% {
+      rotate: -32deg;
+      translate: 0 -1.7%;
+    }
+
+    95%,
+    100% {
+      rotate: 2deg;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes hero-letter {
+    0%,
+    55%,
+    100% {
+      background-position: 25% 0;
+    }
+
+    5% {
+      background-position: 100% 0;
+    }
+  }
+
+  @keyframes hero-pat {
+    0%,
+    40%,
+    70%,
+    100% {
+      rotate: -6deg;
+    }
+
+    55% {
+      rotate: -14deg;
+    }
+  }
+
   @keyframes hero-take-up {
     0%,
     100% {
@@ -1481,7 +1866,7 @@
 
     19%,
     82% {
-      translate: -50% calc(-0.93 * var(--tall) - 100%);
+      translate: -50% calc((-0.93 - var(--lift, 0)) * var(--tall) - 100%);
     }
   }
 
