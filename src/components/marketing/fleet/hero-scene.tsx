@@ -14,7 +14,7 @@ function Figures({ crew }: { crew: Standing[] }) {
   ));
 }
 
-/** One hill and all that is on it, back to front: the scene, those behind the belts, the belts again over them, what lies on the belts, and those before. */
+/** One hill and all that is on it, back to front: the scene, those behind the belts, the belts again over them, what lies on the belts, and those before them. */
 function Scene({ day, night, sizes, crew, things, className }: { day: ArtId; night: ArtId; sizes: string; crew: Standing[]; things: Lying[]; className: string }) {
   return (
     <div className={`hero-scene ${className}`}>
@@ -30,7 +30,9 @@ function Scene({ day, night, sizes, crew, things, className }: { day: ArtId; nig
           <span key={index} className="hero-thing" data-thing={thing} data-line={at === undefined ? undefined : ""} style={place(x, y, width, at)} />
         ))}
         <span className="hero-desk" />
-        <Figures crew={crew.filter((figure) => figure.place !== "rear")} />
+        <span className="hero-desk-light" />
+        <Figures crew={crew.filter((figure) => figure.place === "front")} />
+        <span className="hero-haze" />
       </div>
     </div>
   );
@@ -42,6 +44,19 @@ export function HeroScene() {
     <>
       <Scene day="hero-day" night="hero-night" sizes="(min-width: 64rem) 100vw, 130vw" crew={CREW_WIDE} things={THINGS_WIDE} className="max-md:hidden" />
       <Scene day="hero-phone-day" night="hero-phone-night" sizes="100vw" crew={CREW_PHONE} things={THINGS_PHONE} className="md:hidden" />
+    </>
+  );
+}
+
+/** The one at the foot of the line, who stands before the stone rather than behind it. */
+export function HeroSender() {
+  return (
+    <>
+      {[CREW_WIDE, CREW_PHONE].map((crew, index) => (
+        <div key={index} aria-hidden data-front className={`hero-scene ${index === 0 ? "max-md:hidden" : "md:hidden"}`}>
+          <Figures crew={crew.filter((figure) => figure.place === "foot")} />
+        </div>
+      ))}
     </>
   );
 }

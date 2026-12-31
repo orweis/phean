@@ -12,11 +12,11 @@ const BACK_DOWN = 3900;
 
 /**
  * The hero at work. A question rides the line up to the desk and opens there. Answering it closes it: the
- * answer rolls back down, every agent it passes jumps with its arms up, the one who asked says what happens now, and the
- * next question sets off. It waits for the visitor each time. The server sends it finished: the first
+ * answer rolls back down, every agent it passes jumps with its arms up, the one who asked catches it and
+ * says what happens now, and the next question sets off. It waits for the visitor each time. The server sends it finished: the first
  * question open at the desk. With reduced motion the next question is simply there.
  */
-export function HeroStage({ children, ember }: { children: ReactNode; ember: ReactNode }) {
+export function HeroStage({ children, ember, sender }: { children: ReactNode; ember: ReactNode; sender: ReactNode }) {
   const [round, setRound] = useState(0);
   const [reply, setReply] = useState<{ agent: string; text: string }>();
   const [closing, setClosing] = useState(false);
@@ -57,6 +57,7 @@ export function HeroStage({ children, ember }: { children: ReactNode; ember: Rea
           <span className="hero-stone-glow" />
           {ember}
         </span>
+        {sender}
         <p role="status" className="hero-reply" data-said={reply ? "" : undefined}>
           {reply && (
             <>

@@ -14,7 +14,7 @@ import { SectionViews } from "@/components/site/site-analytics";
 import { DeskCalls } from "@/components/marketing/fleet/desk-calls";
 import { FleetBoard } from "@/components/marketing/fleet/fleet-board";
 import { FloorLine } from "@/components/marketing/fleet/floor-line";
-import { HeroScene } from "@/components/marketing/fleet/hero-scene";
+import { HeroScene, HeroSender } from "@/components/marketing/fleet/hero-scene";
 import { HeroStage } from "@/components/marketing/fleet/hero-stage";
 import { InsideTask } from "@/components/marketing/fleet/inside-task";
 import { UseCases } from "@/components/marketing/use-cases";
@@ -146,7 +146,7 @@ export default async function LandingPage() {
                 </div>
               </div>
             </div>
-            <HeroStage ember={<Art id="hero-stone" sizes="6rem" decorative eager />}>
+            <HeroStage sender={<HeroSender />} ember={<Art id="hero-stone" sizes="6rem" decorative eager />}>
               <HeroScene />
             </HeroStage>
           </div>
