@@ -465,8 +465,8 @@ test.describe("signed in", () => {
 
     test("the overview puts what waits on you and late work first", async ({ page }) => {
       await page.goto("/w/globex");
-      const top = async (title: string) => (await card(page, title).boundingBox())!.y;
-      const order = ["Waiting on you", "Late", "On the line", "Next actions", "Goal map", "Agents", "Activity"];
+      const top = async (title: string | RegExp) => (await card(page, title).boundingBox())!.y;
+      const order = [/^The fleet/, "Waiting on you", "Late", "Up next", "On the line", "Goal map", "Activity"];
       const tops = await Promise.all(order.map(top));
       expect(tops).toEqual([...tops].sort((a, b) => a - b));
     });

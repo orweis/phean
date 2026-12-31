@@ -14,7 +14,7 @@ test("a person adds tasks and goals by hand from quiet entry points", async ({ p
   const entry = popover(page, "Add manually");
   const trigger = entry.locator("summary");
 
-  await test.step("the overview offers manual entry beside, not instead of, connecting an agent", async () => {
+  await test.step("the overview offers manual entry quietly, and the fleet leads with connecting an agent", async () => {
     await expect(trigger).toBeVisible();
     await expect(trigger).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(page.getByRole("link", { name: "Connect an agent" })).toBeVisible();
@@ -30,7 +30,7 @@ test("a person adds tasks and goals by hand from quiet entry points", async ({ p
     await entry.getByRole("button", { name: "Add task" }).click();
     await expect(entry.getByRole("status")).toHaveText("Task added.");
     await expect(entry.getByRole("textbox", { name: "Task" })).toHaveValue("");
-    await expect(card(page, "Next actions")).toContainText("Order the new door badges");
+    await expect(card(page, "Up next")).toContainText("Order the new door badges");
   });
 
   await test.step("Escape closes the panel", async () => {

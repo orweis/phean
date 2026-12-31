@@ -115,6 +115,7 @@ export const EVENTS = {
   },
   // The key event: a workspace's first answer, sent beside its `decision_answer` (`derivedEvents`).
   first_decision_answer: { params: { via: ANSWER_VIA }, key: true, server: "also" },
+  fleet_open: { params: { target: ["answer", "task", "tasks", "agent", "agents", "all", "fewer"] } },
   decision_snooze: { params: { gesture: ["swipe", "button", "keyboard"] } },
   decision_undo: { params: {} },
   decision_mark_answered: { params: {} },

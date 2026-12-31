@@ -9,18 +9,17 @@ test.use({ storageState: DEMO_SESSION });
 
 const track = (page: Page, title: string) => page.locator("li[data-task]").filter({ hasText: title });
 
-test("the overview leads with status, the line and the goal map", async ({ page }) => {
+test("the overview shows the fleet, the line and the goal map", async ({ page }) => {
   await page.goto("/w/globex");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Globex");
 
-  const today = page.getByRole("region", { name: "Today on the line" });
   // Each status in the strip opens its tasks as a table.
-  const statuses = today.getByRole("list", { name: "Open work by status" });
+  const statuses = card(page, "On the line").getByRole("list", { name: "Open work by status" });
   await expect(statuses.getByRole("link", { name: /^Inbox \d+\W+open them as a table$/ })).toBeVisible();
 
   const line = card(page, "On the line");
-  await expect(line).toContainText(/The 8 most pressing of \d+ open tasks/);
-  await expect(line.locator("li[data-task]")).toHaveCount(8);
+  await expect(line).toContainText(/The most pressing of \d+ open tasks/);
+  await expect(line.locator("li[data-task]")).toHaveCount(6);
   await expect(line.locator("[data-now]")).toContainText("Now");
   const onLine = (title: string) => line.locator("li[data-task]").filter({ hasText: title });
   await expect(onLine("Chase three overdue invoices")).toContainText(/Late, due/);
@@ -29,8 +28,8 @@ test("the overview leads with status, the line and the goal map", async ({ page 
   await expect(line.locator('[data-end="arrived"], [data-end="dropped"]')).toHaveCount(0);
 
   // A task with an open question is answered in the card above, so its controls show only there.
-  await expect(card(page, "Next actions").locator("li[data-task]")).not.toHaveCount(0);
-  await expect(card(page, "Next actions")).not.toContainText("Chase three overdue invoices");
+  await expect(card(page, "Up next").locator("li[data-task]")).not.toHaveCount(0);
+  await expect(card(page, "Up next")).not.toContainText("Chase three overdue invoices");
   // Each track's title opens its task.
   await expect(onLine("Chase three overdue invoices").getByRole("link", { name: "Chase three overdue invoices" })).toHaveAttribute("href", /\/w\/globex\/tasks\//);
 
@@ -47,7 +46,7 @@ test("the overview leads with status, the line and the goal map", async ({ page 
   const late = card(page, "Late").locator("li[data-task]").filter({ hasText: "Chase three overdue invoices" });
   await expect(late.getByRole("link", { name: /^Also waiting on your/ })).toHaveAttribute("href", /^#task-/);
   await expect(late.getByRole("button")).toHaveCount(0);
-  for (const agent of ["Inbox sweeper", "Calendar planner", "Finance clerk"]) await expect(card(page, "Agents")).toContainText(agent);
+  for (const agent of ["Inbox sweeper", "Calendar planner", "Finance clerk"]) await expect(card(page, /^The fleet/).getByRole("row", { name: new RegExp(agent) })).toBeVisible();
 });
 
 test("the timeline charts how the work moved, with the numbers on request", async ({ page }) => {

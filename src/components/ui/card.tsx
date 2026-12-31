@@ -52,7 +52,7 @@ export function CardHeader({ title, description, action, tone = "plain", divided
   return (
     <header
       className={cx(
-        "flex flex-wrap items-start justify-between gap-x-4 gap-y-2 rounded-t-[calc(var(--radius-lg)-1px)] px-5",
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-t-[calc(var(--radius-lg)-1px)] px-5",
         divided ? "border-b py-3.5" : "pt-4 pb-1",
         HEADER_TONES[tone],
       )}

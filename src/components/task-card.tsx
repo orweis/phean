@@ -341,6 +341,9 @@ export function HandoverNote({ task }: { task: Pick<TaskView, "delegation" | "de
   );
 }
 
+/** The space before what follows a title: words' own, so nothing is indented when it wraps to a new line. */
+const GAP = <span className="[word-spacing:0.25rem]"> </span>;
+
 /**
  * The title, which opens the task in a peek over the page (its own page on a refresh or a shared
  * link), with its priority right after the words, where the eye already is.
@@ -352,11 +355,19 @@ function TaskTitle({ task, slug, after }: { task: TaskView; slug: string; after?
         {task.title}
       </Link>
       {task.priority !== "medium" && (
-        <span className="ml-1.5 inline-block align-[0.0625rem] no-underline">
-          <MetaBadge meta={PRIORITY_META} value={task.priority} />
-        </span>
+        <>
+          {GAP}
+          <span className="inline-block align-[0.0625rem] no-underline">
+            <MetaBadge meta={PRIORITY_META} value={task.priority} />
+          </span>
+        </>
       )}
-      {after && <span className="ml-2 inline-block font-normal">{after}</span>}
+      {after && (
+        <>
+          {GAP}
+          <span className="inline-block font-normal">{after}</span>
+        </>
+      )}
     </p>
   );
 }
