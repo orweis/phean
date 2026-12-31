@@ -443,7 +443,7 @@ export const DELEGATION_META: Record<DelegationState, EnumMeta> = {
 export const GOAL_STATUS_META: Record<GoalStatus, EnumMeta> = {
   proposed: { label: "Proposed", tone: "warning" },
   active: { label: "Active", tone: "info" },
-  achieved: { label: "Achieved", tone: "success" },
+  achieved: { label: "Completed", tone: "success" },
   abandoned: { label: "Abandoned", tone: "neutral" },
 };
 

@@ -45,7 +45,7 @@ People are owners, admins or members of a workspace. Platform admins (emails in 
 
 What the actions mean:
 
-- `goal:decide`: approve, achieve, abandon or reactivate a project.
+- `goal:decide`: approve, complete, abandon or reactivate a project.
 - `agent:connect`: approve an agent in the OAuth dialog. Members grant up to Write; Admin needs `agent:manage`.
 - `agent:delegate`: run sub-agents. `webhook:manage`: an agent's own webhook; owners and admins can remove any agent's.
 - `agent:manage`: revoke other agents. A member may still revoke the agents they approved, and their sub-agents.
@@ -66,7 +66,7 @@ A workspace's owner deletes it from **Settings**, in the Danger zone at the bott
 
 "The agent proposes, the human disposes" is enforced on the server, not only in the prompts:
 
-- `goal:decide` belongs to people only. Agent-created projects always start as proposed, and no agent level can approve, achieve or abandon a project.
+- `goal:decide` belongs to people only. Agent-created projects always start as proposed, and no agent level can approve, complete or abandon a project.
 - Issuing fixed keys and managing members stay with people. An Admin agent cannot issue keys, because a key would outlive its expiry, and cannot manage members, because an invitation would be a way around `goal:decide`.
 - Only a person can answer an agent's request, and only the person who answered can take the answer back.
 

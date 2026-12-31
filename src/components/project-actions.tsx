@@ -1,8 +1,8 @@
-import { Check, Ellipsis, KanbanSquare, Pencil, RotateCcw, Trophy, X, type LucideIcon } from "lucide-react";
+import { Check, Ellipsis, KanbanSquare, Pencil, RotateCcw, CircleCheckBig, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
-import type { GoalStatus } from "@/lib/domain";
+import { GOAL_STATUS_META, type GoalStatus } from "@/lib/domain";
 import { pluralize, truncate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Tracked } from "@/lib/tracked";
@@ -26,7 +26,7 @@ interface Move {
 const MOVES: Record<GoalStatus, readonly Move[]> = {
   proposed: [{ label: "Reject", to: "abandoned", icon: X, said: "Rejected", analytics: { event: "goal_decide", params: { decision: "reject" } } }],
   active: [
-    { label: "Mark achieved", to: "achieved", icon: Trophy, said: "Achieved", analytics: { event: "goal_decide", params: { decision: "achieved" } } },
+    { label: "Mark completed", to: "achieved", icon: CircleCheckBig, said: "Completed", analytics: { event: "goal_decide", params: { decision: "achieved" } } },
     { label: "Abandon", to: "abandoned", icon: X, said: "Abandoned", analytics: { event: "goal_decide", params: { decision: "abandon" } } },
   ],
   achieved: [{ label: "Reopen", to: "active", icon: RotateCcw, said: "Reopened" }],
@@ -34,7 +34,7 @@ const MOVES: Record<GoalStatus, readonly Move[]> = {
 };
 
 const quotedTitle = (goal: GoalWithProgress) => `“${truncate(goal.title, 60)}”`;
-const undoOf = (goal: GoalWithProgress) => ({ action: setGoalStatusAction, fields: { goalId: goal.id, status: goal.status }, done: `${quotedTitle(goal)} is ${goal.status} again.` });
+const undoOf = (goal: GoalWithProgress) => ({ action: setGoalStatusAction, fields: { goalId: goal.id, status: goal.status }, done: `${quotedTitle(goal)} is ${GOAL_STATUS_META[goal.status].label.toLowerCase()} again.` });
 
 /** The one decision a proposed project waits for. */
 export function ApproveProject({ slug, goal, canDecide }: { slug: string; goal: GoalWithProgress; canDecide: boolean }) {

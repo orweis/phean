@@ -35,8 +35,8 @@ function rename(name: string, words: ReadonlyMap<string, string>): string {
   });
 }
 
-/** `goalId` as agents see it: `projectId`; `queueId`: `goalId`. */
-export const outerName = (name: string) => rename(name, OUTER);
+/** `goalId` as agents see it: `projectId`; `queueId`: `goalId`. A project's last status, `achieved`, reads `completed`. */
+export const outerName = (name: string) => (name === "achieved" ? "completed" : rename(name, OUTER));
 
 type Schema = z.ZodType;
 interface Def {
@@ -96,8 +96,8 @@ function toInner(schema: Schema, value: unknown): unknown {
   return next ? toInner(next, value) : value;
 }
 
-/** Fields that say what kind of thing something is, whose values are renamed too. An event's `action` keeps its name, as webhooks send it. */
-const KIND_FIELDS = new Set(["entityType", "targetType", "kind", "kinds", "type", "topics"]);
+/** Fields that say what kind of thing something is, or a project's status, whose values are renamed too. An event's `action` keeps its name, as webhooks send it. */
+const KIND_FIELDS = new Set(["status", "entityType", "targetType", "kind", "kinds", "type", "topics"]);
 
 function toOuter(value: unknown, key = ""): unknown {
   if (Array.isArray(value)) return value.map((item) => toOuter(item, key));
@@ -175,6 +175,7 @@ function modernArgs(value: unknown, all: boolean, keepsGoalId: boolean): unknown
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => {
+      if (key === "status" && item === "achieved") return [key, "completed"];
       const old = key === "queueId" || (GOAL_KEYS.has(key) && (all || isProjectId(item) || !keepsGoalId));
       return [old ? outerName(key) : key, modernArgs(item, all, keepsGoalId)];
     }),

@@ -94,6 +94,7 @@ On 2026-12-31 three things changed their names for people and agents. The code k
 | Meeting Scheduling | `openings` | `op_` | `/scheduling`, `/scheduling/[id]` |
 
 - **MCP** (`server/mcp/names.ts`): tools are declared in the code's words and published in the new ones, inputs, results and descriptions included. Calls in the old names still work and answer with a note that points to the phean-new-names skill; since `goal` now means something else, an id of the wrong kind is refused with the tool to use instead.
+- **A project's last status** is `achieved` in the code and `completed` for people and agents.
 - **Events** keep their actions (`goal.created`, `queue.planned`), as webhooks do; `lib/activity.ts` words their stored summaries in today's names.
 - **Addresses**: `RENAMED_PAGES` in `next.config.ts` redirects the old pages and docs.
 

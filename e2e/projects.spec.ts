@@ -67,14 +67,14 @@ test("a person filters Tasks by project, and edits and closes one without leavin
     await expect(bar).toHaveCount(0);
   });
 
-  await test.step("mark it achieved from the Projects view, and undo it", async () => {
+  await test.step("mark it completed from the Projects view, and undo it", async () => {
     await page.goto(`/w/${slug}/board?view=projects`);
     const row = page.locator(`li[data-goal="${officeId}"]`);
     await row.locator('summary[aria-label^="More actions"]').click();
-    await row.getByRole("button", { name: "Mark achieved" }).click();
+    await row.getByRole("button", { name: "Mark completed" }).click();
     await expect(row).toHaveCount(0);
     const status = page.locator("[data-status-region]");
-    await expect(status).toContainText("Achieved “Move to the new office”, with 1 task still open");
+    await expect(status).toContainText("Completed “Move to the new office”, with 1 task still open");
     await status.getByRole("button", { name: "Undo" }).click();
     await expect(row).toBeVisible();
     await page.getByRole("link", { name: /open task in no project/ }).click();

@@ -45,13 +45,15 @@ export function projectScope(project: string | undefined): { goalId?: string; un
 /** Which projects the Projects view lists: the open ones by default, or what was finished. */
 export const PROJECT_VIEWS = {
   open: { label: "Open", statuses: ["proposed", "active"] },
-  achieved: { label: "Achieved", statuses: ["achieved"] },
+  completed: { label: "Completed", statuses: ["achieved"] },
   abandoned: { label: "Abandoned", statuses: ["abandoned"] },
   all: { label: "All", statuses: ["proposed", "active", "achieved", "abandoned"] },
 } as const satisfies Record<string, { label: string; statuses: readonly GoalStatus[] }>;
 export type ProjectView = keyof typeof PROJECT_VIEWS;
 
 export function parseProjectView(value: string | undefined): ProjectView {
+  // The status was called achieved until 2026-12-31, and its links still say so.
+  if (value === "achieved") return "completed";
   return value && Object.hasOwn(PROJECT_VIEWS, value) ? (value as ProjectView) : "open";
 }
 

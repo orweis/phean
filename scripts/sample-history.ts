@@ -316,7 +316,7 @@ export async function seedSampleHistory(db: Db, tenant: Tenant, owner: { id: str
     const actor = goal.proposedBy ? asAgent(goal.proposedBy) : human;
     log.push({ tenantId: tenant.id, ...actor, action: goal.proposedBy ? "goal.proposed" : "goal.created", entityType: "goal", entityId: goalIds[key], summary: `${goal.proposedBy ? "proposed" : "created"} goal "${goal.title}"`, data: { parentGoalId: goal.parent ? goalIds[goal.parent] : null }, createdAt });
     if (goal.status === "achieved") {
-      log.push({ tenantId: tenant.id, ...human, action: "goal.achieved", entityType: "goal", entityId: goalIds[key], summary: `marked achieved goal "${goal.title}"`, data: { from: "active", to: "achieved" }, createdAt: at(3, 16) });
+      log.push({ tenantId: tenant.id, ...human, action: "goal.achieved", entityType: "goal", entityId: goalIds[key], summary: `completed project "${goal.title}"`, data: { from: "active", to: "achieved" }, createdAt: at(3, 16) });
     }
   }
 

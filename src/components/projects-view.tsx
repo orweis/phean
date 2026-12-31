@@ -32,7 +32,7 @@ function GoalPeek({ goal, tasks, slug }: { goal: GoalWithProgress; tasks: readon
   const below = goal.rollup.open - open.length;
   return (
     <div className="mt-2 mb-1 rounded-md bg-fill/60 px-4 py-1">
-      {goal.description && <p className="line-clamp-2 border-b border-rule py-2.5 text-sm text-ink-2">{goal.description}</p>}
+      {goal.description && <p className="line-clamp-3 border-b border-rule py-2.5 text-sm text-ink-2 lg:hidden">{goal.description}</p>}
       {shown.length > 0 ? (
         <ul aria-label={`Open tasks in ${goal.title}`}>
           {shown.map((task) => (
@@ -121,15 +121,15 @@ export async function ProjectsView({ ctx, slug, view, goals, unfiled }: Projects
             })}
           </ul>
         )}
-        {shown.length > 0 && <FlowLegend className="border-t border-rule py-3" />}
-        {unfiled > 0 && (view === "open" || view === "all") && (
-          <p className="border-t border-rule py-3 text-sm">
-            <Link href={routes.board(slug, { project: NO_PROJECT })} className="inline-flex items-center gap-1.5 text-ink-2 hover:text-ink link">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-rule py-3 empty:hidden">
+          {unfiled > 0 && (view === "open" || view === "all") && (
+            <Link href={routes.board(slug, { project: NO_PROJECT })} className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink link">
               {pluralize(unfiled, "open task")} in no project
               <ArrowRight className="size-3.5" aria-hidden />
             </Link>
-          </p>
-        )}
+          )}
+          {shown.length > 0 && <FlowLegend className="sm:ml-auto" />}
+        </div>
       </CardBody>
     </Card>
   );

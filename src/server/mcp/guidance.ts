@@ -285,7 +285,7 @@ export function planningScaffold(goalTitle: string, goalId: string): string {
 
 Work through this with the human, then record the result in Phean: capture_tasks with projectId "${goalId}" and status "todo" for agreed tasks, and create_project with parentProjectId "${goalId}" for sub-projects. Phean's tasks are the plan; do not keep it anywhere else.
 
-1. Definition of done: what does "achieved" look like, concretely?
+1. Definition of done: what does "completed" look like, concretely?
 2. Milestones: 2-5 ordered checkpoints, each a candidate sub-project.
 3. Dependencies and blockers: what must happen first, and who is on the critical path?
 4. First actions: the 1-3 tasks that can start today.

@@ -14,10 +14,10 @@ Work holds three pages: **Tasks**, **Goals** (target icon), **Meeting Scheduling
 
 One toolbar row, unchanged in shape: the view switch, the project filter, Filters.
 
-1. **Views**: Board, Table, Projects, Timeline, Calendar, Map. Each has its URL (`?view=`), and the project, agent and handover filters carry between them. Projects lists them all, so it applies no filter (it stays in the URL for the way back), and shows Open, Achieved, Abandoned, All where the filter sits.
+1. **Views**: Board, Table, Projects, Timeline, Calendar, Map. Each has its URL (`?view=`), and the project, agent and handover filters carry between them. Projects lists them all, so it applies no filter (it stays in the URL for the way back), and shows Open, Completed, Abandoned, All where the filter sits.
 2. **Project filter** (`?project=`): a capsule that opens a list of links, not a native select: All projects, No project (so unfiled work can be found), then each open project as a tree with its status mark and open tasks. A search box appears past seven projects or once one is finished, and finds finished ones too. Counts are open tasks, sub-projects included, and add up to the total beside All projects. Arrow keys move, Enter picks.
-3. **Project bar**: only while a project is picked. One line over the tasks: status, name, late, progress, Edit, a ⋯ menu of status changes, and ✕ to show every project again. It is how a project is edited without leaving the board.
-4. **Projects view**: the same line per project, as a tree, each opening onto its tasks. Approve sits beside Proposed. The last line leads to tasks in no project. New project replaces Add manually here.
+3. **Project bar**: only while a project is picked. One line over the tasks: status, name, late, description (wide screens), progress, Edit, a ⋯ menu of status changes, and ✕ to show every project again. It is how a project is edited without leaving the board.
+4. **Projects view**: the same line per project, as a tree with a chevron before each, opening onto its tasks. Approve sits beside Proposed. The last line leads to tasks in no project. New project replaces Add manually here.
 5. **Timeline view**: the flow chart with its 14, 30 or 90 day switch, then the timetable. It follows the project, agent and handover filters.
 
 Editing opens a panel in place (title, description, parent). A status change is one click with Undo, never a dialog.
@@ -44,4 +44,4 @@ Five rounds, each by a fresh Fable agent given the screenshots, this document an
 | 4 | 8.1 | Tasks finished before the window are named; no keyboard over the filter on a phone; a colour's name on hover |
 | 5 | 8.0 | A blank title says why in the form's own words; a colour key and descriptions in the Projects view; one fewer way to open a project. Not scored again |
 
-Left as they are: **Achieved** as a project's status (agents set and read the same word), the name in both the filter and the bar (rounds 3 and 4 asked for opposite things), and the native select for a project's parent.
+Left as they are: the name in both the filter and the bar (rounds 3 and 4 asked for opposite things), and the native select for a project's parent.

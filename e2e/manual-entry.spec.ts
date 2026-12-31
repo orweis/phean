@@ -49,7 +49,7 @@ test("a person adds tasks and projects by hand from quiet entry points", async (
     await entry.getByRole("button", { name: "Create project" }).click();
     await expect(page).toHaveURL(new RegExp(`/w/${slug}/projects/g_`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move to the new office");
-    await expect(page.getByRole("button", { name: "Mark achieved" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mark completed" })).toBeVisible();
     goalUrl = new URL(page.url()).pathname;
   });
 

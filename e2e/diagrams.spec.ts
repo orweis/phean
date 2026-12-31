@@ -37,7 +37,7 @@ test("the overview shows the fleet, the line and the project map", async ({ page
   await expect(map.getByRole("link", { name: "Launch the partner portal" })).toBeVisible();
   await expect(map.getByRole("link", { name: "Billing integration" })).toBeVisible();
   await expect(map.getByRole("link", { name: "Renew the office lease" })).toHaveCount(0);
-  // An achieved goal leaves the map; the Goals page keeps it.
+  // A completed project leaves the map; the Goals page keeps it.
   await expect(map.getByRole("link", { name: "Migrate the CRM" })).toHaveCount(0);
 
   const waiting = card(page, "Waiting on you");
@@ -141,8 +141,8 @@ test("the Projects view lists every open project, and peeks into a project's tas
   await expect(page.getByRole("dialog", { name: "Task" }).getByRole("heading", { name: "Accrue December payroll" })).toBeVisible();
 
   await page.goto("/w/globex/board?view=projects");
-  await page.getByRole("navigation", { name: "Show projects" }).getByRole("link", { name: "Achieved" }).click();
-  await expect(page).toHaveURL("/w/globex/board?view=projects&show=achieved");
+  await page.getByRole("navigation", { name: "Show projects" }).getByRole("link", { name: "Completed" }).click();
+  await expect(page).toHaveURL("/w/globex/board?view=projects&show=completed");
   await expect(goal("Migrate the CRM")).toBeVisible();
   await expect(goal("Launch the partner portal")).toHaveCount(0);
 });

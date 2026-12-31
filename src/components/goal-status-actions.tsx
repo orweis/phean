@@ -1,4 +1,4 @@
-import { Check, RotateCcw, Trophy, X, type LucideIcon } from "lucide-react";
+import { Check, RotateCcw, CircleCheckBig, X, type LucideIcon } from "lucide-react";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
 import type { GoalStatus } from "@/lib/domain";
@@ -25,7 +25,7 @@ const TRANSITIONS: Record<GoalStatus, readonly Transition[]> = {
     { label: "Reject", to: "abandoned", icon: X, variant: "ghost", decision: "reject" },
   ],
   active: [
-    { label: "Mark achieved", to: "achieved", icon: Trophy, variant: "primary", decision: "achieved" },
+    { label: "Mark completed", to: "achieved", icon: CircleCheckBig, variant: "primary", decision: "achieved" },
     { label: "Abandon", to: "abandoned", icon: X, variant: "ghost", confirm: "Abandon this project? Its tasks stay where they are.", decision: "abandon" },
   ],
   achieved: [{ label: "Reopen", to: "active", icon: RotateCcw, variant: "secondary" }],
@@ -50,7 +50,7 @@ export function GoalStatusActions({ goalId, status, slug, size = "md", openTasks
           action={setGoalStatusAction}
           workspace={slug}
           fields={{ goalId, status: to }}
-          confirm={to === "achieved" && openTasks > 0 ? `Mark achieved with ${pluralize(openTasks, "task")} still open?` : confirm}
+          confirm={to === "achieved" && openTasks > 0 ? `Mark completed with ${pluralize(openTasks, "task")} still open?` : confirm}
           analytics={decision ? ({ event: "goal_decide", params: { decision } } satisfies Tracked) : undefined}
           size={size}
           variant={variant}

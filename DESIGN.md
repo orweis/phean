@@ -294,7 +294,7 @@ A tinted ground under one brand hue, with one warm signal and four state hues th
 - **Waiting** (`wait`, `wait-ink`, `wait-tint`): what waits on a person, in the theme's own signal (projects awaiting approval, and agent questions: the Waiting on you badge, the question under it on a card, the rule beside it on the overview), high priority, read-only access. `wait` and `wait-tint` are the signal itself, by reference; `wait-ink` is a deeper cut for text on its tint.
 - **Inbox** (`inbox`, `inbox-ink`, `inbox-tint`): what just arrived and is still to triage: the inbox station, its line and its badge. A cool sky (Dusk's is a misty blue, Console's ice), so it never reads as waiting on a person, which is the signal's alone, and never as the brand.
 - **Moving** (`move`, `move-ink`, `move-tint`): in-progress work, active projects and agent claims. It is the brand, by reference, so moving work and the brand are one hue.
-- **Arrived green** (`arrive`, `arrive-ink`, `arrive-tint`): done tasks, achieved projects, active agents.
+- **Arrived green** (`arrive`, `arrive-ink`, `arrive-tint`): done tasks, completed projects, active agents.
 - **The five stations**: inbox is the sky (`station-inbox`), backlog a quiet grey (`station-backlog`), to do a rose or orchid (`station-todo`: Dusk's own dusk rose, oklch(71% 0.12 330)), set well apart from backlog in hue, chroma and lightness and from in progress in hue, in progress the brand (`station-progress`), and done green (`station-done`). Thin timetable lines use the darker cuts `line-inbox`, `line-backlog` and `line-todo`, which keep 3:1 against a card; backlog's line is dotted, since nothing is planned for it yet. A workspace's own stages take the colour of their kind: a "Review" stage inside In progress takes the brand. The contrast test holds every pair of inbox, to do, in progress and done at least 25 degrees of hue apart in every theme.
 
 ### Neutral
@@ -411,7 +411,7 @@ Controls are capsules: buttons, tabs, badges, count chips, segmented controls an
 - **Danger:** crimson text on a crimson wash, and it always asks for confirmation.
 - **Menu rows:** a full-width ghost row inside a `⋯` menu (`Button` size `menu`), icon first, for the rare moves of a task (Release, Drop) or a request (Answered in the conversation). The `⋯` trigger is a ghost capsule that is always visible and is named "More actions for …".
 
-**The Undo or Confirm Rule.** Frequent, reversible actions run at once and offer Undo: Drop, Done, Reopen, lane moves and answers say what they did in the status region ("Dropped “Read the thread”" · Undo), and Undo runs the reverse transition that already exists. Rare actions with consequences ask first: Revoke, Forget, Abandon, Remove, Mark answered, and Mark achieved while tasks are still open. Deleting a workspace asks most of all: a Danger zone card (`tone="late"`) at the bottom of Settings, for owners only, counts what goes, and its confirmation panel wants the exact name typed (and the password, and a two-factor code when on) before its danger button enables. If everything asked, people would learn to click through.
+**The Undo or Confirm Rule.** Frequent, reversible actions run at once and offer Undo: Drop, Done, Reopen, lane moves and answers say what they did in the status region ("Dropped “Read the thread”" · Undo), and Undo runs the reverse transition that already exists. Rare actions with consequences ask first: Revoke, Forget, Abandon, Remove, Mark answered, and Mark completed while tasks are still open. Deleting a workspace asks most of all: a Danger zone card (`tone="late"`) at the bottom of Settings, for owners only, counts what goes, and its confirmation panel wants the exact name typed (and the password, and a two-factor code when on) before its danger button enables. If everything asked, people would learn to click through.
 - **Signal:** ember with dark text, used at most once per dusk band.
 - **Dusk:** quiet text controls on a dusk band, lifting to `dusk-2` on hover.
 - **Focus:** a 2px `focus` outline (the brand) offset 2px; on a dusk band the ring turns ember.
@@ -578,7 +578,7 @@ A stacked area of how many tasks stood at each station at the end of each day: d
 
 ### Project map
 
-The project tree as a line with stations: a brand ring per active project, a dashed signal ring while proposed, a filled green dot when achieved, a grey one when abandoned, branches for sub-projects, and a flow bar of each project's tasks with its percentage done.
+The project tree as a line with stations: a brand ring per active project, a dashed signal ring while proposed, a filled green dot when completed, a grey one when abandoned, branches for sub-projects, and a flow bar of each project's tasks with its percentage done.
 
 ### Backoffice
 

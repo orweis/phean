@@ -13,8 +13,8 @@ A workspace is the unit of tenancy: one team's or one customer's projects, tasks
 
 A project names an outcome, such as "Close the Q4 books". Projects are how a person sees the work: the project map, progress per outcome, and a timeline per project. A task with no project is invisible in all of them.
 
-- **Statuses**: proposed, active, achieved, abandoned.
-- **Who decides**: a project an agent creates starts as **proposed**. Only a person can approve it (making it active), mark it achieved, abandon it, or reactivate it. A project a person creates starts active. The server enforces this: no agent level can change a project's status.
+- **Statuses**: proposed, active, completed, abandoned.
+- **Who decides**: a project an agent creates starts as **proposed**. Only a person can approve it (making it active), mark it completed, abandon it, or reactivate it. A project a person creates starts active. The server enforces this: no agent level can change a project's status.
 - **Nesting**: projects nest up to four levels deep. Progress rolls up from every descendant task.
 - **No dates of their own**: projects have no due dates; their tasks do.
 
@@ -22,10 +22,10 @@ A proposed project waiting on a person is an **approval**. Approvals show on the
 
 Projects live in the **Tasks** tab, in two places:
 
-- The **Projects** view lists every project as one line: its status, how far along it is, and how many of its tasks are late. Show a project's tasks to peek at them without leaving the list, or open the project for its timetable, memory and documents. It lists the open projects (proposed and active) by default; Achieved, Abandoned and All are one click away.
+- The **Projects** view lists every project as one line: its status, how far along it is, and how many of its tasks are late. Show a project's tasks to peek at them without leaving the list, or open the project for its timetable, memory and documents. It lists the open projects (proposed and active) by default; Completed, Abandoned and All are one click away.
 - The **Project** filter narrows every other view to one project and its sub-projects, or to tasks in no project. While a project is picked, a bar above the tasks shows how far along it is.
 
-In both places you can edit a project's title, description and parent, and approve it, mark it achieved or abandon it, without leaving Tasks.
+In both places you can edit a project's title, description and parent, and approve it, mark it completed or abandon it, without leaving Tasks.
 
 ## Tasks
 
