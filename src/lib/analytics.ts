@@ -44,7 +44,7 @@ interface EventSpec {
 const BOOL = "boolean" as const;
 const NUM = "number" as const;
 
-const LAYOUTS = ["board", "table", "calendar", "map"] as const;
+const LAYOUTS = ["board", "table", "projects", "timeline", "calendar", "map"] as const;
 const LEVELS = ["read", "write", "admin"] as const;
 const ROLES = ["owner", "admin", "member"] as const;
 const METHODS = ["password", "github", "google"] as const;
@@ -136,7 +136,7 @@ export const EVENTS = {
   task_hand_off: { params: { to: HAND_OFF_TO, hand_back: BOOL } },
   task_take: { params: {} },
   task_release: { params: {} },
-  task_peek_open: { params: { from: ["board", "table", "calendar", "map", "search", "decisions", "goals", "other"] } },
+  task_peek_open: { params: { from: ["board", "table", "timeline", "projects", "calendar", "map", "search", "decisions", "goals", "other"] } },
   task_open_page: { params: {} },
   tasks_layout: { params: { layout: LAYOUTS } },
   filter_apply: { params: { filter: ["goal", "status", "kind", "operator", "stuck"] } },

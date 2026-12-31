@@ -55,13 +55,13 @@ function WhatAgentsGet() {
       <p className="text-xs font-semibold text-ink-2">What agents get</p>
       <ul className="mt-1.5 list-disc space-y-1.5 pl-4 text-xs text-ink-2 marker:text-faint">
         <li>An operating guide and prompts for syncing, scanning sources, and triage.</li>
-        <li>Tools to capture, claim, and complete tasks, and to propose and plan goals.</li>
+        <li>Tools to capture, claim, and complete tasks, and to propose and plan projects.</li>
         <li>Shared memory, so one agent&apos;s findings are every agent&apos;s context.</li>
-        <li>Mermaid views of the goal tree, board, and timeline.</li>
+        <li>Mermaid views of the project tree, board, and timeline.</li>
         <li>A webhook each, so a bot hears about your decisions and changes to the work it follows as they happen.</li>
       </ul>
       <p className="mt-3 text-xs text-muted">
-        Read agents only look. Write agents also do the work. Admin agents also manage other agents. Only people approve, complete, or abandon goals.
+        Read agents only look. Write agents also do the work. Admin agents also manage other agents. Only people approve, complete, or abandon projects.
       </p>
     </div>
   );
@@ -149,7 +149,7 @@ export default async function AgentsPage({ params, searchParams }: PageProps<"/w
     <>
       <PageHeader
         title="Agents"
-        description="Every agent connected to this workspace shares its goals, tasks, and memory. Each is approved on its own, so its work is attributed and it can be cut off on its own. Agents can run sub-agents of their own, listed under them."
+        description="Every agent connected to this workspace shares its projects, tasks, and memory. Each is approved on its own, so its work is attributed and it can be cut off on its own. Agents can run sub-agents of their own, listed under them."
       />
       <AgentsTabs slug={slug} current="agents" held={held} />
 

@@ -9,7 +9,7 @@ import { RADIO_SEGMENT, SEGMENTED } from "./ui/segmented";
 
 const KINDS = [
   { value: "task", label: "Task" },
-  { value: "goal", label: "Goal" },
+  { value: "goal", label: "Project" },
 ] as const;
 
 interface ManualEntryProps {
@@ -17,6 +17,8 @@ interface ManualEntryProps {
   goals: readonly GoalWithProgress[];
   /** Pre-selects the goal a new task is filed under, such as the board's goal filter. */
   goalId?: string;
+  /** The Projects view's button: it says "New project" and adds nothing else. */
+  onlyProject?: boolean;
   canAddTask: boolean;
   canAddGoal: boolean;
 }
@@ -27,8 +29,16 @@ interface ManualEntryProps {
  * radios read by `:has()`, so it works without client JavaScript; the radios share one name, so
  * render this once per page.
  */
-export function ManualEntry({ slug, goals, goalId, canAddTask, canAddGoal }: ManualEntryProps) {
+export function ManualEntry({ slug, goals, goalId, onlyProject = false, canAddTask, canAddGoal }: ManualEntryProps) {
   if (!canAddTask && !canAddGoal) return null;
+  if (onlyProject) {
+    if (!canAddGoal) return null;
+    return (
+      <Popover variant="secondary" className="sm:w-96" icon={<Plus aria-hidden />} label="New project" title="New project">
+        <NewGoalForm slug={slug} goals={goals} />
+      </Popover>
+    );
+  }
   const both = canAddTask && canAddGoal;
   return (
     <Popover variant="ghost" className="sm:w-96" icon={<Plus aria-hidden />} label={<span className="max-sm:sr-only">Add manually</span>} triggerClassName="max-sm:px-2" title="Add manually">

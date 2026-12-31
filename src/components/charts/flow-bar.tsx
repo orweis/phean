@@ -43,7 +43,7 @@ export function FlowBar({ counts, label, size = "sm", stations = STATIONS, class
           hrefFor ? (
             <Link key={station} href={hrefFor(station)} tabIndex={-1} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
           ) : (
-            <span key={station} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
+            <span key={station} title={describeCounts({ [station]: counts[station] }, [station])} className={cx(segment, STATION_STYLE[station].fill)} style={{ flexGrow: counts[station] }} />
           ),
         )
       )}

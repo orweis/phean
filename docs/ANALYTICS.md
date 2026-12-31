@@ -184,9 +184,9 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `task_hand_off` | A person hands a task off | `to` (`agent`, `person`, `anyone`), `hand_back` | | |
 | `task_take` | A person takes a task | | | |
 | `task_release` | A person releases a task | | | |
-| `task_peek_open` | A task opens in the peek | `from` (`board`, `table`, `calendar`, `map`, `search`, `decisions`, `goals`, `other`) | | |
+| `task_peek_open` | A task opens in the peek | `from` (`board`, `table`, `timeline`, `projects`, `calendar`, `map`, `search`, `decisions`, `goals`, `other`) | | |
 | `task_open_page` | A task opens as a full page | | | |
-| `tasks_layout` | The Tasks page's layout changes | `layout` (`board`, `table`, `calendar`, `map`) | | |
+| `tasks_layout` | The Tasks page's layout changes | `layout` (`board`, `table`, `projects`, `timeline`, `calendar`, `map`) | | |
 | `filter_apply` | A toolbar filter is applied | `filter` (`goal`, `status`, `kind`, `operator`, `stuck`) | | |
 | `search_submit` | A workspace search is run (never the term) | `has_results`, `used_suggestion`, `from` (`shortcut`, `click`) | | |
 | `goal_create` | A goal is created | | | |

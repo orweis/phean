@@ -17,7 +17,7 @@ import type { AgentChoice } from "./agent-choice";
 export function NewQueue({ slug, agents }: { slug: string; agents: readonly AgentChoice[] }) {
   const [orchestrator, setOrchestrator] = useState("");
   return (
-    <Popover variant="primary" icon={<Plus aria-hidden />} label="New queue" title="New queue" className="sm:w-104">
+    <Popover variant="primary" icon={<Plus aria-hidden />} label="New goal" title="New goal" className="sm:w-104">
       <ActionForm action={defineQueueAction} workspace={slug} analytics={{ event: "queue_create", params: { has_orchestrator: Boolean(orchestrator) } }} className="space-y-3">
         <Field label="Name" htmlFor="new-queue-name">
           <Input id="new-queue-name" name="name" required maxLength={LIMITS.name} placeholder="Product launch" />

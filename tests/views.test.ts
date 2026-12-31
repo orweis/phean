@@ -26,7 +26,7 @@ describe("Mermaid views", () => {
     expect(mermaid).toContain("g_1 --> g_2");
     expect(mermaid).toContain("g_2 -.- t_1");
     expect(mermaid).toContain("class g_2 proposed");
-    expect(goalTreeMermaid([])).toContain("No goals yet");
+    expect(goalTreeMermaid([])).toContain("No projects yet");
   });
 
   it("caps kanban columns and shows who holds each task", () => {

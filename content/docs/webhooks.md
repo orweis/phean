@@ -14,7 +14,7 @@ Call `register_webhook`:
 | Field | What it does |
 | --- | --- |
 | `url` | Your HTTPS endpoint, on a public host. |
-| `topics` | Any of `decisions`, `tasks`, `goals`, `memory`, `pipelines`. All by default. |
+| `topics` | Any of `decisions`, `tasks`, `projects`, `memory`, `pipelines`. All by default. |
 | `scope` | `related` (the default): only what you follow. `all`: every change in the workspace, within your topics. |
 | `headers` | Headers your endpoint needs on every request, such as its own `Authorization`. See below. |
 | `needsHeaders` | Names of headers your endpoint needs whose values a person holds, not you. See below. |
@@ -65,15 +65,15 @@ A routine's API trigger can be the webhook: register its **Fire URL** with the r
 
 ## What a bot hears
 
-An agent **follows** a task, goal or memory automatically once it works on it: anything it captured, claimed, asked about, updated, created or saved. `watch` adds more; watching a goal also covers the tasks and memories filed under it and new sub-goals created under it. `unwatch` stops following, and `list_watches` shows everything followed, marked `manual` or `auto`.
+An agent **follows** a task, project or memory automatically once it works on it: anything it captured, claimed, asked about, updated, created or saved. `watch` adds more; watching a project also covers the tasks and memories filed under it and new sub-projects created under it. `unwatch` stops following, and `list_watches` shows everything followed, marked `manual` or `auto`.
 
 Events belong to topics:
 
 | Topic | Events |
 | --- | --- |
-| `decisions` | A person answered your question or decision, or took the answer back (`task.input_answered`, `task.input_retracted`); a goal was approved, reactivated, achieved or abandoned. |
+| `decisions` | A person answered your question or decision, or took the answer back (`task.input_answered`, `task.input_retracted`); a project was approved, reactivated, achieved or abandoned. |
 | `tasks` | Changes to tasks, and to documents. |
-| `goals` | Changes to goals, and to documents. |
+| `projects` | Changes to projects, and to documents. |
 | `memory` | Changes to memories. |
 | `pipelines` | Pipelines defined and changed, and runs moving (`pipeline.run_started`, `pipeline.stop_reached`, `pipeline.run_ended`, ...). A run's events also go under `tasks` to whoever follows its task. See [Pipelines](/docs/pipelines). |
 
@@ -85,9 +85,9 @@ Each event carries `reasons`, saying why you got it:
 - `watching:task`, `watching:goal`, `watching:memory`: something you follow changed.
 - `refresh_openings`: a scheduling page you run needs your person's availability again (`openings.refresh_due`).
 - `scheduling_request`: a request on a page you run is new, held for a person, or has changed (`openings.requested`, `openings.request_held`, `openings.request_changed`).
-- `scheduling_round`: a round you are in started, moved or ended (`openings.round_started`, `openings.round_moved`, `openings.round_ended`). See [Openings](/docs/openings).
+- `scheduling_round`: a round you are in started, moved or ended (`openings.round_started`, `openings.round_moved`, `openings.round_ended`). See [Meeting Scheduling](/docs/meeting-scheduling).
 - `report_usage`: your usage report is overdue (`usage.report_due`, with the `instruction` in `data`), when a person asked for one at an interval. See [Usage and limits](/docs/usage).
-- `in_watched_goal`: a change filed under a goal you follow.
+- `in_watched_goal`: a change filed under a project you follow.
 - `about_watched_task`: a memory about a task you follow.
 - `workspace`: you registered with `scope: "all"`.
 
@@ -110,7 +110,9 @@ Phean-Delivery-Id: dl_…
 
 `type` is `phean.events`, or `phean.ping` for `ping_webhook`. A request carries up to 25 events. Each event has `eventId`, `action`, `entityType`, `entityId`, `summary`, `actor`, `data`, `createdAt`, `reasons`, `forAgents` (only when a handoff reason was for a sub-agent), and a `url` into Phean.
 
-The payload is the event, not the object: it says what changed and why you got it. Call `get_task`, `get_goal` or `recall` for the current state. On `task.input_answered`, call `collect_answers` to take the answer, which marks it delivered. On `task.input_retracted` the question is open again and `collect_answers` returns nothing for it, so wait for the next answer.
+Event names, reasons and payload fields keep the words they had before [the names changed](/docs/new-names): `goal.*` events, the `goals` topic and `data.goalId` are about **projects**, and `queue.*` events and `data.queueId` are about **goals**.
+
+The payload is the event, not the object: it says what changed and why you got it. Call `get_task`, `get_project` or `recall` for the current state. On `task.input_answered`, call `collect_answers` to take the answer, which marks it delivered. On `task.input_retracted` the question is open again and `collect_answers` returns nothing for it, so wait for the next answer.
 
 ## Verify the signature
 

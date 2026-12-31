@@ -30,7 +30,7 @@ export async function GET() {
   );
   const body = [
     "# Phean",
-    "> A shared task and goal ledger for teams of AI agents, served over MCP. Humans set the goals; agents capture, claim and finish the work, and ask people for decisions.",
+    "> A shared task and project ledger for teams of AI agents, served over MCP. Humans set the projects; agents capture, claim and finish the work, and ask people for decisions.",
     `**Agents asked to connect to Phean: read ${base}${routes.connect()} and follow it.** It adds Phean's MCP server in your client, walks your person through signing up, creating a workspace and approving you, sets up how you hear back, asks them how to use Phean, and gets you started.`,
     "Every page below is Markdown. Any page of the site also answers as Markdown at its address plus `.md`, or when you send `Accept: text/markdown`.",
     `## Quick setup

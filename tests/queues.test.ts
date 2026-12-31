@@ -209,7 +209,7 @@ describe("putting work on it", () => {
     const { taskId } = await addQueueTask(human, { queueId, title: "Fix sign-up" });
     expect(await addToQueue(closer, { queueId, taskIds: [taskId] })).toEqual({ added: 0 });
     const other = await defineQueue(human, { name: "Other" });
-    await expect(addToQueue(human, { queueId: other.id, taskIds: [taskId] })).rejects.toThrow(/is on the queue "Ship the beta"/);
+    await expect(addToQueue(human, { queueId: other.id, taskIds: [taskId] })).rejects.toThrow(/is on the goal "Ship the beta"/);
   });
 
   it("lets an agent take back only what it added", async () => {
@@ -673,9 +673,9 @@ describe("running without anyone watching", () => {
     await revokeAgent(human, { agentId: ws.scout.agentId });
     await pulse();
     await pulse(1);
-    expect((await listActivity(human, {})).filter((event) => event.action === "queue.stalled")).toMatchObject([{ summary: 'reports that the queue "Ship the beta" stands still: Its orchestrator is no longer connected, so nobody plans it' }]);
+    expect((await listActivity(human, {})).filter((event) => event.action === "queue.stalled")).toMatchObject([{ summary: 'reports that the goal "Ship the beta" stands still: Its orchestrator is no longer connected, so nobody plans it' }]);
     expect(await testDb.db.select().from(pushDeliveries).where(eq(pushDeliveries.tenantId, ws.tenant.id))).toMatchObject([{ kind: "notice", requestId: queueId }]);
-    expect((await getDigest(human, {})).waiting.items[0]).toMatchObject({ title: "The queue “Ship the beta” stands still" });
+    expect((await getDigest(human, {})).waiting.items[0]).toMatchObject({ title: "The goal “Ship the beta” stands still" });
     await updateQueue(human, { queueId, orchestrator: "Closer" });
     await pulse(2);
     expect((await getQueue(human, { queueId })).queue.stalledAs).toBeNull();

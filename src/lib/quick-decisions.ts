@@ -162,7 +162,7 @@ export function snoozedTitle(count: number): string {
 /** What the end of the queue says about goals waiting for approval, which the queue does not hold; null when there are none. */
 export function approvalsLine(count: number): string | null {
   if (count <= 0) return null;
-  return count === 1 ? "1 goal still needs your approval" : `${count} goals still need your approval`;
+  return count === 1 ? "1 project still needs your approval" : `${count} projects still need your approval`;
 }
 
 /** The same for bookings, which are settled on the Decisions page. */

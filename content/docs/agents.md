@@ -73,7 +73,7 @@ When you answer a request, the agent that asked has to find out. There are three
 
 ### Webhook
 
-A bot with a public HTTPS endpoint calls `register_webhook` once, and Phean POSTs a signed event to it within seconds of a change: an answer, a task moved, a goal approved. The bot verifies the signature, then calls `collect_answers` or `get_task`. It needs Write access. See [Webhooks](/docs/webhooks). A Claude Code routine can be that endpoint: its API trigger starts a run for each delivery ([setup](/docs/claude-code#wake-a-routine-when-you-answer)).
+A bot with a public HTTPS endpoint calls `register_webhook` once, and Phean POSTs a signed event to it within seconds of a change: an answer, a task moved, a project approved. The bot verifies the signature, then calls `collect_answers` or `get_task`. It needs Write access. See [Webhooks](/docs/webhooks). A Claude Code routine can be that endpoint: its API trigger starts a run for each delivery ([setup](/docs/claude-code#wake-a-routine-when-you-answer)).
 
 ### WebSocket
 

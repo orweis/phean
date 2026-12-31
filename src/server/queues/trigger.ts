@@ -76,7 +76,7 @@ async function look(): Promise<void> {
     try {
       await pulseWorkspace(db, signal);
     } catch (error) {
-      console.error(`Smart Queues failed in workspace ${signal.tenant.slug}`, error);
+      console.error(`Goals failed in workspace ${signal.tenant.slug}`, error);
     }
   }
 }

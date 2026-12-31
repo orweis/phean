@@ -90,7 +90,7 @@ export const getDigest = service(DigestInput, async (ctx, input): Promise<Digest
   );
 
   const waitingItems: DigestItem[] = [
-    ...stalled.map((queue) => ({ title: `The queue “${queue.name}” stands still`, detail: QUEUE_STALL_LABEL[queue.why!], href: routes.queue(slug, queue.id) })),
+    ...stalled.map((queue) => ({ title: `The goal “${queue.name}” stands still`, detail: QUEUE_STALL_LABEL[queue.why!], href: routes.queue(slug, queue.id) })),
     ...asked.map((task) => ({
       title: task.inputRequest!.question,
       detail: `${askerName(task.inputRequest!)} asked, on “${task.title}”`,
@@ -102,7 +102,7 @@ export const getDigest = service(DigestInput, async (ctx, input): Promise<Digest
       detail: request.question ? "Booking: your scheduling agent has a question" : "Booking: held for your review",
       href: routes.bookings(slug),
     })),
-    ...proposed.map((goal) => ({ title: `Approve “${goal.title}”`, detail: `Goal proposed by ${goal.createdByName}`, href: routes.approvals(slug) })),
+    ...proposed.map((goal) => ({ title: `Approve “${goal.title}”`, detail: `Project proposed by ${goal.createdByName}`, href: routes.approvals(slug) })),
   ];
   const lateItems = late.map((task) => ({
     title: task.title,

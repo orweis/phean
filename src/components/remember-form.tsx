@@ -40,7 +40,7 @@ export function RememberForm({ slug, goals, goalId }: RememberFormProps) {
           <Input id="remember-tags" name="tags" placeholder="billing, acme" />
         </Field>
       </div>
-      <GoalField id="remember-goal" name="goalId" label="About goal" none="Whole workspace" goals={goals} value={goalId} locked={Boolean(goalId)} />
+      <GoalField id="remember-goal" name="goalId" label="About project" none="Whole workspace" goals={goals} value={goalId} locked={Boolean(goalId)} />
       <div className="flex items-center gap-2">
         <SubmitButton variant="primary">
           <Plus aria-hidden />

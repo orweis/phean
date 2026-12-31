@@ -1041,7 +1041,7 @@ export async function answerForPeople(ctx: Ctx, { taskId, requestId, answer, may
     if (open?.id !== requestId) throw conflict(`That question on "${current.title}" was already answered or closed.`);
     if (open.pipeline) throw forbidden(`"${open.question}" is a pipeline's approval, which only its approvers give.`);
     if (open.agentId === tx.actor.id) throw invalid("You asked this yourself, so a person answers it.");
-    if (open.kind === "decision" && !mayDecide) throw forbidden(`"${open.question}" is a decision, and this queue leaves decisions to people.`);
+    if (open.kind === "decision" && !mayDecide) throw forbidden(`"${open.question}" is a decision, and this goal leaves decisions to people.`);
     return settleRequest(tx, current, open, { written: answer, choices: [] });
   });
 }

@@ -110,7 +110,7 @@ import { pipelineRuns } from "@/server/db/schema";
 import { answerFromNotification, muteWorkspace, openDecisions, undoFromNotification } from "@/server/domain/notifications";
 import { sendDuePushes } from "@/server/push/dispatch";
 import { handlePushAnswer, inboxFeed } from "@/server/push/http";
-import { browseTasks, getBoard, getGoalDetail, getStatusSummary } from "@/server/domain/overview";
+import { browseTasks, getBoard, getGoalDetail, getJourneys, getStatusSummary } from "@/server/domain/overview";
 import { search, suggest } from "@/server/domain/search";
 import {
   answerInput,
@@ -190,6 +190,13 @@ describe("tenant isolation", () => {
       await expect(findGoal(ctx, acmeGoal.id)).rejects.toMatchObject({ code: "not_found" });
       await expect(getGoalDetail(ctx, { goalId: acmeGoal.id })).rejects.toMatchObject({ code: "not_found" });
       await expect(getBoard(ctx, { goalId: acmeGoal.id })).rejects.toMatchObject({ code: "not_found" });
+      // Tasks in no project are the workspace's own.
+      const unfiled = [
+        ...(await browseTasks(ctx, { unfiled: true, status: "all" })).tasks,
+        ...(await getBoard(ctx, { unfiled: true })).columns.flatMap((column) => column.tasks),
+        ...(await getJourneys(ctx, { unfiled: true })).journeys.map((journey) => journey.task),
+      ];
+      expect(unfiled.filter((task) => task.id === acmeTask.id || task.goalId)).toEqual([]);
       expect(await listGoals(ctx, {})).toEqual([]);
       expect(await listTasks(ctx, {})).toEqual([]);
       expect(await listGoalTasks(ctx, {})).toEqual([]);
@@ -659,7 +666,7 @@ describe("tenant isolation", () => {
   describe("over an OAuth token", () => {
     afterEach(() => vi.unstubAllEnvs());
 
-    it.each(PROTOCOLS)("an OAuth token for one workspace never sees another's goals (%s)", async (protocol) => {
+    it.each(PROTOCOLS)("an OAuth token for one workspace never sees another's projects (%s)", async (protocol) => {
       const server = createOAuthServer(testDb.db);
       const connected = await connectOAuthAgent(testDb.db, server, "oauth-acme");
       await createGoal(connected.ctx, { title: "Connected workspace's goal" });
@@ -667,10 +674,14 @@ describe("tenant isolation", () => {
       try {
         const me = dataOf<{ workspace: { id: string } }>(await client.callTool({ name: "whoami", arguments: {} }));
         expect(me.workspace.id).toBe(connected.tenant.id);
-        const listed = textOf(await client.callTool({ name: "list_goals", arguments: {} }));
+        const listed = textOf(await client.callTool({ name: "list_projects", arguments: {} }));
         expect(listed).toContain("Connected workspace's goal");
         expect(listed).not.toContain(acmeGoal.title);
-        const reached = await client.callTool({ name: "get_goal", arguments: { goalId: acmeGoal.id } });
+        // By its own name, and by the name it had before projects were called projects.
+        const old = await client.callTool({ name: "get_goal", arguments: { goalId: acmeGoal.id } });
+        expect(old.isError).toBe(true);
+        expect(textOf(old)).not.toContain(acmeGoal.title);
+        const reached = await client.callTool({ name: "get_project", arguments: { projectId: acmeGoal.id } });
         expect(reached.isError).toBe(true);
       } finally {
         await client.close();

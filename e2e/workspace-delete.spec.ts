@@ -43,7 +43,7 @@ test("an owner deletes their workspace, and a member never sees how", async ({ p
     await page.goto(`/w/${slug}/settings`);
     const danger = card(page, "Danger zone");
     await expect(danger).toBeVisible();
-    for (const count of ["0 tasks", "0 goals", "0 decisions", "0 documents", "0 memories", "0 agents", "0 pipelines", "0 webhooks", "2 members"]) {
+    for (const count of ["0 tasks", "0 projects", "0 decisions", "0 documents", "0 memories", "0 agents", "0 pipelines", "0 webhooks", "2 members"]) {
       await expect(danger.getByRole("listitem").filter({ hasText: count })).toBeVisible();
     }
   });

@@ -62,7 +62,7 @@ export function Reporting({ overview, slug, now }: { overview: UsageOverview; sl
         action={everyone.every !== "off" && <CopyButton value={reportingPrompt(everyone)} label="Copy instruction" />}
       />
       <CardBody>
-        {everyone.every === "off" && <p className="mb-4 max-w-2xl text-sm text-ink-2">Agents report only what a queue&apos;s tasks cost until you say when. Choose a time for every agent here, or for one below.</p>}
+        {everyone.every === "off" && <p className="mb-4 max-w-2xl text-sm text-ink-2">Agents report only what a goal&apos;s tasks cost until you say when. Choose a time for every agent here, or for one below.</p>}
         <div className="max-w-xl">
           <AskForm slug={slug} reporting={everyone} disabled={!canChangeAll} />
           {!canChangeAll && <p className="mt-3 text-xs text-muted">Owners and admins choose for every agent. You can choose for the agents you approved.</p>}

@@ -7,30 +7,30 @@ import { popover } from "./support/locators";
 import { openTab } from "./support/navigation";
 
 /**
- * A Smart Queue from end to end: a person makes one, connects its worker and adds work; the
+ * A goal from end to end: a person makes one, connects its worker and adds work; the
  * orchestrator plans it over MCP; the worker takes the top task, reports what it cost and finishes;
  * the person overrules the plan, puts back what the orchestrator retired, and reads the usage.
  */
-test("a person sets a queue up, its orchestrator plans it and a worker works through it", async ({ page }) => {
+test("a person sets a goal up, its orchestrator plans it and a worker works through it", async ({ page }) => {
   test.slow();
   const { slug } = await newWorkspace(page, "Hooli");
   let planner = "";
   let builder = "";
   let queueUrl = "";
 
-  await test.step("a person makes the queue and adds a worker", async () => {
+  await test.step("a person makes the goal and adds a worker", async () => {
     await openTab(page, slug, "Agents");
     planner = await issueToken(page, "Planner");
     await page.goto(`/w/${slug}/agents`);
     builder = await issueToken(page, "Builder");
-    await page.goto(`/w/${slug}/queues`);
-    const form = popover(page, "New queue");
+    await page.goto(`/w/${slug}/goals`);
+    const form = popover(page, "New goal");
     await form.locator("summary").click();
     await form.getByLabel("Name").fill("Beta launch");
     await form.getByLabel("Guidance").fill("What blocks sign-up comes first.");
     await form.getByLabel("Orchestrator").selectOption({ label: "Planner" });
     await form.getByRole("button", { name: "Create" }).click();
-    await expect(page).toHaveURL(/\/queues\/sq_\w+\?view=settings$/);
+    await expect(page).toHaveURL(/\/goals\/sq_\w+\?view=settings$/);
     queueUrl = page.url().split("?")[0]!;
 
     const add = popover(page, "Add worker");
@@ -55,10 +55,10 @@ test("a person sets a queue up, its orchestrator plans it and a worker works thr
   const queueId = queueUrl.split("/").at(-1)!;
   await test.step("the orchestrator plans it", async () => {
     await asAgent(planner, async (agent) => {
-      const view = await agent.call<{ tasks: { taskId: string; title: string }[] }>("get_queue", { queueId });
+      const view = await agent.call<{ tasks: { taskId: string; title: string }[] }>("get_goal", { goalId: queueId });
       const id = (title: string) => view.tasks.find((task) => task.title === title)!.taskId;
-      await agent.call("plan_queue", {
-        queueId,
+      await agent.call("plan_goal", {
+        goalId: queueId,
         summary: "Login first, since it blocks sign-up. The wiki can go: nobody reads it.",
         update: [{ taskId: id("Fix the login loop"), why: "It blocks sign-up." }],
         retire: [{ taskId: id("Move the old wiki"), reason: "Nobody reads it any more." }],
@@ -81,7 +81,7 @@ test("a person sets a queue up, its orchestrator plans it and a worker works thr
 
   await test.step("the worker gets the top task and says what it cost", async () => {
     await asAgent(builder, async (agent) => {
-      const { handedOut } = await agent.call<{ handedOut: { task: { id: string; title: string } } }>("next_from_queue", {});
+      const { handedOut } = await agent.call<{ handedOut: { task: { id: string; title: string } } }>("next_from_goal", {});
       expect(handedOut.task.title).toBe("Write the welcome email");
       await agent.call("complete_task", { taskId: handedOut.task.id, note: "Sent for review.", usage: { model: "grok-4", inputTokens: 40_000, outputTokens: 8_000, costUsd: 0.21, minutes: 12 } });
     });
@@ -91,39 +91,39 @@ test("a person sets a queue up, its orchestrator plans it and a worker works thr
     await expectAccessible(page);
   });
 
-  await test.step("the person pauses the queue, and nothing more goes out", async () => {
+  await test.step("the person pauses the goal, and nothing more goes out", async () => {
     await page.goto(queueUrl);
     await page.locator("summary[aria-label='More actions for Beta launch']").click();
     await page.getByRole("button", { name: "Pause" }).click();
     await expect(page.getByText("Paused", { exact: true })).toBeVisible();
     await asAgent(builder, async (agent) => {
-      const { handedOut } = await agent.call<{ handedOut: unknown }>("next_from_queue", {});
+      const { handedOut } = await agent.call<{ handedOut: unknown }>("next_from_goal", {});
       expect(handedOut).toBeNull();
     });
   });
 });
 
-test("an agent proposes a queue, and it runs only once a person starts it", async ({ page }) => {
+test("an agent proposes a goal, and it runs only once a person starts it", async ({ page }) => {
   const { slug } = await newWorkspace(page, "Pied Piper");
   await openTab(page, slug, "Agents");
   const token = await issueToken(page, "Planner");
-  await asAgent(token, (agent) => agent.call("define_queue", { name: "Bug triage", guidance: "Crashes first.", orchestrator: "Planner" }));
-  await page.goto(`/w/${slug}/queues`);
-  await expect(page.getByRole("heading", { name: "1 queue proposed by agents" })).toBeVisible();
+  await asAgent(token, (agent) => agent.call("define_goal", { name: "Bug triage", guidance: "Crashes first.", orchestrator: "Planner" }));
+  await page.goto(`/w/${slug}/goals`);
+  await expect(page.getByRole("heading", { name: "1 goal proposed by agents" })).toBeVisible();
   await page.getByRole("button", { name: "Start" }).click();
   await expect(page.getByRole("heading", { name: /proposed by agents/ })).toBeHidden();
   await expect(page.locator("[data-queue]").filter({ hasText: "Bug triage" })).toBeVisible();
 });
 
-test("an agent edits a queue, and its person sees why and brings the earlier guidance back", async ({ page }) => {
+test("an agent edits a goal, and its person sees why and brings the earlier guidance back", async ({ page }) => {
   const { slug } = await newWorkspace(page, "Aviato");
   await openTab(page, slug, "Agents");
   const token = await issueToken(page, "Planner");
   await asAgent(token, async (agent) => {
-    const { queue } = await agent.call<{ queue: { id: string } }>("define_queue", { name: "Bug triage", guidance: "Crashes first.", orchestrator: "Planner" });
-    const { asOf } = await agent.call<{ asOf: string }>("get_queue", { queueId: queue.id });
-    await agent.call("update_queue", { queueId: queue.id, asOf, guidance: "Payments first, then crashes.", reason: "Refunds are failing since Monday." });
-    await page.goto(`/w/${slug}/queues/${queue.id}?view=settings`);
+    const { goal } = await agent.call<{ goal: { id: string } }>("define_goal", { name: "Bug triage", guidance: "Crashes first.", orchestrator: "Planner" });
+    const { asOf } = await agent.call<{ asOf: string }>("get_goal", { goalId: goal.id });
+    await agent.call("update_goal", { goalId: goal.id, asOf, guidance: "Payments first, then crashes.", reason: "Refunds are failing since Monday." });
+    await page.goto(`/w/${slug}/goals/${goal.id}?view=settings`);
   });
   const edit = page.locator("[data-queue-edit]").first();
   await expect(edit).toContainText("Planner changed the guidance");

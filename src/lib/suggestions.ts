@@ -1,6 +1,6 @@
 import { TASK_STATUS_META, TASK_STATUSES } from "./domain";
 import { routes } from "./routes";
-import { WORKSPACE_PAGES } from "./workspace-pages";
+import { TASK_VIEW_PAGES, WORKSPACE_PAGES } from "./workspace-pages";
 
 /** What search suggests while a person types, grouped in this order. */
 export const SUGGESTION_GROUPS = ["page", "filter", "goal", "task", "document", "memory"] as const;
@@ -9,7 +9,7 @@ export type SuggestionGroup = (typeof SUGGESTION_GROUPS)[number];
 export const SUGGESTION_GROUP_LABELS: Record<SuggestionGroup, string> = {
   page: "Go to",
   filter: "Show tasks",
-  goal: "Goals",
+  goal: "Projects",
   task: "Tasks",
   document: "Documents",
   memory: "Memory",
@@ -53,13 +53,14 @@ export function bestMatches<T>(items: readonly T[], query: string, text: (item: 
 }
 
 /**
- * Workspace pages whose name, or another word for them, matches. A page found by another word says
+ * Workspace pages, and the Tasks page's Projects and Timeline, whose name, or another word for them, matches. A page found by another word says
  * which ("Tasks · kanban"). Names and words count only from the start of a word, so letters inside
  * one ("find" or "Timeline" for "in") do not offer a page nobody asked for.
  */
 export function pageSuggestions(slug: string, query: string): Suggestion[] {
-  const synonym = (page: (typeof WORKSPACE_PAGES)[number]) => page.words.find((word) => matchScore(word, query) >= 2);
-  const named = WORKSPACE_PAGES.filter((page) => matchScore(page.label, query) >= 2 || synonym(page));
+  const pages = [...WORKSPACE_PAGES, ...TASK_VIEW_PAGES];
+  const synonym = (page: (typeof pages)[number]) => page.words.find((word) => matchScore(word, query) >= 2);
+  const named = pages.filter((page) => matchScore(page.label, query) >= 2 || synonym(page));
   return bestMatches(named, query, (page) => (synonym(page) ? [page.label, synonym(page)!] : [page.label])).map((page) => ({
     group: "page",
     key: `page:${page.key}`,

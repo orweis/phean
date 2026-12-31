@@ -57,7 +57,7 @@ describe("the morning digest", () => {
     expect(digest.captured).toBe(3);
     expect(digest.waiting.items).toEqual([
       { title: "Which auditor?", detail: "Scout asked, on “Pick the auditor”", href: routes.decision(slug, asked.id) },
-      { title: "Approve “Renew the lease”", detail: "Goal proposed by Scout", href: routes.approvals(slug) },
+      { title: "Approve “Renew the lease”", detail: "Project proposed by Scout", href: routes.approvals(slug) },
     ]);
     expect(digest.late.items).toEqual([expect.objectContaining({ title: late.title, href: routes.task(slug, late.id), detail: expect.stringMatching(/2 days late/) })]);
     expect(digest.finished.items).toEqual([{ title: finished.title, detail: "Done by Scout", href: routes.task(slug, finished.id) }]);

@@ -23,7 +23,7 @@ export async function findGoal(ctx: Ctx, goalId: string): Promise<Goal> {
     .select(goalColumns)
     .from(goals)
     .where(tenantRow(ctx, goals, goalId));
-  if (!goal) throw notFound("goal", goalId);
+  if (!goal) throw notFound("project", goalId);
   return goal;
 }
 
@@ -36,7 +36,7 @@ export async function assertGoalsExist(ctx: Ctx, goalIds: readonly string[]): Pr
     .from(goals)
     .where(and(inTenant(ctx, goals), inArray(goals.id, unique)));
   const missing = unique.find((id) => !found.some((goal) => goal.id === id));
-  if (missing) throw notFound("goal", missing);
+  if (missing) throw notFound("project", missing);
 }
 
 /** The goal itself followed by its ancestors, nearest first. */
@@ -79,11 +79,11 @@ async function assertValidParent(ctx: Ctx, parentId: string, movingGoalId?: stri
   await findGoal(ctx, parentId);
   const chain = await ancestorChain(ctx, parentId);
   if (movingGoalId && chain.some((goal) => goal.id === movingGoalId)) {
-    throw conflict("A goal cannot be placed under itself or one of its own sub-goals.");
+    throw conflict("A project cannot be placed under itself or one of its own sub-projects.");
   }
   const height = movingGoalId ? await subtreeHeight(ctx, movingGoalId) : 1;
   if (chain.length + height > GOAL_MAX_DEPTH) {
-    throw invalid(`Goals can be nested at most ${GOAL_MAX_DEPTH} levels deep.`);
+    throw invalid(`Projects can be nested at most ${GOAL_MAX_DEPTH} levels deep.`);
   }
 }
 
@@ -146,7 +146,7 @@ export const createGoal = service(CreateGoalInput, async (ctx, input): Promise<G
       action: byHuman ? "goal.created" : "goal.proposed",
       entityType: "goal",
       entityId: goal!.id,
-      summary: `${byHuman ? "created" : "proposed"} goal "${goal!.title}"`,
+      summary: `${byHuman ? "created" : "proposed"} project "${goal!.title}"`,
       data: { parentGoalId: goal!.parentId },
     });
     return goal!;
@@ -160,7 +160,7 @@ export const updateGoal = service(UpdateGoalInput, async (ctx, input): Promise<G
 
   const patch = patchOf({ title: input.title, description: input.description, parentId: input.parentGoalId });
   const changed = Object.keys(patch);
-  if (changed.length === 0) throw invalid("Nothing to update: pass title, description, or parentGoalId.");
+  if (changed.length === 0) throw invalid("Nothing to update: pass title, description, or parentProjectId.");
 
   return inTransaction(ctx, async (tx) => {
     const [goal] = await tx.db
@@ -172,7 +172,7 @@ export const updateGoal = service(UpdateGoalInput, async (ctx, input): Promise<G
       action: "goal.updated",
       entityType: "goal",
       entityId: current.id,
-      summary: `updated goal "${goal!.title}" (${changed.join(", ")})`,
+      summary: `updated project "${goal!.title}" (${changed.join(", ")})`,
       data: { changed },
     });
     return goal!;
@@ -210,7 +210,7 @@ export const setGoalStatus = service(SetGoalStatusInput, async (ctx, { goalId, s
       action,
       entityType: "goal",
       entityId: goalId,
-      summary: `${verb} goal "${current.title}"`,
+      summary: `${verb} project "${current.title}"`,
       data: { from: current.status, to: status },
     });
     return goal!;

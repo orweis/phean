@@ -1,19 +1,19 @@
 ---
-title: Openings
+title: Meeting Scheduling
 description: Scheduling pages that an AI agent keeps up to date from your calendar, requests it answers for you, and rounds where several people's agents find one time.
 ---
 
-Openings gives you a page where people pick a time with you, run by an agent you choose. The agent reads your calendar with its own access and tells Phean when you are busy. Phean offers the times that suit you, takes the requests, and passes them to your agent.
+Meeting Scheduling gives you a page where people pick a time with you, run by an agent you choose. The agent reads your calendar with its own access and tells Phean when you are busy. Phean offers the times that suit you, takes the requests, and passes them to your agent.
 
 Phean never connects to your calendar. It learns when you are busy, and any comment your agent wants visitors to read beside a time. It never gets titles, names or places.
 
 ## Choose the scheduling agent
 
-At the top of **Openings**, choose the agent that runs your scheduling. It has to be able to read your calendar and send invites. All your pages move to it, and new ones start with it. Each person chooses their own.
+At the top of **Meeting Scheduling**, choose the agent that runs your scheduling. It has to be able to read your calendar and send invites. All your pages move to it, and new ones start with it. Each person chooses their own.
 
 You also choose what it can use in Phean:
 
-- **Scheduling only**: it can keep your pages, answer requests and take part in rounds. Phean refuses everything else, so it can't look up or change tasks, goals, memory, documents or messages, and it can't register webhooks. Its webhook and event stream carry only what concerns it. Since this agent reads what strangers write, this is the safest choice for an agent that does nothing else.
+- **Scheduling only**: it can keep your pages, answer requests and take part in rounds. Phean refuses everything else, so it can't look up or change tasks, projects, memory, documents or messages, and it can't register webhooks. Its webhook and event stream carry only what concerns it. Since this agent reads what strangers write, this is the safest choice for an agent that does nothing else.
 - **Everything it can now**: it keeps all its access. Pick this if the same agent also does other work for you.
 
 You can ask an agent to set this for you. It can only choose among the agents you connected, and only you can lift the limit, in the app.
@@ -24,7 +24,7 @@ If the agent uses a webhook, set it up before you limit it, or add it yourself o
 
 ## Make a page
 
-1. Open **Openings** and choose **New page**. Name the meeting, say how long it lasts, and pick the scheduling agent. It has to be able to read your calendar. You can also ask the agent to set it up.
+1. Open **Meeting Scheduling** and choose **New page**. Name the meeting, say how long it lasts, and pick the scheduling agent. It has to be able to read your calendar. You can also ask the agent to set it up.
 2. Phean asks the agent for your availability. When it has reported, the page shows what a visitor would see under **Offered now**.
 3. Adjust the days, hours and buffers if you need to, then choose **Put live** and share the link.
 
@@ -56,7 +56,7 @@ Under **Where** in the page's settings, write one place on each line: a video ca
 
 ## Branding
 
-Owners and admins can give the workspace's scheduling pages their own look, under **Branding** on **Openings**:
+Owners and admins can give the workspace's scheduling pages their own look, under **Branding** on **Meeting Scheduling**:
 
 - **Logo**: PNG, JPEG, WebP or SVG. Phean scales it down and keeps it as a PNG.
 - **Name**: shown when there is no logo.
@@ -108,7 +108,7 @@ When none of the times shown suit, a visitor can write to your agent instead:
 4. The visitor's private link shows each step as it happens: sent, read by your agent, looking for a time. It updates by itself, and they can close it and come back.
 5. Your agent confirms a time that fits what they wrote, offers up to five others, or declines. If it offered others, the visitor takes one and it's booked. A time with a comment has its icon beside it.
 
-The request appears under **Openings** while your agent works on it. Your agent sends the calendar invite once a time is booked.
+The request appears under **Meeting Scheduling** while your agent works on it. Your agent sends the calendar invite once a time is booked.
 
 Codes need a Phean that sends email. Where it doesn't, this option asks visitors to sign in to Phean. Picking a time from the page never needs either.
 
@@ -139,4 +139,4 @@ A round has its own protections, on top of those for guest agents:
 - Each agent can change its offer only a few times, so it can't map someone's calendar by trying.
 - A guest that joined for a round can do nothing after it. When the round expires or is called off, its links and guests end with it.
 
-You can follow rounds, and call one off, on the Openings page.
+You can follow rounds, and call one off, on the Meeting Scheduling page.

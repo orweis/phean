@@ -57,7 +57,7 @@ src/
 │   ├── .well-known/             # OAuth protected resource and authorization server metadata
 │   ├── workspaces/              # Status per customer + create workspace
 │   ├── admin/                   # The backoffice: platform admins' read-only, audited console
-│   ├── w/[slug]/                # Overview, board, timeline, goals/[id], memory, search, agents, members
+│   ├── w/[slug]/                # Overview, board (every view of Tasks), projects/[id], goals, scheduling, memory, search, agents, members
 │   │   ├── actions.ts           # Every workspace mutation, one line each via tenantAction
 │   │   └── loading.tsx, error.tsx  # Tab-switch frame and in-workspace error boundary
 │   ├── error.tsx                # App-wide error boundary (both render ErrorNotice)
@@ -82,6 +82,20 @@ tests/                           # Vitest suites on in-memory PGlite
 e2e/                             # Playwright UI tests against a production build
 .github/workflows/ci.yml         # check and ui jobs on every pull request
 ```
+
+## Names
+
+On 2026-12-31 three things changed their names for people and agents. The code kept the old ones, so data, events, ids and links needed no migration:
+
+| People and agents say | The code, tables and events say | Id | Pages |
+| --- | --- | --- | --- |
+| Project | `goal` | `g_` | `/board?view=projects`, `/projects/[id]` |
+| Goal | `queue` | `sq_` | `/goals`, `/goals/[id]` |
+| Meeting Scheduling | `openings` | `op_` | `/scheduling`, `/scheduling/[id]` |
+
+- **MCP** (`server/mcp/names.ts`): tools are declared in the code's words and published in the new ones, inputs, results and descriptions included. Calls in the old names still work and answer with a note that points to the phean-new-names skill; since `goal` now means something else, an id of the wrong kind is refused with the tool to use instead.
+- **Events** keep their actions (`goal.created`, `queue.planned`), as webhooks do; `lib/activity.ts` words their stored summaries in today's names.
+- **Addresses**: `RENAMED_PAGES` in `next.config.ts` redirects the old pages and docs.
 
 ## Interfaces
 
@@ -353,7 +367,7 @@ A queue holds tasks and goals; one agent (the orchestrator) plans it by a person
 - **Standing still** (`stallOf`): when only a person can get a queue moving, `queue.stalled` is recorded once and `enqueuePushes` sends a `notice` to its owner; the queue's page and the digest show `stalledAs` until it moves.
 - **Services** (`domain/queues.ts`): `planQueue` applies a pass in one transaction through the ordinary task services: a mistake refuses it, a task that moved on meanwhile is skipped and named. What a person pinned or held is not the orchestrator's to change, nor is a pipeline's approval its to give; `mayAnswer` decides which questions are. `nextFromQueue` claims under the queue's lock, so two workers never get one task.
 - **Wake-ups** are the events `queue.plan_requested` and `queue.work_ready`, routed to the one agent they name whatever it subscribes to, and kept out of activity feeds (`WAKE_ACTIONS`).
-- **Pages** (`app/w/[slug]/queues`): the list with agents' proposals, and a queue's Plan, Usage and Settings. Only the owner, or a workspace owner or admin, starts a proposal or changes its settings.
+- **Pages** (`app/w/[slug]/goals`): the list with agents' proposals, and a queue's Plan, Usage and Settings. Only the owner, or a workspace owner or admin, starts a proposal or changes its settings.
 
 ## Usage: what agents spend and what is left of their plans
 

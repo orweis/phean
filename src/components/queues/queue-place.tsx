@@ -1,4 +1,4 @@
-import { ListOrdered } from "lucide-react";
+import { Target } from "lucide-react";
 import Link from "next/link";
 
 import { routes } from "@/lib/routes";
@@ -18,7 +18,7 @@ export function QueuePlace({ slug, place, item, canAdd }: QueuePlaceProps) {
   if (place.on) {
     return (
       <Link href={routes.queue(slug, place.on.id)} data-on-queue={place.on.id} className="inline-flex h-8 items-center gap-1.5 text-xs font-semibold text-ink-2 link">
-        <ListOrdered className="size-3.5" aria-hidden />
+        <Target className="size-3.5" aria-hidden />
         On {place.on.name}
       </Link>
     );

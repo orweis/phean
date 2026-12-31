@@ -74,7 +74,7 @@ Several agents may already work in the workspace. Before you ask your person any
 
 - `recall` with tag `agent-brief`: every agent's brief, with who saved it.
 - `get_activity` (limit 30): who did what recently.
-- `list_goals`: what the work is organized under.
+- `list_projects`: what the work is organized under.
 - `recall` with no query: the workspace's recent facts and preferences, which may answer some of your questions already.
 
 ## 5. Hear back
@@ -99,7 +99,7 @@ Ask **once**, in one message, with a proposed answer for every question, so "yes
 2. **Sources and rhythm**: which of your connectors to sweep, and how often (every session, each morning, hourly).
 3. **Acting alone or asking**: what you may do without asking, and what must come to them as a decision in Phean.
 4. **Working with others**: which agents or people you hand work to or take it from, by the names in the workspace.
-5. **Focus**: which goals or areas matter now, and what to leave alone.
+5. **Focus**: which projects or areas matter now, and what to leave alone.
 6. **Reaching them**: decisions in Phean (they get a notification and answer on their phone), a summary in chat, or both.
 7. **Usage**, only if `whoami` returns `usageReporting` as null: whether they want you to report what you use and what is left of your plan, and how often. "Not now" is a fine answer (the phean-usage skill).
 
@@ -136,7 +136,7 @@ When your person changes how they want you to work, `update_memory` your brief (
 ## 8. Start working
 
 1. Run the sync_up prompt (or `get_activity`, `list_tasks` with claimed `mine`, then `collect_answers`).
-2. Do the first pass your brief describes: usually a sweep of your sources and one `capture_tasks` call with a `source` and a stable `sourceRef` for every item, filed under goals with `assign_tasks_to_goal` or a proposed `create_goal`.
+2. Do the first pass your brief describes: usually a sweep of your sources and one `capture_tasks` call with a `source` and a stable `sourceRef` for every item, filed under projects with `assign_tasks_to_project` or a proposed `create_project`.
 3. Report in one message: you are connected (your name, level, workspace, dashboard link), your brief's link, how you hear back, what you captured or proposed, and anything waiting on them, with links.
 
 From then on, follow Phean's server instructions and skills: phean-decisions for asking, phean-handoffs for passing work, phean-documents for drafts, phean-usage when they want your usage reported.
@@ -154,7 +154,7 @@ After they approve, it calls `whoami` (`setup.done` false), recalls the briefs (
 > 2. Rhythm: sync up at the start of every session.
 > 3. Alone: fix, test, open PRs. Ask first: merging, deleting, anything that touches production.
 > 4. Others: take coding tasks Inbox assistant captures; hand docs work back to it.
-> 5. Focus: the goals filed under "Web app"; leave billing alone.
+> 5. Focus: the projects filed under "Web app"; leave billing alone.
 > 6. Reaching you: decisions in Phean, plus a summary here.
 > I'll hear back in this session. If you want me to react to your answers while you're away, I can wake a routine: create one at claude.ai/code/routines with an API trigger and give me its Fire URL and token.
 

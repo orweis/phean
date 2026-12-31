@@ -1,7 +1,7 @@
 import { Activity as ActivityIcon } from "lucide-react";
 import Link from "next/link";
 
-import { groupActivity, type ActivityGroup } from "@/lib/activity";
+import { groupActivity, inTodaysNames, type ActivityGroup } from "@/lib/activity";
 import { timeAgo } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Activity } from "@/server/domain/events";
@@ -16,7 +16,8 @@ const SHOWN = 8;
 const reworded = (summary: string) => summary.replace(/ from manual$/, " by hand");
 
 function Entry({ group, slug }: { group: ActivityGroup<Activity>; slug: string }) {
-  const { latest, summary, events } = group;
+  const { latest, events } = group;
+  const summary = inTodaysNames(latest.action, reworded(group.summary));
   const goalLink = latest.entityType === "goal" && events.length === 1 ? routes.goal(slug, latest.entityId) : null;
   return (
     <li className="flex gap-2.5">
@@ -26,10 +27,10 @@ function Entry({ group, slug }: { group: ActivityGroup<Activity>; slug: string }
           <span className="font-semibold text-ink">{latest.actorName}</span>{" "}
           {goalLink ? (
             <Link href={goalLink} className="hover:text-ink link">
-              {reworded(summary)}
+              {summary}
             </Link>
           ) : (
-            reworded(summary)
+            summary
           )}
         </p>
         <time dateTime={latest.createdAt.toISOString()} className="text-xs text-muted">

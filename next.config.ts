@@ -90,6 +90,31 @@ const MODEL_FILES = [
   "./node_modules/.pnpm/onnxruntime-node@*/node_modules/onnxruntime-node/bin/napi-v*/linux/x64/{libonnxruntime.so.1,onnxruntime_binding.node}",
 ];
 
+/**
+ * Addresses from before 2026-12-31, when Goals became Projects, Queues became Goals and Openings became
+ * Meeting Scheduling: links people and agents saved keep working. Next carries the query along, so
+ * `/timeline?goal=g_1&days=30` arrives whole (the Tasks page still reads `goal`). A project's id says
+ * which kind of goal an old `/goals/…` link meant. Temporary for the app's own pages, so nothing is
+ * cached in browsers; permanent for the docs, which search engines index.
+ */
+const RENAMED_PAGES = [
+  { source: "/w/:slug/goals/:id(g_[^/]+)", destination: "/w/:slug/projects/:id", permanent: false },
+  {
+    source: "/w/:slug/goals",
+    has: [{ type: "query" as const, key: "show", value: "(?:achieved|abandoned|all)" }],
+    destination: "/w/:slug/board?view=projects",
+    permanent: false,
+  },
+  { source: "/w/:slug/projects", destination: "/w/:slug/board?view=projects", permanent: false },
+  { source: "/w/:slug/timeline", destination: "/w/:slug/board?view=timeline", permanent: false },
+  { source: "/w/:slug/queues/:path*", destination: "/w/:slug/goals/:path*", permanent: false },
+  { source: "/w/:slug/openings/:path*", destination: "/w/:slug/scheduling/:path*", permanent: false },
+  { source: "/docs/queues.md", destination: "/docs/goals.md", permanent: true },
+  { source: "/docs/openings.md", destination: "/docs/meeting-scheduling.md", permanent: true },
+  { source: "/docs/queues", destination: "/docs/goals", permanent: true },
+  { source: "/docs/openings", destination: "/docs/meeting-scheduling", permanent: true },
+];
+
 const nextConfig: NextConfig = {
   // The framework ships TypeScript source (src/byo.ts); Next compiles it with the app.
   transpilePackages: ["@byo/core"],
@@ -129,6 +154,7 @@ const nextConfig: NextConfig = {
       "**/@img/sharp-linuxmusl-*/**",
     ],
   },
+  redirects: async () => RENAMED_PAGES,
   rewrites: async () => ({
     beforeFiles: [...MARKDOWN_TWINS, ...NEGOTIATED.map(({ source, destination }) => ({ source, destination, has: [WANTS_MARKDOWN] })), ...INVITE_FOR_AGENTS],
   }),
