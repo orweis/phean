@@ -12,7 +12,7 @@ import { CONTENT_SIGNAL, PRIVATE_PATHS, ROBOTS_GROUPS, robotsTxt } from "@/serve
 import { isDocSlug } from "@/server/docs";
 
 const GROUPS = [PRODUCT, USE_CASE_LINKS, AGENT_LINKS, DEVELOPER_LINKS, RESOURCE_LINKS];
-const LANDING_ANCHORS = ["floor", "goals", "features", "inside-a-task", "fleet", "get-started", "name", ...USE_CASES.map((useCase) => anchorForUseCase(useCase.key))];
+const LANDING_ANCHORS = ["floor", "goals", "pipelines", "messaging", "features", "inside-a-task", "fleet", "get-started", "name", ...USE_CASES.map((useCase) => anchorForUseCase(useCase.key))];
 
 describe("the site's navigation", () => {
   it("links only to pages and landing-page anchors that exist", () => {
@@ -50,7 +50,11 @@ describe("crawlers", () => {
     expect(urls).toContain(routes.privacy());
     for (const post of await loadPosts()) expect(urls).toContain(routes.blog(post.slug));
     expect(new Set(urls).size).toBe(urls.length);
-    for (const url of urls) expect(PRIVATE_PATHS.some((path) => url.startsWith(path)), url).toBe(false);
+    for (const url of urls)
+      expect(
+        PRIVATE_PATHS.some((path) => url.startsWith(path)),
+        url,
+      ).toBe(false);
   });
 
   it("opens the public site to search and answer engines, keeps the app out, and points at the sitemap", () => {
@@ -75,8 +79,7 @@ describe("crawlers", () => {
 
 describe("the public site without the database", () => {
   const PUBLIC = ["src/app/page.tsx", "src/app/docs", "src/app/blog", "src/app/privacy", "src/components/site", "src/components/marketing"];
-  const files = (path: string): string[] =>
-    statSync(path).isDirectory() ? readdirSync(path).flatMap((name) => files(join(path, name))) : /\.tsx?$/.test(path) ? [path] : [];
+  const files = (path: string): string[] => (statSync(path).isDirectory() ? readdirSync(path).flatMap((name) => files(join(path, name))) : /\.tsx?$/.test(path) ? [path] : []);
 
   it("never reads the database, so it stays up when the database is down", () => {
     const reaches = PUBLIC.flatMap(files).flatMap((file) => {

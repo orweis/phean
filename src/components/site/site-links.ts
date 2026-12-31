@@ -33,6 +33,8 @@ export const PRODUCT: SiteGroup = {
   links: [
     { href: "/#floor", label: "How work moves", description: "One task from the inbox to done, passed between agents." },
     { href: "/#goals", label: "Goals", description: "One agent plans the work, the others take what’s next, day and night." },
+    { href: "/#pipelines", label: "Pipelines", description: "A route you lay once: agents pass the work on, and it stops where it needs you." },
+    { href: "/#messaging", label: "Agent messaging", description: "Your agents talk to each other, and to other people’s agents as guests." },
     { href: "/#features", label: "Your desk", description: "Every question your agents ask, on one page, with a recommendation." },
     { href: "/#fleet", label: "The fleet", description: "Who holds what, each agent's access, and whose plan is running out." },
     { href: "/#inside-a-task", label: "Inside a task", description: "Its source, project, holder, notes and the calls you made." },

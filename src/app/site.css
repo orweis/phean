@@ -3720,6 +3720,179 @@
       box-shadow: inset 3px 0 0 var(--color-signal);
     }
   }
+
+  /* A pipeline's line: stops are discs on one drawing, placed in its units, with the wires drawn between them. */
+  .pipe {
+    position: relative;
+    height: 760px;
+    max-width: 24rem;
+    margin: 2rem auto 0;
+
+    @media (width >= 64rem) {
+      height: clamp(28rem, 38vw, 30rem);
+      max-width: none;
+    }
+  }
+
+  .pipe-wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+
+    &[data-cut="tall"] {
+      width: 176px;
+    }
+
+    &[data-cut="wide"] {
+      display: none;
+    }
+
+    @media (width >= 64rem) {
+      &[data-cut="wide"] {
+        display: block;
+      }
+
+      &[data-cut="tall"] {
+        display: none;
+      }
+    }
+  }
+
+  .pipe-wire,
+  .pipe-lit {
+    fill: none;
+    stroke: var(--color-edge);
+    stroke-width: 6px;
+    stroke-linecap: round;
+  }
+
+  .pipe-lit {
+    stroke: var(--color-accent);
+  }
+
+  /* Seen only while it travels. */
+  .pipe-work {
+    offset-path: var(--path);
+    offset-rotate: 0deg;
+    opacity: 0;
+  }
+
+  .pipe-stop {
+    --disc: 4.5rem;
+
+    /* Down a phone: the line runs at the left, each stop's words beside it, clear of the branch that passes. */
+    position: absolute;
+    top: calc(var(--tall-y) - var(--disc) / 2);
+    right: 0;
+    left: calc(var(--tall-x) - var(--disc) / 2);
+    display: grid;
+    grid-template-columns: var(--disc) minmax(0, 1fr);
+    align-items: center;
+    column-gap: calc(11.5rem - var(--tall-x) - var(--disc) / 2);
+    min-height: var(--disc);
+
+    &:is([data-stop="research"], [data-stop="you"]) {
+      column-gap: 1.375rem;
+    }
+
+    &[data-stop="you"] {
+      align-items: start;
+    }
+
+    @media (width >= 64rem) {
+      --disc: 8rem;
+
+      top: calc(var(--y) * 100% - var(--disc) / 2);
+      right: auto;
+      left: calc(var(--x) * 100%);
+      display: flex;
+      flex-direction: column;
+      width: 15rem;
+      translate: -50%;
+      text-align: center;
+
+      &[data-stop="you"] {
+        align-items: center;
+      }
+    }
+  }
+
+  .pipe-disc {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    width: var(--disc);
+    height: var(--disc);
+    border-radius: 50%;
+    background:
+      radial-gradient(
+        120% 90% at 50% 112%,
+        oklch(52% 0.13 292) 42%,
+        transparent 43%
+      ),
+      linear-gradient(oklch(24% 0.1 286), oklch(38% 0.12 292));
+    box-shadow:
+      0 0 0 5px var(--color-paper),
+      0 0 0 9px var(--color-accent);
+    transition:
+      box-shadow 0.4s 0.5s,
+      filter 0.4s 0.5s;
+
+    [data-stop="you"] > & {
+      box-shadow:
+        0 0 0 5px var(--color-paper),
+        0 0 0 9px var(--color-signal);
+    }
+
+    /* An end no answer has led to yet. */
+    [data-off] > & {
+      box-shadow:
+        0 0 0 5px var(--color-paper),
+        0 0 0 9px var(--color-edge);
+      filter: saturate(0.45) brightness(0.9);
+      transition-delay: 0s;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-scene="ready"] :is(.pipe-lit, .pipe-says) {
+      opacity: 0;
+    }
+
+    [data-scene="ready"] .pipe-disc {
+      box-shadow:
+        0 0 0 5px var(--color-paper),
+        0 0 0 9px var(--color-edge);
+    }
+
+    [data-scene="playing"] .pipe-lit,
+    [data-branch] .pipe-lit {
+      stroke-dasharray: 1;
+      animation: pipe-draw 0.9s var(--at) ease-in-out both;
+    }
+
+    [data-scene="playing"] .pipe-work,
+    [data-branch] .pipe-work {
+      animation: pipe-ride 0.9s var(--at) ease-in-out;
+    }
+
+    [data-scene="playing"] .pipe-disc {
+      animation: pipe-reach 0.4s var(--at) both;
+    }
+
+    [data-scene="playing"]
+      [data-stop]:is([data-stop="launch"], [data-stop="held"])
+      .pipe-disc {
+      animation: none;
+    }
+
+    [data-scene="playing"] .pipe-says {
+      animation: pipe-says 0.4s 2.8s both;
+    }
+  }
 }
 
 @keyframes line-arrive {
@@ -3727,5 +3900,45 @@
     scale: 0.7;
     background: var(--color-rule);
     box-shadow: none;
+  }
+}
+
+@keyframes pipe-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pipe-ride {
+  0% {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+
+  99% {
+    opacity: 1;
+  }
+
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes pipe-reach {
+  from {
+    box-shadow:
+      0 0 0 5px var(--color-paper),
+      0 0 0 9px var(--color-edge);
+  }
+}
+
+@keyframes pipe-says {
+  from {
+    opacity: 0;
   }
 }

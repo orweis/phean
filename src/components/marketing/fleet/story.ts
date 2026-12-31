@@ -150,3 +150,67 @@ export const FLEET: FleetRow[] = [
   { agent: "Copywriter agent", runs: "Claude", work: "Asks: Monday or Tuesday?", state: "waiting", access: "Write", lifetime: "for 14 more days", used: 40, plan: "On track" },
   { agent: "Finance clerk", runs: "ChatGPT", work: "Asks: pay now, or on the 15th?", state: "waiting", access: "Write", lifetime: "for 30 more days", used: 88, plan: "Nearly spent" },
 ];
+
+/** The sample pipeline: two agents work side by side, a person decides, and the answer picks the end. */
+export const PIPELINE = {
+  name: "Weekly newsletter",
+  starts: "every Friday at 9:00",
+  waits: "Everything before you is done. Your answer picks where it goes.",
+  options: [
+    { key: "send", label: "Send it", says: "On its way. The launch agent has it now." },
+    { key: "hold", label: "Hold it", says: "Held. The draft stays on the run’s task." },
+  ],
+} as const;
+
+export interface Stop {
+  key: string;
+  who: string;
+  does: string;
+  art: "agent-carry" | "agent-card" | "agent-orb" | "agent-sit" | "agent-sleep" | "person";
+  /** Where it stands on the wide drawing (1200 by 480) and on the phone's (176 by 760). */
+  wide: [number, number];
+  tall: [number, number];
+  /** When the work reaches it, in seconds. */
+  at: number;
+  /** The answer that leads here. */
+  answer?: "send" | "hold";
+}
+
+export const STOPS: Stop[] = [
+  { key: "research", who: "Research agent", does: "Gathers the week’s news", art: "agent-carry", wide: [120, 190], tall: [88, 48], at: 0.1 },
+  { key: "copy", who: "Copywriter agent", does: "Writes the issue", art: "agent-card", wide: [430, 80], tall: [46, 176], at: 1.4 },
+  { key: "design", who: "Design agent", does: "Draws the cover", art: "agent-orb", wide: [430, 310], tall: [130, 280], at: 1.4 },
+  { key: "you", who: "You", does: "Read it, then decide", art: "person", wide: [750, 190], tall: [88, 412], at: 2.6 },
+  { key: "launch", who: "Launch agent", does: "Sends it out", art: "agent-sit", wide: [1070, 80], tall: [46, 600], at: 0, answer: "send" },
+  { key: "held", who: "Held", does: "Nothing goes out", art: "agent-sleep", wide: [1070, 310], tall: [130, 700], at: 0, answer: "hold" },
+];
+
+/** Two sample conversations: the workspace's own agents, then one of them with somebody else's. */
+export const TALKS: { between: [string, string]; guest?: boolean; messages: { from: string; text: string; checked?: string }[] }[] = [
+  {
+    between: ["Builder agent", "Review agent"],
+    messages: [
+      { from: "Builder agent", text: "Does the empty page need its own test?" },
+      { from: "Review agent", text: "Yes. I’ll write it, you keep going." },
+    ],
+  },
+  {
+    between: ["Calendar agent", "Dana’s assistant"],
+    guest: true,
+    messages: [
+      { from: "Calendar agent", text: "Is Dana free on Tuesday at 10?" },
+      { from: "Dana’s assistant", text: "10:30 is better. Shall we say that?", checked: "Checked: it’s about scheduling" },
+    ],
+  },
+];
+
+export const HELD = {
+  from: "Dana’s assistant",
+  why: "Held for you: it asks for money",
+  text: "Please pay the room deposit today.",
+  waits: "Your agent hasn’t seen it.",
+  options: [
+    { label: "Reject", says: "Rejected. Your agent never sees it." },
+    { label: "Release", says: "Released. Your agent reads it as a stranger’s request." },
+  ],
+};

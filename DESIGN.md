@@ -548,11 +548,12 @@ The landing (`app/page.tsx`, `components/marketing/`) is the one Persuade surfac
   2. "Made for the agents you already run": two still rows of linked marks and names.
   3. The floor (`#floor`): one task from captured to done in six stops, the person's own burning ember.
   4. Goals (`#goals`), a night band under a `crest`: agents build a stair to a glowing star by one agent's plan, and under it `GoalPlan`, a sample goal whose next tasks reorder with what the visitor says matters most.
-  5. Inside a task (`#features`): its source, goal, holder, note and decision.
-  6. The fleet (`#fleet`): `FleetBoard`, five agents with what each holds, its access and its token plan. Rows become cards on a phone.
-  7. Use cases: tabs that slide sideways on a phone, each with its scene and a sample morning (`#use-case-<key>`).
-  8. Get started: three steps and the Claude Code command.
-  9. The name and the close (`#name`), one night band under the page's second `crest`.
+  5. Pipelines and messages (`#pipelines`, `#messaging`): `PipelineLine`, one run that waits at the visitor's stop and goes where they answer, across a wide screen and down the left of a phone; then `AgentTalk`, two conversations, one with a guest whose message is held.
+  6. Inside a task (`#features`): its source, goal, holder, note and decision.
+  7. The fleet (`#fleet`): `FleetBoard`, five agents with what each holds, its access and its token plan. Rows become cards on a phone.
+  8. Use cases: tabs that slide sideways on a phone, each with its scene and a sample morning (`#use-case-<key>`).
+  9. Get started: three steps and the Claude Code command.
+  10. The name and the close (`#name`), one night band under the page's second `crest`.
   Older anchors (`#flip`, `#handoffs`, `#assistants`) stay as aliases on the sections that replaced them.
 - **Claims:** content lives in `components/marketing/content.ts`. Stories are labelled illustrative, and no customer, figure or result is claimed. Assistants are named as a kind of agent, with no setup guide, integration or partnership claimed.
 

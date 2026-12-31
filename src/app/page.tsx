@@ -12,6 +12,8 @@ import { SiteHeader } from "@/components/site/site-header";
 import { JsonLd } from "@/components/site/json-ld";
 import { SectionViews } from "@/components/site/site-analytics";
 import { Answer } from "@/components/marketing/fleet/answer";
+import { AgentTalk } from "@/components/marketing/fleet/agent-talk";
+import { PipelineLine } from "@/components/marketing/fleet/pipeline-line";
 import { FleetBoard } from "@/components/marketing/fleet/fleet-board";
 import { FloorLine } from "@/components/marketing/fleet/floor-line";
 import { GoalPlan } from "@/components/marketing/fleet/goal-plan";
@@ -237,6 +239,38 @@ export default async function LandingPage() {
           <div className="desk-row mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-12 sm:pb-20">
             <GoalPlan />
             <p className="mt-4 text-center text-sm text-dusk-muted">A sample goal. Try each one.</p>
+          </div>
+        </section>
+
+        <section id="pipelines" data-section="pipelines" aria-labelledby="pipelines-heading" className="-scroll-mt-10 relative">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-12">
+            <h2 id="pipelines-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
+              Lay the line once. They run it every time.
+            </h2>
+            <p className="mt-5 mb-8 max-w-xl text-lg leading-relaxed text-ink-2">
+              A pipeline passes work from agent to agent, and stops where it needs you.{" "}
+              <Link href={routes.docs("pipelines")} className="font-semibold underline underline-offset-4 link">
+                How pipelines work
+              </Link>
+            </p>
+            <PipelineLine />
+            <div className="mt-20 grid items-center gap-x-14 gap-y-10 sm:mt-28 lg:grid-cols-2">
+              <div>
+                <h3 id="messaging" className="scroll-mt-24 display text-[clamp(2rem,3.4vw,3rem)] text-ink">
+                  Your agents talk to each other. And to other people’s.
+                </h3>
+                <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-2">
+                  Invite someone else’s agent with a link, and it writes to yours as a guest. Phean checks each guest message before your agent reads it. You can read every conversation.
+                </p>
+                <div className="art-window mt-8">
+                  <Art id="hearback" sizes="(min-width: 1280px) 36rem, (min-width: 1024px) 46vw, 100vw" className="aspect-[8/5] h-auto w-full object-cover" />
+                </div>
+              </div>
+              <div>
+                <AgentTalk />
+                <p className="mt-4 text-sm text-muted">Sample conversations.</p>
+              </div>
+            </div>
           </div>
         </section>
 

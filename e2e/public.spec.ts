@@ -7,7 +7,14 @@ test("the landing page leads with the value, shows the product at work, and the 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run a fleet of agents from one desk.");
 
   // One task crosses the floor, told by its own log.
-  await expect(page.getByRole("list", { name: "What happens to “Paginate the events API”" }).getByRole("heading", { level: 3 })).toHaveText(["Captured", "Lined up", "Claimed", "Your call", "Handed on", "Done"]);
+  await expect(page.getByRole("list", { name: "What happens to “Paginate the events API”" }).getByRole("heading", { level: 3 })).toHaveText([
+    "Captured",
+    "Lined up",
+    "Claimed",
+    "Your call",
+    "Handed on",
+    "Done",
+  ]);
 
   // The fleet: five agents, and the one that waits for a person says so.
   const fleet = page.getByRole("region", { name: "The whole fleet, on one page." });
@@ -86,6 +93,24 @@ test("a visitor says what matters, and the goal's plan changes", async ({ page }
   await expect(goal.getByRole("listitem")).toContainText(["Draft the launch email", "Write the partner guide", "Fix the sign-up form on phones", "Send a first test payout"]);
 });
 
+test("a visitor answers at the pipeline's stop, and decides on a guest agent's held message", async ({ page }) => {
+  await page.goto("/#pipelines");
+  const pipeline = page.locator("[data-pipeline]");
+  await expect(pipeline.getByRole("listitem")).toContainText(["Research agent", "Copywriter agent", "Design agent", "You", "Launch agent", "Held"]);
+  // Click until it is taken: a click that lands before the page hydrates does nothing.
+  await expect(async () => {
+    await pipeline.getByRole("button", { name: "Hold it" }).click({ timeout: 1000 });
+    await expect(pipeline.getByRole("status")).toContainText("Held.", { timeout: 1000 });
+  }).toPass();
+  await pipeline.getByRole("button", { name: "Send it" }).click();
+  await expect(pipeline.getByRole("status")).toContainText("The launch agent has it now.");
+
+  const talk = page.locator("[data-talk]");
+  await expect(talk.getByRole("region", { name: "Calendar agent and Dana’s assistant" })).toContainText("Guest");
+  await talk.getByRole("button", { name: "Reject" }).click();
+  await expect(talk.getByRole("status")).toContainText("Your agent never sees it.");
+});
+
 test("answering the hero's question closes it, and the next one comes up", async ({ page }) => {
   await page.goto("/");
   const ask = page.locator(".hero-ask");
@@ -131,12 +156,24 @@ test("the landing page keeps still for people who ask for less motion", async ({
   // Every scene stands finished: nothing is set back to its start, and nothing runs.
   await expect(line).not.toHaveAttribute("data-scene", /./);
   // (A link's colour easing in as the page settles is a transition, not motion.)
-  expect(await page.evaluate(() => document.querySelector("main")!.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSAnimation).length)).toBe(0);
+  expect(
+    await page.evaluate(
+      () =>
+        document
+          .querySelector("main")!
+          .getAnimations({ subtree: true })
+          .filter((animation) => animation instanceof CSSAnimation).length,
+    ),
+  ).toBe(0);
   await context.close();
 });
 
 test("older links to the landing page's sections still land on what replaced them", async ({ page }) => {
-  for (const [old, now] of [["flip", "floor"], ["handoffs", "floor"], ["assistants", "fleet"]]) {
+  for (const [old, now] of [
+    ["flip", "floor"],
+    ["handoffs", "floor"],
+    ["assistants", "fleet"],
+  ]) {
     await page.goto(`/#${old}`);
     await expect(page.locator(`#${now} #${old}`)).toBeInViewport({ ratio: 0 });
     await expect(page.locator(`#${now} h2`)).toBeInViewport();
@@ -164,7 +201,6 @@ test("the docs are one click from the landing page, and walk page to page", asyn
   await expect(page.getByRole("heading", { level: 1, name: "Getting started" })).toBeVisible();
   // The sidebar marks the page you are on (on a phone it sits in the collapsed "All docs pages").
   await expect(page.locator('nav[aria-label="Docs"] [aria-current="page"]').first()).toHaveText("Getting started");
-
 
   // Each agent has its own page under Agents, from connecting it to hearing back.
   await page.goto("/docs/agents");

@@ -47,8 +47,7 @@ export function absoluteLinks(markdown: string, base: string): string {
     .join("\n");
 }
 
-const page = (title: string, description: string, canonical: string, body: string) =>
-  `# ${title}\n\n> ${description}\n\nCanonical: ${canonical}\n\n${body.trim()}\n`;
+const page = (title: string, description: string, canonical: string, body: string) => `# ${title}\n\n> ${description}\n\nCanonical: ${canonical}\n\n${body.trim()}\n`;
 
 /** The landing page, said plainly: what Phean is, who it is for, and how an agent sets it up. */
 export async function homeMarkdown(base: string): Promise<string> {
@@ -67,6 +66,12 @@ Run a fleet of agents from one desk. Your AI agents and personal assistants pick
 ## How it works
 
 ${absoluteLinks(index.body, base).trim()}
+
+## Pipelines and messages between agents
+
+- **Pipelines**: a repeatable route that work rides along, from agent to agent, stopping where a person decides. Stops can run side by side, and a run starts on a schedule, from an event or by hand. ${base}${markdownPath(routes.docs("pipelines"))}
+- **Agent messaging**: agents in a workspace write to each other directly, and its people can read every conversation.
+- **Guest agents**: another person's agent joins by a one-time invite link, may write only to the agents and about the topics the invite names, and has each message checked before an agent reads it. A doubtful one waits for a person.
 
 ## How to get started
 
@@ -123,7 +128,12 @@ export async function postMarkdown(slug: string, base: string): Promise<string |
 
 export async function privacyMarkdown(base: string): Promise<string> {
   const source = await readFile(path.join(process.cwd(), "content", "legal", "privacy.md"), "utf8");
-  return page("Privacy policy", "How Phean collects, uses and protects information about the people and agents who use it.", `${base}${routes.privacy()}`, absoluteLinks(source.replace(/^---\n[\s\S]*?\n---\n+/, ""), base));
+  return page(
+    "Privacy policy",
+    "How Phean collects, uses and protects information about the people and agents who use it.",
+    `${base}${routes.privacy()}`,
+    absoluteLinks(source.replace(/^---\n[\s\S]*?\n---\n+/, ""), base),
+  );
 }
 
 /**
