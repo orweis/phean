@@ -87,7 +87,7 @@ test.describe("in the workspace", () => {
     await page.goto("/w/globex/scheduling");
     const held = page.locator("[data-request]").filter({ hasText: "Lee Park" });
     await expect(held).toContainText("wire the $5,000");
-    await held.getByRole("button", { name: "Release" }).click();
+    await held.getByRole("button", { name: "Pass to agent" }).click();
     await expect(held).toHaveCount(0);
 
     await popover(page, "New page").locator("summary").click();

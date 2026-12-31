@@ -121,7 +121,7 @@ function OtherAnswer({ taskId, slug, request, via }: { taskId: string; slug: str
         <input type="hidden" name="taskId" value={taskId} />
         {/* Pinned to this request: a newer question on the task refuses the answer instead of taking it. */}
         <input type="hidden" name="requestId" value={request.id} />
-        <p className="line-clamp-2 border-l-2 border-wait pl-2.5 text-xs text-ink-2">{request.question}</p>
+        <p className="line-clamp-2 rounded-md bg-fill px-3 py-2 text-xs text-ink">{request.question}</p>
         <Field label={decision ? "Decision" : "Answer"} htmlFor={field} hint={`${request.agentName} gets this right away.`}>
           <CountedTextarea id={field} name="answer" required maxLength={LIMITS.note} />
         </Field>
@@ -203,9 +203,10 @@ function OptionButtons({ taskId, slug, request, via }: { taskId: string; slug: s
       analytics={answerEvent(request, via, false)}
       data-option={index < 9 ? String(index + 1) : undefined}
       aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-      variant="tinted"
+      // The agent's own pick is the tinted one; with no pick, every answer weighs the same.
+      variant={recommended.size > 0 && !recommended.has(index) ? "secondary" : "tinted"}
       size="choice"
-      className="max-sm:w-full"
+      className="max-sm:min-h-11 max-sm:w-full"
     >
       {index < 9 && (
         <kbd aria-hidden className="hidden h-5 min-w-5 shrink-0 items-center justify-center self-start rounded-xs bg-panel/70 px-1 font-sans text-2xs pointer-fine:inline-flex">
@@ -234,6 +235,10 @@ function RequestBrief({ request, folded, className }: { request: InputRequest; f
     </FoldOnPhone>
   );
 }
+
+/** A context of a few lines is the reason itself, so it stands between the question and the answers. */
+const SHORT_REASON = 280;
+const reasonFirst = (request: InputRequest) => !request.summary && request.context.trim().length > 0 && request.context.length <= SHORT_REASON;
 
 const pipelineContext = (pipelines: Record<string, PipelineRequestContext> | undefined, request: InputRequest) =>
   request.pipeline ? pipelines?.[`${request.pipeline.runId}:${request.pipeline.stopId}`] : undefined;
@@ -282,12 +287,11 @@ export function OpenQuestions({
             tabIndex={-1}
             aria-label={task.title}
             className={cx(
-              "relative -mx-3 scroll-mt-2 rounded-md border-b border-rule px-3 py-3.5 outline-none last:border-b-0 motion-safe:transition-[color,background-color,opacity] motion-safe:duration-(--dur-micro)",
-              // Selected (it holds focus, or J and K moved to it): an accent bar, a tint and a ring, never a hue alone.
-              "before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:origin-center before:scale-y-0 before:rounded-full before:bg-accent before:transition-transform before:duration-(--dur-short) before:ease-(--ease-out)",
-              "data-selected:bg-accent-tint/20 pointer-coarse:data-selected:bg-transparent data-selected:before:scale-y-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-              // The one a link pointed at keeps the same accent bar, so it reads as where the link landed.
-              "data-focused:before:scale-y-100",
+              "relative -mx-3 scroll-mt-2 rounded-lg px-3 py-4 not-last:border-b not-last:border-rule outline-none motion-safe:transition-[color,background-color,opacity] motion-safe:duration-(--dur-micro)",
+              // Selected (it holds focus, or J and K moved to it): a tint inside a ring, never a hue alone.
+              "ring-inset data-selected:bg-accent-tint/25 data-selected:ring-[1.5px] data-selected:ring-accent/45 pointer-coarse:data-selected:bg-transparent pointer-coarse:data-selected:ring-0 pointer-coarse:rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+              // The one a link pointed at keeps the same ring, so it reads as where the link landed.
+              "data-focused:ring-[1.5px] data-focused:ring-accent/45",
             )}
           >
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -343,8 +347,9 @@ export function OpenQuestions({
                 </>
               )}
             </p>
-            <blockquote className="mt-2 border-l-2 border-wait pl-3 text-sm wrap-anywhere text-ink">{request.question}</blockquote>
+            <blockquote className="mt-2 max-w-[60ch] text-md font-semibold text-pretty wrap-anywhere text-ink">{request.question}</blockquote>
             {request.summary && <RequestSummary request={request} className="mt-2 text-ink" />}
+            {reasonFirst(request) && <RequestContextBody request={request} className="mt-1.5" />}
             {options ? (
               <>
                 <div
@@ -357,25 +362,30 @@ export function OpenQuestions({
                   ) : (
                     <OptionButtons taskId={task.id} slug={slug} request={request} via={via} />
                   )}
+                  {/* The agent's answers first; the other ways to deal with it, on a quieter row of their own. */}
+                  <span aria-hidden className="h-0 basis-full max-sm:hidden" />
                   <OtherAnswer taskId={task.id} slug={slug} request={request} via={via} />
                   <Snooze taskId={task.id} slug={slug} request={request} title={task.title} />
                   <span className="sm:ml-1.5">
                     <Resume session={session} prominent={false} />
                   </span>
                   <MoreAnswers taskId={task.id} slug={slug} request={request} title={task.title} />
-                  <span className="max-sm:-mr-3 max-sm:-ml-2">
-                    <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
-                  </span>
+                  {/* The overview is for answering; the link to share stands on the Decisions page. */}
+                  {via !== "inbox" && (
+                    <span className="max-sm:-mr-3 max-sm:-ml-2">
+                      <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
+                    </span>
+                  )}
                 </div>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestBrief request={request} folded={via === "inbox"} className="mt-2.5" />
+                {!reasonFirst(request) && <RequestBrief request={request} folded={via === "inbox"} className="mt-2.5" />}
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
               </>
             ) : (
               <>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestBrief request={request} folded={via === "inbox"} className="mt-2" />
+                {!reasonFirst(request) && <RequestBrief request={request} folded={via === "inbox"} className="mt-2" />}
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">

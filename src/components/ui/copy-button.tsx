@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { cx } from "@/lib/cx";
 
-import { Button, type ButtonVariant } from "./button";
+import { Button, type ButtonSize, type ButtonVariant } from "./button";
 
 interface CopyButtonProps {
   value: string;
@@ -13,14 +13,19 @@ interface CopyButtonProps {
   /** What is copied ("session id"), for screen readers when several copy buttons sit together. */
   subject?: string;
   variant?: ButtonVariant;
+  size?: ButtonSize;
+  glass?: boolean;
+  /** On a phone, the mark alone: the word stays for screen readers. */
+  compact?: boolean;
 }
 
-export function CopyButton({ value, label = "Copy", subject, variant = "secondary" }: CopyButtonProps) {
+export function CopyButton({ value, label = "Copy", subject, variant = "secondary", size = "sm", glass, compact = false }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
-      size="sm"
+      size={size}
       variant={variant}
+      glass={glass}
       aria-label={subject && `${copied ? "Copied" : label} ${subject}`}
       onClick={async () => {
         await navigator.clipboard.writeText(value);
@@ -29,7 +34,7 @@ export function CopyButton({ value, label = "Copy", subject, variant = "secondar
       }}
     >
       {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
-      {copied ? "Copied" : label}
+      <span className={cx(compact && "max-sm:sr-only")}>{copied ? "Copied" : label}</span>
     </Button>
   );
 }

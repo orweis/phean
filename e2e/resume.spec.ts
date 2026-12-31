@@ -59,7 +59,7 @@ test("a person picks up an agent's question where the agent left off", async ({ 
   await test.step("the overview leads with the questions, each with its way back", async () => {
     // A full load: on client navigation the tab rail's counts catch up on their 15-second refresh.
     await page.goto(`/w/${slug}`);
-    await expect(page.getByText("2 agent questions await your answer.")).toBeVisible();
+    await expect(page.getByText("2 questions need you.")).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: /^Decisions/ })).toHaveAccessibleName(
       "Decisions 2 waiting on you",
     );

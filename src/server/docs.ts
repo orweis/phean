@@ -60,5 +60,8 @@ export function parseDoc(slug: DocSlug, source: string): DocPage {
 /** One docs page, read from `content/docs/<slug>.md`. */
 export const loadDoc = cache(async (slug: DocSlug): Promise<DocPage> => parseDoc(slug, await readFile(path.join(CONTENT, `${slug}.md`), "utf8")));
 
+/** What the docs' search looks through: every page, and every section of it. */
+export const docsEntries = (pages: readonly DocPage[]) => pages.filter((page) => page.slug !== "index").map(({ slug, title, description, outline }) => ({ slug, title, description, outline }));
+
 /** Every page's title and description, for the sidebar and the index. */
 export const loadDocIndex = cache(async () => Promise.all(DOC_SLUGS.map(loadDoc)));

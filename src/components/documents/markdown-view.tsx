@@ -5,6 +5,7 @@ import Markdown, { defaultUrlTransform, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { AgentMark, markForDocsPage } from "@/components/marketing/agent-logo";
+import { CopyButton } from "@/components/ui/copy-button";
 import { webUrl } from "@/lib/agent-sessions";
 import { headingId, textOf } from "@/lib/docs";
 
@@ -120,7 +121,17 @@ export function MarkdownView({
               const first = node?.children[0];
               const isDiagram = diagrams && first?.type === "element" && first.tagName === "code" && String(first.properties?.className ?? "").includes("language-mermaid");
               // A long line scrolls the block sideways, so a keyboard must be able to reach it too.
-              return isDiagram ? <>{children}</> : <pre tabIndex={0}>{children}</pre>;
+              if (isDiagram) return <>{children}</>;
+              if (!anchored) return <pre tabIndex={0}>{children}</pre>;
+              // The docs' code is there to be taken: each block carries its copy button.
+              return (
+                <div className="code-block">
+                  <pre tabIndex={0}>{children}</pre>
+                  <span className="mt-1.5 shrink-0 sm:mt-2.5">
+                    <CopyButton compact value={textOf(children).replace(/\n$/, "")} subject="this code" variant="dusk" />
+                  </span>
+                </div>
+              );
             },
             // A table wider than the column scrolls sideways inside itself, so a keyboard must be able to reach it too.
             table: ({ children }) => <table tabIndex={0}>{children}</table>,

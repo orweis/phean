@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { authMetadata } from "@/app/(auth)/auth-page";
 import { generateMetadata as blogPostMetadata } from "@/app/blog/[slug]/page";
 import { metadata as blogMetadata } from "@/app/blog/page";
-import { generateMetadata as docMetadata } from "@/app/docs/[slug]/page";
+import { generateMetadata as docMetadata } from "@/app/docs/(pages)/[slug]/page";
 import { generateMetadata as docsHomeMetadata } from "@/app/docs/page";
 import { metadata as landingMetadata } from "@/app/page";
 import { metadata as privacyMetadata } from "@/app/privacy/page";

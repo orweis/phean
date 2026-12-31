@@ -69,7 +69,7 @@ export function MultipleChoice({ taskId, slug, request, title, analytics }: { ta
           </label>
         ))}
       </fieldset>
-      <SubmitButton variant="tinted" disabled={ticked === 0} className="max-sm:w-full">
+      <SubmitButton variant="primary" disabled={ticked === 0} className="max-sm:w-full">
         <Send aria-hidden />
         {ticked > 1 ? `Send ${ticked} picks` : "Send pick"}
       </SubmitButton>

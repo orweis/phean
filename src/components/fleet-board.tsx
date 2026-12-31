@@ -13,7 +13,6 @@ import type { FleetAgent } from "@/server/domain/fleet";
 
 import { ExtendAccess } from "./extend-access";
 import { AgentMark, markForApp } from "./marketing/agent-logo";
-import { Art } from "./marketing/art";
 import { TrackedLink } from "./tracked-link";
 import { ButtonLink, buttonClasses } from "./ui/button";
 import { EmptyState } from "./ui/stat";
@@ -61,9 +60,9 @@ function Facts({ facts }: { facts: readonly (string | null)[] }) {
 const WORK = "line-clamp-2 min-w-0 text-sm wrap-anywhere text-ink";
 
 /** The one line that matters: what it asks, else what it holds, else what it last did. */
-function Work({ agent, slug, now }: { agent: FleetAgent; slug: string; now: Date }) {
+function Work({ agent, slug, short, now }: { agent: FleetAgent; slug: string; short: boolean; now: Date }) {
   const [ask] = agent.asks;
-  if (ask) return <p className={WORK}>Asks: {ask.words}</p>;
+  if (ask) return <p className={short ? "line-clamp-1 min-w-0 text-sm wrap-anywhere text-ink" : WORK}>Asks: {ask.words}</p>;
   const [task] = agent.holding;
   if (task) {
     return (
@@ -113,10 +112,10 @@ function More({ agent, slug }: { agent: FleetAgent; slug: string }) {
 
 const MINUTE_MS = 60_000;
 
-const FILL: Partial<Record<FleetPlan["state"], string>> = { fast: "bg-wait", near: "bg-wait", beyond: "bg-wait", spent: "bg-late" };
-const PLAN_INK: Partial<Record<FleetPlan["state"], string>> = { fast: "text-wait-ink", near: "text-wait-ink", beyond: "text-wait-ink", spent: "text-late-ink" };
+const FILL: Partial<Record<FleetPlan["state"], string>> = { fast: "bg-muted", near: "bg-muted", beyond: "bg-late", spent: "bg-late" };
+const PLAN_INK: Partial<Record<FleetPlan["state"], string>> = { spent: "text-late-ink" };
 
-/** What an agent's plan has left, as it last said: the word, the figure, and a bar that only repeats them. */
+/** Ember is kept for what waits on a person, so a plan to watch turns grey and one past its limit rose. What an agent's plan has left, as it last said: the word, the figure, and a bar that only repeats them. */
 function Plan({ plan, now }: { plan: FleetPlan | null; now: Date }) {
   if (!plan) return <p className="text-xs text-muted">Not reported</p>;
   const age = now.getTime() - plan.reportedAt.getTime();
@@ -134,7 +133,7 @@ function Plan({ plan, now }: { plan: FleetPlan | null; now: Date }) {
   const renews = planWorries(plan) && limit.resetsAt && !hasRenewed(limit, now) ? `renews in ${roughly(new Date(limit.resetsAt).getTime() - now.getTime())}` : null;
   const shared = plan.sharedWith > 0 ? `shared with ${pluralize(plan.sharedWith, "agent")}` : null;
   return (
-    <div data-plan={state} title={[plan.plan, shared].filter(Boolean).join(", ") || undefined}>
+    <div data-plan={state} title={[plan.plan, shared, reported].filter(Boolean).join(", ") || undefined}>
       <p className="flex items-baseline justify-between gap-3 text-sm">
         <span className={cx("font-semibold", PLAN_INK[state] ?? "text-ink")}>{LIMIT_STATE_META[state].label}</span>
         <span className="figure text-ink-2">
@@ -145,7 +144,7 @@ function Plan({ plan, now }: { plan: FleetPlan | null; now: Date }) {
       <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-rule">
         <span className={cx("block h-full rounded-full motion-safe:animate-reveal-x", FILL[state] ?? "bg-accent")} style={{ width: `${Math.min(100, limit.usedPercent)}%` }} />
       </span>
-      <p className="mt-1 text-xs text-muted"><Facts facts={[limit.name, renews, reported]} /></p>
+      <p className="mt-1 text-xs text-muted"><Facts facts={[limit.name, renews]} /></p>
     </div>
   );
 }
@@ -208,7 +207,7 @@ interface FleetBoardProps {
 }
 
 const HEAD = "px-5 pt-1 pb-2.5 text-left text-xs font-semibold text-muted";
-const CELL = "max-lg:block lg:px-5 lg:py-3 lg:align-middle";
+const CELL = "max-lg:block lg:px-5 lg:py-2 lg:align-middle";
 
 /**
  * The whole fleet on one board, as the homepage draws it: who each agent is, what it is on, how far its
@@ -221,10 +220,6 @@ export function FleetBoard({ fleet, slug, all, answeredHere, canAnswer, canConne
   const folds: [label: string, className: string][] = all ? [] : [[foldedLabel(fleet, FLEET_ROWS.phone), "lg:hidden"], [foldedLabel(fleet, FLEET_ROWS.wide), "max-lg:hidden"]];
   return (
     <section id="fleet" aria-labelledby="fleet-title" className="surface relative scroll-mt-2 rounded-xl border border-rule/80">
-      {/* The crew the homepage perches on this board, over its edge and clear of the header's buttons. */}
-      <span aria-hidden className="pointer-events-none absolute right-[21%] bottom-full w-36 translate-y-[12%] max-xl:hidden">
-        <Art id="agent-peek" sizes="9rem" decorative eager className="h-auto w-full" />
-      </span>
       <header className="flex items-baseline justify-between gap-4 px-5 pt-4 pb-2">
         <h2 id="fleet-title" className="font-display text-lg font-bold tracking-title text-ink">
           The fleet
@@ -304,6 +299,8 @@ function Fold({ href, target, className, children }: { href: string; target: "al
 
 function FleetRow({ agent, slug, foldedOnPhone, answeredHere, canAnswer, canConnect, now }: Omit<FleetBoardProps, "fleet" | "all"> & { agent: FleetAgent; foldedOnPhone: boolean; now: Date }) {
   const [ask] = agent.asks;
+  // Asked in full further down this page, so here it is one line and a quiet way there.
+  const below = ask !== undefined && answeredHere.has(ask.taskId);
   return (
     <tr
       role="row"
@@ -311,7 +308,6 @@ function FleetRow({ agent, slug, foldedOnPhone, answeredHere, canAnswer, canConn
       data-state={agent.state}
       className={cx(
         "border-t border-rule/70 max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-4 max-lg:gap-y-2 max-lg:px-5 max-lg:py-4",
-        agent.state === "needs_you" && "bg-signal-tint/50",
         foldedOnPhone && "max-lg:hidden",
       )}
     >
@@ -323,15 +319,15 @@ function FleetRow({ agent, slug, foldedOnPhone, answeredHere, canAnswer, canConn
           <div className="min-w-0 space-y-0.5">
             <State agent={agent} />
             <div className="flex flex-wrap items-baseline gap-x-2 lg:flex-nowrap lg:[&>a]:shrink-0">
-              <Work agent={agent} slug={slug} now={now} />
+              <Work agent={agent} slug={slug} short={below} now={now} />
               <More agent={agent} slug={slug} />
             </div>
           </div>
           {ask && (
             <TrackedAnchor
               analytics={opened("answer")}
-              href={answeredHere.has(ask.taskId) ? `#task-${ask.taskId}` : routes.request(slug, ask.requestId)}
-              className={buttonClasses("tinted", "sm")}
+              href={below ? `#task-${ask.taskId}` : routes.request(slug, ask.requestId)}
+              className={buttonClasses(below ? "secondary" : "tinted", "sm")}
             >
               {canAnswer ? "Answer" : "View question"}
               <span className="sr-only">

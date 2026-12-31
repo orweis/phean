@@ -174,10 +174,10 @@
 }
 
 /*
- * The homepage's main button: a pane over the hero's glowing stone, banked down to a warm grain. Nothing in it
+ * The main button of the homepage, the app and the docs: a pane over the hero's glowing stone, banked down to a warm grain. Nothing in it
  * moves but the reflection. A choice that is only switched on (`aria-pressed`) stays plain glass.
  */
-.fleet-page .key-stone:not([aria-pressed]) {
+body:is(:has(.fleet-page), :has([data-shell="app"]), :has([data-docs])) .key-stone:not([aria-pressed]) {
   --gleam: 0.36;
   color: oklch(21% 0.055 45);
   background:

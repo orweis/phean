@@ -15,7 +15,7 @@ export const THEME_COOKIE = "phean-theme";
 const THEME_MAX_AGE = 60 * 60 * 24 * 365;
 
 export const THEME_META: Record<ThemeId, { label: string; description: string }> = {
-  dusk: { label: "Dusk", description: "Slate and bone, a periwinkle brand and an apricot signal" },
+  dusk: { label: "Dusk", description: "The website at dusk: lilac by day, indigo by night, an ember signal" },
   ledger: { label: "Ledger", description: "Phean's first look: lavender paper, violet and ember" },
   ink: { label: "Ink", description: "Plain black on white, with one teal" },
   console: { label: "Console", description: "Graphite, a cool blue instrument and amber for people" },
@@ -29,7 +29,7 @@ export const SWATCH_TOKENS = ["paper", "panel", "accent", "signal"] as const;
  * which `tests/themes.test.ts` checks against the tokens.
  */
 export const THEME_PAPER: Record<ThemeId, Record<ColorScheme, string>> = {
-  dusk: { light: "#efebe5", dark: "#0e1017" },
+  dusk: { light: "#efecf8", dark: "#131028" },
   ledger: { light: "#f2f0f7", dark: "#0e0d17" },
   ink: { light: "#f3f2f0", dark: "#0b0b0b" },
   console: { light: "#f0eeea", dark: "#0d1013" },
