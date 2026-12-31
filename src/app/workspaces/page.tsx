@@ -81,7 +81,7 @@ export default async function WorkspacesPage() {
           description={
             viewer.platformAdmin
               ? "Status across every customer workspace. You have read-only access to workspaces you are not a member of."
-              : "Status across every workspace you belong to. Each workspace has its own goals, tasks, memory, and agents."
+              : "Status across every workspace you belong to. Each workspace has its own projects, tasks, memory, and agents."
           }
         />
 
@@ -97,7 +97,7 @@ export default async function WorkspacesPage() {
         )}
 
         <Card>
-          <CardHeader title="Status per workspace" description="Open work by status, then what is late and what waits on you: goals to approve and agent questions. Refreshes every 15 seconds." />
+          <CardHeader title="Status per workspace" description="Open work by status, then what is late and what waits on you: projects to approve and agent questions. Refreshes every 15 seconds." />
           {rows.length === 0 ? (
             <EmptyState icon={<Building2 />} title="No workspaces yet">
               Create your first workspace below, then connect an agent to it.

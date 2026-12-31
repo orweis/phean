@@ -9,7 +9,7 @@ import { routes } from "@/lib/routes";
 describe("links to things in Phean", () => {
   it("maps each kind of id to the page that shows it", () => {
     expect(pathOf("acme", "t_abc123")).toBe("/w/acme/tasks/t_abc123");
-    expect(pathOf("acme", "g_abc123")).toBe("/w/acme/goals/g_abc123");
+    expect(pathOf("acme", "g_abc123")).toBe("/w/acme/projects/g_abc123");
     expect(pathOf("acme", "d_abc123")).toBe("/w/acme/documents/d_abc123");
     expect(pathOf("acme", "m_abc123")).toBe("/w/acme/memory?focus=m_abc123");
     expect(pathOf("acme", "q_abc123")).toBe("/w/acme/decisions?focus=q_abc123");

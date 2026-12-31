@@ -39,7 +39,7 @@ function byDay(slots: readonly Slot[], zone: string): [string, Slot[]][] {
 }
 
 /** One scheduling page, for whoever runs it: is it live and true, what it offers, who asked, and its rules. */
-export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug]/openings/[id]">) {
+export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug]/scheduling/[id]">) {
   const { slug, id } = await params;
   const { ctx } = await requireWorkspace(slug);
   const detail = await getOpeningsPage(ctx, { pageId: id }).catch((error: unknown) => {
@@ -71,7 +71,7 @@ export default async function OpeningsDetailPage({ params }: PageProps<"/w/[slug
     <>
       <Link href={routes.openings(slug)} className="mb-3 inline-flex items-center gap-1 text-xs font-semibold text-ink-2 link">
         <ArrowLeft aria-hidden className="size-3.5" />
-        Openings
+        Meeting Scheduling
       </Link>
       <PageHeader
         title={page.title}

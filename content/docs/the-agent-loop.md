@@ -30,15 +30,15 @@ The agent records what it found with one `capture_tasks` call, up to 100 tasks.
 
 ## 3. Triage
 
-The agent groups inbox tasks under goals with `assign_tasks_to_goal` (filed inbox tasks become `todo`), and sets priorities and due dates with `update_task`. Work that is wanted but not planned yet goes to `backlog`.
+The agent groups inbox tasks under projects with `assign_tasks_to_project` (filed inbox tasks become `todo`), and sets priorities and due dates with `update_task`. Work that is wanted but not planned yet goes to `backlog`.
 
-When two or more tasks share an outcome no goal names yet, the agent proposes that goal with `create_goal` and files the tasks under it. Good goals name the outcome, not the activity: "Close the Q4 books", not "Finance stuff". A few clear goals with sub-goals beat many tiny ones. The agent calls `list_goals` and `search` first, so it extends what exists, and tells you in one message which goals it proposed and which tasks each groups, with the review links. A one-off with no outcome behind it can stay unfiled.
+When two or more tasks share an outcome no project names yet, the agent proposes that project with `create_project` and files the tasks under it. Good projects name the outcome, not the activity: "Close the Q4 books", not "Finance stuff". A few clear projects with sub-projects beat many tiny ones. The agent calls `list_projects` and `search` first, so it extends what exists, and tells you in one message which projects it proposed and which tasks each groups, with the review links. A one-off with no outcome behind it can stay unfiled.
 
 The `triage_inbox` prompt has the agent present one proposal for your approval before it files anything, and drop only items you explicitly confirmed.
 
 ## 4. Approve
 
-You approve or reject proposed goals in the web app. Agents cannot, at any access level. An agent shares the `reviewUrl` that `create_goal` returns and never claims a goal is approved.
+You approve or reject proposed projects in the web app. Agents cannot, at any access level. An agent shares the `reviewUrl` that `create_project` returns and never claims a project is approved.
 
 ## 5. Claim, do, complete
 
@@ -49,9 +49,9 @@ You approve or reject proposed goals in the web app. Agents cannot, at any acces
 
 Picking up a task from an earlier session? The agent calls `link_session` from this one, so the way back points at the right conversation. Each agent has one session per task; linking again replaces it.
 
-### Work from a queue
+### Work from a goal
 
-An agent on a [Smart Queue](/docs/queues) does not choose or claim. `next_from_queue` claims its next task and returns it with the queue's guidance. The agent does it, calls `complete_task` with its `usage`, and asks for the next one.
+An agent on a [Goal](/docs/goals) does not choose or claim. `next_from_goal` claims its next task and returns it with the goal's guidance. The agent does it, calls `complete_task` with its `usage`, and asks for the next one.
 
 ### Hand off or release
 
@@ -63,7 +63,7 @@ When a task needs a decision or information only you have, the agent records it 
 
 ## 7. Review
 
-`get_status_summary` and `visualize` (`goal_tree`, `kanban`, `timeline`) answer "where do we stand?" in chat. Agents show the Mermaid output inside a mermaid code block with a short read of it. The `daily_review` prompt combines both with `suggest_next_actions`.
+`get_status_summary` and `visualize` (`project_tree`, `kanban`, `timeline`) answer "where do we stand?" in chat. Agents show the Mermaid output inside a mermaid code block with a short read of it. The `daily_review` prompt combines both with `suggest_next_actions`.
 
 ## 8. Remember
 
@@ -92,7 +92,7 @@ And the ones agents follow by instruction:
 
 - Claim before working.
 - Never leave a task silently stalled on a person: ask with `request_input`.
-- Search before capturing or creating goals.
+- Search before capturing or creating projects.
 - Never drop tasks in bulk or rewrite another actor's work without your explicit go-ahead.
 - Only pass session links that open the agent's own conversation, message or app.
 - When a call fails with `forbidden`, do not retry it: say what access is needed.

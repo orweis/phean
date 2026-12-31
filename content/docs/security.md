@@ -9,7 +9,7 @@ Every workspace is a separate tenant, and an agent only ever sees its own worksp
 
 - **The credential decides the workspace.** A fixed key or an OAuth access token resolves to one agent record, and that record alone says which workspace the agent works in, which agent it is, and its level. No tool takes a workspace argument, and Phean never accepts a workspace id or slug from tool input, or from an OAuth token's claims: the token names only the agent.
 - **The slug never chooses the tenant.** At a workspace's own MCP URL, `/mcp/w/<slug>`, a credential whose agent works in any other workspace is refused. The URL must agree with the agent's record; it never picks it. An OAuth token for a workspace's URL carries that URL as its audience, and Phean refuses to issue one to an agent of another workspace.
-- **Every query is scoped.** Each domain table carries the tenant, and services filter every read and write by it. Composite foreign keys mean a task cannot point at another workspace's goal even if a service had a bug.
+- **Every query is scoped.** Each domain table carries the tenant, and services filter every read and write by it. Composite foreign keys mean a task cannot point at another workspace's project even if a service had a bug.
 - **People see only their workspaces.** In the web app, a workspace you are not a member of returns the same 404 as one that does not exist.
 - **Document bytes** are reached only through services after a tenant-scoped lookup, and served only from `/w/<slug>/documents/<id>/file` after a session check.
 
@@ -45,7 +45,7 @@ People are owners, admins or members of a workspace. Platform admins (emails in 
 
 What the actions mean:
 
-- `goal:decide`: approve, achieve, abandon or reactivate a goal.
+- `goal:decide`: approve, achieve, abandon or reactivate a project.
 - `agent:connect`: approve an agent in the OAuth dialog. Members grant up to Write; Admin needs `agent:manage`.
 - `agent:delegate`: run sub-agents. `webhook:manage`: an agent's own webhook; owners and admins can remove any agent's.
 - `agent:manage`: revoke other agents. A member may still revoke the agents they approved, and their sub-agents.
@@ -58,7 +58,7 @@ A workspace's owner deletes it from **Settings**, in the Danger zone at the bott
 
 - **Proof it is you, checked on the server.** The confirmation asks you to type the workspace's exact name (or its URL slug), then your password. If you sign in only with GitHub or Google, you have no password to give, so you must have signed in within the last 15 minutes instead: sign out and in again first. What counts is when you last signed in, not when your session was made, so a session made from an older one (the desktop app's, or one renewed when you turned two-factor on) does not count as a new sign-in. With two-factor on, it also asks for a code from your authenticator app, which works once, or one of your backup codes, which is then used up.
 - **Limits.** Every password attempt counts toward the limit before it is checked, so five tries in 15 minutes is five, however fast they come; after that it waits out the 15 minutes. Wrong codes count toward the same lock as signing in. One address can make ten delete attempts in ten minutes.
-- **Immediate and permanent.** There is no grace period and no undo. In one transaction Phean deletes every row of the workspace: tasks, goals, decisions, documents and their bytes, memories, activity, agents with their keys and OAuth sign-ins, pipelines and their runs, webhooks and their deliveries, watches, settings, digests, notification mutes, invitations, memberships, and its usage counts. Its agents' tokens stop working on their next request. Document files in Vercel Blob are deleted right after, and retried every minute until they are gone. The transaction has five minutes; if it is cut short, nothing is deleted and the owner can try again.
+- **Immediate and permanent.** There is no grace period and no undo. In one transaction Phean deletes every row of the workspace: tasks, projects, decisions, documents and their bytes, memories, activity, agents with their keys and OAuth sign-ins, pipelines and their runs, webhooks and their deliveries, watches, settings, digests, notification mutes, invitations, memberships, and its usage counts. Its agents' tokens stop working on their next request. Document files in Vercel Blob are deleted right after, and retried every minute until they are gone. The transaction has five minutes; if it is cut short, nothing is deleted and the owner can try again.
 - **What stays.** Members keep their accounts, their other workspaces and their notification devices, which stop hearing about the deleted workspace. Phean keeps a record of the deletion (the workspace's name and slug, who deleted it, when, and how many of each thing it held, never their content), shown to Phean's operators in the backoffice. The backoffice's own audit log is kept too; it never held workspace content. Copies in database backups expire on the database provider's backup schedule.
 - **Members are told.** When the deployment sends email, the other members get one saying who deleted the workspace.
 
@@ -66,7 +66,7 @@ A workspace's owner deletes it from **Settings**, in the Danger zone at the bott
 
 "The agent proposes, the human disposes" is enforced on the server, not only in the prompts:
 
-- `goal:decide` belongs to people only. Agent-created goals always start as proposed, and no agent level can approve, achieve or abandon a goal.
+- `goal:decide` belongs to people only. Agent-created projects always start as proposed, and no agent level can approve, achieve or abandon a project.
 - Issuing fixed keys and managing members stay with people. An Admin agent cannot issue keys, because a key would outlive its expiry, and cannot manage members, because an invitation would be a way around `goal:decide`.
 - Only a person can answer an agent's request, and only the person who answered can take the answer back.
 
@@ -105,7 +105,7 @@ The remaining gap is DNS rebinding between the check and the connection.
 
 ## What payloads contain
 
-Webhook payloads and realtime events carry the event, not the object: the action, a summary, the actor, the event's data (ids such as `taskId` and `goalId`), the reasons it was sent, and a link into Phean. They never carry secrets. A bot reads current state with `get_task`, `get_goal` or `collect_answers`, which go through the same access checks as every other call.
+Webhook payloads and realtime events carry the event, not the object: the action, a summary, the actor, the event's data (ids such as `taskId` and `projectId`), the reasons it was sent, and a link into Phean. They never carry secrets. A bot reads current state with `get_task`, `get_project` or `collect_answers`, which go through the same access checks as every other call.
 
 Each webhook request is signed with HMAC-SHA256 under the webhook's secret, with a timestamp receivers check to reject replays. Webhook secrets and an endpoint's own headers are stored encrypted with AES-256-GCM and never shown again. See [Webhooks](/docs/webhooks).
 

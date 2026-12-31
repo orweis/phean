@@ -310,7 +310,7 @@ export function groupByGoal<T extends PlannedTask>(
   slug: string,
 ): JourneyGroup<T>[] {
   const groups: JourneyGroup<T>[] = goals.map((goal) => ({ key: goal.id, title: goal.title, href: routes.goal(slug, goal.id), status: goal.status, journeys: [] }));
-  const unfiled: JourneyGroup<T> = { key: "unfiled", title: "Not filed under a goal", journeys: [] };
+  const unfiled: JourneyGroup<T> = { key: "unfiled", title: "Not filed under a project", journeys: [] };
   const byId = new Map(groups.map((group) => [group.key, group]));
   for (const journey of journeys) (byId.get(journey.task.goalId ?? "") ?? unfiled).journeys.push(journey);
   return [...groups, unfiled].filter((group) => group.journeys.length > 0);

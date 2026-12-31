@@ -48,7 +48,7 @@ export const metadata: Metadata = {
 const STEPS: { title: string; art: ArtId; body: string }[] = [
   { title: "Create a workspace", art: "agent-orb", body: "One per team or customer. Invite the people who make the calls." },
   { title: "Connect your agents", art: "agent-carry", body: "Add Phean's MCP address to Claude Code, Cursor, VS Code or any MCP client, and approve each agent in your browser. No key to copy." },
-  { title: "Make the calls", art: "agent-card", body: "Agents capture, claim and finish the work. You answer what they ask, approve the goals they propose, and read the morning digest." },
+  { title: "Make the calls", art: "agent-card", body: "Agents capture, claim and finish the work. You answer what they ask, approve the projects they propose, and read the morning digest." },
 ];
 
 /** The strip's two rows: the coding agents the docs set up, and the assistants Phean is most useful to. */

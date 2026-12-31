@@ -108,7 +108,7 @@ const CLOSED_DAYS = 7;
 export async function findQueue(ctx: Ctx, queueId: string, { lock = false } = {}): Promise<QueueRow> {
   const query = ctx.db.select().from(queues).where(tenantRow(ctx, queues, queueId));
   const [queue] = lock ? await query.for("no key update") : await query;
-  if (!queue) throw notFound("queue", queueId);
+  if (!queue) throw notFound("goal", queueId);
   return queue;
 }
 
@@ -402,7 +402,7 @@ async function releaseLost(phean: Ctx, { queue, agents, open }: LoadedQueue, now
   });
   for (const { task } of lost) {
     const holder = agents.get(task.claimedByAgentId ?? task.delegateToAgentId!)!;
-    await takeBackTask(phean, task.id, holder.id, `${holder.name} is no longer connected, so the queue "${queue.name}" put this back.`);
+    await takeBackTask(phean, task.id, holder.id, `${holder.name} is no longer connected, so the goal "${queue.name}" put this back.`);
   }
   return lost.length > 0;
 }
@@ -471,7 +471,7 @@ export async function pulseQueue(ctx: Ctx, queueId: string, now = new Date(), kn
     const stall = stallOf(state, { requestedAt: patch.planRequestedAt ?? queue.planRequestedAt, readAt: queue.readAt }, named, now);
     if (stall !== queue.stalledAs) {
       Object.assign(patch, { stalledAs: stall, stalledAt: stall && now });
-      if (stall) await recordEvent(phean, { action: "queue.stalled", entityType: "queue", entityId: queue.id, summary: `reports that the queue "${queue.name}" stands still: ${QUEUE_STALL_LABEL[stall]}`, data: { queueId: queue.id, stall } });
+      if (stall) await recordEvent(phean, { action: "queue.stalled", entityType: "queue", entityId: queue.id, summary: `reports that the goal "${queue.name}" stands still: ${QUEUE_STALL_LABEL[stall]}`, data: { queueId: queue.id, stall } });
     }
     await tx.db.update(queues).set(patch).where(tenantRow(tx, queues, queue.id));
     return { asked, woken: woken.map((worker) => worker.agentId) };
@@ -530,7 +530,7 @@ export async function sweepQueues(db: Db, now = new Date()): Promise<{ looked: n
       if (pulse.asked.length) report.asked++;
       report.woken += pulse.woken.length;
     } catch (error) {
-      console.error(`Smart Queue ${id} failed`, error);
+      console.error(`Goal ${id} failed`, error);
     }
   }
   return report;

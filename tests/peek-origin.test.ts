@@ -9,16 +9,18 @@ describe("where a task's peek opened, for analytics", () => {
     expect(peekOrigin(routes.board("acme"), "table")).toBe("table");
     expect(peekOrigin(routes.board("acme"), "calendar")).toBe("calendar");
     expect(peekOrigin(routes.board("acme"), "map")).toBe("map");
+    expect(peekOrigin(routes.board("acme"), "timeline")).toBe("timeline");
+    expect(peekOrigin(routes.board("acme"), "projects")).toBe("projects");
     expect(peekOrigin(routes.board("acme"), "nonsense")).toBe("board");
   });
 
-  it("names search, decisions and goals, and every other page as other", () => {
+  it("names search, decisions, goals and a project's page, and every other page as other", () => {
     expect(peekOrigin(routes.search("acme"), null)).toBe("search");
     expect(peekOrigin(routes.decisions("acme"), null)).toBe("decisions");
-    expect(peekOrigin(routes.goals("acme"), null)).toBe("goals");
-    expect(peekOrigin(routes.goal("acme", "g_1"), null)).toBe("goals");
+    expect(peekOrigin(routes.queues("acme"), null)).toBe("goals");
+    expect(peekOrigin(routes.queue("acme", "sq_1"), null)).toBe("goals");
+    expect(peekOrigin(routes.goal("acme", "g_1"), null)).toBe("projects");
     expect(peekOrigin(routes.workspace("acme"), null)).toBe("other");
-    expect(peekOrigin(routes.timeline("acme"), null)).toBe("other");
     // A slug that reads like a page is still a slug.
     expect(peekOrigin("/w/search", null)).toBe("other");
   });

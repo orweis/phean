@@ -16,7 +16,7 @@ const KANBAN_COLUMN_LIMIT = 15;
 
 export function goalTreeMermaid(goals: readonly GoalWithProgress[], tasks: readonly TaskView[] = []): string {
   const lines = ["flowchart TD"];
-  if (goals.length === 0) return [...lines, '  empty["No goals yet"]'].join("\n");
+  if (goals.length === 0) return [...lines, '  empty["No projects yet"]'].join("\n");
 
   const visit = (node: TreeNode<GoalWithProgress>) => {
     const goal = node.item;
@@ -69,7 +69,7 @@ export function timelineMermaid(tasks: readonly TaskView[]): string {
   const dated = tasks.filter((task) => task.dueDate);
   if (dated.length === 0) return [...lines, "  section Nothing scheduled", "  No due dates yet :milestone, 2000-01-01, 0d"].join("\n");
 
-  const sections = Map.groupBy(dated, (task) => task.goalTitle ?? "No goal");
+  const sections = Map.groupBy(dated, (task) => task.goalTitle ?? "No project");
   for (const [section, sectionTasks] of sections) {
     lines.push(`  section ${label(section, 40)}`);
     for (const task of sectionTasks) {

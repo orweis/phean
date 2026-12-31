@@ -26,7 +26,7 @@ import { getOpeningsBrand } from "@/server/domain/openings-brand";
 import { can } from "@/server/domain/policy";
 import { getSchedulingAgent } from "@/server/domain/scheduling-agent";
 
-export const metadata: Metadata = { title: "Openings" };
+export const metadata: Metadata = { title: "Meeting Scheduling" };
 
 function PageRow({ page, slug }: { page: ListedPage; slug: string }) {
   return (
@@ -98,7 +98,7 @@ function RoundRow({ round, slug, zone }: { round: ListedRound; slug: string; zon
 }
 
 /** Scheduling: the pages agents keep, the requests that need a person, and the rounds between agents. */
-export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/openings">) {
+export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/scheduling">) {
   const { slug } = await params;
   const { ctx } = await requireWorkspace(slug);
   const canWrite = can(ctx.actor, "openings:write");
@@ -117,7 +117,7 @@ export default async function OpeningsPage({ params }: PageProps<"/w/[slug]/open
   return (
     <>
       <PageHeader
-        title="Openings"
+        title="Meeting Scheduling"
         description="Pages where others pick a time with you. A scheduling agent reads your calendar, offers the times that suit you, and answers requests. Agents can also find a time with other people's agents."
         actions={canWrite && <NewOpeningsPage slug={slug} agents={choices} chosen={connected ? scheduler!.agentId : null} />}
       />

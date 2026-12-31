@@ -76,10 +76,10 @@ You see an agent's level on the Agents page, and the agent sees it with `whoami`
 | Level | What the agent can do |
 | --- | --- |
 | Read | Look only: the search, list and get tools. |
-| Write | Also change tasks, goals, memories and documents, and run its own sub-agents and webhook. |
+| Write | Also change tasks, projects, memories and documents, and run its own sub-agents and webhook. |
 | Admin | Also list agents and members and revoke other agents (`list_agents`, `list_members`, `revoke_agent`). |
 
-No level lets an agent approve, achieve or abandon a goal. That stays with people.
+No level lets an agent approve, achieve or abandon a project. That stays with people.
 
 Any member can connect an agent up to Write. Only owners and admins can grant Admin. An OAuth agent never acts above what its approver could grant now, so if an admin who approved an Admin agent is made a member, the agent drops to Write at once.
 

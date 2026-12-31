@@ -15,6 +15,7 @@ export function ExpandableRow({
   panel,
   subject,
   count,
+  actions,
   className,
 }: {
   header: ReactNode;
@@ -23,6 +24,8 @@ export function ExpandableRow({
   subject: string;
   /** The visible part of the toggle, such as "5 tasks". */
   count: ReactNode;
+  /** Controls at the row's end, after the toggle. */
+  actions?: ReactNode;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -45,6 +48,7 @@ export function ExpandableRow({
           <span className="sr-only"> {subject}</span>
           <ChevronDown aria-hidden className={cx("size-4 transition-transform duration-(--dur-micro)", open && "rotate-180")} />
         </button>
+        {actions}
       </div>
       <div id={id} hidden={!open}>
         {open && panel}

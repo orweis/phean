@@ -128,11 +128,11 @@ describe("a queue that stands still", () => {
   it("says which queue and why, and opens it", () => {
     const shown = notificationFor(parsePushPayload(JSON.stringify(notice)));
     expect(shown).toMatchObject({ title: "Beta stands still · Acme", options: { tag: "sq_1", body: "Work is ready and no agent takes it", actions: [] } });
-    expect(notificationUrl(readNotificationData(shown.options.data), "https://phean.example")).toBe("https://phean.example/w/acme/queues/sq_1");
+    expect(notificationUrl(readNotificationData(shown.options.data), "https://phean.example")).toBe("https://phean.example/w/acme/goals/sq_1");
   });
 
   it("names nothing on a private device, and takes only a queue's id", () => {
-    expect(notificationFor(parsePushPayload(JSON.stringify({ ...notice, queueName: undefined, text: undefined }))).title).toBe("A queue stands still in Acme");
+    expect(notificationFor(parsePushPayload(JSON.stringify({ ...notice, queueName: undefined, text: undefined }))).title).toBe("A goal stands still in Acme");
     expect(parsePushPayload(JSON.stringify({ ...notice, queueId: "../x" }))).toBeNull();
   });
 });

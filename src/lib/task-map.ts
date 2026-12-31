@@ -52,7 +52,7 @@ export function layoutMap(goals: readonly MapGoal[], tasks: readonly MapTask[]):
   const goalNodes = new Map(goals.map((goal) => [goal.id, node(`goal:${goal.id}`, goal.id, "goal", goal.title)]));
   const taskIds = new Set(tasks.map((task) => task.id));
   const taskNodes = new Map(tasks.map((task) => [task.id, node(`task:${task.id}`, task.id, task.parentTaskId && taskIds.has(task.parentTaskId) ? "subtask" : "task", task.title)]));
-  const loose = node("loose", "", "loose", "No goal");
+  const loose = node("loose", "", "loose", "No project");
 
   for (const task of tasks) {
     const own = taskNodes.get(task.id)!;

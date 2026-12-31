@@ -107,7 +107,7 @@ export const createGoalAction = tenantAction(createGoal, {
 });
 export const updateGoalAction = tenantAction(updateGoal, { success: "Saved." });
 export const setGoalStatusAction = tenantAction(setGoalStatus, {
-  success: (goal) => `Goal is now ${GOAL_STATUS_META[goal.status].label.toLowerCase()}.`,
+  success: (goal) => `Project is now ${GOAL_STATUS_META[goal.status].label.toLowerCase()}.`,
 });
 
 // Tasks
@@ -172,12 +172,12 @@ export const reviewSchedulingRequestAction = tenantAction(reviewSchedulingReques
 export const callOffRoundAction = tenantAction(callOffRound, { success: "Called off." });
 
 export const saveQueueWorkerAction = tenantAction(saveQueueWorker, { success: "Saved." });
-export const removeQueueWorkerAction = tenantAction(removeQueueWorker, { success: "Taken off the queue." });
-export const addQueueTaskAction = tenantAction(addQueueTask, { success: "On the queue." });
-export const addToQueueAction = tenantAction(addToQueue, { success: ({ added }) => (added ? "On the queue." : "Already on the queue.") });
+export const removeQueueWorkerAction = tenantAction(removeQueueWorker, { success: "Taken off the goal." });
+export const addQueueTaskAction = tenantAction(addQueueTask, { success: "On the goal." });
+export const addToQueueAction = tenantAction(addToQueue, { success: ({ added }) => (added ? "On the goal." : "Already on the goal.") });
 export const changeQueueItemAction = tenantAction(changeQueueItem, { success: "Saved." });
-export const removeFromQueueAction = tenantAction(removeFromQueue, { success: "Taken off the queue." });
-export const restoreQueueItemAction = tenantAction(restoreQueueItem, { success: "Back on the queue." });
+export const removeFromQueueAction = tenantAction(removeFromQueue, { success: "Taken off the goal." });
+export const restoreQueueItemAction = tenantAction(restoreQueueItem, { success: "Back on the goal." });
 export const requestPlanAction = tenantAction(requestPlan, { success: "Asked the orchestrator for a fresh plan." });
 
 // Memory

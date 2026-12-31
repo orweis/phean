@@ -188,10 +188,10 @@ export function queueBlock(queue: QueueState): QueueBlock | null {
 }
 
 export const QUEUE_BLOCK_LABEL: Record<QueueBlock, string> = {
-  not_running: "The queue is not running",
+  not_running: "The goal is not running",
   token_budget: "Today's token budget is spent; it starts again at 00:00 UTC",
   cost_budget: "Today's dollar budget is spent; it starts again at 00:00 UTC",
-  busy: "As many tasks are under way as the queue allows",
+  busy: "As many tasks are under way as the goal allows",
 };
 
 export const WORKER_BLOCK_LABEL: Record<WorkerBlock, string> = {

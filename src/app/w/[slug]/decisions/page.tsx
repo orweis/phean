@@ -178,8 +178,8 @@ export default async function DecisionsPage({ params, searchParams }: PageProps<
           <Card id="approvals" tone="wait" className="scroll-mt-2">
             <CardHeader
               tone="wait"
-              title={`${pluralize(proposed.length, "goal")} to approve`}
-              description="Agents can propose goals; only people can approve them."
+              title={`${pluralize(proposed.length, "project")} to approve`}
+              description="Agents can propose projects; only people can approve them."
             />
             <CardBody className="py-1">
               <PendingApprovals goals={proposed} slug={slug} canDecide={can(ctx.actor, "goal:decide")} />
