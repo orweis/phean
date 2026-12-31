@@ -528,7 +528,9 @@
       );
     }
 
+    /* A short, wide window gets the whole line, a little smaller, from the desk back. */
     @media (width >= 64rem) {
+      --wide: min(100vw, (100svh - 4rem) * 2.18);
       --high: clamp(
         max(38rem, var(--pic) * 0.8),
         100svh - 4rem,
@@ -552,7 +554,7 @@
 
     @media (width >= 64rem) {
       position: absolute;
-      left: 0;
+      right: 0;
       margin: 0;
       /* What a short window can't hold goes mostly off the sky, and never takes a figure off the foot. */
       bottom: min(0px, (var(--high) - var(--pic)) * 0.38);
@@ -561,6 +563,27 @@
     & .hero-picture {
       width: 100%;
       height: 100%;
+    }
+  }
+
+  /* Where that leaves the window's left edge bare, the picture's own edge is folded back over it. */
+  .hero-works {
+    --edge-of: url("/marketing/hero-day-1800.webp");
+
+    @variant dark {
+      --edge-of: url("/marketing/hero-night-1800.webp");
+    }
+
+    @media (width >= 64rem) {
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0 calc(100% - 1px) 0 auto;
+        width: calc(100vw - var(--wide) + 1px);
+        background: var(--edge-of) 0 0 / 1000% 100% no-repeat;
+        mask-image: linear-gradient(transparent, black 28%);
+        transform: scaleX(-1);
+      }
     }
   }
 
@@ -695,6 +718,15 @@
     }
   }
 
+  /* Down on the small lines every other one only hops, so the cheer stays with the stone. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-works[data-closing]
+      .hero-agent:not([data-holds]):nth-of-type(even)
+      > .hero-agent-body {
+      animation-name: hero-jump, none;
+    }
+  }
+
   /* The stone goes by: a small dip, and up again to see it off. */
   @keyframes hero-lean {
     35% {
@@ -808,9 +840,11 @@
     width: calc(var(--size) * 1cqw);
     translate: -50% -100%;
     background: no-repeat 0 0 / 100% 100%;
+    filter: drop-shadow(0 0.12cqw 0.12cqw oklch(28% 0.12 288 / 0.6));
 
     @variant dark {
-      filter: brightness(0.5) saturate(0.85) hue-rotate(-12deg);
+      filter: brightness(0.5) saturate(0.85) hue-rotate(-12deg)
+        drop-shadow(0 0.12cqw 0.12cqw oklch(12% 0.08 288 / 0.8));
     }
 
     &[data-thing="parcel"] {
@@ -919,14 +953,28 @@
     &::before {
       content: "";
       position: absolute;
-      inset: 88% 0 -5% -3%;
-      border-radius: 50%;
-      background: radial-gradient(
-        closest-side,
-        oklch(28% 0.12 288 / 0.75),
-        oklch(28% 0.12 288 / 0.4) 55%,
-        transparent
-      );
+      inset: 80% -3% -7%;
+      background:
+        radial-gradient(
+          14% 13% at 26% 40%,
+          oklch(20% 0.1 290 / 0.9),
+          transparent
+        ),
+        radial-gradient(
+          19% 14% at 57% 65%,
+          oklch(20% 0.1 290 / 0.95),
+          transparent
+        ),
+        radial-gradient(
+          11% 10% at 86% 42%,
+          oklch(20% 0.1 290 / 0.8),
+          transparent
+        ),
+        radial-gradient(
+          50% 42% at 52% 50%,
+          oklch(28% 0.12 288 / 0.7),
+          transparent
+        );
     }
 
     /* The desk itself, its feet down in the grass. */
@@ -992,11 +1040,12 @@
     --foot: 15.6cqw 45.5cqw;
     --head: 80.3cqw 27.45cqw;
     --edge: 82.3cqw 27.1cqw;
-    --rest: 85cqw 27.1cqw;
+    --rest: 85.4cqw 27.1cqw;
     /* As many turns as the way is long, for a stone this size. */
     --turns: -1700deg;
     --near: 1;
-    --far: 0.9;
+    --far: 0.86;
+    --rim: transparent;
     --cold: saturate(0.32) hue-rotate(225deg) contrast(0.5) brightness(1.2);
 
     position: absolute;
@@ -1023,7 +1072,8 @@
     }
 
     @variant dark {
-      --cold: saturate(0.4) hue-rotate(225deg) contrast(0.75) brightness(0.56);
+      --cold: saturate(0.4) hue-rotate(225deg) contrast(0.8) brightness(0.72);
+      --rim: oklch(88% 0.06 270 / 0.55);
     }
 
     & .art {
@@ -1114,6 +1164,10 @@
   }
 
   /* Answered: it cools down to ordinary work, and rolls back to the one who asked. */
+  .hero-works[data-closing] .hero-stone::after {
+    box-shadow: inset 0.15em 0.2em 0.4em var(--rim);
+  }
+
   .hero-works[data-closing] .hero-stone {
     animation: hero-ride var(--down) var(--down-wait) linear reverse both;
 
@@ -1149,7 +1203,7 @@
       scale: var(--far);
     }
 
-    91% {
+    90% {
       translate: var(--edge);
       animation-timing-function: var(--ease-out);
     }
@@ -1175,8 +1229,8 @@
       rotate: -170deg;
     }
 
-    91% {
-      rotate: -110deg;
+    90% {
+      rotate: -130deg;
       animation-timing-function: var(--ease-out);
     }
 
@@ -1227,8 +1281,8 @@
     transform-origin: 1.75rem 110%;
 
     @media (width < 48rem) {
-      left: 26cqw;
-      top: 121cqw;
+      left: 3cqw;
+      top: 88.5cqw;
     }
 
     @variant dark {
@@ -1247,12 +1301,6 @@
       border-radius: 0 0 0.25rem;
       background: inherit;
       rotate: 45deg;
-
-      @media (width < 48rem) {
-        left: -0.375rem;
-        bottom: calc(50% - 0.4375rem);
-        border-radius: 0 0 0 0.25rem;
-      }
     }
 
     &:not([data-said]) {
@@ -1302,7 +1350,7 @@
 
     /* It stands over the stone, wherever the window's width puts that. */
     @media (width >= 64rem) {
-      --from-edge: max(1.5rem, 15vw - 10rem);
+      --from-edge: max(1.5rem, var(--wide) * 0.146 - 10rem);
 
       position: absolute;
       right: var(--from-edge);
@@ -1329,7 +1377,7 @@
       &::after {
         content: "";
         position: absolute;
-        right: calc(15vw - var(--from-edge) - 0.5rem);
+        right: calc(var(--wide) * 0.146 - var(--from-edge) - 0.5rem);
         bottom: -0.4375rem;
         width: 1rem;
         height: 1rem;
