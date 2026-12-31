@@ -30,6 +30,7 @@ export function ProjectBar({ slug, goal, goals, late, canEdit, canDecide, clearH
           <span className="sr-only">Show every project</span>
         </Link>
       </div>
+      {goal.description && <p className="line-clamp-2 w-full pr-2 text-sm text-muted max-sm:order-3 lg:hidden">{goal.description}</p>}
     </section>
   );
 }

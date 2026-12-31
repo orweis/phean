@@ -38,7 +38,7 @@ export function ExpandableRow({
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
-          className="relative -mr-3 -ml-1.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-ink-2 max-sm:mt-1 max-sm:self-start after:absolute after:-inset-2 hover:bg-fill hover:text-ink"
+          className="relative -mr-3 -ml-1.5 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-ink-2 max-sm:mt-0.75 max-sm:self-start after:absolute after:-inset-2 hover:bg-fill hover:text-ink"
         >
           <span className="sr-only">
             {count} {subject}

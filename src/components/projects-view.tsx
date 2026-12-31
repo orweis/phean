@@ -101,7 +101,7 @@ export async function ProjectsView({ ctx, slug, view, goals, unfiled }: Projects
       <CardBody className="py-1">
         {shown.length === 0 ? (
           <EmptyState icon={<Folder />} title={view === "open" ? "No open projects" : view === "all" ? "No projects yet" : `No ${PROJECT_VIEWS[view].label.toLowerCase()} projects`}>
-            {view === "open" || view === "all" ? "Agents propose projects as they triage the inbox. You can also start one with New project." : `Projects land here once a person marks them ${PROJECT_VIEWS[view].label.toLowerCase()}.`}
+            {view === "open" || view === "all" ? "Agents propose projects as they triage the inbox. You can also start one with New project." : view === "abandoned" ? "Projects a person abandons, and proposals they reject, land here." : "Projects land here once a person marks them completed."}
           </EmptyState>
         ) : (
           <ul aria-label="Projects">

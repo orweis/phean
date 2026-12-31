@@ -28,15 +28,19 @@ export function ProjectLine({ slug, goal, late, approve }: ProjectLineProps) {
   return (
     <>
       {/* On a phone the name leaves room for the row's buttons, and a proposal's badge and Approve go under it. */}
-      <div className={cx("flex min-w-0 flex-1 basis-56 items-center gap-2.5 max-sm:basis-[calc(100%-var(--row-buttons,6.5rem))]", Boolean(approve) && goal.status === "proposed" && "max-sm:flex-wrap")}>
-        <span aria-hidden className={cx("size-3.5 shrink-0 rounded-full", STATION_MARK[goal.status])} />
+      <div className={cx("flex min-w-0 flex-1 basis-56 items-center gap-2.5 max-sm:basis-[calc(100%-var(--row-buttons,6.5rem))] max-sm:items-start max-sm:self-start max-sm:pt-1", Boolean(approve) && goal.status === "proposed" && "max-sm:flex-wrap")}>
+        <span aria-hidden className={cx("size-3.5 shrink-0 rounded-full max-sm:mt-1.25", STATION_MARK[goal.status])} />
         <Link href={routes.goal(slug, goal.id)} title={goal.title} className={cx("text-sm font-semibold link max-sm:line-clamp-2 sm:truncate lg:max-w-3/5 lg:shrink-0", goal.status === "proposed" && "max-sm:max-w-[calc(100%-1.75rem)] max-sm:grow", finished ? "text-muted" : "text-ink")}>
           {goal.title}
         </Link>
-        {goal.status !== "active" && <MetaBadge meta={GOAL_STATUS_META} value={goal.status} />}
-        {approve}
+        {goal.status !== "active" && (
+          <span className="inline-flex shrink-0 self-center">
+            <MetaBadge meta={GOAL_STATUS_META} value={goal.status} />
+          </span>
+        )}
         {late > 0 && <span className="text-xs font-semibold whitespace-nowrap text-late-ink max-sm:hidden">{late} late</span>}
         {goal.description && <span className="min-w-0 flex-1 truncate text-sm text-muted max-lg:hidden">{goal.description}</span>}
+        {approve}
       </div>
       <div className="flex items-center gap-3 max-sm:order-2 max-sm:min-w-0 max-sm:flex-1 max-sm:basis-full sm:w-56">
         <FlowBar counts={goal.rollup} label={`${goal.title} tasks by status`} className="flex-1" />

@@ -97,11 +97,10 @@ export function ProjectFilter({ projects, selected, unfiled, allHref }: ProjectF
       title="Project"
       triggerLabel={`Filter by project: ${current?.title ?? (selected === NO_PROJECT ? "No project" : "All projects")}`}
       className="sm:w-88"
-      triggerClassName="w-64 max-sm:w-full"
       label={
         <>
           <span className="shrink-0 text-ink-2">Project:</span>
-          <span className="min-w-0 flex-1 truncate text-left font-semibold text-ink">{current?.title ?? (selected === NO_PROJECT ? "No project" : "All projects")}</span>
+          <span className="min-w-0 truncate font-semibold text-ink sm:max-w-52">{current?.title ?? (selected === NO_PROJECT ? "No project" : "All projects")}</span>
           <ChevronDown className="size-3.5 shrink-0 text-ink-2" aria-hidden />
         </>
       }

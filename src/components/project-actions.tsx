@@ -1,4 +1,4 @@
-import { Check, Ellipsis, KanbanSquare, Pencil, RotateCcw, CircleCheckBig, X, type LucideIcon } from "lucide-react";
+import { Ban, Check, Ellipsis, KanbanSquare, Pencil, RotateCcw, CircleCheckBig, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
@@ -24,13 +24,13 @@ interface Move {
 
 /** The status changes a project's menu offers; each can be undone, so none asks first. */
 const MOVES: Record<GoalStatus, readonly Move[]> = {
-  proposed: [{ label: "Reject", to: "abandoned", icon: X, said: "Rejected", analytics: { event: "goal_decide", params: { decision: "reject" } } }],
+  proposed: [{ label: "Reject", to: "abandoned", icon: Ban, said: "Rejected", analytics: { event: "goal_decide", params: { decision: "reject" } } }],
   active: [
     { label: "Mark completed", to: "achieved", icon: CircleCheckBig, said: "Completed", analytics: { event: "goal_decide", params: { decision: "achieved" } } },
-    { label: "Abandon", to: "abandoned", icon: X, said: "Abandoned", analytics: { event: "goal_decide", params: { decision: "abandon" } } },
+    { label: "Abandon", to: "abandoned", icon: Ban, said: "Abandoned", analytics: { event: "goal_decide", params: { decision: "abandon" } } },
   ],
   achieved: [{ label: "Reopen", to: "active", icon: RotateCcw, said: "Reopened" }],
-  abandoned: [{ label: "Reactivate", to: "active", icon: RotateCcw, said: "Reactivated" }],
+  abandoned: [{ label: "Reopen", to: "active", icon: RotateCcw, said: "Reopened" }],
 };
 
 const quotedTitle = (goal: GoalWithProgress) => `“${truncate(goal.title, 60)}”`;

@@ -51,25 +51,44 @@ export function NewGoalForm({ slug, goals, parentGoalId }: { slug: string; goals
   );
 }
 
-/** A form leaves blank fields out, so a title of only spaces would come back as saved with nothing changed. */
+const BLANK_TITLE = "blank_title";
+
+/** A form leaves blank fields out, so a title of only spaces would come back as saved with nothing changed. The form says so at the field. */
 const saveProject: FormAction = async (state, form) =>
-  String(form.get("title") ?? "").trim() ? updateGoalAction(state, form) : { status: "error", message: "A title needs more than spaces.", at: Date.now() };
+  String(form.get("title") ?? "").trim() ? updateGoalAction(state, form) : { status: "error", code: BLANK_TITLE, at: Date.now() };
 
 export function EditGoalForm({ slug, goal, goals }: { slug: string; goal: Goal; goals: readonly GoalWithProgress[] }) {
   return (
     <ActionForm action={saveProject} workspace={slug} className="space-y-3" notice="Saved “{title}”" closeOnSuccess>
-      <input type="hidden" name="goalId" value={goal.id} />
-      <Field label="Title" htmlFor={`edit-goal-title-${goal.id}`}>
-        <Input id={`edit-goal-title-${goal.id}`} name="title" required maxLength={LIMITS.title} defaultValue={goal.title} />
-      </Field>
-      <Field label="Description" htmlFor={`edit-goal-description-${goal.id}`}>
-        <Textarea id={`edit-goal-description-${goal.id}`} name="description" maxLength={LIMITS.text} defaultValue={goal.description} />
-      </Field>
-      <GoalField id={`edit-goal-parent-${goal.id}`} name="parentGoalId" label="Part of" none="Nothing (top level)" goals={parentChoices(goals, goal)} value={goal.parentId} />
-      <div className="flex items-center gap-2">
-        <SubmitButton variant="primary">Save changes</SubmitButton>
-        <PopoverCancel />
-      </div>
+      {(state) => (
+        <>
+          <input type="hidden" name="goalId" value={goal.id} />
+          <Field label="Title" htmlFor={`edit-goal-title-${goal.id}`}>
+            <Input
+              id={`edit-goal-title-${goal.id}`}
+              name="title"
+              required
+              maxLength={LIMITS.title}
+              defaultValue={goal.title}
+              aria-invalid={state.code === BLANK_TITLE || undefined}
+              aria-describedby={state.code === BLANK_TITLE ? `edit-goal-title-error-${goal.id}` : undefined}
+            />
+            {state.code === BLANK_TITLE && (
+              <p id={`edit-goal-title-error-${goal.id}`} role="alert" className="text-xs font-semibold text-late-ink">
+                A title needs more than spaces.
+              </p>
+            )}
+          </Field>
+          <Field label="Description" htmlFor={`edit-goal-description-${goal.id}`}>
+            <Textarea id={`edit-goal-description-${goal.id}`} name="description" maxLength={LIMITS.text} defaultValue={goal.description} />
+          </Field>
+          <GoalField id={`edit-goal-parent-${goal.id}`} name="parentGoalId" label="Part of" none="Nothing (top level)" goals={parentChoices(goals, goal)} value={goal.parentId} />
+          <div className="flex items-center gap-2">
+            <SubmitButton variant="primary">Save changes</SubmitButton>
+            <PopoverCancel />
+          </div>
+        </>
+      )}
     </ActionForm>
   );
 }

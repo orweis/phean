@@ -1,4 +1,4 @@
-import { Check, RotateCcw, CircleCheckBig, X, type LucideIcon } from "lucide-react";
+import { Ban, Check, CircleCheckBig, RotateCcw, type LucideIcon } from "lucide-react";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
 import type { GoalStatus } from "@/lib/domain";
@@ -22,14 +22,14 @@ interface Transition {
 const TRANSITIONS: Record<GoalStatus, readonly Transition[]> = {
   proposed: [
     { label: "Approve", to: "active", icon: Check, variant: "primary", decision: "approve" },
-    { label: "Reject", to: "abandoned", icon: X, variant: "ghost", decision: "reject" },
+    { label: "Reject", to: "abandoned", icon: Ban, variant: "ghost", decision: "reject" },
   ],
   active: [
     { label: "Mark completed", to: "achieved", icon: CircleCheckBig, variant: "primary", decision: "achieved" },
-    { label: "Abandon", to: "abandoned", icon: X, variant: "ghost", confirm: "Abandon this project? Its tasks stay where they are.", decision: "abandon" },
+    { label: "Abandon", to: "abandoned", icon: Ban, variant: "ghost", confirm: "Abandon this project? Its tasks stay where they are.", decision: "abandon" },
   ],
   achieved: [{ label: "Reopen", to: "active", icon: RotateCcw, variant: "secondary" }],
-  abandoned: [{ label: "Reactivate", to: "active", icon: RotateCcw, variant: "secondary" }],
+  abandoned: [{ label: "Reopen", to: "active", icon: RotateCcw, variant: "secondary" }],
 };
 
 interface GoalStatusActionsProps {

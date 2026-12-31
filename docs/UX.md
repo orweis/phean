@@ -73,7 +73,7 @@ Project decisions available in the web app:
 | Proposed | Approve, Reject |
 | Active | Mark completed, Abandon (asks for confirmation) |
 | Completed | Reopen |
-| Abandoned | Reactivate |
+| Abandoned | Reopen |
 
 ### Loop 4: Execute
 
