@@ -132,6 +132,7 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
       <div ref={works} className="hero-turn hero-works" style={style} data-by={turn.by} data-next={following?.by} data-closing={closing ? "" : undefined} data-rest={rest ? "" : undefined}>
         {children}
         <span className="hero-stone-room" aria-hidden>
+          <span key={`shade-${round}`} className="hero-stone-shade" />
           <span ref={stone} key={round} className="hero-stone">
             <span className="hero-stone-glow" />
             {ember}
