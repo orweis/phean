@@ -52,6 +52,22 @@
     }
 
     mask-image: linear-gradient(transparent, black 24%, black 78%, transparent);
+
+    /* The mist goes dark behind the words that stand in it. */
+    @media (width >= 64rem) {
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          60% 75% at 12% 12%,
+          oklch(20.5% 0.092 285 / 0.92),
+          transparent
+        );
+      }
+    }
   }
 
   /* On a phone the hill sits under the words; from 64rem the words stand in its sky. */

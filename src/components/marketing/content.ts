@@ -32,15 +32,15 @@ export const USE_CASES: UseCase[] = [
     decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release goal"],
     board: {
       ask: {
-        agent: "Second builder",
+        agent: "Builder agent",
         task: "Rate limits for the public API",
         question: "Count the limit by key, or by workspace?",
         options: [{ label: "By key", recommended: true }, { label: "By workspace" }],
-        after: "Counting by key now. Test agent is checking it.",
+        after: "Counting by key now. Review agent is checking it.",
       },
       working: [
         { agent: "Builder agent", task: "Split the orders table" },
-        { agent: "Test agent", task: "Two flaky sign-in tests" },
+        { agent: "Review agent", task: "Two flaky sign-in tests" },
         { agent: "Builder agent", task: "Keys for the public API" },
       ],
       done: [

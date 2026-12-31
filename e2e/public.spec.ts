@@ -42,7 +42,7 @@ test("the landing page leads with the value, shows the product at work, and the 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
   for (const id of ["hero-day", "capture", "decisions", "screen-task-light", "make-software"]) {
-    const art = page.locator(`img[data-art="${id}"]`);
+    const art = page.locator(`img[data-art="${id}"]`).first();
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);
     await expect(art).toHaveAttribute("width", /\d+/);

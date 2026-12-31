@@ -68,7 +68,7 @@ export function UseCases() {
         role="tablist"
         aria-label="Who runs a fleet of agents"
         onKeyDown={onKeyDown}
-        className={cx(SEGMENTED, "chip-rail w-fit max-w-full max-sm:flex-wrap max-sm:rounded-3xl *:min-h-11 *:shrink-0 *:px-4.5! *:text-sm!")}
+        className={cx(SEGMENTED, "chip-rail w-fit max-w-full *:min-h-11 *:shrink-0 *:px-4.5! *:text-sm!")}
       >
         {USE_CASES.map((useCase, index) => (
           <button

@@ -133,5 +133,5 @@ export const FLEET: FleetRow[] = [
   { agent: "Review agent", runs: "Cursor", work: "Test the rate limits", state: "working", access: "Write", lifetime: "for 12 more days", used: 48, plan: "On track" },
   { agent: "Triage agent", runs: "Claude", work: "Last week’s bug reports, sorted", state: "idle", access: "Write", lifetime: "for a year", used: 22, plan: "On track" },
   { agent: "Copywriter agent", runs: "Claude", work: "Asks: Monday or Tuesday?", state: "waiting", access: "Write", lifetime: "for 14 more days", used: 40, plan: "On track" },
-  { agent: "Finance clerk", runs: "ChatGPT", work: "Reconcile November invoices", state: "working", access: "Write", lifetime: "for 30 more days", used: 88, plan: "Nearly spent" },
+  { agent: "Finance clerk", runs: "ChatGPT", work: "Asks: pay now, or on the 15th?", state: "waiting", access: "Write", lifetime: "for 30 more days", used: 88, plan: "Nearly spent" },
 ];
