@@ -1415,13 +1415,30 @@
       --arms: url("/marketing/hero-arms-night.webp");
     }
 
-    /* The hands, over the belt and what lies on it: the same poses, only the arms. */
+    /*
+     * The hands, over the belt: the same poses, only the arms. What they hold is between the two, so the far
+     * arm goes under it and the near one over it.
+     */
+    &::before,
     &::after {
       content: "";
       position: absolute;
       inset: 0;
       background: var(--arms) 0 0 / 900% 100% no-repeat;
       background-position: inherit;
+    }
+
+    &::before {
+      clip-path: inset(0 0 0 68%);
+    }
+
+    &::after {
+      clip-path: inset(0 32% 0 0);
+    }
+
+    /* Over the stone too, so only the near one. */
+    .hero-hands [data-holds] > &::before {
+      content: none;
     }
 
     & > .hero-thing {
