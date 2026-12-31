@@ -34,7 +34,7 @@ export function turnStyle(turn: Turn, cut: Cut): CSSProperties | undefined {
   return {
     [`--by-${cut}`]: by.toFixed(3),
     [`--low-${cut}`]: point(x + height * 0.02, y + height * 0.12),
-    [`--over-${cut}`]: point(x + height * 0.02, y - height * 0.95),
+    [`--over-${cut}`]: point(x + height * 0.02, y - height * 0.91),
     [`--set-${cut}`]: point(along(0), along(1)),
     [`--run-${cut}`]: (shrink ** Math.round(slats * (1 - by))).toFixed(4),
     [`--say-x-${cut}`]: x,

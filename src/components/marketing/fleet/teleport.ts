@@ -54,8 +54,8 @@ void main() {
   /* What has let go rises and sways, slowly at first. */
   float far = q.y / H + (noise(q / H * 1.9 + vec2(0., -v)) - .5) * .3 - front;
   float m = smoothstep(-.06, 1.5, far);
-  vec2 sway = vec2(noise(q / H * 1.7 + vec2(v * 1.3, 4.)) - .5, 0.) * 1.5;
-  vec2 lift = (vec2(sway.x, .62) + (vec2(noise(q / H * 5. + v), noise(q / H * 5. + 20. - v)) - .5) * .3) * m * H * 1.9;
+  vec2 sway = vec2(noise(q / H * 1.7 + vec2(v * 1.3, 4.)) - .62, 0.) * .9;
+  vec2 lift = (vec2(sway.x, .62) + (vec2(noise(q / H * 5. + v), noise(q / H * 5. + 20. - v)) - .5) * .07) * m * H * .95;
   vec2 src = p - lift;
   float loose = 1. - solid;
 
@@ -65,7 +65,7 @@ void main() {
   vec4 silk = textureLod(tex, vec2(uv.x, 1. - uv.y), 1. + 4. * m) * inside;
   float thin = loose * pow(1. - clamp(max(d, 0.) / .7, 0., 1.), 1.9) * .85;
   float gl = dot(silk.rgb, vec3(.3, .59, .11));
-  c += vec4(mix(silk.rgb, mix(glow, pale, gl) * (gl * 1.3 + .05 * silk.a), smoothstep(.06, .4, d)), silk.a * .6) * thin * .8;
+  c += vec4(mix(silk.rgb, mix(glow, pale, gl) * (gl * 1.3 + .05 * silk.a), smoothstep(.06, .4, d)), silk.a * .4) * thin * .55;
 
   /* Then as dust, in two sizes. Each grain keeps the colour of the spot it left; more and more of them go out. */
   vec4 dust = vec4(0);
@@ -77,7 +77,7 @@ void main() {
     float h = hash(id + 61. + float(i) * 13.);
     float grainy = 1. - smoothstep(mix(.34, .12, m), mix(.66, .4, m), length(fract(cell) - .5 - off));
     vec4 s = at((transpose(rot) * (id + .5)) * size);
-    float left = (i == 0 ? .6 : .3) * (1. - m) + .03;
+    float left = (i == 0 ? .85 : .5) * (1. - m) + .05;
     float keep = smoothstep(1. - left - .08, 1. - left + .08, h);
     float lum = dot(s.rgb, vec3(.3, .59, .11));
     vec3 ember = mix(glow, pale, clamp(lum * 1.5, 0., 1.)) * (.5 + 1.5 * lum) * s.a;
@@ -87,7 +87,7 @@ void main() {
 
   /* A few larger motes, out of focus. */
   vec2 big = (p - lift * 1.25) / (grain * 4.5), bi = floor(big);
-  float mote = (1. - smoothstep(.08, .34, length(fract(big) - .5 - (vec2(hash(bi), hash(bi + 5.)) - .5) * .3))) * step(.8, hash(bi + 9.));
+  float mote = (1. - smoothstep(.08, .34, length(fract(big) - .5 - (vec2(hash(bi), hash(bi + 5.)) - .5) * .3))) * step(.68, hash(bi + 9.));
   c.rgb += pale * mote * at((bi + .5) * grain * 4.5).a * .6 * smoothstep(.02, .16, d) * (1. - smoothstep(.4, .9, m));
 
   /* The edge itself: thin and nearly white, stronger here and weaker there. */
@@ -171,7 +171,7 @@ export function teleport(stone: HTMLElement, { wait, last }: { wait: number; las
   gl.viewport(0, 0, canvas.width, canvas.height);
   const at = (name: string) => gl.getUniformLocation(program, name);
   gl.uniform4f(at("box"), AIR.side * high, AIR.foot * high, high, high);
-  gl.uniform1f(at("grain"), Math.min(2.8, Math.max(1.3, high / 38)));
+  gl.uniform1f(at("grain"), Math.min(3.2, Math.max(1.5, high / 30)));
   gl.uniform1f(at("dpr"), dpr);
   gl.uniform3f(at("glow"), 1, 0.56, 0.2);
   gl.uniform3f(at("pale"), 1, 0.93, 0.78);
