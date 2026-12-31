@@ -1,7 +1,8 @@
-import { ArrowRight, Check, CornerDownRight, Minus } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, CornerDownRight, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
+import { isPastDue } from "@/lib/dates";
 import { formatDueDate } from "@/lib/format";
 import type { ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, BELIEF_VERDICT_META, BELIEF_VERDICTS, OUTLOOK_META, type BeliefVerdict, type RetroBody, type Score, type StatusBody, type StrategyBody } from "@/lib/goal-records";
@@ -10,7 +11,7 @@ import type { GoalRecord } from "@/server/domain/queue-records";
 import { GoalJourney } from "../charts/goal-journey";
 import { RouteList, RouteMap } from "../charts/route";
 import { ScoreMeter, ScoreTrend } from "../charts/score-meter";
-import { Badge, MetaBadge } from "../ui/badge";
+import { MetaBadge } from "../ui/badge";
 
 /** A part of a review under its own small heading. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -80,12 +81,12 @@ function Swot({ swot }: { swot: StatusBody["swot"] }) {
   );
 }
 
-function Figure({ value, unit, children }: { value: string; unit: string; children?: ReactNode }) {
+function Figure({ value, unit, late = false, children }: { value: string; unit: string; late?: boolean; children?: ReactNode }) {
   return (
     <div className="min-w-0">
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="figure text-3xl font-bold text-ink">{value}</span>
-        <span className="text-sm text-ink-2">{unit}</span>
+        <span className={cx("text-sm", late ? "font-semibold text-late-ink" : "text-ink-2")}>{unit}</span>
       </p>
       {children && <p className="mt-0.5 text-xs text-muted">{children}</p>}
     </div>
@@ -104,22 +105,29 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
   const { estimate } = body;
   const range = estimate && dateRange(estimate);
   const likely = estimate?.likely ?? estimate?.latest ?? estimate?.earliest ?? null;
+  const past = body.outlook !== "reached" && isPastDue(likely, now);
   const change = before && moved(body.progress, before.progress);
   return (
     <div className="space-y-8">
+      <div className="space-y-4">
       <GoalJourney history={history} body={body} now={now} latest={latest}>
         <Figure value={`${body.progress}%`} unit="done">
-          {change && `${change} since the status before`}
+          {change && `${change} since the last status`}
         </Figure>
         {estimate && likely ? (
-          <Figure value={formatDueDate(likely)} unit="most likely">
-            {range && `${range}, `}
-            {estimate.confidence} confidence. {estimate.basis}
+          <Figure value={formatDueDate(likely)} unit={past ? "has passed" : "most likely"} late={past}>
+            {range}
           </Figure>
         ) : (
           body.outlook !== "reached" && <p className="text-sm text-muted">No date yet: too little to base one on.</p>
         )}
       </GoalJourney>
+        {estimate && likely && (
+          <p className="max-w-prose text-sm text-ink-2">
+            <span className="font-semibold text-ink">{`${estimate.confidence[0]!.toUpperCase()}${estimate.confidence.slice(1)} confidence.`}</span> {estimate.basis}
+          </p>
+        )}
+      </div>
       {body.done.length + body.next.length > 0 && (
         <div className="grid gap-8 sm:grid-cols-2">
           {body.done.length > 0 && (
@@ -134,8 +142,18 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
           )}
         </div>
       )}
-      <Marked title="Predictions" items={body.predictions} mark={<CornerDownRight aria-hidden className="text-muted" />} />
-      <Swot swot={body.swot} />
+      {(body.predictions.length > 0 || SWOT.some(([key]) => body.swot[key].length > 0)) && (
+        <details className="group border-t border-rule pt-4">
+          <summary className="flex min-h-8 items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+            <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+            Predictions, strengths and risks
+          </summary>
+          <div className="mt-4 space-y-8">
+            <Marked title="Predictions" items={body.predictions} mark={<CornerDownRight aria-hidden className="text-muted" />} />
+            <Swot swot={body.swot} />
+          </div>
+        </details>
+      )}
     </div>
   );
 }
@@ -182,9 +200,9 @@ function RetroView({ body, earlier }: { body: RetroBody; /** The retros before i
               <li key={lesson.lessonId} className="grid items-center gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[minmax(0,1fr)_1.25rem_minmax(0,1.2fr)]">
                 <p className="wrap-anywhere text-muted">{lesson.because}</p>
                 <ArrowRight aria-hidden className="size-4 text-muted max-sm:rotate-90" />
-                <div className="space-y-1.5 rounded-md bg-fill px-3.5 py-3">
+                <div className="space-y-1 rounded-md bg-fill px-3.5 py-3">
                   <p className="font-semibold wrap-anywhere text-ink">{lesson.text}</p>
-                  <Badge>{audienceLabel(lesson.audience, lesson.name)}</Badge>
+                  <p className="text-xs text-muted">{audienceLabel(lesson.audience, lesson.name)}</p>
                 </div>
               </li>
             ))}
@@ -204,7 +222,7 @@ function RetroView({ body, earlier }: { body: RetroBody; /** The retros before i
 function Lean({ verdict }: { verdict: BeliefVerdict }) {
   const at = BELIEF_VERDICTS.indexOf(verdict);
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="space-y-1.5">
       <div aria-hidden className="relative h-4 w-full min-w-20">
         <span className="absolute inset-x-2 top-1/2 border-t-2 border-edge" />
         {BELIEF_VERDICTS.map((stop, index) => (
@@ -215,7 +233,7 @@ function Lean({ verdict }: { verdict: BeliefVerdict }) {
           />
         ))}
       </div>
-      <span className="text-xs font-semibold text-ink">{BELIEF_VERDICT_META[verdict].label}</span>
+      <p className={cx("text-xs font-semibold text-ink", ["text-left", "text-center", "text-right"][at])}>{BELIEF_VERDICT_META[verdict].label}</p>
     </div>
   );
 }

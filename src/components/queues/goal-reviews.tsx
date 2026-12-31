@@ -112,7 +112,7 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId, his
                     analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
                     className={cx("flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
                   >
-                    <span className="min-w-0 flex-1 truncate">{other.headline}</span>
+                    <span className="min-w-0 flex-1 max-sm:line-clamp-2 sm:truncate">{other.headline}</span>
                     <Glance record={other} />
                     <time dateTime={other.createdAt.toISOString()} className="w-20 shrink-0 text-right text-xs font-normal text-muted">
                       {timeAgo(other.createdAt)}

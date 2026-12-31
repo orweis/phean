@@ -2,15 +2,18 @@ import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cx } from "@/lib/cx";
-import { isPastDue } from "@/lib/dates";
+import { dayOf, isPastDue } from "@/lib/dates";
 import { formatDay, formatDueDate } from "@/lib/format";
 import { goalJourney, type ProgressPoint } from "@/lib/goal-journey";
 import type { StatusBody } from "@/lib/goal-records";
 
 const at = (fraction: number) => `${fraction * 100}%`;
 
-/** The now line through one row of the figure, so the rows read as one drawing. */
-const NowLine = ({ x }: { x: number }) => <span className="absolute inset-y-0 -ml-px w-0.5 bg-late" style={{ left: at(x) }} />;
+/** The now line through one row of the figure, so the rows read as one drawing. Red is today's alone. */
+const NowLine = ({ x, latest }: { x: number; latest: boolean }) => <span className={cx("absolute inset-y-0 -ml-px w-0.5", latest ? "bg-late" : "bg-edge")} style={{ left: at(x) }} />;
+
+/** Room a milestone's date needs beside its station, on the narrowest axis. */
+const DATE_ROOM = 0.2;
 
 /**
  * A goal's journey on one time axis: how far it had come at each status, the days it may arrive
@@ -28,7 +31,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
   return (
     <figure className="min-w-0 [--label:13.5rem]" data-chart="goal-journey">
       <div className="grid gap-x-4 gap-y-6 sm:grid-cols-[var(--label)_minmax(0,1fr)]">
-        <div className="flex flex-wrap gap-x-10 gap-y-4 sm:flex-col sm:justify-between">{children}</div>
+        <div className="flex flex-wrap gap-x-10 gap-y-4 max-sm:grid max-sm:grid-cols-2 sm:flex-col sm:justify-center sm:gap-y-8">{children}</div>
         <div aria-hidden className="relative mt-4 ml-9 h-40 sm:ml-8 sm:h-48">
           <div className="absolute inset-y-0 right-0 bg-fill/60" style={{ left: at(plot.now) }} />
           {[0, 50, 100].map((share) => (
@@ -42,8 +45,8 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
             {arrival && <path d={`M${from}L${arrival.likely * 100},0`} className="fill-none stroke-accent" strokeWidth={2} strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}
             <path d={`M${line.join("L")}`} className="fill-none stroke-accent" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
-          <NowLine x={plot.now} />
-          <span className="absolute -top-5 -translate-x-1/2 text-2xs font-bold whitespace-nowrap text-late-ink" style={{ left: at(plot.now) }}>
+          <NowLine x={plot.now} latest={latest} />
+          <span className={cx("absolute -top-5 -translate-x-1/2 text-2xs font-bold whitespace-nowrap", latest ? "text-late-ink" : "text-ink-2")} style={{ left: at(plot.now) }}>
             {nowLabel}
           </span>
           {points.map((point) => (
@@ -66,15 +69,17 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
             <h3 className="text-md font-semibold text-ink sm:pt-5 sm:pb-1">Milestones</h3>
             <span aria-hidden className="relative ml-8 h-full max-sm:hidden">
               <span className="absolute inset-y-0 right-0 bg-fill/60" style={{ left: at(plot.now) }} />
-              <NowLine x={plot.now} />
+              <NowLine x={plot.now} latest={latest} />
             </span>
           </div>
         <ol aria-label="Milestones">
           {body.milestones.map((milestone) => {
-            const x = milestone.by ? plot.xOf(new Date(`${milestone.by}T00:00:00Z`)) : null;
+            const due = milestone.by ? plot.xOf(dayOf(milestone.by)) : null;
+            // Reached ahead of its day: it is behind the now line all the same.
+            const x = due !== null && milestone.done ? Math.min(due, plot.now) : due;
             const late = !milestone.done && isPastDue(milestone.by, now);
-            // The date goes on the side of its station with room for it.
-            const flip = x !== null && x > 0.8;
+            // The date goes on the side of its station with room for it, clear of the now line.
+            const flip = x !== null && (x > 1 - DATE_ROOM || (x > DATE_ROOM && x <= plot.now && plot.now - x < DATE_ROOM));
             return (
               <li key={milestone.title} className="grid gap-x-4 sm:grid-cols-[var(--label)_minmax(0,1fr)]">
                 <span className={cx("flex min-w-0 items-center pt-2 text-sm wrap-anywhere sm:py-1.5", milestone.done ? "text-muted" : "text-ink")}>
@@ -83,7 +88,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
                 </span>
                 <span className="relative ml-9 flex min-h-8 items-center sm:ml-8">
                   <span aria-hidden className="absolute inset-y-0 right-0 bg-fill/60" style={{ left: at(plot.now) }} />
-                  <NowLine x={plot.now} />
+                  <NowLine x={plot.now} latest={latest} />
                   <span aria-hidden className={cx("absolute left-0 border-t-2", milestone.done ? "border-station-done" : late ? "border-late" : "border-dashed border-edge")} style={{ width: at(x ?? 1) }} />
                   {x === null ? (
                     <span className="absolute right-0 bg-panel pl-1.5 text-xs text-muted">No date</span>
@@ -99,7 +104,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
                       >
                         {milestone.done && <Check className="size-2.5" strokeWidth={4} />}
                       </span>
-                      <span className={cx("absolute rounded-xs bg-panel px-1 text-xs", late ? "font-semibold text-late-ink" : "text-ink-2", flip ? "-translate-x-full" : "")} style={{ left: `calc(${at(x)} ${flip ? "- 0.875rem" : "+ 0.875rem"})` }}>
+                      <span className={cx("absolute rounded-xs bg-panel px-1 text-xs", late ? "font-semibold text-late-ink" : "text-ink-2", flip && "-translate-x-full pr-1.5")} style={{ left: `calc(${at(x)} ${flip ? "- 0.5rem" : "+ 0.875rem"})` }}>
                         {formatDueDate(milestone.by!)}
                       </span>
                     </>

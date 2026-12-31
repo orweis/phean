@@ -38,17 +38,21 @@ export function RouteList({ items, stop }: { items: readonly string[]; stop: "do
   );
 }
 
-/** A few stops in a row to the end of the line; on a phone they run down it. */
+/** Stops that fit side by side with room for their words; more run down the page. */
+const ACROSS = 4;
+
+/** Stops in order to the end of the line: across when there are few, down on a phone or when there are many. */
 export function RouteMap({ stops }: { stops: readonly { key: string; stop: RouteStop; title: string; text: ReactNode }[] }) {
+  const across = stops.length <= ACROSS;
   return (
-    <ol className="grid sm:auto-cols-fr sm:grid-flow-col">
+    <ol className={cx("grid", across && "sm:auto-cols-fr sm:grid-flow-col")}>
       {stops.map(({ key, stop, title, text }, index) => (
-        <li key={key} className="relative flex gap-3 pb-5 last:pb-0 sm:block sm:pr-5 sm:pb-0 sm:last:pr-0">
+        <li key={key} className={cx("relative flex gap-3 pb-5 last:pb-0", across && "sm:block sm:pr-5 sm:pb-0 sm:last:pr-0")}>
           {index < stops.length - 1 && (
-            <span aria-hidden className={cx("absolute top-5 bottom-0 left-[9px] border-l-2 sm:top-[9px] sm:right-0 sm:bottom-auto sm:left-5 sm:border-t-2 sm:border-l-0", line(stop))} />
+            <span aria-hidden className={cx("absolute top-5 bottom-0 left-[9px] border-l-2", across && "sm:top-[9px] sm:right-0 sm:bottom-auto sm:left-5 sm:border-t-2 sm:border-l-0", line(stop))} />
           )}
           <StopDot stop={stop} />
-          <div className="min-w-0 text-sm sm:mt-2.5">
+          <div className={cx("min-w-0 text-sm", across && "sm:mt-2.5")}>
             <p className="font-semibold text-ink">{title}</p>
             <p className="wrap-anywhere text-ink-2">{text}</p>
           </div>
