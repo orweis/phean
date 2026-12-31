@@ -1,13 +1,11 @@
-import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 
-/** The blog: the site's bar with Blog marked, the page, and the site's footer. */
+/** The blog: the site's bar with Blog marked, then the page, which brings its own footer (a story's goes on from its closing night). */
 export default function BlogLayout({ children }: LayoutProps<"/blog">) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="fleet-page flex min-h-dvh flex-col">
       <SiteHeader current="blog" />
-      <div className="flex-1">{children}</div>
-      <SiteFooter />
+      {children}
     </div>
   );
 }

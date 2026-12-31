@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { cx } from "@/lib/cx";
 
-import { Button, type ButtonVariant } from "./button";
+import { Button, type ButtonSize, type ButtonVariant } from "./button";
 
 interface CopyButtonProps {
   value: string;
@@ -13,13 +13,15 @@ interface CopyButtonProps {
   /** What is copied ("session id"), for screen readers when several copy buttons sit together. */
   subject?: string;
   variant?: ButtonVariant;
+  /** `lg` where copying is what the page is for (an invite). */
+  size?: ButtonSize;
 }
 
-export function CopyButton({ value, label = "Copy", subject, variant = "secondary" }: CopyButtonProps) {
+export function CopyButton({ value, label = "Copy", subject, variant = "secondary", size = "sm" }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
-      size="sm"
+      size={size}
       variant={variant}
       aria-label={subject && `${copied ? "Copied" : label} ${subject}`}
       onClick={async () => {

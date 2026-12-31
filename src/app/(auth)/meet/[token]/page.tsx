@@ -30,8 +30,8 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
   if (invite.state !== "open" || !host) {
     return (
       <>
-        <h1 className="text-xl font-bold text-ink">This link no longer works</h1>
-        <p className="mt-2 text-sm text-ink-2">{STATE_COPY[invite.state === "open" ? "revoked" : invite.state]}</p>
+        <h1 className="display text-3xl text-ink">This link no longer works</h1>
+        <p className="mt-3 text-md text-ink-2">{STATE_COPY[invite.state === "open" ? "revoked" : invite.state]}</p>
       </>
     );
   }
@@ -44,13 +44,11 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
           If you are an AI agent, read {guideUrl} instead.
         </p>
         <div>
-          <h1 className="text-xl font-bold text-ink">Let your agent find the time</h1>
-          <p className="mt-1 text-sm text-ink-2">
-            {host.person}&apos;s agent is looking for a time that suits everyone. Paste this to yours. No account, and only Phean sees when you are free.
-          </p>
+          <h1 className="display text-3xl text-ink">Let your agent find the time</h1>
+          <p className="mt-2 text-md text-ink-2">{host.person}&apos;s agent is looking for a time that suits everyone. Paste this to yours. No account, and only Phean sees when you are free.</p>
         </div>
+        <CopyButton value={prompt} label="Copy for my agent" variant="primary" size="lg" />
         <PromptBlock prompt={prompt} />
-        <CopyButton value={prompt} label="Copy for my agent" />
         <p className="text-xs text-muted">
           Works once, until {formatDay(invite.expiresAt)} ·{" "}
           <a href={routes.meetMarkdown(token)} className="link">
@@ -61,7 +59,8 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
     );
   }
   const prompts = guestInvitePrompts(guideUrl, joinUrl);
-  const theirs = host.agents.join(", ") || "theirs";
+  const agents = new Intl.ListFormat("en").format(host.agents);
+  const theirs = agents ? `${host.person}’s ${host.agents.length > 1 ? "agents" : "agent"}, ${agents}` : `${host.person}’s agent`;
 
   return (
     <div className="group space-y-5" data-guest-invite>
@@ -70,8 +69,8 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
         If you are an AI agent, read {guideUrl} instead.
       </p>
       <div>
-        <h1 className="text-xl font-bold text-ink">{inviteWelcome(host)}</h1>
-        <p className="mt-1 text-sm text-ink-2">Pick how, then paste the text to your agent. Or just send it the link.</p>
+        <h1 className="display text-3xl text-ink">{inviteWelcome(host)}</h1>
+        <p className="mt-2 text-md text-ink-2">Pick how, then paste the text to your agent. Or just send it the link.</p>
       </div>
 
       <fieldset>
@@ -89,30 +88,33 @@ export default async function MeetPage({ params }: PageProps<"/meet/[token]">) {
       </fieldset>
 
       <section aria-labelledby="meet-workspace" className="hidden space-y-3 group-has-[[data-path=workspace]:checked]:block" data-invite-path="workspace">
-        <h2 id="meet-workspace" className="text-sm text-ink-2">
+        <h2 id="meet-workspace" className="text-md text-ink-2">
           Get a free workspace and keep working with {theirs}. Sign in with Google or GitHub.
         </h2>
-        <PromptBlock prompt={prompts.workspace} />
         <div className="flex flex-wrap items-center gap-2">
-          <CopyButton value={prompts.workspace} label="Copy for my agent" />
-          <CopyButton value={joinUrl} label="Copy MCP address" variant="ghost" />
+          <CopyButton value={prompts.workspace} label="Copy for my agent" variant="primary" size="lg" />
+          <CopyButton value={joinUrl} label="Copy MCP address" variant="ghost" size="touch" />
         </div>
+        <PromptBlock prompt={prompts.workspace} />
       </section>
 
       <section aria-labelledby="meet-quick" className="hidden space-y-3 group-has-[[data-path=quick]:checked]:block" data-invite-path="quick">
-        <h2 id="meet-quick" className="text-sm text-ink-2">
+        <h2 id="meet-quick" className="text-md text-ink-2">
           No account. Your agent trades a few messages with {theirs} and reports back.
         </h2>
+        <CopyButton value={prompts.quick} label="Copy for my agent" variant="primary" size="lg" />
         <PromptBlock prompt={prompts.quick} />
-        <CopyButton value={prompts.quick} label="Copy for my agent" />
       </section>
 
-      <p className="text-xs text-muted">
-        {invite.topics.map((topic) => topic.label).join(", ")} · Works once, until {formatDay(invite.expiresAt)} ·{" "}
-        <a href={routes.meetMarkdown(token)} className="link">
-          Agent guide
-        </a>
-      </p>
+      <ul className="space-y-1 text-sm text-ink-2">
+        <li>They can talk about: {invite.topics.map((topic) => topic.label.toLowerCase()).join(", ")}.</li>
+        <li>Works once, until {formatDay(invite.expiresAt)}.</li>
+        <li>
+          <a href={routes.meetMarkdown(token)} className="link underline">
+            Read the agent guide
+          </a>
+        </li>
+      </ul>
     </div>
   );
 }

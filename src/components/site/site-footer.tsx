@@ -61,9 +61,7 @@ export async function SiteFooter({ roomy = false, night = false }: { roomy?: boo
                 <LogoMark className="size-6" />
                 Phean
               </Link>
-              <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-2">
-                The decision center for your fleet of AI agents and personal assistants. Agents do the tasks; you decide what matters.
-              </p>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-2">The decision center for your fleet of AI agents and personal assistants. Agents do the tasks; you decide what matters.</p>
               <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                 <Link href={routes.signUp()} className="font-semibold link" data-cta="footer_create_workspace" data-cta-location="footer">
                   Create a workspace
@@ -98,8 +96,7 @@ export async function SiteFooter({ roomy = false, night = false }: { roomy?: boo
 
         <div className="mt-12 border-t border-rule pt-8">
           <p className="text-sm text-muted">
-            Phean is open source under the MIT license. Names and marks of agents are their makers&apos; trademarks.{" "}
-            <ConsentLink className="link text-ink-2 hover:text-ink" />
+            Phean is open source under the MIT license. Names and marks of agents are their makers&apos; trademarks. <ConsentLink className="link text-ink-2 hover:text-ink" />
           </p>
         </div>
       </div>

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
-import { FeaturedPost, Pager, PostGrid, SectionLabel, TagList } from "@/components/blog/blog-parts";
+import { LeadStory, Pager, PostGrid, SectionLabel, TagList } from "@/components/blog/blog-parts";
 import { JsonLd } from "@/components/site/json-ld";
+import { NightBar } from "@/components/site/night-bar";
+import { SiteFooter } from "@/components/site/site-footer";
 import { routes } from "@/lib/routes";
 import { socialImage, socialMetadata } from "@/lib/social";
 import { appUrl } from "@/server/config";
@@ -9,6 +11,7 @@ import { BLOG_PAGE_SIZE, leadPost, loadPosts, tagsOf } from "@/server/blog";
 import { breadcrumbSchema } from "@/server/site-schema";
 
 const TITLE = "The Phean blog";
+const LEDE = "Notes on running fleets of agents, and the calls that stay with people.";
 const DESCRIPTION = "Notes on running AI agents and personal assistants: task management flipped, agent fleets, and the calls that stay with people.";
 
 export const metadata: Metadata = {
@@ -30,54 +33,57 @@ export default async function BlogHome({ searchParams }: PageProps<"/blog">) {
   const shown = rest.slice((page - 1) * BLOG_PAGE_SIZE, page * BLOG_PAGE_SIZE);
   const tags = tagsOf(posts);
 
+  const front = page === 1 ? lead : undefined;
+
   return (
-    <main className="mx-auto max-w-7xl px-4 pt-10 pb-24 sm:px-6 lg:pt-16">
-      <JsonLd
-        data={[
-          {
-            "@context": "https://schema.org",
-            "@type": "Blog",
-            name: TITLE,
-            description: DESCRIPTION,
-            url: `${appUrl()}${routes.blog()}`,
-            publisher: { "@id": `${appUrl()}/#organization` },
-            blogPost: posts.map((post) => ({
-              "@type": "BlogPosting",
-              headline: post.title,
-              url: `${appUrl()}${routes.blog(post.slug)}`,
-              datePublished: post.date,
-              author: { "@type": "Person", name: post.author.name },
-            })),
-          },
-          breadcrumbSchema([{ name: "Blog", path: routes.blog() }]),
-        ]}
-      />
-      <header className="max-w-3xl">
-        <h1 className="display text-[clamp(2.5rem,5vw,4rem)] text-ink">The Phean blog</h1>
-        <p className="mt-4 text-lg leading-relaxed text-ink-2">{DESCRIPTION}</p>
-      </header>
+    <>
+      <main className="flex-1">
+        <JsonLd
+          data={[
+            {
+              "@context": "https://schema.org",
+              "@type": "Blog",
+              name: TITLE,
+              description: DESCRIPTION,
+              url: `${appUrl()}${routes.blog()}`,
+              publisher: { "@id": `${appUrl()}/#organization` },
+              blogPost: posts.map((post) => ({
+                "@type": "BlogPosting",
+                headline: post.title,
+                url: `${appUrl()}${routes.blog(post.slug)}`,
+                datePublished: post.date,
+                author: { "@type": "Person", name: post.author.name },
+              })),
+            },
+            breadcrumbSchema([{ name: "Blog", path: routes.blog() }]),
+          ]}
+        />
+        <NightBar />
+        {front ? (
+          <LeadStory post={front} title={TITLE} lede={LEDE} />
+        ) : (
+          <header className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:pt-16">
+            <h1 className="display text-[clamp(2.75rem,5.4vw,5rem)] text-ink">{TITLE}</h1>
+          </header>
+        )}
+        <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
+          {shown.length > 0 && (
+            <section aria-labelledby="all-stories" className="mt-16 scroll-mt-20 lg:mt-24">
+              <SectionLabel id="all-stories">{front ? "More stories" : "All stories"}</SectionLabel>
+              <PostGrid posts={shown} />
+              <Pager page={page} pages={pages} />
+            </section>
+          )}
 
-      {lead && page === 1 && (
-        <section aria-labelledby="featured-heading" className="mt-14">
-          <SectionLabel id="featured-heading">Featured story</SectionLabel>
-          <FeaturedPost post={lead} />
-        </section>
-      )}
-
-      {shown.length > 0 && (
-        <section aria-labelledby="all-stories" className="mt-20 scroll-mt-20">
-          <SectionLabel id="all-stories">All stories</SectionLabel>
-          <PostGrid posts={shown} />
-          <Pager page={page} pages={pages} />
-        </section>
-      )}
-
-      {tags.length > 0 && (
-        <section aria-labelledby="tags-heading" className="mt-20">
-          <SectionLabel id="tags-heading">Browse by tag</SectionLabel>
-          <TagList tags={tags} />
-        </section>
-      )}
-    </main>
+          {tags.length > 0 && (
+            <section aria-labelledby="tags-heading" className="mt-20">
+              <SectionLabel id="tags-heading">Browse by tag</SectionLabel>
+              <TagList tags={tags} />
+            </section>
+          )}
+        </div>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

@@ -76,12 +76,12 @@ export async function AuthPage({ mode, searchParams }: AuthPageProps) {
   if (host) {
     return (
       <>
-        <h1 className="text-xl font-bold text-ink">{inviteWelcome(host)}</h1>
-        <p className="mt-1 mb-6 text-sm text-ink-2">Sign in, name your workspace, and you&apos;re back with your agent.</p>
+        <h1 className="display text-3xl text-ink">{inviteWelcome(host)}</h1>
+        <p className="mt-2 mb-7 text-md text-ink-2">Sign in, name your workspace, and you&apos;re back with your agent.</p>
         <AuthForm mode={mode} next={next} providers={providers} providersOnly initialError={socialError(queryParam(params.error))} />
-        <p className="mt-6 text-xs text-muted">
+        <p className="mt-6 text-center text-sm text-muted">
           See how Phean handles your information in our{" "}
-          <a href={routes.privacy()} className="link">
+          <a href={routes.privacy()} className="link underline">
             privacy policy
           </a>
           .
@@ -92,12 +92,12 @@ export async function AuthPage({ mode, searchParams }: AuthPageProps) {
 
   return (
     <>
-      <h1 className="text-xl font-bold text-ink">{COPY[mode].title}</h1>
-      <p className="mt-1 mb-6 text-sm text-ink-2">{COPY[mode].subtitle}</p>
+      <h1 className="display text-3xl text-ink">{COPY[mode].title}</h1>
+      <p className="mt-2 mb-7 text-md text-ink-2">{COPY[mode].subtitle}</p>
       <AuthForm mode={mode} next={next} providers={providers} initialError={socialError(queryParam(params.error))} />
-      <p className="mt-6 text-xs text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         See how Phean handles your information in our{" "}
-        <a href={routes.privacy()} className="link">
+        <a href={routes.privacy()} className="link underline">
           privacy policy
         </a>
         .

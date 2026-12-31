@@ -188,13 +188,25 @@
    * Beside the sign-in form the whole crew is in view, and the mouse pushes them as far as the panel
    * still shows the boulder whole (its visible part of the hill grows with the screen).
    */
+  .auth-hill .hill {
+    /* A strip over the form on a phone: smaller, so the stone clears the top. */
+    @media (width < 64rem) {
+      --w: max(100%, min(118vw, 30rem));
+    }
+  }
+
   .auth-hill .crew {
-    --x: 0.79;
-    --travel: 10.5;
+    --x: 0.66;
+    --travel: 7;
+
+    @media (width >= 64rem) {
+      --x: 0.82;
+      --travel: 7;
+    }
 
     @media (width >= 80rem) {
-      --x: 0.72;
-      --travel: 17.5;
+      --x: 0.76;
+      --travel: 14;
     }
 
     @media (width >= 90rem) {
@@ -343,34 +355,33 @@
     translate: 0 2%;
   }
 
-  /*
-   * Where requests travel from the agents to the one inbox: thin, quiet violet lanes, and a tiny
-   * ember boulder rolling along each. The boulders follow the same curve in container units, so they
-   * stay round at any height.
-   */
-  .lanes {
-    display: none;
+  /* A story or a policy, read to the end: larger words, and sections that show at a glance. */
+  .docs-body.long-read .doc-prose {
+    font-size: 1.0625rem;
+    line-height: 1.7;
 
+    & h2 {
+      margin-top: 2.75rem;
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: var(--tracking-title);
+    }
+  }
+
+  /* The lead story's picture comes out of the band's own dark: from the left on a wide screen, from above on a phone. */
+  .lead-art {
+    mask-image: linear-gradient(transparent, black 20% 84%, transparent);
+
+    /* Clear before the crew, who stand 13% in. */
     @media (width >= 64rem) {
-      position: relative;
-      display: block;
-      align-self: stretch;
-      min-height: 18rem;
-      container-type: size;
-    }
-
-    & > svg:first-child {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      overflow: visible;
-    }
-
-    & path {
-      stroke: oklch(58% 0.12 293 / 0.4);
-      stroke-width: 3px;
-      stroke-linecap: round;
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        rgb(0 0 0 / 0.4) 6%,
+        black 13%
+      );
     }
   }
 }
@@ -389,67 +400,6 @@
 @keyframes breathe {
   50% {
     transform: scale(1.012, 1.03);
-  }
-}
-
-/* Out from under the agent, along its lane, and in under the inbox. */
-@keyframes lane {
-  0% {
-    translate: -32cqw calc(var(--from) * 1cqh);
-    opacity: 0;
-  }
-
-  3% {
-    opacity: 0;
-  }
-
-  8% {
-    opacity: 1;
-    translate: 0cqw calc((var(--from) + (50 - var(--from)) * 0) * 1cqh);
-  }
-
-  16.4% {
-    translate: 13.6cqw calc((var(--from) + (50 - var(--from)) * 0.028) * 1cqh);
-  }
-
-  24.8% {
-    translate: 24.8cqw calc((var(--from) + (50 - var(--from)) * 0.104) * 1cqh);
-  }
-
-  33.2% {
-    translate: 34.2cqw calc((var(--from) + (50 - var(--from)) * 0.216) * 1cqh);
-  }
-
-  41.6% {
-    translate: 42.4cqw calc((var(--from) + (50 - var(--from)) * 0.352) * 1cqh);
-  }
-
-  50% {
-    translate: 50cqw calc((var(--from) + (50 - var(--from)) * 0.5) * 1cqh);
-  }
-
-  58.4% {
-    translate: 57.6cqw calc((var(--from) + (50 - var(--from)) * 0.648) * 1cqh);
-  }
-
-  66.8% {
-    translate: 65.8cqw calc((var(--from) + (50 - var(--from)) * 0.784) * 1cqh);
-  }
-
-  75.2% {
-    translate: 75.2cqw calc((var(--from) + (50 - var(--from)) * 0.896) * 1cqh);
-  }
-
-  83.6% {
-    translate: 86.4cqw calc((var(--from) + (50 - var(--from)) * 0.972) * 1cqh);
-  }
-
-  92% {
-    translate: 100cqw calc((var(--from) + (50 - var(--from)) * 1) * 1cqh);
-  }
-
-  100% {
-    translate: 132cqw 50cqh;
   }
 }
 

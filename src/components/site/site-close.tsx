@@ -40,6 +40,7 @@ export function SiteClose({
       <div className="relative -z-10 h-72 sm:h-96 lg:absolute lg:inset-0 lg:h-auto">
         <Art id="cta-band" decorative sizes="(min-width: 64rem) 100vw, 220vw" className="night-edge size-full object-cover object-[86%_100%]" />
       </div>
+      <span aria-hidden className="into-footer" />
     </section>
   );
 }

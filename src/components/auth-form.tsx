@@ -97,6 +97,8 @@ export function AuthForm({ mode, next, providers, initialError = null, providers
             {providers.map((provider) => (
               <Button
                 key={provider}
+                size="touch"
+                glass
                 className="w-full"
                 disabled={pending}
                 onClick={() => continueWith(provider)}
@@ -148,7 +150,7 @@ export function AuthForm({ mode, next, providers, initialError = null, providers
             {error}
           </p>
         )}
-        <Button type="submit" variant="primary" className="w-full" pending={pending}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" pending={pending}>
           {signingUp ? "Create account" : "Sign in"}
         </Button>
       </form>}
