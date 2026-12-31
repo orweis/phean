@@ -5,6 +5,7 @@ import { removeFromQueueAction, restoreQueueItemAction } from "@/app/w/[slug]/ac
 import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
 import { PLAN_REASON_META, RUN_STATUS_META, type QueueItemState } from "@/lib/domain";
+import { hasArrived } from "@/lib/goal-journey";
 import { formatDueDate, percent, pluralize, timeAgo } from "@/lib/format";
 import { formatCost, formatTokens, passCountsLabel, QUEUE_STALL_LABEL, WORKER_BLOCK_LABEL } from "@/lib/queues";
 import { routes } from "@/lib/routes";
@@ -186,7 +187,7 @@ function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
   const { status } = view.records;
   if (!status) return null;
   const { progress, estimate, outlook } = status.body;
-  const likely = estimate?.likely ?? estimate?.latest ?? null;
+  const likely = hasArrived({ progress, outlook }) ? null : (estimate?.likely ?? estimate?.latest ?? estimate?.earliest ?? null);
   return (
     <Link href={routes.queue(slug, view.queue.id, { view: "reviews" })} data-standing className="surface grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule/80 px-5 py-4 transition-colors duration-(--dur-micro) hover:bg-fill lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -197,7 +198,7 @@ function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
         <span className="min-w-0 flex-1 space-y-1.5">
           <span className="flex justify-between gap-3 text-xs text-muted">
             <span className="font-semibold text-ink">{progress}% done</span>
-            {likely && progress < 100 && outlook !== "reached" && !isPastDue(likely) ? `Most likely ${formatDueDate(likely)}` : timeAgo(status.createdAt)}
+            {!likely ? timeAgo(status.createdAt) : isPastDue(likely) ? <span className="font-semibold text-late-ink">{formatDueDate(likely)} has passed</span> : `Most likely ${formatDueDate(likely)}`}
           </span>
           <ProgressBar value={progress / 100} label={`${progress}% of the goal reached`} />
         </span>
@@ -313,7 +314,7 @@ function Goals({ view, slug, canWrite, goals }: { view: QueueView; slug: string;
                     action={removeFromQueueAction}
                     workspace={slug}
                     fields={{ queueId: view.queue.id, goalId: goal.goalId }}
-                    confirm={`Stop chasing “${goal.title}”? Its tasks stay on the goal.`}
+                    confirm={`Stop chasing “${goal.title}”? The project keeps its tasks.`}
                     notice={`Stopped chasing “${goal.title}”`}
                     analytics={{ event: "queue_item_change", params: { change: "remove" } }}
                     size="sm"
@@ -327,8 +328,8 @@ function Goals({ view, slug, canWrite, goals }: { view: QueueView; slug: string;
               </div>
               <ProgressBar value={goal.progress} label={`${goal.title}: ${percent(goal.progress)} done`} />
               <p className="text-xs text-muted">
-                {percent(goal.progress)} done · {goal.idle ? <span className="font-semibold text-wait-ink">no next step yet</span> : `${pluralize(goal.openTasks, "open task")} on the goal`}
-                {goal.notQueued.length > 0 && ` · ${goal.notQueued.length} not queued`}
+                {percent(goal.progress)} done · {goal.idle ? <span className="font-semibold text-wait-ink">no next step yet</span> : pluralize(goal.openTasks, "open task")}
+                {goal.notQueued.length > 0 && ` · ${goal.notQueued.length} not on this goal`}
               </p>
             </li>
           ))}

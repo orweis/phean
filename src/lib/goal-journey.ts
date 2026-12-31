@@ -39,10 +39,6 @@ const TICK_CLEARANCE = 0.09;
 /** Whether the goal is reached, so that nothing is left to forecast. */
 export const hasArrived = ({ outlook, progress }: Pick<StatusBody, "outlook" | "progress">) => outlook === "reached" || progress >= 100;
 
-/** Whether there is anything to put on a time axis: two statuses, a forecast or a dated milestone. */
-export const hasJourney = (history: readonly ProgressPoint[], body: Pick<StatusBody, "estimate" | "milestones" | "outlook" | "progress">) =>
-  history.length > 1 || body.milestones.some(({ by }) => by) || (!hasArrived(body) && Boolean(body.estimate?.likely ?? body.estimate?.latest ?? body.estimate?.earliest));
-
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export function goalJourney({ history, body, now }: { history: readonly ProgressPoint[]; body: Pick<StatusBody, "progress" | "estimate" | "milestones" | "outlook">; now: Date }): JourneyPlot {

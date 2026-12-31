@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
 import { formatDueDate } from "@/lib/format";
-import { hasArrived, hasJourney, type ProgressPoint } from "@/lib/goal-journey";
+import { hasArrived, type ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, BELIEF_VERDICT_META, BELIEF_VERDICTS, OUTLOOK_META, type BeliefVerdict, type RetroBody, type Score, type StatusBody, type StrategyBody } from "@/lib/goal-records";
 import type { GoalRecord } from "@/server/domain/queue-records";
 
@@ -13,7 +13,6 @@ import { RouteList, RouteMap } from "../charts/route";
 import { ScoreMeter, ScoreTrend } from "../charts/score-meter";
 import { MetaBadge } from "../ui/badge";
 import { More } from "../ui/more";
-import { ProgressBar } from "../ui/stat";
 
 /** A part of a review under its own small heading. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -127,16 +126,9 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
   return (
     <div className="space-y-8">
       <div className="space-y-4">
-        {hasJourney(history, body) ? (
-          <GoalJourney history={history} body={body} now={now} latest={latest}>
-            {figures}
-          </GoalJourney>
-        ) : (
-          <div className="space-y-4">
-            {figures}
-            <ProgressBar value={body.progress / 100} label={`${body.progress}% of the goal reached`} />
-          </div>
-        )}
+        <GoalJourney history={history} body={body} now={now} latest={latest}>
+          {figures}
+        </GoalJourney>
         {!arrived && estimate && likely && (
           <p className="max-w-prose text-sm text-ink-2">
             <span className="font-semibold text-ink">{`${estimate.confidence[0]!.toUpperCase()}${estimate.confidence.slice(1)} confidence.`}</span> {estimate.basis}
@@ -223,7 +215,7 @@ function RetroView({ body, earlier }: { body: RetroBody; /** The retros before i
           {shown.map(worker)}
         </ul>
         {rest.length > 0 && (
-          <More count={rest.length}>
+          <More count={rest.length} inset={false}>
             <ul className="divide-y divide-rule border-t border-rule pt-4">{rest.map(worker)}</ul>
           </More>
         )}
@@ -244,10 +236,12 @@ function RetroView({ body, earlier }: { body: RetroBody; /** The retros before i
           </ul>
         </Part>
       )}
-      <div className="grid gap-8 empty:hidden sm:grid-cols-2">
-        <Marked title="Went well" items={body.wentWell} mark={<Check aria-hidden className="text-arrive-ink" />} />
-        <Marked title="Went badly" items={body.wentBadly} mark={<Minus aria-hidden className="text-wait-ink" />} />
-      </div>
+      {body.wentWell.length + body.wentBadly.length > 0 && (
+        <div className="grid gap-8 sm:grid-cols-2">
+          <Marked title="Went well" items={body.wentWell} mark={<Check aria-hidden className="text-arrive-ink" />} />
+          <Marked title="Went badly" items={body.wentBadly} mark={<Minus aria-hidden className="text-wait-ink" />} />
+        </div>
+      )}
       <Marked title="Lessons dropped" items={dropped.map(({ text, reason }) => `${text} (${reason})`)} mark={<Minus aria-hidden className="text-muted" />} />
     </div>
   );
