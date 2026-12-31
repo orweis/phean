@@ -1421,7 +1421,7 @@
     }
 
     &[data-thing="sheet"] {
-      aspect-ratio: 2.479;
+      aspect-ratio: 3.211;
       background-image: url("/marketing/hero-sheet.webp");
     }
 
@@ -1438,6 +1438,26 @@
       background-image: url("/marketing/hero-bag.webp");
     }
 
+    /* The panel of the bag facing us, over what falls in behind it. */
+    &[data-thing="bag-front"] {
+      z-index: 2;
+      aspect-ratio: 0.776;
+      background-image: url("/marketing/hero-bag.webp");
+      clip-path: polygon(
+        0 30%,
+        15% 32%,
+        19.6% 35%,
+        100% 27%,
+        100% 100%,
+        0 100%
+      );
+      filter: none;
+
+      @variant dark {
+        filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg);
+      }
+    }
+
     &[data-thing="xylophone"] {
       aspect-ratio: 1.887;
       background-image: url("/marketing/hero-xylophone.webp");
@@ -1449,28 +1469,20 @@
       inset: 0;
     }
 
-    &[data-thing="apple"] {
-      aspect-ratio: 0.943;
+    /* Its front board lies over the hand that reaches in. */
+    &[data-thing="crate"],
+    &[data-thing="crate-front"] {
+      aspect-ratio: 1.456;
+      background-image: url("/marketing/hero-crate.webp");
+    }
 
-      &::before {
-        content: "";
-        background: url("/marketing/hero-apple.webp") 0 0 / 100% 100%;
+    &[data-thing="crate-front"] {
+      z-index: 3;
+      background-image: url("/marketing/hero-crate-front.webp");
+      filter: none;
 
-        @media (prefers-reduced-motion: no-preference) {
-          animation: hero-next-apple 2.6s var(--late) infinite;
-        }
-      }
-
-      /* The one let go over the bag: it falls behind the bag's front. */
-      @media (prefers-reduced-motion: no-preference) {
-        &::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: url("/marketing/hero-apple.webp") 0 0 / 100% 100%;
-          opacity: 0;
-          animation: hero-drop 2.6s var(--late) infinite;
-        }
+      @variant dark {
+        filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg);
       }
     }
 
@@ -1669,6 +1681,26 @@
     }
   }
 
+  /* The apple let go over the bag: with the arms, since it is theirs until it is behind the bag's front. */
+  .hero-drop {
+    position: absolute;
+    z-index: 1;
+    left: 77.2%;
+    top: 27.4%;
+    width: 10.7%;
+    aspect-ratio: 0.943;
+    background: url("/marketing/hero-apple.webp") 0 0 / 100% 100%;
+    opacity: 0;
+
+    @variant dark {
+      filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: hero-drop 3.2s var(--late) infinite;
+    }
+  }
+
   .hero-agent {
     --late: calc(var(--x) * -0.77s);
   }
@@ -1680,12 +1712,29 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .hero-works .hero-arms[data-shift="stow"] .hero-arm {
+    .hero-works .hero-arms[data-job][data-shift="stow"] .hero-arm {
       animation: hero-reach-down 0.42s ease-in both;
     }
 
-    .hero-works .hero-arms[data-shift="fetch"] .hero-arm {
+    .hero-works .hero-arms[data-job][data-shift="fetch"] .hero-arm {
       animation: hero-reach-up 0.5s var(--ease-out) both;
+    }
+
+    /* The arms start on new work once they are up, so what changes as they work waits for them. */
+    .hero-works
+      :is(.hero-thing, .hero-notes):is(
+        [data-shift="stow"],
+        [data-shift="fetch"]
+      )::before,
+    .hero-works
+      :is(.hero-thing, .hero-notes):is(
+        [data-shift="stow"],
+        [data-shift="fetch"]
+      )::after,
+    .hero-works
+      .hero-arms:is([data-shift="stow"], [data-shift="fetch"])
+      .hero-drop {
+      animation: none;
     }
 
     /* At rest nothing has a part to play on the belt, so what is new there keeps still. */
@@ -1754,8 +1803,14 @@
     &[data-arm="near"] {
       z-index: 2;
       background-position: 71.429% 0;
-      rotate: 4deg;
+      rotate: -34deg;
     }
+  }
+
+  /* Empty-handed, and on the way to the crate. */
+  .hero-arms[data-job="shop"][data-shift="fetch"] .hero-arm[data-arm="near"] {
+    background-position: 14.286% 0;
+    rotate: 3deg;
   }
 
   .hero-arms[data-job="books"] .hero-arm {
@@ -1813,8 +1868,8 @@
 
     .hero-arms[data-job="shop"] .hero-arm[data-arm="near"] {
       animation:
-        hero-shop 2.6s var(--late) ease-in-out infinite,
-        hero-shop-hand 2.6s var(--late) step-end infinite;
+        hero-shop 3.2s var(--late) ease-in-out infinite,
+        hero-shop-hand 3.2s var(--late) step-end infinite;
     }
 
     .hero-arms[data-job="books"] .hero-arm[data-arm="near"] {
@@ -2053,90 +2108,71 @@
     }
   }
 
-  /* An apple off the belt, up over the bag, let go there, and back for the next. */
+  /* An apple out of the crate, up over the bag, let go there, and back into the crate for the next. */
   @keyframes hero-shop {
     0%,
-    10% {
-      rotate: 4deg;
-      translate: 0 0;
-    }
-
-    40%,
-    50% {
-      rotate: -78deg;
-      translate: 0 -2%;
-    }
-
-    58% {
-      rotate: -84deg;
-      translate: 0 -3%;
-    }
-
-    92%,
+    8%,
     100% {
-      rotate: 4deg;
+      rotate: 3deg;
+      translate: 0 1.5%;
+    }
+
+    18% {
+      rotate: -10deg;
+      translate: 0 -5%;
+    }
+
+    42%,
+    52% {
+      rotate: -72deg;
       translate: 0 0;
+    }
+
+    60% {
+      rotate: -78deg;
+      translate: 0 -1.5%;
+    }
+
+    88% {
+      rotate: -10deg;
+      translate: 0 -5%;
     }
   }
 
+  /* The hand fills and empties where nobody sees it fill: down in the crate. */
   @keyframes hero-shop-hand {
     0%,
-    48%,
+    50%,
     100% {
       background-position: 14.286% 0;
     }
 
-    8% {
+    14% {
       background-position: 71.429% 0;
     }
   }
 
   @keyframes hero-drop {
     0%,
-    47.9% {
+    49.9% {
       opacity: 0;
     }
 
-    48% {
+    50% {
       opacity: 1;
-      transform: translate(190%, -401%) rotate(-78deg);
+      transform: rotate(-72deg);
       animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
     }
 
     62% {
       opacity: 1;
-      transform: translate(180%, -120%) rotate(-20deg);
+      transform: translate(20%, 255%) rotate(-30deg);
     }
 
     62.1%,
     100% {
       opacity: 0;
-      transform: translate(180%, -120%) rotate(-20deg);
-    }
-  }
-
-  /* The belt brings the next one. */
-  @keyframes hero-next-apple {
-    0%,
-    7.9% {
-      opacity: 1;
-      transform: none;
-    }
-
-    8%,
-    64% {
-      opacity: 0;
-      transform: translate(-170%, 42%) rotate(-150deg);
-    }
-
-    74% {
-      opacity: 1;
-    }
-
-    92%,
-    100% {
-      opacity: 1;
-      transform: none;
+      transform: translate(20%, 255%) rotate(-30deg);
     }
   }
 

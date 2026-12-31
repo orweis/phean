@@ -28,7 +28,7 @@ export const BELT = {
 } as const;
 
 export interface Lying {
-  thing: "parcel" | "stack" | "envelope" | "sheet" | "typewriter" | "letter" | "bag" | "apple" | "abacus" | "canvas" | "xylophone";
+  thing: "parcel" | "stack" | "envelope" | "sheet" | "typewriter" | "letter" | "bag" | "bag-front" | "crate" | "crate-front" | "abacus" | "canvas" | "xylophone";
   x: number;
   y: number;
   width: number;
@@ -38,7 +38,7 @@ export interface Lying {
 
 /** What each job needs on the belt: how wide, and where it lies, from the agent's feet, in the agent's own heights. */
 export const JOBS: Record<Job, Lying[]> = {
-  write: [{ thing: "sheet", x: 0.13, y: -0.356, width: 0.4 }],
+  write: [{ thing: "sheet", x: 0.142, y: -0.345, width: 0.42 }],
   type: [{ thing: "typewriter", x: 0.136, y: -0.342, width: 0.327 }],
   stamp: [{ thing: "letter", x: 0.163, y: -0.356, width: 0.4 }],
   sort: [
@@ -46,8 +46,10 @@ export const JOBS: Record<Job, Lying[]> = {
     { thing: "stack", x: 0.28, y: -0.41, width: 0.24, lift: 0.085 },
   ],
   shop: [
-    { thing: "bag", x: 0.214, y: -0.348, width: 0.234 },
-    { thing: "apple", x: 0.072, y: -0.328, width: 0.083, lift: 0.28 },
+    { thing: "crate", x: 0.084, y: -0.3, width: 0.2 },
+    { thing: "bag", x: 0.289, y: -0.369, width: 0.21, lift: 0.105 },
+    { thing: "bag-front", x: 0.289, y: -0.369, width: 0.21, lift: 0.105 },
+    { thing: "crate-front", x: 0.084, y: -0.3, width: 0.2 },
   ],
   books: [{ thing: "abacus", x: 0.176, y: -0.342, width: 0.314 }],
   paint: [{ thing: "canvas", x: 0.17, y: -0.349, width: 0.447 }],

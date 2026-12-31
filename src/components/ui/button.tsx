@@ -46,9 +46,9 @@ const SIZES: Record<ButtonSize, string> = {
 
 /** The variants the site cuts from glass (`keys.css`): the marketing size always, any other size with `glass`. */
 const KEYS: Partial<Record<ButtonVariant, string>> = {
-  primary: "key text-on-accent",
+  primary: "key key-stone text-on-accent",
   secondary: "key key-clear text-ink",
-  signal: "key key-signal text-on-signal",
+  signal: "key key-signal key-stone text-on-signal",
   dusk: "key key-night text-dusk-ink",
 };
 

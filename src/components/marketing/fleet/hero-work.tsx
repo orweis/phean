@@ -52,7 +52,7 @@ export function Work({ job: first, main = false, pitch = 0 }: { job: Job; main?:
       change: (next) => {
         now.current = next;
         // The hands go down from wherever they are.
-        for (const arm of arms.current?.children ?? []) (arm as HTMLElement).style.setProperty("--from", getComputedStyle(arm).rotate.replace("none", "0deg"));
+        for (const arm of arms.current?.querySelectorAll<HTMLElement>(".hero-arm") ?? []) arm.style.setProperty("--from", getComputedStyle(arm).rotate.replace("none", "0deg"));
         setShift("stow");
         timer = setTimeout(() => {
           setJob(next);
@@ -79,6 +79,7 @@ export function Work({ job: first, main = false, pitch = 0 }: { job: Job; main?:
       <span ref={arms} className="hero-arms" data-job={job} data-shift={shift}>
         <span className="hero-arm" data-arm="far" />
         <span className="hero-arm" data-arm="near" />
+        {job === "shop" && <span className="hero-drop" />}
       </span>
     </>
   );

@@ -18,7 +18,6 @@ import { GoalPlan } from "@/components/marketing/fleet/goal-plan";
 import { HeroScene, HeroSender } from "@/components/marketing/fleet/hero-scene";
 import { HeroStage } from "@/components/marketing/fleet/hero-stage";
 import { InsideTask } from "@/components/marketing/fleet/inside-task";
-import { KeysTry } from "@/components/marketing/keys-try";
 import { UseCases } from "@/components/marketing/use-cases";
 import { ButtonLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -378,7 +377,6 @@ export default async function LandingPage() {
       </main>
 
       <SiteFooter roomy night />
-      <KeysTry />
     </div>
   );
 }
