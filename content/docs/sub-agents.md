@@ -31,7 +31,7 @@ To give a sub-agent a token of its own, one you can revoke without touching the 
 
 Owners and admins can also issue a fixed key as a sub-agent of an existing agent, from **Key for a bot** on the Agents page.
 
-A detected sub-agent can move to a key of its own. On the Agents page, an owner or admin clicks **Give own key** under its name and puts the key, shown once, in that sub-agent's MCP connection. It stays the same agent, with its history, tasks and webhook. Do this before you limit a sub-agent (say, to [scheduling only](/docs/openings)): one that shares its parent's key could act as the parent.
+A detected sub-agent can move to a key of its own. On the Agents page, an owner or admin clicks **Give own key** under its name and puts the key, shown once, in that sub-agent's MCP connection. It stays the same agent, with its history, tasks and webhook. Do this before you limit a sub-agent (say, to [scheduling only](/docs/meeting-scheduling)): one that shares its parent's key could act as the parent.
 
 ## How the asker is shown
 

@@ -309,7 +309,7 @@ export const ADOPTION_FEATURES = [
   { key: "decisions", label: "Decisions", actions: ["task.input_requested"] },
   { key: "answers", label: "Answers", actions: ["task.input_answered"] },
   { key: "handoffs", label: "Handoffs", actions: ["task.handed_off"] },
-  { key: "goals", label: "Goals", actions: ["goal.approved", "goal.updated", "goal.achieved"] },
+  { key: "goals", label: "Projects", actions: ["goal.approved", "goal.updated", "goal.achieved"] },
   { key: "pipelines", label: "Pipelines", actions: ["pipeline.run_started"] },
   { key: "documents", label: "Documents", actions: ["document.attached", "document.updated"] },
   { key: "memory", label: "Memory", actions: ["memory.saved", "memory.updated"] },

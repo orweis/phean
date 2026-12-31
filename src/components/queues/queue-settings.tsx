@@ -120,18 +120,18 @@ function WorkersCard({ view, slug, agents, canManage }: { view: QueueView; slug:
     <Card>
       <CardHeader
         title="Workers"
-        description="The agents that take tasks from this queue. When several could take one, the one with the most to spare gets it."
+        description="The agents that take tasks from this goal. When several could take one, the one with the most to spare gets it."
         action={
           canManage && (
             <Popover variant="ghost" icon={<Plus aria-hidden />} label="Add worker" title="Add a worker">
-              {free.length ? <WorkerForm slug={slug} queueId={queueId} agents={free} /> : <p className="text-sm text-muted">Every connected agent with Write access works on this queue already.</p>}
+              {free.length ? <WorkerForm slug={slug} queueId={queueId} agents={free} /> : <p className="text-sm text-muted">Every connected agent with Write access works on this goal already.</p>}
             </Popover>
           )
         }
       />
       {view.workers.length === 0 ? (
         <EmptyState icon={<Bot />} title="No workers yet">
-          Add the agents that should do this queue&apos;s tasks.
+          Add the agents that should do this goal&apos;s tasks.
         </EmptyState>
       ) : (
         <ul className="divide-y divide-rule">
@@ -157,8 +157,8 @@ function WorkersCard({ view, slug, agents, canManage }: { view: QueueView; slug:
                     action={removeQueueWorkerAction}
                     workspace={slug}
                     fields={{ queueId, agentId: worker.agentId }}
-                    confirm={`Take ${worker.name} off this queue? It finishes what it is working on and gets nothing more.`}
-                    notice={`Took ${worker.name} off the queue`}
+                    confirm={`Take ${worker.name} off this goal? It finishes what it is working on and gets nothing more.`}
+                    notice={`Took ${worker.name} off the goal`}
                     analytics={{ event: "queue_worker_change", params: { change: "remove" } }}
                     size="sm"
                     variant="ghost"
@@ -212,7 +212,7 @@ function ReviewsCard({ form, queue }: { form: Omit<SettingsFormProps, "section" 
 function ChangesCard({ edits, slug, queueId, guidance, canManage }: { edits: readonly QueueEdit[]; slug: string; queueId: string; guidance: string; canManage: boolean }) {
   return (
     <Card>
-      <CardHeader title="Latest changes" description="By people, and by the agents of anyone who may change this queue. An agent can lower a limit but never raise one, and never starts or pauses the queue." />
+      <CardHeader title="Latest changes" description="By people, and by the agents of anyone who may change this goal. An agent can lower a limit but never raise one, and never starts or pauses the goal." />
       <ul className="divide-y divide-rule">
         {edits.map((edit) => (
           <li key={edit.id} data-queue-edit={edit.id} className="space-y-1 px-5 py-3">
@@ -260,7 +260,7 @@ export function QueueSettings({ view, slug, agents, edits }: { view: QueueView; 
   return (
     <div className="space-y-6">
       {!canManage && (
-        <p className="text-sm text-muted">{queue.status === "archived" ? "This queue is archived, so its settings are kept as they were." : `Only ${view.ownerName ?? "its owner"} and the workspace's owners and admins can change these.`}</p>
+        <p className="text-sm text-muted">{queue.status === "archived" ? "This goal is archived, so its settings are kept as they were." : `Only ${view.ownerName ?? "its owner"} and the workspace's owners and admins can change these.`}</p>
       )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -280,7 +280,7 @@ export function QueueSettings({ view, slug, agents, edits }: { view: QueueView; 
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Orchestrator" description="The agent that plans the queue. It needs Write access, and a webhook to be woken around the clock." />
+          <CardHeader title="Orchestrator" description="The agent that plans the goal. It needs Write access, and a webhook to be woken around the clock." />
           <CardBody>
             <SettingsForm
               {...form}
@@ -311,10 +311,10 @@ export function QueueSettings({ view, slug, agents, edits }: { view: QueueView; 
                   {enumOptions(QUEUE_ANSWERS, QUEUE_ANSWERS_META)}
                 </Select>
               </Field>
-              <Field label="Reacts to" htmlFor="queue-watch" hint="New tasks, goals and decisions there wake the orchestrator.">
+              <Field label="Reacts to" htmlFor="queue-watch" hint="New tasks, projects and decisions there wake the orchestrator.">
                 <Select id="queue-watch" name="watchWorkspace" defaultValue={String(queue.watchWorkspace)}>
                   <option value="true">The whole workspace</option>
-                  <option value="false">Only this queue&apos;s own work</option>
+                  <option value="false">Only this goal&apos;s own work</option>
                 </Select>
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">

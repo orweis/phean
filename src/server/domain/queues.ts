@@ -110,11 +110,11 @@ async function assertEdits(ctx: Ctx, queue: QueueRow): Promise<void> {
   const personId = await ownerFor(ctx);
   const [person] = personId ? await ctx.db.select({ role: member.role }).from(member).where(and(eq(member.organizationId, ctx.tenant.id), eq(member.userId, personId))) : [];
   if (person && (personId === queue.ownerUserId || roleCan(person.role, "queue:manage"))) return;
-  throw forbidden(`The queue "${queue.name}" is not your person's to change. Ask its owner with request_input, on a task it affects.`);
+  throw forbidden(`The goal "${queue.name}" is not your person's to change. Ask its owner with request_input, on a task it affects.`);
 }
 
 function assertOpen(queue: QueueRow): void {
-  if (queue.status === "archived") throw conflict(`The queue "${queue.name}" is archived.`);
+  if (queue.status === "archived") throw conflict(`The goal "${queue.name}" is archived.`);
 }
 
 const queueEvent = (ctx: Ctx, queue: Pick<QueueRow, "id" | "name">, action: EventAction, summary: string, data: Record<string, unknown> = {}) =>
@@ -140,7 +140,7 @@ function withQueue<T>(ctx: Ctx, queueId: string, change: (tx: Ctx, queue: QueueR
 /** An agent that may plan or work: connected, and at Write or above. */
 async function workingAgent(ctx: Ctx, agents: Agents, ref: string): Promise<{ id: string; name: string }> {
   const agent = await namedAgent(ctx, ref);
-  if (agents.get(agent.id)?.level === "read") throw invalid(`"${agent.name}" has Read access, so it cannot work on a queue. Give it Write access first.`);
+  if (agents.get(agent.id)?.level === "read") throw invalid(`"${agent.name}" has Read access, so it cannot work on a goal. Give it Write access first.`);
   return agent;
 }
 
@@ -173,7 +173,7 @@ export const defineQueue = service(DefineQueueInput, async (ctx, input): Promise
     if (workers.length) {
       await tx.db.insert(queueWorkers).values(workers.map((worker) => ({ tenantId: tx.tenant.id, queueId: queue!.id, ...worker })));
     }
-    await queueEvent(tx, queue!, byPerson ? "queue.created" : "queue.proposed", `${byPerson ? "created" : "proposed"} the queue "${queue!.name}"`);
+    await queueEvent(tx, queue!, byPerson ? "queue.created" : "queue.proposed", `${byPerson ? "created" : "proposed"} the goal "${queue!.name}"`);
     return queue!;
   });
 });
@@ -208,7 +208,7 @@ export const updateQueue = service(UpdateQueueInput, async (ctx, { queueId, orch
     assertManages(tx, queue);
     const changed = await applySettings(tx, queue, patchOf({ ...fields, ...planners, dailyCostMicros: dailyCostUsd == null ? dailyCostUsd : toMicros(dailyCostUsd) }));
     const updated = await queueNow(tx, queueId);
-    if (changed.length) await recordEdit(tx, updated, { changed, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed the queue "${updated.name}"`);
+    if (changed.length) await recordEdit(tx, updated, { changed, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed the goal "${updated.name}"`);
     return updated;
   });
 });
@@ -237,16 +237,16 @@ export const editQueue = service(EditQueueInput, async (ctx, { queueId, reason, 
     await assertEdits(tx, queue);
     const patch = patchOf({ ...fields, ...planners, dailyCostMicros: dailyCostUsd === undefined ? undefined : toMicros(dailyCostUsd) });
     const loosened = loosenedParts(queue, patch);
-    if (loosened.length) throw forbidden(`Only a person loosens these: ${describeParts(loosened)}. Ask with request_input, or change them in the queue's Settings in Phean.`);
+    if (loosened.length) throw forbidden(`Only a person loosens these: ${describeParts(loosened)}. Ask with request_input, or change them in the goal's Settings in Phean.`);
 
     if (patch.guidance !== undefined && patch.guidance !== queue.guidance) {
-      if (!asOf) throw invalid("Pass get_queue's asOf with new guidance, so an edit made since you read it is not lost.");
+      if (!asOf) throw invalid("Pass get_goal's asOf with new guidance, so an edit made since you read it is not lost.");
       const [since] = await tx.db
         .select({ by: queueEdits.createdByName })
         .from(queueEdits)
         .where(and(inTenant(tx, queueEdits), eq(queueEdits.queueId, queueId), isNotNull(queueEdits.previousGuidance), gt(queueEdits.createdAt, new Date(asOf)), ne(queueEdits.createdById, tx.actor.id)))
         .limit(1);
-      if (since) throw conflict(`${since.by} changed the guidance after you read it. Read it again with get_queue, then make your change to that.`);
+      if (since) throw conflict(`${since.by} changed the guidance after you read it. Read it again with get_goal, then make your change to that.`);
     }
 
     const pool = new Map((await tx.db.select().from(queueWorkers).where(and(inTenant(tx, queueWorkers), eq(queueWorkers.queueId, queueId)))).map((worker) => [worker.agentId, worker]));
@@ -257,7 +257,7 @@ export const editQueue = service(EditQueueInput, async (ctx, { queueId, reason, 
       const worker = pool.get(id);
       if (!worker) throw notFound("worker", ref);
       // Taken off and added again, it would come back without its budget.
-      if (worker.dailyTokens !== null) throw forbidden(`${agents.get(id)?.name ?? ref} has a daily budget here, so a person takes it off the queue.`);
+      if (worker.dailyTokens !== null) throw forbidden(`${agents.get(id)?.name ?? ref} has a daily budget here, so a person takes it off the goal.`);
       leaving.push(id);
     }
     const named = [...leaving, ...saving.map(({ id }) => id)];
@@ -278,7 +278,7 @@ export const editQueue = service(EditQueueInput, async (ctx, { queueId, reason, 
 
     const updated = await queueNow(tx, queueId);
     if (changed.length) {
-      await recordEdit(tx, updated, { changed, reason, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed ${describeParts(changed)} of the queue "${updated.name}"`);
+      await recordEdit(tx, updated, { changed, reason, previousGuidance: changed.includes("guidance") ? queue.guidance : null }, `changed ${describeParts(changed)} of the goal "${updated.name}"`);
     }
     return { queue: updated, changed };
   });
@@ -321,10 +321,10 @@ export const setQueueStatus = service(SetQueueStatusInput, async (ctx, { queueId
     if (status === "archived") {
       await tx.db
         .update(queueItems)
-        .set({ removedAt: new Date(), removedAs: "removed", removedReason: "The queue was archived", removedByName: tx.actor.name })
+        .set({ removedAt: new Date(), removedAs: "removed", removedReason: "The goal was archived", removedByName: tx.actor.name })
         .where(and(inTenant(tx, queueItems), eq(queueItems.queueId, queueId), isNull(queueItems.removedAt)));
     }
-    if (queue.status !== status) await queueEvent(tx, queue, STATUS_CHANGES[status].action, `${STATUS_CHANGES[status].verb} the queue "${queue.name}"`);
+    if (queue.status !== status) await queueEvent(tx, queue, STATUS_CHANGES[status].action, `${STATUS_CHANGES[status].verb} the goal "${queue.name}"`);
     return updated!;
   });
 });
@@ -336,13 +336,13 @@ export const saveQueueWorker = service(QueueWorkerInput, async (ctx, { queueId, 
   await withQueue(ctx, queueId, async (tx, queue) => {
     assertManages(tx, queue);
     await putWorker(tx, queue, { agentId: agent.id, skills, maxActive, dailyTokens });
-    await recordEdit(tx, queue, { changed: ["workers"] }, `set ${agent.name}'s place in the queue "${queue.name}"`);
+    await recordEdit(tx, queue, { changed: ["workers"] }, `set ${agent.name}'s place in the goal "${queue.name}"`);
   });
 });
 
 async function putWorker(ctx: Ctx, queue: QueueRow, worker: { agentId: string; skills: string[]; maxActive: number; dailyTokens?: number | null }): Promise<void> {
   const [{ n }] = (await ctx.db.select({ n: sql<number>`count(*)::int` }).from(queueWorkers).where(and(inTenant(ctx, queueWorkers), eq(queueWorkers.queueId, queue.id), ne(queueWorkers.agentId, worker.agentId)))) as [{ n: number }];
-  if (n >= QUEUE_LIMITS.workers) throw conflict(`A queue takes at most ${QUEUE_LIMITS.workers} workers.`);
+  if (n >= QUEUE_LIMITS.workers) throw conflict(`A goal takes at most ${QUEUE_LIMITS.workers} workers.`);
   await ctx.db
     .insert(queueWorkers)
     .values({ tenantId: ctx.tenant.id, queueId: queue.id, ...worker })
@@ -364,7 +364,7 @@ export const removeQueueWorker = service(QueueWorkerRefInput, async (ctx, { queu
   await withQueue(ctx, queueId, async (tx, queue) => {
     assertManages(tx, queue);
     await dropWorker(tx, queueId, agentId);
-    await recordEdit(tx, queue, { changed: ["workers"] }, `took a worker off the queue "${queue.name}"`);
+    await recordEdit(tx, queue, { changed: ["workers"] }, `took a worker off the goal "${queue.name}"`);
   });
 });
 
@@ -392,7 +392,7 @@ async function putOn(
       .select({ taskId: pipelineRunStops.taskId })
       .from(pipelineRunStops)
       .where(and(inTenant(ctx, pipelineRunStops), inArray(pipelineRunStops.taskId, wantedTasks), isNull(pipelineRunStops.supersededAt), inArray(pipelineRunStops.state, [...LIVE_STOP_STATES])));
-    if (step) throw conflict(`"${found.find((task) => task.id === step.taskId)!.title}" is a stop of a running pipeline, which hands it on itself. Queue the run's own task instead.`);
+    if (step) throw conflict(`"${found.find((task) => task.id === step.taskId)!.title}" is a stop of a running pipeline, which hands it on itself. Add the run's own task instead.`);
   }
   const live = await ctx.db
     .select({ taskId: queueItems.taskId, goalId: queueItems.goalId, queueId: queueItems.queueId, queue: queues.name })
@@ -400,7 +400,7 @@ async function putOn(
     .innerJoin(queues, and(eq(queues.tenantId, queueItems.tenantId), eq(queues.id, queueItems.queueId)))
     .where(and(inTenant(ctx, queueItems), isNull(queueItems.removedAt), sql`(${queueItems.taskId} = any(${sql.param(wantedTasks)}::text[]) or ${queueItems.goalId} = any(${sql.param(wantedGoals)}::text[]))`));
   const elsewhere = live.find((row) => row.queueId !== queue.id);
-  if (elsewhere) throw conflict(`${elsewhere.taskId ?? elsewhere.goalId} is on the queue "${elsewhere.queue}" (${elsewhere.queueId}). Take it off there first.`);
+  if (elsewhere) throw conflict(`${elsewhere.taskId ?? elsewhere.goalId} is on the goal "${elsewhere.queue}" (${elsewhere.queueId}). Take it off there first.`);
 
   const [counts] = await ctx.db
     .select({ open: sql<number>`count(*) filter (where ${queueItems.goalId} is not null or ${tasks.status} in ${[...OPEN_TASK_STATUSES]})::int`, last: max(queueItems.position) })
@@ -412,7 +412,7 @@ async function putOn(
     ...wantedGoals.filter((id) => !live.some((row) => row.goalId === id)).map((goalId) => ({ goalId })),
   ];
   if (adding.length === 0) return [];
-  if ((counts?.open ?? 0) + adding.length > QUEUE_LIMITS.items) throw conflict(`A queue holds at most ${QUEUE_LIMITS.items} open tasks and goals.`);
+  if ((counts?.open ?? 0) + adding.length > QUEUE_LIMITS.items) throw conflict(`A goal holds at most ${QUEUE_LIMITS.items} open tasks and projects.`);
   return ctx.db
     .insert(queueItems)
     .values(adding.map((what, index) => ({ id: newId("qi"), tenantId: ctx.tenant.id, queueId: queue.id, position: (counts?.last ?? 0) + index + 1, ...createdByFields(ctx.actor), ...extra, ...what })))
@@ -424,13 +424,13 @@ const countOf = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 /** Puts existing tasks and goals on a queue; its orchestrator then places them. */
 export const addToQueue = service(AddToQueueInput, async (ctx, { queueId, taskIds, goalIds, needs }): Promise<{ added: number }> => {
   assertCan(ctx, "queue:write");
-  if (taskIds.length + goalIds.length === 0) throw invalid("Name at least one task or goal to add.");
+  if (taskIds.length + goalIds.length === 0) throw invalid("Name at least one task or project to add.");
   return withQueue(ctx, queueId, async (tx, queue) => {
     const added = await putOn(tx, queue, { taskIds, goalIds }, { needs });
     if (added.length) {
       const nTasks = added.filter((item) => item.taskId).length;
-      const what = [nTasks && countOf(nTasks, "task"), added.length - nTasks && countOf(added.length - nTasks, "goal")].filter(Boolean).join(" and ");
-      await queueEvent(tx, queue, "queue.added", `added ${what} to the queue "${queue.name}"`, { taskIds: added.flatMap((item) => item.taskId ?? []), goalIds: added.flatMap((item) => item.goalId ?? []) });
+      const what = [nTasks && countOf(nTasks, "task"), added.length - nTasks && countOf(added.length - nTasks, "project")].filter(Boolean).join(" and ");
+      await queueEvent(tx, queue, "queue.added", `added ${what} to the goal "${queue.name}"`, { taskIds: added.flatMap((item) => item.taskId ?? []), goalIds: added.flatMap((item) => item.goalId ?? []) });
     }
     return { added: added.length };
   });
@@ -443,16 +443,16 @@ export const addQueueTask = service(AddQueueTaskInput, async (ctx, { queueId, ti
     const { created } = await captureTasks(tx, { tasks: [{ title, description, status: "todo" }] });
     const taskId = created[0]!.id;
     await putOn(tx, queue, { taskIds: [taskId], goalIds: [] });
-    await queueEvent(tx, queue, "queue.added", `added 1 task to the queue "${queue.name}"`, { taskIds: [taskId] });
+    await queueEvent(tx, queue, "queue.added", `added 1 task to the goal "${queue.name}"`, { taskIds: [taskId] });
     return { taskId };
   });
 });
 
 async function itemOf(ctx: Ctx, queue: QueueRow, ref: { taskId?: string; goalId?: string }): Promise<QueueItemRow> {
   const which = ref.taskId ? eq(queueItems.taskId, ref.taskId) : ref.goalId ? eq(queueItems.goalId, ref.goalId) : null;
-  if (!which) throw invalid("Name a task or a goal.");
+  if (!which) throw invalid("Name a task or a project.");
   const [item] = await ctx.db.select().from(queueItems).where(and(liveItem(ctx, queue.id), which));
-  if (!item) throw invalid(`${ref.taskId ?? ref.goalId} is not on the queue "${queue.name}".`);
+  if (!item) throw invalid(`${ref.taskId ?? ref.goalId} is not on the goal "${queue.name}".`);
   return item;
 }
 
@@ -460,14 +460,14 @@ async function itemOf(ctx: Ctx, queue: QueueRow, ref: { taskId?: string; goalId?
 async function poolAgent(ctx: Ctx, queue: QueueRow, agents: Agents, ref: string): Promise<string> {
   const agent = await workingAgent(ctx, agents, ref);
   const pool = await ctx.db.select({ agentId: queueWorkers.agentId }).from(queueWorkers).where(and(inTenant(ctx, queueWorkers), eq(queueWorkers.queueId, queue.id)));
-  if (pool.length && !pool.some((worker) => worker.agentId === agent.id)) throw invalid(`"${agent.name}" is not a worker of the queue "${queue.name}".`);
+  if (pool.length && !pool.some((worker) => worker.agentId === agent.id)) throw invalid(`"${agent.name}" is not a worker of the goal "${queue.name}".`);
   return agent.id;
 }
 
 /** A person's own say on one task: to the top, held or let go, or meant for one worker. It outranks the orchestrator's. */
 export const changeQueueItem = service(ChangeQueueItemInput, async (ctx, { queueId, taskId, move, held, assignTo }): Promise<void> => {
   assertCan(ctx, "queue:write");
-  if (ctx.actor.type !== "user") throw invalid("Agents change a queue's plan with plan_queue.");
+  if (ctx.actor.type !== "user") throw invalid("Agents change a goal's plan with plan_goal.");
   await withQueue(ctx, queueId, async (tx, queue) => {
     const item = await itemOf(tx, queue, { taskId });
     const patch: Partial<typeof queueItems.$inferInsert> = {
@@ -480,7 +480,7 @@ export const changeQueueItem = service(ChangeQueueItemInput, async (ctx, { queue
     await tx.db.update(queueItems).set({ ...patch, attempts: 0 }).where(tenantRow(tx, queueItems, item.id));
     const task = await findTask(tx, taskId);
     const did = move === "top" ? "moved to the top" : move ? "unpinned" : held === undefined ? "reassigned" : held ? "held" : "let go";
-    await queueEvent(tx, queue, "queue.changed", `${did} "${task.title}" on the queue "${queue.name}"`, { taskIds: [taskId] });
+    await queueEvent(tx, queue, "queue.changed", `${did} "${task.title}" on the goal "${queue.name}"`, { taskIds: [taskId] });
   });
 });
 
@@ -494,9 +494,9 @@ export const removeFromQueue = service(RemoveFromQueueInput, async (ctx, { queue
   return withQueue(ctx, queueId, async (tx, queue) => {
     const item = await itemOf(tx, queue, { taskId, goalId });
     // An agent takes back what an agent added; the rest is the orchestrator's or a person's.
-    if (tx.actor.type === "agent" && item.createdById !== tx.actor.id) throw forbidden("You can take off only what you added. The queue's orchestrator does the rest with plan_queue.");
+    if (tx.actor.type === "agent" && item.createdById !== tx.actor.id) throw forbidden("You can take off only what you added. The goal's orchestrator does the rest with plan_goal.");
     await takeOff(tx, item, "removed", reason);
-    await queueEvent(tx, queue, "queue.changed", `took 1 ${item.taskId ? "task" : "goal"} off the queue "${queue.name}"`, { taskIds: item.taskId ? [item.taskId] : [] });
+    await queueEvent(tx, queue, "queue.changed", `took 1 ${item.taskId ? "task" : "goal"} off the goal "${queue.name}"`, { taskIds: item.taskId ? [item.taskId] : [] });
     return { itemId: item.id };
   });
 });
@@ -504,7 +504,7 @@ export const removeFromQueue = service(RemoveFromQueueInput, async (ctx, { queue
 /** Puts back what left the queue: a retired task is reopened too. */
 export const restoreQueueItem = service(RestoreQueueItemInput, async (ctx, { queueId, itemId }): Promise<void> => {
   assertCan(ctx, "queue:write");
-  if (ctx.actor.type !== "user") throw invalid("Only people restore what a queue let go of. Add it again with add_to_queue or plan_queue.");
+  if (ctx.actor.type !== "user") throw invalid("Only people restore what a goal let go of. Add it again with add_to_goal or plan_goal.");
   await withQueue(ctx, queueId, async (tx, queue) => {
     const [item] = await tx.db.select().from(queueItems).where(and(tenantRow(tx, queueItems, itemId), eq(queueItems.queueId, queueId), isNotNull(queueItems.removedAt)));
     if (!item) throw notFound("retired item", itemId);
@@ -515,7 +515,7 @@ export const restoreQueueItem = service(RestoreQueueItemInput, async (ctx, { que
     // The note tells the orchestrator that a person wants it after all.
     const [back] = await putOn(tx, queue, { taskIds: item.taskId ? [item.taskId] : [], goalIds: item.goalId ? [item.goalId] : [] }, { needs: item.needs, why: `Restored by ${tx.actor.name}` });
     if (back) await tx.db.delete(queueItems).where(tenantRow(tx, queueItems, item.id));
-    await queueEvent(tx, queue, "queue.added", `put 1 ${item.taskId ? "task" : "goal"} back on the queue "${queue.name}"`, { taskIds: item.taskId ? [item.taskId] : [] });
+    await queueEvent(tx, queue, "queue.added", `put 1 ${item.taskId ? "task" : "goal"} back on the goal "${queue.name}"`, { taskIds: item.taskId ? [item.taskId] : [] });
   });
 });
 
@@ -564,7 +564,7 @@ async function heardFrom(ctx: Ctx, agents: Agents): Promise<void> {
  */
 export const nextFromQueue = service(NextFromQueueInput, async (ctx, { queueId, plans: said, session, waitSeconds }): Promise<NextFromQueue> => {
   assertCan(ctx, "task:write");
-  if (ctx.actor.type !== "agent") throw invalid("Only agents take work from a queue. People take a task from its page.");
+  if (ctx.actor.type !== "agent") throw invalid("Only agents take work from a goal. People take a task from its page.");
   const me = ctx.actor.id;
   const deadline = Date.now() + waitSeconds * 1000;
   if (said) await savePlans(ctx, said);
@@ -578,7 +578,7 @@ export const nextFromQueue = service(NextFromQueueInput, async (ctx, { queueId, 
     for (const candidate of candidates) {
       const outcome = await inTransaction(ctx, (tx) => handOut(tx, candidate.id, me, session));
       if (!outcome) {
-        if (queueId) throw forbidden(`You are not a worker of the queue "${candidate.name}". Ask a person to add you, or the agent that runs it.`);
+        if (queueId) throw forbidden(`You are not a worker of the goal "${candidate.name}". Ask a person to add you, or the agent that runs it.`);
         continue;
       }
       result.underWay.push(...outcome.underWay);
@@ -666,7 +666,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
   assertCan(ctx, "task:write");
   const now = new Date();
   return withQueue(ctx, input.queueId, async (tx, queue) => {
-    if (!(await plansQueue(tx, queue))) throw forbidden(`Only the orchestrator of the queue "${queue.name}" plans it. Add work with add_to_queue, or take some with next_from_queue.`);
+    if (!(await plansQueue(tx, queue))) throw forbidden(`Only the orchestrator of the goal "${queue.name}" plans it. Add work with add_to_goal, or take some with next_from_goal.`);
     if (queue.status === "proposed") throw conflict(`"${queue.name}" is a proposal. A person starts it first.`);
     const agents = await agentsById(tx);
     const { open, closed, newsThrough } = await loadQueue(tx, queue, now, agents);
@@ -685,7 +685,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
     const byTask = new Map(open.map((entry) => [entry.task.id, entry]));
     const onQueue = (taskId: string): LoadedTask => {
       const entry = byTask.get(taskId);
-      if (!entry) throw invalid(`${taskId} is not an open task on the queue "${queue.name}". Add it first.`);
+      if (!entry) throw invalid(`${taskId} is not an open task on the goal "${queue.name}". Add it first.`);
       return entry;
     };
     const counts: PassCounts = {};
@@ -695,7 +695,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
 
     for (const { agent: ref, skills, maxActive } of input.addWorkers) {
       const agent = await workingAgent(tx, agents, ref);
-      if (agents.get(agent.id)?.parentAgentId !== rootOf(agents, tx.actor.id)) throw forbidden(`"${agent.name}" is not a sub-agent of yours, so a person adds it to the queue.`);
+      if (agents.get(agent.id)?.parentAgentId !== rootOf(agents, tx.actor.id)) throw forbidden(`"${agent.name}" is not a sub-agent of yours, so a person adds it to the goal.`);
       await putWorker(tx, queue, { agentId: agent.id, skills, maxActive });
       count("workers");
     }
@@ -705,7 +705,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
         const { task } = onQueue(taskId);
         const request = task.inputRequest;
         if (request && !mayAnswer(queue, request.kind)) {
-          throw forbidden(queue.answers === "none" ? "This queue leaves every question to people." : `"${task.title}" waits on a decision, and this queue leaves decisions to people.`);
+          throw forbidden(queue.answers === "none" ? "This goal leaves every question to people." : `"${task.title}" waits on a decision, and this goal leaves decisions to people.`);
         }
         if (request?.kind === "decision" && rootOf(agents, request.agentId) === rootOf(agents, tx.actor.id)) throw forbidden(`Your own family asked for the decision on "${task.title}", so a person makes it.`);
         await answerForPeople(tx, { taskId, requestId, answer, mayDecide: queue.answers === "decisions" });
@@ -736,7 +736,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
     }
     for (const { taskId, goalId, reason } of input.remove) {
       const item = await itemOf(tx, queue, { taskId, goalId });
-      if (goalId && item.createdByType === "user") throw forbidden("A person put this goal on the queue, so a person takes it off. Say in your summary why you think it should go.");
+      if (goalId && item.createdByType === "user") throw forbidden("A person put this project on the goal, so a person takes it off. Say in your summary why you think it should go.");
       if (item.pinnedAt || item.heldBy === "person") throw forbidden("A person pinned or holds this task, so only a person takes it off.");
       await takeOff(tx, item, "removed", reason);
       if (taskId) byTask.delete(taskId);
@@ -760,7 +760,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
       count("created", made.length);
     }
     const adding = input.add.map(({ taskId, goalId, ...placing }) => {
-      if (Boolean(taskId) === Boolean(goalId)) throw invalid("Each entry of add names one task or one goal.");
+      if (Boolean(taskId) === Boolean(goalId)) throw invalid("Each entry of add names one task or one project.");
       return { taskId, goalId, placing };
     });
     const added = await putOn(tx, queue, { taskIds: [...created.map((task) => task.taskId), ...adding.flatMap((entry) => entry.taskId ?? [])], goalIds: adding.flatMap((entry) => entry.goalId ?? []) }, { plannedAt: now });
@@ -776,7 +776,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
     const waits = new Map([...rows.values()].flatMap((item) => (item.taskId ? [[item.taskId, item.waitsFor] as const] : [])));
     const place = async (id: string, placing: Placing) => {
       const item = rows.get(id);
-      if (!item) throw invalid(`${id} is not on the queue "${queue.name}". Add it first.`);
+      if (!item) throw invalid(`${id} is not on the goal "${queue.name}". Add it first.`);
       if (placing.hold === false && item.heldBy === "person") throw forbidden(`A person holds ${id}, so only a person lets it go.`);
       const waitsFor = placing.waitsFor && [...new Set(placing.waitsFor.map(taskOf))];
       if (waitsFor) {
@@ -827,7 +827,7 @@ export const planQueue = service(PlanQueueInput, async (ctx, input): Promise<Pla
     await tx.db.insert(queuePasses).values({ id: newId("qp"), tenantId: tx.tenant.id, queueId: queue.id, agentId: tx.actor.id, agentName: tx.actor.name, reasons: queue.planReasons, summary: input.summary, counts });
     if (input.status) await saveStatus(tx, queue, input.status, now);
     await tx.db.update(queues).set({ lastPlannedAt: now, plannedThrough, plannedNews, planRequestedAt: null, planReasons: [], planNudges: 0, planNudgedAt: null }).where(tenantRow(tx, queues, queue.id));
-    await queueEvent(tx, queue, "queue.planned", `planned the queue "${queue.name}"`, { counts });
+    await queueEvent(tx, queue, "queue.planned", `planned the goal "${queue.name}"`, { counts });
     const settled = order.length ? await loadQueue(tx, queue, now, agents) : after;
     return { counts, created, ready: settled.open.filter(({ queued }) => itemState(queued) === "ready").length, skipped };
   });
@@ -857,7 +857,7 @@ async function reorder(ctx: Ctx, { queue, open }: LoadedQueue, first: readonly s
   const byTask = new Map(open.map((entry) => [entry.task.id, entry]));
   const head = [...new Set(first)].map((taskId) => {
     const entry = byTask.get(taskId);
-    if (!entry) throw invalid(`${taskId} is not an open task on the queue "${queue.name}", so it has no place in the order.`);
+    if (!entry) throw invalid(`${taskId} is not an open task on the goal "${queue.name}", so it has no place in the order.`);
     return entry;
   });
   const named = new Set(head);
@@ -1228,7 +1228,7 @@ export const queueUsage = service(QueueUsageInput, async (ctx, { queueId, days }
 export const queuePlace = service(QueuePlaceInput, async (ctx, { taskId, goalId }): Promise<{ on: { id: string; name: string } | null; options: { id: string; name: string }[] }> => {
   assertCan(ctx, "workspace:read");
   const which = taskId ? eq(queueItems.taskId, taskId) : goalId ? eq(queueItems.goalId, goalId) : null;
-  if (!which) throw invalid("Name a task or a goal.");
+  if (!which) throw invalid("Name a task or a project.");
   const [[on], options] = await Promise.all([
     ctx.db
       .select({ id: queues.id, name: queues.name })
@@ -1250,6 +1250,6 @@ export const requestPlan = service(QueueRefInput, async (ctx, { queueId }): Prom
       .update(queues)
       .set({ planRequestedAt: queue.planRequestedAt ?? new Date(), planReasons: queue.planReasons.length ? queue.planReasons : ["interval"], planNudges: 0, planNudgedAt: null })
       .where(tenantRow(tx, queues, queueId));
-    await queueEvent(tx, queue, "queue.changed", `asked for a fresh plan of the queue "${queue.name}"`);
+    await queueEvent(tx, queue, "queue.changed", `asked for a fresh plan of the goal "${queue.name}"`);
   });
 });

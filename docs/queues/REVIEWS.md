@@ -19,9 +19,9 @@ Each person who may change the goal sets the frequency of each review on its own
 
 1. **Due.** `dueRecords` in `lib/goal-records.ts` reads the frequency, the latest record of each kind and the last run. A due review becomes a reason for a run: `status_due`, `retro_due`, `strategy_due`. A goal with nothing on it is never asked.
 2. **Woken.** The engine wakes the orchestrator as for any other reason, with the same backoff and backup. An unwritten review is asked for again at most once an hour, so an agent that ignores it does not burn its budget.
-3. **Guided.** `get_queue` gives the orchestrator `owed`: each due review with its prompt, so an agent that never loaded the skill still does it right. The `phean-goal-reviews` skill has the long version with examples.
-4. **Written.** The status goes in the `plan_queue` call that ends the run (`status`), so it costs no extra run. The retro and strategy, which take their own thinking, go through `write_goal_record`. Writing what was asked for closes the request when nothing else is open.
-5. **Used.** Every `get_queue` carries the latest record of each kind, the active lessons, and the chat. The skill's first step is to read them: follow the strategy's direction, keep to the lessons, correct a status that no longer holds.
+3. **Guided.** `get_goal` gives the orchestrator `owed`: each due review with its prompt, so an agent that never loaded the skill still does it right. The `phean-goal-reviews` skill has the long version with examples.
+4. **Written.** The status goes in the `plan_goal` call that ends the run (`status`), so it costs no extra run. The retro and strategy, which take their own thinking, go through `write_goal_record`. Writing what was asked for closes the request when nothing else is open.
+5. **Used.** Every `get_goal` carries the latest record of each kind, the active lessons, and the chat. The skill's first step is to read them: follow the strategy's direction, keep to the lessons, correct a status that no longer holds.
 
 ## What a retro changes
 
@@ -31,7 +31,7 @@ A retro is only worth its tokens if the next day differs, so its insights are **
 - for the **team**: handed to every worker with each task;
 - for **one worker**: handed to that worker with each task.
 
-Lessons are kept apart from the guidance. The guidance is the people's word and outranks them; the orchestrator changes it only through `update_queue`, under that tool's rules. A lesson is one line with its evidence. There are at most 12 active for each audience, so the retro has to drop what no longer holds. People see every active lesson beside the retro and can take one off. The orchestrator is told, and does not bring it back.
+Lessons are kept apart from the guidance. The guidance is the people's word and outranks them; the orchestrator changes it only through `update_goal`, under that tool's rules. A lesson is one line with its evidence. There are at most 12 active for each audience, so the retro has to drop what no longer holds. People see every active lesson beside the retro and can take one off. The orchestrator is told, and does not bring it back.
 
 To keep the scores honest, `get_goal_records` returns `facts` that Phean counted since the last retro: for each worker, tasks finished, let go, taken back, questions asked and tokens reported; for the orchestrator, its runs, what they changed and how often a person overruled it.
 

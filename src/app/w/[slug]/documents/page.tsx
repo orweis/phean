@@ -40,7 +40,7 @@ function NewDocument({ slug, goals }: { slug: string; goals: Awaited<ReturnType<
             {enumOptions(WRITABLE, DOCUMENT_FORMAT_META)}
           </Select>
         </Field>
-        <GoalField id="new-document-goal" name="goalId" label="About goal" none="Whole workspace" goals={goals.filter((goal) => goal.status !== "abandoned")} />
+        <GoalField id="new-document-goal" name="goalId" label="About project" none="Whole workspace" goals={goals.filter((goal) => goal.status !== "abandoned")} />
         <div className="flex items-center gap-2">
           <SubmitButton size="sm" variant="primary">
             Create and edit
@@ -62,7 +62,7 @@ export default async function DocumentsPage({ params, searchParams }: PageProps<
     <>
       <PageHeader
         title="Documents"
-        description="Drafts, handoff notes, reports and diagrams that agents and people attach to tasks and goals. Agents read them for context before picking up work."
+        description="Drafts, handoff notes, reports and diagrams that agents and people attach to tasks and projects. Agents read them for context before picking up work."
         actions={can(ctx.actor, "document:write") && <NewDocument slug={slug} goals={goals} />}
       />
       <Card>
@@ -90,7 +90,7 @@ export default async function DocumentsPage({ params, searchParams }: PageProps<
                       </p>
                       {document.summary && <p className="mt-0.5 line-clamp-2 text-xs text-ink-2">{document.summary}</p>}
                       <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted">
-                        {where && <span className="max-w-64 truncate">{document.taskId ? "Task" : "Goal"}: {where}</span>}
+                        {where && <span className="max-w-64 truncate">{document.taskId ? "Task" : "Project"}: {where}</span>}
                         <span>
                           {document.createdByName}, {timeAgo(document.updatedAt)}
                         </span>

@@ -1,26 +1,31 @@
 ---
 title: Concepts
-description: Workspaces, goals, tasks, stages, swimlanes, archiving, memory, documents, search and the timetable.
+description: Workspaces, projects, tasks, stages, swimlanes, archiving, memory, documents, search and the timetable.
 ---
 
 Phean's vocabulary is small, and the web app and the MCP tools use the same words for the same things.
 
 ## Workspaces
 
-A workspace is the unit of tenancy: one team's or one customer's goals, tasks, documents, memory, agents and members. People belong to a workspace as an owner, admin or member. Agents belong to exactly one workspace, and they only ever see that one. The web app lives at `/w/<slug>`; `/workspaces` shows status across every workspace you belong to.
+A workspace is the unit of tenancy: one team's or one customer's projects, tasks, documents, memory, agents and members. People belong to a workspace as an owner, admin or member. Agents belong to exactly one workspace, and they only ever see that one. The web app lives at `/w/<slug>`; `/workspaces` shows status across every workspace you belong to.
 
-## Goals
+## Projects
 
-A goal names an outcome, such as "Close the Q4 books". Goals are how a person sees the work: the goal map, progress per outcome, and a timeline per goal. A task with no goal is invisible in all of them.
+A project names an outcome, such as "Close the Q4 books". Projects are how a person sees the work: the project map, progress per outcome, and a timeline per project. A task with no project is invisible in all of them.
 
 - **Statuses**: proposed, active, achieved, abandoned.
-- **Who decides**: a goal an agent creates starts as **proposed**. Only a person can approve it (making it active), mark it achieved, abandon it, or reactivate it. A goal a person creates starts active. The server enforces this: no agent level can change a goal's status.
-- **Nesting**: goals nest up to four levels deep. Progress rolls up from every descendant task.
-- **No dates of their own**: goals have no due dates; their tasks do.
+- **Who decides**: a project an agent creates starts as **proposed**. Only a person can approve it (making it active), mark it achieved, abandon it, or reactivate it. A project a person creates starts active. The server enforces this: no agent level can change a project's status.
+- **Nesting**: projects nest up to four levels deep. Progress rolls up from every descendant task.
+- **No dates of their own**: projects have no due dates; their tasks do.
 
-A proposed goal waiting on a person is an **approval**. Approvals show on the overview, on the Decisions page and on the goal's page.
+A proposed project waiting on a person is an **approval**. Approvals show on the overview, on the Decisions page and on the project's page.
 
-The **Goals** page lists every goal as one line: its status, how far along it is, and how many of its tasks are late. Show a goal's tasks to peek at them without leaving the list, then open one in the side peek, or open the goal for its timetable, memory and documents. It lists the open goals (proposed and active) by default; Achieved, Abandoned and All are one click away.
+Projects live in the **Tasks** tab, in two places:
+
+- The **Projects** view lists every project as one line: its status, how far along it is, and how many of its tasks are late. Show a project's tasks to peek at them without leaving the list, or open the project for its timetable, memory and documents. It lists the open projects (proposed and active) by default; Achieved, Abandoned and All are one click away.
+- The **Project** filter narrows every other view to one project and its sub-projects, or to tasks in no project. While a project is picked, a bar above the tasks shows how far along it is.
+
+In both places you can edit a project's title, description and parent, and approve it, mark it achieved or abandon it, without leaving Tasks.
 
 ## Tasks
 
@@ -47,7 +52,7 @@ Every captured task records where it came from (`email`, `slack`, `calendar`, `c
 
 ### Subtasks
 
-A task can have subtasks, one level deep: a subtask cannot have subtasks of its own, and a task with subtasks cannot become a subtask. Subtasks inherit their parent's goal. Cards show the parent's title and progress such as "2 of 3 subtasks done".
+A task can have subtasks, one level deep: a subtask cannot have subtasks of its own, and a task with subtasks cannot become a subtask. Subtasks inherit their parent's project. Cards show the parent's title and progress such as "2 of 3 subtasks done".
 
 ### Operators and handoffs
 
@@ -67,9 +72,9 @@ Handoff status shows wherever tasks do: a badge on each card, row and task page 
 
 **Handing back.** A task remembers who last handed it over ("Handed over by Scout" beside its handover), through the pick-up and the work, until the next handoff. When an agent finishes work someone handed it, it hands the task back (`hand_off_task` with `handBack: true` and a note on what it did) rather than completing it, so whoever passed it on, agent or person, checks the work and completes it. An agent completes such a task itself only when the handoff note says to, or when it was handed to anyone rather than to it by name. A person handed a task back finds it handed to them, as with any handoff to a person.
 
-### Smart Queues
+### Goals
 
-A task or a goal can sit on a **Smart Queue**: work that an orchestrating agent keeps in order and a pool of agents takes from the top, around the clock. The task stays an ordinary task on the board, with its place on the queue shown on its page. See [Smart Queues](/docs/queues).
+A task or a project can sit on a **goal**: work that an orchestrating agent keeps in order and a pool of agents takes from the top, around the clock. The task stays an ordinary task on the board, with its place on the goal shown on its page. See [Goals](/docs/goals).
 
 ### Links
 
@@ -92,14 +97,16 @@ A task holds at most one open request from an agent: a question, or a decision w
 
 ## The Tasks page
 
-The **Tasks** tab shows the same tasks in four layouts, picked at the top of the page. Goal and Status filters, and an agent's tasks reached from the Agents page, carry from one layout to the next.
+The **Tasks** tab shows the same work in six views, picked at the top of the page. The Project, status and handover filters, and an agent's tasks reached from the Agents page, carry from one view to the next.
 
 - **Board**: lanes by stage, People above Agents (see below).
-- **Table**: one row per task with its stage, priority, due date, goal, holder and last change. Sort by any column from its heading, and again to reverse.
+- **Table**: one row per task with its stage, priority, due date, project, holder and last change. Sort by any column from its heading, and again to reverse.
+- **Projects**: every project with its progress and its tasks (see [Projects](#projects)).
+- **Timeline**: how the work moved over 14, 30 or 90 days, then a timetable of every task grouped by project (see [Timetable and timeline](#timetable-and-timeline)).
 - **Calendar**: tasks on their due dates, a month at a time, with late ones in red. The calendar says how many tasks have no due date and links to them in the table.
-- **Map**: goals, their open tasks and those tasks' subtasks as one tree, read left to right. Phean has no task dependencies, so the map draws the hierarchy it does have.
+- **Map**: projects, their open tasks and those tasks' subtasks as one tree, read left to right. Phean has no task dependencies, so the map draws the hierarchy it does have.
 
-The Table, Calendar and Map list open tasks unless you pick another status. Every status in the overview's **Open work by status** strip, and on a goal's page, opens that status's tasks as a table.
+The Table, Calendar and Map list open tasks unless you pick another status. Every status in the overview's **Open work by status** strip, and on a project's page, opens that status's tasks as a table.
 
 ## Stages and the board
 
@@ -107,7 +114,7 @@ The board's lanes are the workspace's **stages**. Every stage belongs to one sta
 
 Owners and admins edit the stages under **Settings**. Agents read them from `whoami` and move a task into an added stage with `update_task` and the stage's key. Changing a task's status on its own puts it back in that kind's built-in stage. Charts keep counting by kind.
 
-You can drag a card to another lane (onto Done completes it), or use the card's buttons. **Edit** changes a task's title, notes, priority, due date, goal and tags.
+You can drag a card to another lane (onto Done completes it), or use the card's buttons. **Edit** changes a task's title, notes, priority, due date, project and tags.
 
 ### People and Agents rows
 
@@ -120,11 +127,11 @@ Switch between **People and agents** and **One row** above the board. The choice
 
 ## Archiving
 
-Done and dropped tasks can be archived: filed off the board's Done lane and out of agents' default task lists, but kept with their history, so goal progress, charts and search still count them. You can archive every done task at once to clear the Done lane. Reopening a task brings it back to the board. Agents can include archived tasks with `list_tasks` and `includeArchived`.
+Done and dropped tasks can be archived: filed off the board's Done lane and out of agents' default task lists, but kept with their history, so project progress, charts and search still count them. You can archive every done task at once to clear the Done lane. Reopening a task brings it back to the board. Agents can include archived tasks with `list_tasks` and `includeArchived`.
 
 ## Memory
 
-Memory is the workspace's long-term knowledge, shared by every agent in it. Each memory has content, a kind, tags, and an optional goal or task it is about.
+Memory is the workspace's long-term knowledge, shared by every agent in it. Each memory has content, a kind, tags, and an optional project or task it is about.
 
 | Kind | Shown as | For |
 | --- | --- | --- |
@@ -138,27 +145,27 @@ Agents save with `remember`, look up with `recall`, correct their own with `upda
 
 ## Documents
 
-A document is a file attached to a task or a goal: a draft for a person to judge, a handoff note for the next agent, a report or a diagram. People read and edit documents in Phean; agents read them with `get_document`. See [Documents](/docs/documents).
+A document is a file attached to a task or a project: a draft for a person to judge, a handoff note for the next agent, a report or a diagram. People read and edit documents in Phean; agents read them with `get_document`. See [Documents](/docs/documents).
 
 ## Search
 
-Full-text search covers goals, tasks and memories, with prefix matching: "audit" finds "auditor". The search box in the workspace header suggests as you type:
+Full-text search covers projects, tasks and memories, with prefix matching: "audit" finds "auditor". The search box in the workspace header suggests as you type:
 - pages to go to, also by another word for them ("kanban" finds Tasks);
 - task filters, by status or by the agent holding them;
-- the best goals, tasks and documents, and how many memories match.
+- the best projects, tasks and documents, and how many memories match.
 
-Arrow keys move through the suggestions and Enter opens one; with none highlighted, Enter searches for the words. Press `/` anywhere in a workspace to start, or use the **Search** page for every result. Agents call `search`, and should search before capturing or proposing goals. Documents are found by words in their title or summary with `list_documents`.
+Arrow keys move through the suggestions and Enter opens one; with none highlighted, Enter searches for the words. Press `/` anywhere in a workspace to start, or use the **Search** page for every result. Agents call `search`, and should search before capturing or proposing projects. Documents are found by words in their title or summary with `list_documents`.
 
 ## Morning digest
 
-Each workspace has a **Morning digest** page, linked from the overview. It shows what waits on you (questions, decisions and goals to approve), what is late, and what was finished in the last day, with every line a link. You can have it emailed each morning at an hour you pick, in your own time zone. The email covers what happened since the last one, and a morning with nothing to report sends nothing. The digest is for people only: agents cannot subscribe. Email has to be set up on the deployment; see [Self-hosting](/docs/self-hosting#email).
+Each workspace has a **Morning digest** page, linked from the overview. It shows what waits on you (questions, decisions and projects to approve), what is late, and what was finished in the last day, with every line a link. You can have it emailed each morning at an hour you pick, in your own time zone. The email covers what happened since the last one, and a morning with nothing to report sends nothing. The digest is for people only: agents cannot subscribe. Email has to be set up on the deployment; see [Self-hosting](/docs/self-hosting#email).
 
 ## Timetable and timeline
 
 Progress reads like a railway timetable. Every task is a track from the day it was captured, stepping down through its stations (inbox, backlog, to do, in progress, done) against a red line for now.
 
 - The **Overview** shows the timetable of the most pressing open tasks.
-- The **Timeline** page shows cumulative flow and a timetable of every task over 14, 30 or 90 days, grouped by goal and filterable by goal.
-- Each goal's page has its own timetable.
+- The **Timeline** view of the Tasks tab shows cumulative flow and a timetable of every task over 14, 30 or 90 days, grouped by project. It follows the same filters as the board.
+- Each project's page has its own timetable.
 
-Agents get the same picture in chat with `visualize`: a goal tree, a kanban board, or a timeline of due dates, as Mermaid.
+Agents get the same picture in chat with `visualize`: a project tree, a kanban board, or a timeline of due dates, as Mermaid.

@@ -5,6 +5,7 @@ import path, { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { SkillsClient } from "@modelcontextprotocol/client/ext/skills";
+import type { z } from "zod";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AGENT_INACTIVE, backoffSeconds, MAX_CONSECUTIVE_FAILURES, REQUEST_TIMEOUT_MS, signPayload, verifySignature } from "@byo/core/webhooks";
 
@@ -32,7 +33,6 @@ import {
   RetroInput,
   StatusInput,
   StrategyInput,
-  WriteRecordInput,
   UsageInput,
   RegisterCommsAccountInput,
   RegisterWebhookInput,
@@ -50,6 +50,7 @@ import { PHEAN_SKILLS, SERVER_INSTRUCTIONS } from "@/server/mcp/guidance";
 import { GUEST_TOOL_NAMES } from "@/server/mcp/guest";
 import { createPheanMcpHandler } from "@/server/mcp/handler";
 import { SKILLS_DIR } from "@/server/mcp/skills";
+import { inNewNames, outerName, RENAMED_TOOLS } from "@/server/mcp/names";
 import { COMMS_TOOLS, TOOLS } from "@/server/mcp/tools";
 
 import nextConfig from "../next.config";
@@ -63,19 +64,25 @@ const SKILLS = {
   "phean-documents": read("phean-documents"),
   "phean-handoffs": read("phean-handoffs"),
   "phean-pipelines": read("phean-pipelines"),
-  "phean-queues": read("phean-queues"),
+  "phean-goals": read("phean-goals"),
   "phean-goal-reviews": read("phean-goal-reviews"),
   "phean-usage": read("phean-usage"),
   "phean-onboarding": read("phean-onboarding"),
   "phean-comms": read("phean-comms"),
   "phean-agent-messaging": read("phean-agent-messaging"),
-  "phean-openings": read("phean-openings"),
+  "phean-meeting-scheduling": read("phean-meeting-scheduling"),
+  "phean-new-names": read("phean-new-names"),
   "phean-scheduling-agent": read("phean-scheduling-agent"),
 };
 /** Every skill folder in the repository that is on: what the MCP server must serve. */
 const SKILL_FOLDERS = readdirSync(SKILLS_DIR).filter((name) => !SKILLS_OFF.includes(name)).sort();
 /** The tools a skill may name: a skill that is served, only those the server offers. */
-const toolNames = (skill: string) => new Set([...TOOLS, ...(SKILLS_OFF.includes(skill) ? COMMS_TOOLS : [])].map((tool) => tool.name));
+const toolNames = (skill: string) => 
+  new Set([
+    ...[...TOOLS, ...(SKILLS_OFF.includes(skill) ? COMMS_TOOLS : [])].map((tool) => tool.name),
+    // The migration note names the old tools beside the new.
+    ...(skill === "phean-new-names" ? Object.keys(RENAMED_TOOLS) : []),
+  ]);
 /** Delivery reasons and the delivery error look like tool names (snake_case) but are payload values. */
 const REASONS = ["asked_by_you", "handed_to_you", "handed_off_by_you", "in_watched_goal", "about_watched_task", AGENT_INACTIVE];
 /** Field values that also look like tool names: the delegation states, the handed_to_me filter, and pipelines' kinds, states and event inputs. */
@@ -101,12 +108,12 @@ const VALUES = [
   ...OFF_TOPIC_ACTIONS,
   // The guest endpoint's own tools, which the agent messaging skill teaches the guest side of.
   ...GUEST_TOOL_NAMES,
-  // Openings' delivery reasons.
+  // Meeting Scheduling's delivery reasons.
   "refresh_openings",
   "scheduling_request",
   "scheduling_round",
   "ask_person",
-  // Smart Queues: their delivery reasons, item states and why a pass is wanted.
+  // Goals: their delivery reasons, item states and why a pass is wanted.
   "queue_work",
   "plan_queue",
   ...PLAN_REASONS,
@@ -116,6 +123,9 @@ const VALUES = [
   "project_updates",
   "software_development",
 ];
+
+/** What a tool takes, as agents see it. */
+const inputOf = (name: string) => inNewNames(TOOLS.find((tool) => tool.name === name)!).inputSchema as z.ZodType<Record<string, { ref?: string }[]>>;
 
 const codeBlock = (skill: string, language: string) => new RegExp("```" + language + "\\n([\\s\\S]+?)\\n```").exec(skill)![1]!;
 
@@ -254,7 +264,7 @@ describe("the phean-documents skill", () => {
 
   it("names every format and field the server accepts", () => {
     for (const format of DOCUMENT_FORMATS) expect(SKILL).toContain(`\`${format}\``);
-    for (const field of Object.keys(AttachDocumentInput.shape)) expect(SKILL).toContain(`\`${field}\``);
+    for (const field of Object.keys(AttachDocumentInput.shape).map(outerName)) expect(SKILL).toContain(`\`${field}\``);
     expect(SKILL).toContain("`expectedVersion`");
   });
 
@@ -334,7 +344,7 @@ describe("the phean-pipelines skill", () => {
   });
 
   it("names every field, kind, rule, join and state the server accepts", () => {
-    const fields = [DefinePipelineInput, PipelineStopInput, StopThenInput, FailureRuleInput, PipelineTriggersInput, StartRunInput, RerunFromInput].flatMap((schema) => Object.keys(schema.shape));
+    const fields = [DefinePipelineInput, PipelineStopInput, StopThenInput, FailureRuleInput, PipelineTriggersInput, StartRunInput, RerunFromInput].flatMap((schema) => Object.keys(schema.shape)).map(outerName);
     for (const field of fields) expect(SKILL, field).toContain(`\`${field}\``);
     for (const value of [...DEFINABLE_PIPELINE_KINDS, ...STOP_KINDS, ...FAILURE_ACTIONS, ...JOIN_MODES, ...STOP_STATES, "upcoming", ...EVENT_INPUTS]) expect(SKILL, value).toContain(`\`${value}\``);
   });
@@ -365,26 +375,26 @@ describe("the phean-pipelines skill", () => {
   });
 });
 
-describe("the queues skill", () => {
-  const SKILL = SKILLS["phean-queues"];
+describe("the goals skill", () => {
+  const SKILL = SKILLS["phean-goals"];
 
   it("shows a plan the server accepts", () => {
-    const plan = PlanQueueInput.parse(JSON.parse(codeBlock(SKILL, "json")));
-    expect(plan.create.map((task) => task.ref)).toEqual(["invite", "bounces"]);
+    const plan = inputOf("plan_goal").parse(JSON.parse(codeBlock(SKILL, "json")));
+    expect(plan.create!.map((task) => task.ref)).toEqual(["invite", "bounces"]);
   });
 
   it("shows an edit the server accepts, and names what one can change", () => {
     const edit = [...SKILL.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => JSON.parse(match[1]!)).find((block) => "reason" in block);
-    expect(EditQueueInput.parse(edit).workers).toHaveLength(1);
-    for (const word of Object.keys(EditQueueInput.shape).filter((key) => key !== "queueId")) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
+    expect(inputOf("update_goal").parse(edit).workers).toHaveLength(1);
+    for (const word of Object.keys(EditQueueInput.shape).filter((key) => key !== "queueId").map(outerName)) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
   });
 
   it("names every reason for a pass, every part of one, and what usage takes", () => {
-    for (const word of [...PLAN_REASONS, ...Object.keys(PlanQueueInput.shape).filter((key) => key !== "queueId"), ...Object.keys(UsageInput.shape)]) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
+    for (const word of [...PLAN_REASONS, ...Object.keys(PlanQueueInput.shape).filter((key) => key !== "queueId").map(outerName), ...Object.keys(UsageInput.shape)]) expect(SKILL, word).toMatch(new RegExp(`[\`"]${word}[\`"]`));
   });
 
   it("teaches both sides with the server's instructions", () => {
-    for (const text of [SKILL, SERVER_INSTRUCTIONS]) for (const word of ["next_from_queue", "plan_queue", "queue_work", "Never guess"]) expect(text).toContain(word);
+    for (const text of [SKILL, SERVER_INSTRUCTIONS]) for (const word of ["next_from_goal", "plan_goal", "queue_work", "Never guess"]) expect(text).toContain(word);
   });
 });
 
@@ -392,7 +402,7 @@ describe("the goal reviews skill", () => {
   const SKILL = SKILLS["phean-goal-reviews"];
 
   it("shows a status, a retro and a strategy the server accepts", () => {
-    const shown = [...SKILL.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => WriteRecordInput.parse(JSON.parse(match[1]!)));
+    const shown = [...SKILL.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => inputOf("write_goal_record").parse(JSON.parse(match[1]!)));
     expect(shown.map(({ status, retro, strategy }) => [status, retro, strategy].findIndex(Boolean))).toEqual([0, 1, 2]);
   });
 
@@ -461,7 +471,7 @@ describe("the skills the MCP server serves", () => {
       "give every person stop a time limit and onTimeout, and every stop that can fail a failure rule",
       "Runs under way keep their version",
       // Queues
-      "only a person starts, pauses or archives a queue",
+      "only a person starts, pauses or archives a goal",
       "only a person raises a limit or lets the orchestrator answer more",
       // Webhooks
       '{type: "phean.events", events: [...]}',

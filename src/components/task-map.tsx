@@ -91,7 +91,7 @@ export function TaskMap({ layout, tasks, goals, slug }: { layout: MapLayout; tas
   return (
     <>
       <FlowLegend className="border-b border-rule px-5 py-2.5" />
-      <div tabIndex={0} role="region" aria-label="Map of goals and tasks" className="overflow-auto px-5 py-4 sm:max-h-[calc(100dvh-14rem)]">
+      <div tabIndex={0} role="region" aria-label="Map of projects and tasks" className="overflow-auto px-5 py-4 sm:max-h-[calc(100dvh-14rem)]">
         <div className="relative sm:h-(--map-h) sm:w-(--map-w)" style={{ "--map-w": `${width}px`, "--map-h": `${height}px` } as CSSProperties}>
           <svg aria-hidden width={width} height={height} className="absolute inset-0 text-edge max-sm:hidden">
             {layout.edges.map(({ from, to }) => {
@@ -109,7 +109,7 @@ export function TaskMap({ layout, tasks, goals, slug }: { layout: MapLayout; tas
               );
             })}
           </svg>
-          <Branch nodes={layout.roots} slug={slug} tasks={byId} goals={statuses} label="Goals, their tasks and subtasks" />
+          <Branch nodes={layout.roots} slug={slug} tasks={byId} goals={statuses} label="Projects, their tasks and subtasks" />
         </div>
       </div>
     </>

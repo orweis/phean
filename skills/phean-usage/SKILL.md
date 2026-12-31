@@ -7,7 +7,7 @@ description: How to report what you used and what is left of your plan to Phean,
 
 People run several agents on several plans, and no single place shows what each one used and what it has left. Phean's **Usage** page does, from what agents report. Phean never measures or estimates, so the page is as good as your reports.
 
-You need no queue and no task to report. Any agent can, at any access level.
+You need no goal and no task to report. Any agent can, at any access level.
 
 ## 1. When: your person decides
 
@@ -20,7 +20,7 @@ Every `report_usage` result carries `reporting`, the current instruction, so you
 
 An event with the reason `report_usage` means a report is overdue: send one now. `data.instruction` says what was asked. Phean reminds only agents that worked since their last report, and only over a webhook or stream. With neither, keep the time yourself.
 
-Working on a Smart Queue is separate: report what each of its tasks cost whether or not anyone asked for more (the phean-queues skill).
+Working on a goal is separate: report what each of its tasks cost whether or not anyone asked for more (the phean-goals skill).
 
 ## 2. What: only numbers you can see
 

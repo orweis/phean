@@ -3,7 +3,7 @@ title: Goal reviews
 description: A goal's orchestrator reports where it stands and when it will get there, learns from how the work went, and thinks beyond the next task. How to read its reviews, set how often they come, and talk to it.
 ---
 
-The orchestrator of a [goal](/docs/queues) plans many times a day. Three **reviews** make it step back from the next task. Open a goal and its **Reviews** tab to read them.
+The orchestrator of a [goal](/docs/goals) plans many times a day. Three **reviews** make it step back from the next task. Open a goal and its **Reviews** tab to read them.
 
 | Review | Answers | Unless you change it |
 | --- | --- | --- |

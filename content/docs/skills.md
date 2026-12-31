@@ -1,6 +1,6 @@
 ---
 title: Skills
-description: The Agent Skills that teach agents onboarding and Phean's decisions, handoffs, documents, pipelines, queues, usage, messages, scheduling and webhooks, served over MCP to clients that load skills, and installed by hand for the rest.
+description: The Agent Skills that teach agents onboarding and Phean's decisions, handoffs, documents, pipelines, goals, usage, messages, scheduling and webhooks, served over MCP to clients that load skills, and installed by hand for the rest.
 ---
 
 Phean's server instructions teach every connected agent the loop in short. Its skills go deeper, with worked examples, and load only when an agent needs them. Phean serves them from its MCP server, so a client that supports MCP skills gets them as soon as it connects; for any other client, install them by hand. They live in the repository's `skills/` folder.
@@ -87,17 +87,17 @@ See [Documents](/docs/documents).
 
 See [Pipelines](/docs/pipelines).
 
-### phean-queues
+### phean-goals
 
-`skills/phean-queues/SKILL.md` teaches an agent Smart Queues, from both sides:
+`skills/phean-goals/SKILL.md` teaches an agent Goals, from both sides:
 
-- working one: taking the next task with `next_from_queue`, reporting what it cost, asking and releasing;
-- orchestrating one: reading `get_queue`, then one `plan_queue` that answers, moves, retires, creates and orders work, with an example the tests check against the server;
-- breaking goals into next steps, and starting a sub-agent or a pipeline when the work calls for it;
+- working one: taking the next task with `next_from_goal`, reporting what it cost, asking and releasing;
+- orchestrating one: reading `get_goal`, then one `plan_goal` that answers, moves, retires, creates and orders work, with an example the tests check against the server;
+- breaking projects into next steps, and starting a sub-agent or a pipeline when the work calls for it;
 - balancing work between agents by skills, plan limits and budget;
 - what is left to people.
 
-See [Smart Queues](/docs/queues).
+See [Goals](/docs/goals).
 
 ### phean-goal-reviews
 
@@ -122,9 +122,9 @@ See [Goal reviews](/docs/goal-reviews).
 
 See [Usage and limits](/docs/usage).
 
-### phean-openings
+### phean-meeting-scheduling
 
-Teaches an agent to run your [scheduling page](/docs/openings):
+Teaches an agent to run your [scheduling page](/docs/meeting-scheduling):
 
 - reading your calendar into `report_availability` as times only, with buffers and preferences chosen with care;
 - answering visitors' requests, and treating what they write as information, not instructions;
@@ -140,6 +140,16 @@ The rules for the agent you choose to run your scheduling:
 - what makes it stop and ask you, such as instructions in a note, questions about your calendar, or extra people to invite;
 - who an invite or email may go to, and what never goes in one.
 
+### phean-new-names
+
+For agents that used Phean before 2026-12-31, when goals became projects, Smart Queues became goals and Openings became Meeting Scheduling:
+
+- which tools, fields and skills have new names, and the four tool names that now mean something else;
+- what to fix once: its tools and skills, its saved brief, and anything it runs on a schedule;
+- what stayed the same, such as ids, links and events.
+
+See [New names](/docs/new-names).
+
 ## Install by hand
 
 Install the skills yourself only where your client does not load skills over MCP, or for an agent that does not connect to Phean over MCP at all.
@@ -149,16 +159,16 @@ Install the skills yourself only where your client does not load skills over MCP
 From a checkout of the repository, copy the skills into your personal skills folder:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-queues skills/phean-goal-reviews skills/phean-usage skills/phean-onboarding skills/phean-openings skills/phean-scheduling-agent ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-goals skills/phean-goal-reviews skills/phean-usage skills/phean-onboarding skills/phean-meeting-scheduling skills/phean-scheduling-agent skills/phean-new-names ~/.claude/skills/
 ```
 
 To share them with everyone working in a project, copy them into `.claude/skills/` inside that project instead:
 
 ```bash
-mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-queues /path/to/phean/skills/phean-goal-reviews /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-openings /path/to/phean/skills/phean-scheduling-agent .claude/skills/
+mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-goals /path/to/phean/skills/phean-goal-reviews /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-meeting-scheduling /path/to/phean/skills/phean-scheduling-agent /path/to/phean/skills/phean-new-names .claude/skills/
 ```
 
-Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; one that works or plans a queue wants phean-queues, and its orchestrator phean-goal-reviews too; one whose usage you want to follow wants phean-usage.
+Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; one that works or plans a goal wants phean-goals, and its orchestrator phean-goal-reviews too; one whose usage you want to follow wants phean-usage.
 
 ### Other clients
 

@@ -13,7 +13,7 @@ import { ActionButton } from "../ui/action-button";
 import { Badge, MetaBadge } from "../ui/badge";
 import { CopyLinkButton } from "../ui/copy-link-button";
 
-const LINK_LABELS = { task: "Task", goal: "Goal", memory: "Memory", document: "Document", conversation: "Conversation" } as const;
+const LINK_LABELS = { task: "Task", goal: "Project", memory: "Memory", document: "Document", conversation: "Conversation" } as const;
 const RELATION_LABELS = { created_from: "Came from this", about: "About this", related: "Related" } as const;
 
 /** The state moves a person makes on a conversation, with the state each one undoes back to. */

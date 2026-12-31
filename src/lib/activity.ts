@@ -2,13 +2,13 @@ import { pluralize } from "./format";
 
 /** Every action written to the activity log, with the phrase used when several are grouped. */
 const ACTION_BATCH_PHRASES = {
-  "goal.proposed": ["proposed", "goal"],
-  "goal.created": ["created", "goal"],
-  "goal.updated": ["updated", "goal"],
-  "goal.approved": ["approved", "goal"],
-  "goal.reactivated": ["reactivated", "goal"],
-  "goal.achieved": ["achieved", "goal"],
-  "goal.abandoned": ["abandoned", "goal"],
+  "goal.proposed": ["proposed", "project"],
+  "goal.created": ["created", "project"],
+  "goal.updated": ["updated", "project"],
+  "goal.approved": ["approved", "project"],
+  "goal.reactivated": ["reactivated", "project"],
+  "goal.achieved": ["achieved", "project"],
+  "goal.abandoned": ["abandoned", "project"],
   "task.captured": ["captured", "task"],
   "task.updated": ["updated", "task"],
   "task.assigned": ["filed", "task"],
@@ -86,20 +86,20 @@ const ACTION_BATCH_PHRASES = {
   "guest.joined": ["joined as", "guest"],
   "guest.updated": ["changed", "guest"],
   "guest.revoked": ["revoked", "guest"],
-  "queue.created": ["created", "queue"],
-  "queue.proposed": ["proposed", "queue"],
-  "queue.started": ["started", "queue"],
-  "queue.paused": ["paused", "queue"],
-  "queue.archived": ["archived", "queue"],
-  "queue.updated": ["changed", "queue"],
-  "queue.added": ["queued work on", "queue"],
-  "queue.changed": ["rearranged", "queue"],
-  "queue.planned": ["planned", "queue"],
-  "queue.recorded": ["reviewed", "queue"],
-  "queue.messaged": ["wrote about", "queue"],
-  "queue.stalled": ["reported a stop of", "queue"],
-  "queue.plan_requested": ["asked for plans of", "queue"],
-  "queue.work_ready": ["sent word of work on", "queue"],
+  "queue.created": ["created", "goal"],
+  "queue.proposed": ["proposed", "goal"],
+  "queue.started": ["started", "goal"],
+  "queue.paused": ["paused", "goal"],
+  "queue.archived": ["archived", "goal"],
+  "queue.updated": ["changed", "goal"],
+  "queue.added": ["queued work on", "goal"],
+  "queue.changed": ["rearranged", "goal"],
+  "queue.planned": ["planned", "goal"],
+  "queue.recorded": ["reviewed", "goal"],
+  "queue.messaged": ["wrote about", "goal"],
+  "queue.stalled": ["reported a stop of", "goal"],
+  "queue.plan_requested": ["asked for plans of", "goal"],
+  "queue.work_ready": ["sent word of work on", "goal"],
   "usage.reporting_updated": ["changed usage reporting", "time"],
   "usage.report_due": ["asked for usage reports", "time"],
   "openings.page_created": ["set up", "scheduling page"],
@@ -177,4 +177,19 @@ export function groupActivity<E extends ActivityLike>(events: readonly E[]): Act
     }
   }
   return groups;
+}
+
+/** What goals and Smart Queues were called in the log before 2026-12-31, and their names now. */
+const NAMES_NOW: Readonly<Record<string, string>> = { goal: "project", queue: "goal" };
+
+/**
+ * A logged summary in today's names. Entries are kept as they were written, so one from before
+ * 2026-12-31 says `proposed goal "Close the quarter"` for what is now a project. Only entries about a
+ * project or a goal are read this way, and never the words inside quotes, which are people's titles.
+ */
+export function inTodaysNames(action: string, summary: string): string {
+  const parts = summary.split('"');
+  const old = action.startsWith("goal.") ? /\bgoals?\b/i : action.startsWith("queue.") ? /\bqueues?\b/i : null;
+  if (!old || !parts.some((part, index) => index % 2 === 0 && old.test(part))) return summary;
+  return parts.map((part, index) => (index % 2 ? part : part.replace(/\b(goal|queue)(s?)\b/g, (_, word: string, plural: string) => NAMES_NOW[word]! + plural))).join('"');
 }

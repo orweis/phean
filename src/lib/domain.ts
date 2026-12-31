@@ -147,9 +147,9 @@ export type WebhookTopic = (typeof WEBHOOK_TOPICS)[number];
 
 /** What each topic sends, for the person setting a webhook up. */
 export const WEBHOOK_TOPIC_META: Record<WebhookTopic, { label: string; hint: string }> = {
-  decisions: { label: "Decisions", hint: "A person answers the agent, or decides on its goal" },
+  decisions: { label: "Decisions", hint: "A person answers the agent, or decides on its project" },
   tasks: { label: "Tasks", hint: "Changes to tasks it follows" },
-  goals: { label: "Goals", hint: "Changes to goals it follows" },
+  goals: { label: "Projects", hint: "Changes to projects it follows" },
   memory: { label: "Memory", hint: "Changes to memories it follows" },
   pipelines: { label: "Pipelines", hint: "Runs and stops it takes part in" },
   comms: { label: "Messages", hint: "Messages reported to accounts it reads" },
@@ -321,7 +321,7 @@ export const PLAN_REASON_META: Record<PlanReason, EnumMeta> = {
   stuck: { label: "A task is stuck", tone: "neutral" },
   quiet: { label: "A task went quiet", tone: "neutral" },
   untaken: { label: "Nobody takes ready work", tone: "neutral" },
-  goal_idle: { label: "A goal has no next step", tone: "neutral" },
+  goal_idle: { label: "A project has no next step", tone: "neutral" },
   running_low: { label: "Ready work is running low", tone: "neutral" },
   due: { label: "A due date is near or past", tone: "neutral" },
   decision: { label: "A person decided something", tone: "neutral" },

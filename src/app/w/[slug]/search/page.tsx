@@ -1,4 +1,4 @@
-import { Brain, CalendarClock, ListTodo, Search, Target, type LucideIcon } from "lucide-react";
+import { Brain, CalendarClock, ListTodo, Search, Folder, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -28,7 +28,7 @@ interface KindView {
 }
 
 const KIND_VIEWS: Record<SearchKind, KindView> = {
-  goal: { label: "Goals", icon: Target, meta: GOAL_STATUS_META, href: (slug, hit) => routes.goal(slug, hit.id) },
+  goal: { label: "Projects", icon: Folder, meta: GOAL_STATUS_META, href: (slug, hit) => routes.goal(slug, hit.id) },
   task: {
     label: "Tasks",
     icon: ListTodo,
@@ -75,9 +75,9 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/w
 
   return (
     <>
-      <PageHeader title="Search" description="Full-text search across goals, tasks, and memory, ranked by relevance." />
+      <PageHeader title="Search" description="Full-text search across projects, tasks, and memory, ranked by relevance." />
       <div className="mb-6">
-        <SearchForm action={routes.search(slug)} defaultValue={q} placeholder="Search goals, tasks, and memory…" autoFocus={!q} suggestFor={slug} />
+        <SearchForm action={routes.search(slug)} defaultValue={q} placeholder="Search projects, tasks, and memory…" autoFocus={!q} suggestFor={slug} />
       </div>
 
       {result?.ok && <SearchSubmitted key={q} hasResults={result.value.length > 0} />}
@@ -124,7 +124,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/w
                               {status && <Badge tone={status.tone}>{status.label}</Badge>}
                               {goalTitle && kind !== "goal" && (
                                 <span className="inline-flex min-w-0 items-center gap-1">
-                                  <Target className="size-3 shrink-0" aria-hidden />
+                                  <Folder className="size-3 shrink-0" aria-hidden />
                                   <span className="max-w-56 truncate" title={goalTitle}>
                                     {goalTitle}
                                   </span>

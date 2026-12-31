@@ -53,19 +53,26 @@ export const routes = {
    */
   quickDecisions: (slug: string, query?: { request?: string; view?: "context" | "file"; tab?: string; file?: string; from?: string }) =>
     withQuery(`/w/${slug}/decisions/quick`, query),
-  /** The goals waiting on a person's approval, on the Decisions page. */
+  /** The projects waiting on a person's approval, on the Decisions page. */
   approvals: (slug: string) => `/w/${slug}/decisions#approvals`,
   /** The bookings waiting on a person, on the Decisions page. */
   bookings: (slug: string) => `/w/${slug}/decisions#bookings`,
   /** The Tasks page: the board by default, or another layout (`view`) with the same filters. */
   board: (slug: string, filters?: string | TaskQuery) =>
-    withQuery(`/w/${slug}/board`, typeof filters === "string" ? { goal: filters } : filters),
-  /** The tasks of one status as a table, within a goal when given: where the status bars' segments lead. */
-  tasksByStatus: (slug: string, status: string, goal?: string) => routes.board(slug, { view: "table", status, goal }),
-  timeline: (slug: string, filters?: { goal?: string; days?: string }) => withQuery(`/w/${slug}/timeline`, filters),
-  /** Every goal, with a peek into its tasks; `show` picks which (open by default). */
-  goals: (slug: string, show?: string) => withQuery(`/w/${slug}/goals`, { show }),
-  goal: (slug: string, goalId: string) => `/w/${slug}/goals/${goalId}`,
+    withQuery(`/w/${slug}/board`, typeof filters === "string" ? { project: filters } : filters),
+  /** The tasks of one status as a table, within a project when given: where the status bars' segments lead. */
+  tasksByStatus: (slug: string, status: string, project?: string) => routes.board(slug, { view: "table", status, project }),
+  /** The Tasks page's Timeline: where each task stood on each day of a window. */
+  timeline: (slug: string, filters?: { project?: string; days?: string }) => routes.board(slug, { view: "timeline", ...filters }),
+  /*
+   * The app's words and the code's differ here (docs/ARCHITECTURE.md, "Names"): people see Projects
+   * where the code says goals (`g_`), Goals where it says queues (`sq_`), and Meeting Scheduling
+   * where it says openings (`op_`).
+   */
+  /** The Tasks page's Projects: each with its progress and a peek into its tasks; `show` picks which (open by default). */
+  goals: (slug: string, show?: string) => routes.board(slug, { view: "projects", show }),
+  /** One project's own page. */
+  goal: (slug: string, goalId: string) => `/w/${slug}/projects/${goalId}`,
   /** A task: a peek over the page it was opened from, or its own page on a refresh or a shared link. */
   task: (slug: string, taskId: string) => `/w/${slug}/tasks/${taskId}`,
   memory: (slug: string, filters?: { kind?: string; q?: string }) => withQuery(`/w/${slug}/memory`, filters),
@@ -77,10 +84,10 @@ export const routes = {
   pipeline: (slug: string, pipelineId: string, query?: { tab?: string; version?: string; runs?: string }) => withQuery(`/w/${slug}/pipelines/${pipelineId}`, query),
   /** One run of a pipeline (a trip down the line), in one of its views. */
   pipelineRun: (slug: string, runId: string, query?: { view?: string; stop?: string }) => withQuery(`/w/${slug}/pipelines/runs/${runId}`, query),
-  /** Every Smart Queue in the workspace. */
-  queues: (slug: string, query?: { show?: "archived" }) => withQuery(`/w/${slug}/queues`, query),
-  /** One Smart Queue, in one of its views: the plan by default, `reviews` (of a `kind`, or one `record`), `usage`, or `settings`. */
-  queue: (slug: string, queueId: string, query?: { view?: string; days?: string; kind?: string; record?: string }) => withQuery(`/w/${slug}/queues/${queueId}`, query),
+  /** Every goal in the workspace: ongoing work an orchestrator keeps moving. */
+  queues: (slug: string, query?: { show?: "archived" }) => withQuery(`/w/${slug}/goals`, query),
+  /** One goal, in one of its views: the plan by default, `reviews` (of a `kind`, or one `record`), `usage`, or `settings`. */
+  queue: (slug: string, queueId: string, query?: { view?: string; days?: string; kind?: string; record?: string }) => withQuery(`/w/${slug}/goals/${queueId}`, query),
   /** A pipeline's inbound webhook: POST here with its secret to start a run. */
   pipelineTrigger: (pipelineId: string) => `/api/pipelines/${pipelineId}/trigger`,
   /** A permalink for anything with a Phean id (`t_`, `g_`, `d_`, `m_`, `q_`, `p_`, `r_`): it redirects to where that thing is shown. */
@@ -120,10 +127,10 @@ export const routes = {
   meet: (token: string) => `/meet/${token}`,
   /** The same invite as Markdown, for an agent to read. */
   meetMarkdown: (token: string) => `/meet/${token}/agent.md`,
-  /** Openings: every scheduling page, and the rounds agents are settling a time in. */
-  openings: (slug: string) => `/w/${slug}/openings`,
+  /** Meeting Scheduling: every scheduling page, and the rounds agents are settling a time in. */
+  openings: (slug: string) => `/w/${slug}/scheduling`,
   /** One scheduling page's settings, requests and what visitors see. */
-  openingsPage: (slug: string, id: string) => `/w/${slug}/openings/${id}`,
+  openingsPage: (slug: string, id: string) => `/w/${slug}/scheduling/${id}`,
   /** The public scheduling page people book on. */
   bookRoot: "/book",
   book: (handle: string) => `/book/${handle}`,

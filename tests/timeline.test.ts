@@ -199,9 +199,9 @@ describe("tracks and flow", () => {
       { id: "g_ops", title: "Ops" },
     ];
     expect(groupByGoal(planned, goals, "acme").map(({ key, title, href, journeys }) => [key, title, href, journeys.map(({ task }) => task.id)])).toEqual([
-      ["g_finance", "Finance", "/w/acme/goals/g_finance", ["finance-task"]],
-      ["g_ops", "Ops", "/w/acme/goals/g_ops", ["ops-task"]],
-      ["unfiled", "Not filed under a goal", undefined, ["loose", "hidden-goal"]],
+      ["g_finance", "Finance", "/w/acme/projects/g_finance", ["finance-task"]],
+      ["g_ops", "Ops", "/w/acme/projects/g_ops", ["ops-task"]],
+      ["unfiled", "Not filed under a project", undefined, ["loose", "hidden-goal"]],
     ]);
   });
 

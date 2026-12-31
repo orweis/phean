@@ -1,7 +1,8 @@
 "use client";
 
 import { X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import { cx } from "@/lib/cx";
 import { sendTracked, type Tracked } from "@/lib/tracked";
@@ -16,8 +17,11 @@ interface PopoverProps {
   variant?: ButtonVariant;
   /** The trigger's size: small by default; Quick Decisions' card takes a full-width `answer`. */
   size?: ButtonSize;
-  /** "link" sets the trigger as a compact text link, for panels that lead elsewhere rather than act. */
-  look?: "button" | "link";
+  /**
+   * "link" sets the trigger as a compact text link, for panels that lead elsewhere rather than act;
+   * "capsule" as a toolbar filter, matching `ToolbarSelect` beside it.
+   */
+  look?: "button" | "link" | "capsule";
   align?: "left" | "right";
   /** A small heading for a form panel ("Edit task"); it also names the panel for screen readers. */
   title?: string;
@@ -31,6 +35,8 @@ interface PopoverProps {
   triggerLabel?: string;
   /** A narrow panel of menu rows (`Button` size "menu") instead of a form panel. */
   menu?: boolean;
+  /** Draws the panel's content the first time it opens, for a panel repeated on every row of a list. */
+  lazy?: boolean;
   className?: string;
   triggerClassName?: string;
   /** The analytics event to send each time the panel opens (`resume_session_click`, say). */
@@ -54,6 +60,10 @@ export function usePopover(): PopoverApi | null {
 /** The pseudo-element extends the hit target to 44px, like small buttons. */
 const LINK_TRIGGER =
   "relative inline-flex h-8 cursor-pointer items-center gap-1 rounded-sm text-xs font-semibold text-accent-ink after:absolute after:-inset-x-1 after:-inset-y-1.5 hover:underline [&_svg]:size-3.5";
+
+/** A filter in a page's toolbar, at the height and in the look of `ToolbarSelect`. */
+const CAPSULE_TRIGGER =
+  "inline-flex h-8.5 max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-full bg-fill pr-2.5 pl-3.5 text-xs transition-colors duration-(--dur-micro) hover:bg-rule group-open/pop:bg-rule";
 
 /** The first thing to type into, or the first control, so keyboard users start inside the panel. */
 const FOCUS_FIRST = "input:not([type=hidden]):not([type=radio]):not(:disabled), textarea, select, [data-autofocus]";
@@ -117,6 +127,7 @@ export function Popover({
   phone = "sheet",
   triggerLabel,
   menu = false,
+  lazy = false,
   className,
   triggerClassName,
   analytics,
@@ -129,6 +140,7 @@ export function Popover({
   });
   const panel = useRef<HTMLDivElement>(null);
   const inline = phone === "inline";
+  const [drawn, setDrawn] = useState(!lazy);
 
   const close = useCallback(() => {
     const details = ref.current;
@@ -196,6 +208,8 @@ export function Popover({
         leaveSheet();
         return;
       }
+      // Drawn before the panel is placed and takes focus, which both read its content.
+      if (lazy) flushSync(() => setDrawn(true));
       enterSheet();
       sendTracked(opened.current);
       place();
@@ -223,14 +237,14 @@ export function Popover({
       window.removeEventListener("resize", placeAcross);
       upright.removeEventListener("change", onTurn);
     };
-  }, [close, align, inline]);
+  }, [close, align, inline, lazy]);
 
   return (
     <details ref={ref} data-menu data-align={align} className={cx("group/pop relative", inline && "max-sm:open:basis-full")}>
       <summary
         aria-label={triggerLabel}
         className={cx(
-          look === "link" ? LINK_TRIGGER : cx(buttonClasses(variant, size), variant === "ghost" && "group-open/pop:bg-fill group-open/pop:text-ink"),
+          look === "link" ? LINK_TRIGGER : look === "capsule" ? CAPSULE_TRIGGER : cx(buttonClasses(variant, size), variant === "ghost" && "group-open/pop:bg-fill group-open/pop:text-ink"),
           "list-none [&::-webkit-details-marker]:hidden",
           triggerClassName,
         )}
@@ -267,7 +281,7 @@ export function Popover({
             </button>
           </div>
         )}
-        <PopoverContext.Provider value={api}>{children}</PopoverContext.Provider>
+        <PopoverContext.Provider value={api}>{drawn && children}</PopoverContext.Provider>
       </div>
     </details>
   );

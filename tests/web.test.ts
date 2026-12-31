@@ -21,7 +21,7 @@ function form(entries: [string, string][]): FormData {
 describe("routes", () => {
   it("adds only the query values that are set", () => {
     expect(routes.board("acme")).toBe("/w/acme/board");
-    expect(routes.board("acme", "g_1")).toBe("/w/acme/board?goal=g_1");
+    expect(routes.board("acme", "g_1")).toBe("/w/acme/board?project=g_1");
     expect(routes.memory("acme", { kind: "fact", q: undefined })).toBe("/w/acme/memory?kind=fact");
     expect(routes.search("acme", "q3 close & audit")).toBe("/w/acme/search?q=q3+close+%26+audit");
     expect(routes.signIn("/invite/inv_1")).toBe("/sign-in?next=%2Finvite%2Finv_1");

@@ -11,8 +11,8 @@ export const popover = (scope: Page | Locator, trigger: string) => {
   return scope.locator("details").filter({ has: page.locator("summary", { hasText: trigger }) });
 };
 
-/** An option of the Task/Goal switch in the Add manually panel. Its radios are visually hidden, so this is the label a person clicks. */
-export const entryKind = (entry: Locator, kind: "Task" | "Goal") => entry.getByRole("group", { name: "What to add" }).getByText(kind, { exact: true });
+/** An option of the Task/Project switch in the Add manually panel. Its radios are visually hidden, so this is the label a person clicks. */
+export const entryKind = (entry: Locator, kind: "Task" | "Project") => entry.getByRole("group", { name: "What to add" }).getByText(kind, { exact: true });
 
 /** An option of an appearance picker, the label a person clicks. */
 export const appearanceOption = (scope: Locator, option: "Light" | "Dark" | "System") =>

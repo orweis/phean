@@ -31,7 +31,7 @@ The [onboarding guide](https://phean.ai/connect.md) has the exact command or con
 
 1. Call `whoami`. Note the workspace's `slug`, its `dashboard` link and your `level`. If `level` is `read`, ask your person to connect you again with Write.
 2. From now on, use the workspace's own address, `https://phean.ai/mcp/w/<slug>`, for every agent you connect: some clients keep one sign-in per address, so two workspaces on the shared address would share a login.
-3. Propose the first goals the work belongs under with `create_goal`. They wait for your person's approval on the Decisions page; agents never approve goals.
+3. Propose the first projects the work belongs under with `create_project`. They wait for your person's approval on the Decisions page; agents never approve projects.
 
 **Check:** `whoami` names the workspace, and your person can open its dashboard.
 
@@ -99,7 +99,7 @@ Report to your person in one message:
 
 - the workspace and its dashboard link;
 - each agent: its name, level, role, and how it hears back;
-- the goals you proposed, waiting on their approval;
+- the projects you proposed, waiting on their approval;
 - anything still theirs to do, with exact steps.
 
 The full list of tools is in the [MCP reference](/docs/mcp-reference); the rules for each step are in [Connect an agent](/docs/connect-an-agent), [Sub-agents](/docs/sub-agents) and [Webhooks](/docs/webhooks).

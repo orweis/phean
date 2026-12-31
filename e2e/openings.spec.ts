@@ -84,7 +84,7 @@ test.describe("in the workspace", () => {
   test.use({ storageState: DEMO_SESSION });
 
   test("a person releases a held request, and changes and pauses a page of their own", async ({ page }) => {
-    await page.goto("/w/globex/openings");
+    await page.goto("/w/globex/scheduling");
     const held = page.locator("[data-request]").filter({ hasText: "Lee Park" });
     await expect(held).toContainText("wire the $5,000");
     await held.getByRole("button", { name: "Release" }).click();
@@ -118,7 +118,7 @@ test.describe("in the workspace", () => {
     while (weekdayOf(day) !== 3) day = addDays(day, 1);
     const at = (on: string, time: string) => new Date(instantOf(on, time, "Europe/Berlin")).toISOString();
     const { id, url, bookingUrl } = await asAgent(token, async (agent) => {
-      const made = await agent.call<{ page: { id: string; url: string; bookingUrl: string } }>("set_up_openings", { title: "Planning call", durations: [30], timeZone: "Europe/Berlin", description: "Next year's plan, and what you need from us.", location: "Video call. The link comes with the invite." });
+      const made = await agent.call<{ page: { id: string; url: string; bookingUrl: string } }>("set_up_scheduling_page", { title: "Planning call", durations: [30], timeZone: "Europe/Berlin", description: "Next year's plan, and what you need from us.", location: "Video call. The link comes with the invite." });
       await agent.call("report_availability", {
         pageId: made.page.id,
         to: at(addDays(day, 10), "00:00"),
@@ -193,7 +193,7 @@ test.describe("a page of one's own", () => {
     const { slug } = await newWorkspace(page, "Hooli");
     await page.goto(`/w/${slug}/agents`);
     const token = await issueToken(page, "Planner");
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     const make = popover(page, "New page");
     await make.locator("summary").click();
     await make.getByLabel("What is the meeting?").fill("Intro call");
@@ -208,7 +208,7 @@ test.describe("a page of one's own", () => {
     await expect(link).toBeVisible();
     const book = (await link.getAttribute("href"))!;
 
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     const branding = page.locator("[data-branding]");
     await branding.getByLabel("Website").fill("hooli.example");
     await branding.getByLabel("Color", { exact: true }).fill("#0f7b4d");
@@ -258,7 +258,7 @@ test.describe("the scheduling agent", () => {
     const hub = await issueToken(page, "Hub");
     await asAgent(hub, (agent) => agent.call("whoami", { actingAs: "Scheduler" }));
 
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     const choose = popover(page, "Choose agent");
     await choose.locator("summary").click();
     await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Scheduler" });
@@ -277,7 +277,7 @@ test.describe("the scheduling agent", () => {
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(page.getByRole("button", { name: "Give own key to Scheduler" })).toHaveCount(0);
 
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     await choose.locator("summary").click();
     await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Scheduler" });
     await choose.getByRole("button", { name: "Save" }).click();
@@ -289,7 +289,7 @@ test.describe("the scheduling agent", () => {
     const { slug } = await newWorkspace(page, "Pied Piper");
     await page.goto(`/w/${slug}/agents`);
     const token = await issueToken(page, "Booker");
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     const choose = popover(page, "Choose agent");
     await choose.locator("summary").click();
     await choose.getByLabel("Agent", { exact: true }).selectOption({ label: "Booker" });
@@ -301,11 +301,11 @@ test.describe("the scheduling agent", () => {
 
     const made = await asAgent(token, async (agent) => {
       await expect(agent.call("list_tasks", {})).rejects.toThrow(/limited to scheduling/);
-      const { page: made } = await agent.call<{ page: { id: string; handle: string } }>("set_up_openings", { title: "Intro call", timeZone: "UTC" });
+      const { page: made } = await agent.call<{ page: { id: string; handle: string } }>("set_up_scheduling_page", { title: "Intro call", timeZone: "UTC" });
       await agent.call("report_availability", { pageId: made.id, to: new Date(Date.now() + 14 * 86_400_000).toISOString(), busy: [] });
       return made;
     });
-    await page.goto(`/w/${slug}/openings/${made.id}`);
+    await page.goto(`/w/${slug}/scheduling/${made.id}`);
     await page.getByRole("button", { name: "Put live" }).click();
     await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
     // From an address of its own: requests are limited by the hour, and the specs share one.
@@ -320,7 +320,7 @@ test.describe("the scheduling agent", () => {
       const { requests } = await agent.call<{ requests: { id: string }[] }>("check_scheduling_requests", {});
       await agent.call("answer_scheduling_request", { requestId: requests[0]!.id, answer: "ask_person", question: ask });
     });
-    await page.goto(`/w/${slug}/openings`);
+    await page.goto(`/w/${slug}/scheduling`);
     await expect(page.getByText(ask)).toBeVisible();
     // It is a decision too: on the overview, in the count on the Decisions tab, and answered from there.
     await page.goto(`/w/${slug}`);

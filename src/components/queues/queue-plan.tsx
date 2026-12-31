@@ -1,4 +1,4 @@
-import { ChevronRight, ListOrdered, Target } from "lucide-react";
+import { ChevronRight, Folder, ListOrdered } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -49,7 +49,7 @@ function warningsOf(view: QueueView): string[] {
     // The other two stops say so in their own words below.
     ...(queue.stalledAs && queue.stalledAs !== "no_orchestrator" ? [`${QUEUE_STALL_LABEL[queue.stalledAs]}, since ${timeAgo(queue.stalledAt!)}.`] : []),
     ...(planners.length === 0 ? ["No orchestrator is connected, so tasks go out by priority and due date only."] : []),
-    ...planners.filter((planner) => !planner.live).map((planner) => `${planner.name} is no longer connected, so it cannot plan this queue.`),
+    ...planners.filter((planner) => !planner.live).map((planner) => `${planner.name} is no longer connected, so it cannot plan this goal.`),
     ...planners.filter((planner) => planner.live && !planner.reachable).map((planner) => `Phean cannot wake ${planner.name}: it has no webhook or open stream, so it plans only when it asks.`),
     ...(workers.length === 0 ? ["No workers yet, so tasks go only to agents that ask for one, and none is woken."] : []),
     ...(unheard.length ? [`Phean cannot wake ${unheard.join(", ")}: ${unheard.length === 1 ? "it takes" : "they take"} work only when asking for it.`] : []),
@@ -135,7 +135,7 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
             />
             {next.length === 0 ? (
               <EmptyState icon={<ListOrdered />} title="Nothing in line">
-                Add a task, or a goal for the orchestrator to break into tasks. You can also add one from its own page.
+                Add a task, or a project for the orchestrator to break into tasks. You can also add one from its own page.
               </EmptyState>
             ) : (
               <>
@@ -172,7 +172,7 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
           <Workers view={view} slug={slug} />
           {view.runs.length > 0 && (
             <Card>
-              <CardHeader title="Pipeline runs" description="Live runs on this queue's work. The orchestrator plans for what they will bring." />
+              <CardHeader title="Pipeline runs" description="Live runs on this goal's work. The orchestrator plans for what they will bring." />
               <ul className="divide-y divide-rule">
                 {view.runs.map((run) => (
                   <li key={run.runId} className="space-y-1 px-5 py-3">
@@ -262,9 +262,9 @@ function Orchestrator({ view, slug }: { view: QueueView; slug: string }) {
 function Goals({ view, slug, canWrite, goals }: { view: QueueView; slug: string; canWrite: boolean; goals: readonly GoalOption[] }) {
   return (
     <Card>
-      <CardHeader title="Goals" description="The orchestrator keeps breaking each into tasks until you close it." action={canWrite && <AddQueueGoal slug={slug} queueId={view.queue.id} goals={goals} />} />
+      <CardHeader title="Projects" description="The orchestrator keeps breaking each into tasks until you close it." action={canWrite && <AddQueueGoal slug={slug} queueId={view.queue.id} goals={goals} />} />
       {view.goals.length === 0 ? (
-        <EmptyState icon={<Target />} title="No goals to chase">
+        <EmptyState icon={<Folder />} title="No projects to chase">
           Add one and the orchestrator works out the next steps.
         </EmptyState>
       ) : (
@@ -280,7 +280,7 @@ function Goals({ view, slug, canWrite, goals }: { view: QueueView; slug: string;
                     action={removeFromQueueAction}
                     workspace={slug}
                     fields={{ queueId: view.queue.id, goalId: goal.goalId }}
-                    confirm={`Stop chasing “${goal.title}”? Its tasks stay on the queue.`}
+                    confirm={`Stop chasing “${goal.title}”? Its tasks stay on the goal.`}
                     notice={`Stopped chasing “${goal.title}”`}
                     analytics={{ event: "queue_item_change", params: { change: "remove" } }}
                     size="sm"
@@ -294,7 +294,7 @@ function Goals({ view, slug, canWrite, goals }: { view: QueueView; slug: string;
               </div>
               <ProgressBar value={goal.progress} label={`${goal.title}: ${percent(goal.progress)} done`} />
               <p className="text-xs text-muted">
-                {percent(goal.progress)} done · {goal.idle ? <span className="font-semibold text-wait-ink">no next step yet</span> : `${pluralize(goal.openTasks, "open task")} on the queue`}
+                {percent(goal.progress)} done · {goal.idle ? <span className="font-semibold text-wait-ink">no next step yet</span> : `${pluralize(goal.openTasks, "open task")} on the goal`}
                 {goal.notQueued.length > 0 && ` · ${goal.notQueued.length} not queued`}
               </p>
             </li>
@@ -334,7 +334,7 @@ function Workers({ view, slug }: { view: QueueView; slug: string }) {
 function Removed({ view, slug, canWrite }: { view: QueueView; slug: string; canWrite: boolean }) {
   return (
     <Card>
-      <CardHeader title="Taken off" description="What the orchestrator retired as obsolete, and what was taken off the queue. Restoring a retired task reopens it." />
+      <CardHeader title="Taken off" description="What the orchestrator retired as obsolete, and what was taken off the goal. Restoring a retired task reopens it." />
       <ul className="divide-y divide-rule">
         {view.removed.slice(0, 10).map((entry) => (
           <li key={entry.itemId} data-removed={entry.itemId} className="flex items-start justify-between gap-3 px-5 py-3">
@@ -352,7 +352,7 @@ function Removed({ view, slug, canWrite }: { view: QueueView; slug: string; canW
                 action={restoreQueueItemAction}
                 workspace={slug}
                 fields={{ queueId: view.queue.id, itemId: entry.itemId }}
-                notice={`“${entry.title}” is back on the queue`}
+                notice={`“${entry.title}” is back on the goal`}
                 analytics={{ event: "queue_item_change", params: { change: "restore" } }}
                 size="sm"
                 variant="ghost"

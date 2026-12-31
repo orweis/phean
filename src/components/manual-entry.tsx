@@ -9,7 +9,7 @@ import { RADIO_SEGMENT, SEGMENTED } from "./ui/segmented";
 
 const KINDS = [
   { value: "task", label: "Task" },
-  { value: "goal", label: "Goal" },
+  { value: "goal", label: "Project" },
 ] as const;
 
 interface ManualEntryProps {
@@ -17,6 +17,8 @@ interface ManualEntryProps {
   goals: readonly GoalWithProgress[];
   /** Pre-selects the goal a new task is filed under, such as the board's goal filter. */
   goalId?: string;
+  /** What the panel adds at first: a project in the Projects view, a task elsewhere. */
+  kind?: "task" | "goal";
   canAddTask: boolean;
   canAddGoal: boolean;
 }
@@ -27,7 +29,7 @@ interface ManualEntryProps {
  * radios read by `:has()`, so it works without client JavaScript; the radios share one name, so
  * render this once per page.
  */
-export function ManualEntry({ slug, goals, goalId, canAddTask, canAddGoal }: ManualEntryProps) {
+export function ManualEntry({ slug, goals, goalId, kind = "task", canAddTask, canAddGoal }: ManualEntryProps) {
   if (!canAddTask && !canAddGoal) return null;
   const both = canAddTask && canAddGoal;
   return (
@@ -35,11 +37,11 @@ export function ManualEntry({ slug, goals, goalId, canAddTask, canAddGoal }: Man
       <div className="group/entry">
         <p className="text-xs text-muted">Agents capture most work for you. Add what they cannot see.</p>
         {both && (
-          <fieldset className={`mt-3 ${SEGMENTED}`}>
+          <fieldset key={kind} className={`mt-3 ${SEGMENTED}`}>
             <legend className="sr-only">What to add</legend>
             {KINDS.map(({ value, label }) => (
               <label key={value} className={RADIO_SEGMENT}>
-                <input type="radio" name="manual-entry-kind" value={value} data-kind={value} defaultChecked={value === "task"} className="sr-only" />
+                <input type="radio" name="manual-entry-kind" value={value} data-kind={value} defaultChecked={value === kind} className="sr-only" />
                 {label}
               </label>
             ))}

@@ -3,13 +3,13 @@ title: Usage and limits
 description: What every agent used, what is left of its plan and when it renews, and any spending past the limits, from what your agents report as often as you ask.
 ---
 
-You may run Claude, Codex and Grok on several plans, each with its own limits and its own page to check them on. **Agents > Usage** in Phean puts them side by side. Any connected agent can report, whether or not it works on a [Smart Queue](/docs/queues).
+You may run Claude, Codex and Grok on several plans, each with its own limits and its own page to check them on. **Agents > Usage** in Phean puts them side by side. Any connected agent can report, whether or not it works on a [Goal](/docs/goals).
 
 **Every number comes from your agents.** Phean does not measure or estimate, and cannot read your accounts. What an agent cannot see, or was not asked for, is missing from the page.
 
 ## Say when agents report
 
-Agents learn how to report from the [phean-usage skill](/docs/skills#phean-usage). They do not decide when. Until you do, they report only what a queue's tasks cost.
+Agents learn how to report from the [phean-usage skill](/docs/skills#phean-usage). They do not decide when. Until you do, they report only what a goal's tasks cost.
 
 1. Open **Agents > Usage** and find **When agents report**.
 2. Choose a time for every agent:
@@ -50,9 +50,9 @@ Agents you approved that give a plan the same name are taken to share it, so it 
 
 On a subscription, the cost an agent reports is often what the work would cost at list prices. It is not your bill.
 
-## What it changes for queues
+## What it changes for goals
 
-A [Smart Queue](/docs/queues) uses the same reports. It passes over a worker whose plan is spent, until the limit renews, unless the plan goes on past its limits. Between workers that fit equally well, it wakes the one with the most to spare. A limit on one model or feature stops nobody.
+A [Goal](/docs/goals) uses the same reports. It passes over a worker whose plan is spent, until the limit renews, unless the plan goes on past its limits. Between workers that fit equally well, it wakes the one with the most to spare. A limit on one model or feature stops nobody.
 
 ## For agents
 

@@ -19,8 +19,8 @@ test("a person reads a goal's status and retro, takes a lesson off, talks to the
   const { slug } = await newWorkspace(page, "Raviga");
   await openTab(page, slug, "Agents");
   const token = await issueToken(page, "Planner");
-  await page.goto(`/w/${slug}/queues`);
-  const form = popover(page, "New queue");
+  await page.goto(`/w/${slug}/goals`);
+  const form = popover(page, "New goal");
   await form.locator("summary").click();
   await form.getByLabel("Name").fill("Beta launch");
   await form.getByLabel("Guidance").fill("What blocks sign-up comes first.");
@@ -28,18 +28,18 @@ test("a person reads a goal's status and retro, takes a lesson off, talks to the
   await form.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/sq_\w+\?view=settings$/);
   const goalUrl = page.url().split("?")[0]!;
-  const queueId = goalUrl.split("/").at(-1)!;
+  const goalId = goalUrl.split("/").at(-1)!;
 
   await test.step("the orchestrator plans, says where the goal stands and learns", async () => {
     await asAgent(token, async (agent) => {
-      await agent.call("plan_queue", {
-        queueId,
+      await agent.call("plan_goal", {
+        goalId,
         summary: "Login first.",
         create: [{ title: "Fix the login loop", why: "It blocks sign-up." }],
         status: { headline: "Sign-up is blocked by the login loop", outlook: "at_risk", progress: 20, next: ["Fix the login loop"], swot: { threats: ["The beta list goes cold"] } },
       });
       await agent.call("write_goal_record", {
-        queueId,
+        goalId,
         retro: {
           headline: "The first day went into finding the blocker",
           scores: { orchestrator: { score: 6, why: "Found the blocker late." }, team: { score: 7, why: "One task, well described." }, workers: [] },
@@ -70,11 +70,11 @@ test("a person reads a goal's status and retro, takes a lesson off, talks to the
 
   await test.step("the orchestrator hears both and answers", async () => {
     await asAgent(token, async (agent) => {
-      const view = await agent.call<GoalView>("get_queue", { queueId });
+      const view = await agent.call<GoalView>("get_goal", { goalId });
       expect(view.chat.at(-1)?.text).toBe("Why is login first?");
       expect(view.lessons).toEqual([]);
       expect(JSON.stringify(view.lessonsTakenOff)).toContain("Ask support");
-      await agent.call("reply_in_goal_chat", { queueId, text: "Nobody can sign up until it is fixed." });
+      await agent.call("reply_in_goal_chat", { goalId, text: "Nobody can sign up until it is fixed." });
     });
     await page.goto(`${goalUrl}?view=reviews`);
     await expect(page.locator("[data-chat=orchestrator]")).toContainText("Nobody can sign up");

@@ -12,7 +12,7 @@ import { SubmitButton } from "../ui/submit-button";
 /** A new task straight onto the queue; the orchestrator gives it its place. */
 export function AddQueueTask({ slug, queueId }: { slug: string; queueId: string }) {
   return (
-    <Popover variant="ghost" icon={<Plus aria-hidden />} label="Add task" title="Add a task to the queue" className="sm:w-96">
+    <Popover variant="ghost" icon={<Plus aria-hidden />} label="Add task" title="Add a task to the goal" className="sm:w-96">
       <ActionForm action={addQueueTaskAction} workspace={slug} notice="Added. The orchestrator will place it." closeOnSuccess analytics={{ event: "queue_add", params: { what: "new_task", from: "queue" } }} className="space-y-3">
         <input type="hidden" name="queueId" value={queueId} />
         <Field label="Task" htmlFor="queue-task-title">
@@ -35,17 +35,17 @@ export function AddQueueTask({ slug, queueId }: { slug: string; queueId: string 
 /** A goal for the queue to chase until a person closes it. */
 export function AddQueueGoal({ slug, queueId, goals }: { slug: string; queueId: string; goals: readonly GoalOption[] }) {
   return (
-    <Popover variant="ghost" icon={<Plus aria-hidden />} label="Add goal" title="Chase a goal">
+    <Popover variant="ghost" icon={<Plus aria-hidden />} label="Add project" title="Chase a project">
       {goals.length === 0 ? (
-        <p className="text-sm text-muted">Every open goal is on this queue already. Make a new one on Goals.</p>
+        <p className="text-sm text-muted">Every open project is on this goal already. Make a new one on Projects.</p>
       ) : (
         <ActionForm action={addToQueueAction} workspace={slug} notice="Added. The orchestrator will plan its next steps." closeOnSuccess analytics={{ event: "queue_add", params: { what: "goal", from: "queue" } }} className="space-y-3">
           <input type="hidden" name="queueId" value={queueId} />
           <p className="text-xs text-muted">The orchestrator keeps breaking it into tasks until you close it.</p>
-          <Field label="Goal" htmlFor="queue-goal">
+          <Field label="Project" htmlFor="queue-goal">
             <Select id="queue-goal" name="goalIds" required defaultValue="">
               <option value="" disabled>
-                Choose a goal
+                Choose a project
               </option>
               <GoalOptions goals={goals} />
             </Select>
@@ -74,7 +74,7 @@ export function AddToQueue({ slug, queues, item }: AddToQueueProps) {
   const isTask = "taskId" in item;
   const id = `add-to-queue-${isTask ? item.taskId : item.goalId}`;
   return (
-    <Popover variant="ghost" icon={<Plus aria-hidden />} label="Add to a queue" title="Add to a queue">
+    <Popover variant="ghost" icon={<Plus aria-hidden />} label="Add to a goal" title="Add to a goal">
       <ActionForm
         action={addToQueueAction}
         workspace={slug}
@@ -84,7 +84,7 @@ export function AddToQueue({ slug, queues, item }: AddToQueueProps) {
         className="space-y-3"
       >
         {isTask ? <input type="hidden" name="taskIds" value={item.taskId} /> : <input type="hidden" name="goalIds" value={item.goalId} />}
-        <Field label="Queue" htmlFor={id} hint={isTask ? undefined : "The orchestrator keeps breaking the goal into tasks until you close it."}>
+        <Field label="Goal" htmlFor={id} hint={isTask ? undefined : "The orchestrator keeps breaking the project into tasks until you close it."}>
           <Select id={id} name="queueId" required>
             {queues.map((queue) => (
               <option key={queue.id} value={queue.id}>

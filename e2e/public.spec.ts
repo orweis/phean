@@ -364,8 +364,8 @@ test("the docs are one click from the landing page, and walk page to page", asyn
 });
 
 test("a workspace page sends a signed-out visitor to sign in and back", async ({ page }) => {
-  await page.goto("/w/acme/timeline");
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Fw%2Facme%2Ftimeline/);
+  await page.goto("/w/acme/board?view=timeline");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fw%2Facme%2Fboard%3Fview%3Dtimeline/);
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
 

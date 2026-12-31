@@ -6,6 +6,7 @@ import type { Db } from "../db/client";
 import { trackMilestone } from "../domain/agents";
 import { scheduleToolCount } from "../domain/usage";
 import { PROMPTS, SERVER_INSTRUCTIONS } from "./guidance";
+import { inNewNames, modernized } from "./names";
 import { deploymentSkills, type LoadedSkill } from "./skills";
 import { heldToScheduling } from "./scheduling-only";
 import { TOOLS } from "./tools";
@@ -25,13 +26,14 @@ export interface PheanMcpDeps {
  * scoped to its workspace anew, in both protocol eras; docs/mcp/SPEC-2026-07-28.md) with Phean's
  * tools, prompts, instructions and skills. Each call, and each skill a client loads, is counted for
  * the backoffice after the answer, by name and never by content; an agent's first call, and its first
- * of the day, go to analytics.
+ * of the day, go to analytics. Calls in the names used before 2026-12-31 still work (`names.ts`).
  */
 export function createPheanMcpHandler({ getDb, verifyOAuthToken = verifyDeploymentToken, skills = deploymentSkills }: PheanMcpDeps): (request: Request) => Promise<Response> {
-  return createMcpEndpoint({
+  const tools = TOOLS.map(heldToScheduling).map(inNewNames);
+  const endpoint = createMcpEndpoint({
     getDb,
     verifyOAuthToken,
-    tools: TOOLS.map(heldToScheduling),
+    tools,
     prompts: PROMPTS,
     instructions: SERVER_INSTRUCTIONS,
     skills,
@@ -40,4 +42,5 @@ export function createPheanMcpHandler({ getDb, verifyOAuthToken = verifyDeployme
       if (milestone) waitUntil(trackMilestone(ctx, milestone));
     },
   });
+  return (request) => modernized(request, tools, endpoint);
 }

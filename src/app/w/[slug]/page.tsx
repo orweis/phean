@@ -33,7 +33,7 @@ import { can } from "@/server/domain/policy";
 import { listHandoffs, listUpNext } from "@/server/domain/tasks";
 
 const UP_NEXT = 4;
-/** Tracks the overview's timetable draws; the Timeline tab has the rest. */
+/** Tracks the overview's timetable draws; the Timeline view has the rest. */
 const PRESSING_TRACKS = 6;
 /** Lines of activity shown before the rest fold. */
 const ACTIVITY = 5;
@@ -55,7 +55,7 @@ function statusSentence(stats: WorkspaceStats, bookings: number): ReactNode {
     },
     stats.pendingApprovals > 0 && {
       href: "#approvals",
-      text: `${pluralize(stats.pendingApprovals, "goal")} ${stats.pendingApprovals === 1 ? "awaits" : "await"} your approval`,
+      text: `${pluralize(stats.pendingApprovals, "project")} ${stats.pendingApprovals === 1 ? "awaits" : "await"} your approval`,
     },
     bookings > 0 && { href: "#bookings", text: `${pluralize(bookings, "booking")} ${bookings === 1 ? "needs" : "need"} your answer` },
     stats.overdue > 0 && { href: "#late", text: `${pluralize(stats.overdue, "task")} ${stats.overdue === 1 ? "is" : "are"} late` },
@@ -166,7 +166,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
               <CardHeader
                 tone="wait"
                 title="Waiting on you"
-                description={`${pluralize(summary.awaitingInput, "agent question")} and ${pluralize(proposed.length, "goal")} to approve.`}
+                description={`${pluralize(summary.awaitingInput, "agent question")} and ${pluralize(proposed.length, "project")} to approve.`}
                 action={
                   <Link href={routes.decisions(slug)} className="relative text-xs font-semibold text-wait-ink link after:absolute after:-inset-3">
                     All decisions
@@ -176,7 +176,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
               <CardBody className="py-1">
                 {questions}
                 <div id="approvals" className="scroll-mt-2 border-t border-rule pt-3">
-                  <h3 className="text-xs font-semibold text-wait-ink">Goals to approve</h3>
+                  <h3 className="text-xs font-semibold text-wait-ink">Projects to approve</h3>
                   {approvals}
                 </div>
               </CardBody>
@@ -202,8 +202,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
                 <Card id="approvals" tone="wait" className="scroll-mt-2 max-lg:order-1">
                   <CardHeader
                     tone="wait"
-                    title={`${pluralize(proposed.length, "goal")} to approve`}
-                    description="Agents can propose goals; only people can approve them."
+                    title={`${pluralize(proposed.length, "project")} to approve`}
+                    description="Agents can propose projects; only people can approve them."
                   />
                   <CardBody className="py-1">{approvals}</CardBody>
                 </Card>
@@ -283,10 +283,10 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           )}
           {anyWaiting && upNextCard}
           <Card className="max-lg:order-5">
-            <CardHeader title="Goal map" description="Each active goal with its tasks by status, rolled up from its sub-goals."
+            <CardHeader title="Project map" description="Each active project with its tasks by status, rolled up from its sub-projects."
               action={
                 <ButtonLink href={routes.goals(slug)} size="sm" variant="ghost" className="-mr-3">
-                  All goals
+                  All projects
                 </ButtonLink>
               } />
             <CardBody className="py-1">
@@ -296,9 +296,9 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
                 narrow
                 empty={
                   proposed.length > 0
-                    ? { title: "No approved goals yet", hint: "Approve a proposed goal above and it will show up here with its progress." }
+                    ? { title: "No approved projects yet", hint: "Approve a proposed project above and it will show up here with its progress." }
                     : goals.length > 0
-                      ? { title: "No active goals", hint: "Every goal so far is achieved or abandoned. Agents propose new ones as they triage the inbox." }
+                      ? { title: "No active projects", hint: "Every project so far is achieved or abandoned. Agents propose new ones as they triage the inbox." }
                       : undefined
                 }
               />

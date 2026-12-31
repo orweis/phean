@@ -75,7 +75,7 @@ The `session` is how you get back to the agent. On the overview and the Decision
 
 The Decisions page (`/w/<slug>/decisions`) shows what waits, with context, options and links, and what was answered, with whether the asking agent has picked the answer up. Requests also appear on the overview.
 
-Bookings that need you are there too, each marked **Booking**: a request on your [scheduling page](/docs/openings) that Phean held for review, or that your scheduling agent has a question about. Only the page's host, owners and admins see them. They count in the number beside **Decisions**, but Quick Decisions leaves them out and they send no notification.
+Bookings that need you are there too, each marked **Booking**: a request on your [scheduling page](/docs/meeting-scheduling) that Phean held for review, or that your scheduling agent has a question about. Only the page's host, owners and admins see them. They count in the number beside **Decisions**, but Quick Decisions leaves them out and they send no notification.
 
 - **A decision with options**: click an option. On a request that takes several, tick them and **Send**.
 - **Your own answer**: **Other answer** (or **Answer here** for a question, **Decide here** for a decision without options) opens a short reply.
@@ -110,7 +110,7 @@ Keys never fire while you are typing in a field.
 - **Read full context** opens the agent's context, the task's files and the request's links, with the answers pinned at the bottom so you can answer while reading. A file opens in place, with a way back to the decision.
 - **On a wide screen** (a laptop or desktop, 1024 pixels and up) the card sits beside its full context: the agent's sections with an **On this page** outline to jump between them, the task's files (a file opens right there, beside the card) and the request's links, so you read and answer without leaving the screen. From 1280 pixels the queue is listed down the left by each request's title; click one to show it. A mouse does not swipe there, so dragging selects text; the keys and buttons answer.
 - **Write another answer** opens a short reply with a few phrases to start from; a question with no options has its field right on the card.
-- When only requests you snoozed are left, the queue rests and says so, with **Show snoozed again**. Your progress is kept for the day, so closing and coming back carries on where you were, and the end says how many goals still wait for your approval.
+- When only requests you snoozed are left, the queue rests and says so, with **Show snoozed again**. Your progress is kept for the day, so closing and coming back carries on where you were, and the end says how many projects still wait for your approval.
 - After each answer the status region offers **Undo**, as on the Decisions page; a pipeline's answer cannot be taken back. When nothing is left, the last card lists what you answered, each with Undo.
 
 With a keyboard: `→` sends the recommended answer (or the first option), `←` or `S` snoozes, `1` to `9` pick an option, `J` and `K` move to the next and previous request, `C` opens the context (on a wide screen it moves you to it), and `Esc` goes back from the context or a file to the card (on a wide screen, from a file back to the context).

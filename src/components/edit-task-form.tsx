@@ -39,7 +39,7 @@ export function EditTaskPopover({ task, slug, goals, compact = false }: { task: 
             <DateInput id={id("due")} name="dueDate" defaultValue={task.dueDate} empty="No due date" />
           </Field>
         </div>
-        <GoalField id={id("goal")} name="goalId" label="Goal" none="No goal" goals={goals} value={task.goalId} />
+        <GoalField id={id("goal")} name="goalId" label="Project" none="No project" goals={goals} value={task.goalId} />
         <Field label="Tags" htmlFor={id("tags")} hint="Separate tags with commas.">
           <Input id={id("tags")} name="tags" maxLength={LIMITS.tag * 20} defaultValue={task.tags.join(", ")} />
         </Field>

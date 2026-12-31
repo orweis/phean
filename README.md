@@ -2,11 +2,11 @@
 
 **The decision center for a fleet of AI agents.** Agents do the tasks: they capture, track and finish the work. You make the calls, all of them in one place.
 
-Phean is a hosted, multi-tenant service where people set direction and AI agents do the legwork. Each workspace (a team or a customer) has its own goals, tasks, and long-term memory. Any number of agents connect to a workspace over MCP and share them: they sweep their own connectors (email, Slack, calendar, chat) for work, capture it, group it under goals, claim tasks so they don't collide, and complete what they can. People sign in to a web app to see status per workspace, approve the goals agents propose, and step in where needed.
+Phean is a hosted, multi-tenant service where people set direction and AI agents do the legwork. Each workspace (a team or a customer) has its own projects, tasks, and long-term memory. Any number of agents connect to a workspace over MCP and share them: they sweep their own connectors (email, Slack, calendar, chat) for work, capture it, group it under projects, claim tasks so they don't collide, and complete what they can. People sign in to a web app to see status per workspace, approve the projects agents propose, and step in where needed.
 
 - **Remote MCP server** at `/mcp`, and at `/mcp/w/<workspace>` for each workspace: 61 tools for a Write agent (fewer for Read, three more for Admin) and 6 prompts, plus operating instructions that teach agents the loop and the multi-agent rules.
-- **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Goals page that peeks into each goal's tasks, a morning digest (emailed when Resend is configured), a timeline, goal pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
-- **Storage**: Postgres (Neon on Vercel), with hierarchical goals, full-text search, and an activity log, all scoped to the workspace.
+- **Web app**: status across workspaces, an overview per workspace, a board whose lanes are the workspace's own stages (split into People and Agents rows), a Decisions page, a Projects page that peeks into each project's tasks, a morning digest (emailed when Resend is configured), a timeline, project pages, shared memory, search, agents, and members. Progress reads like a railway timetable: every task is a track from the day it was captured, stepping down through its stations (inbox, to do, in progress, done) against a red line for now.
+- **Storage**: Postgres (Neon on Vercel), with hierarchical projects, full-text search, and an activity log, all scoped to the workspace.
 
 **Docs site:** `/docs` on any deployment (source in [`content/docs`](content/docs)): getting started, connecting agents, decisions, sub-agents, webhooks, the realtime stream, the MCP reference, self-hosting and security.
 
@@ -30,7 +30,7 @@ Sign in as `demo@phean.dev` / `phean-demo-password`. To watch two agents share t
 pnpm demo:agents http://localhost:3000 phn_first_token phn_second_token
 ```
 
-The demo captures tasks (one duplicate is skipped), proposes goals, races two claims on one task (one is refused), completes work, asks you a question about another, and saves shared memory. The dashboard updates within 15 seconds, with the question and the proposed goals waiting on you.
+The demo captures tasks (one duplicate is skipped), proposes projects, races two claims on one task (one is refused), completes work, asks you a question about another, and saves shared memory. The dashboard updates within 15 seconds, with the question and the proposed projects waiting on you.
 
 PGlite allows one process at a time, so stop `pnpm dev` before running `pnpm db:seed`. To use a real Postgres instead, set `DATABASE_URL` (see [`.env.example`](.env.example)).
 
@@ -65,8 +65,8 @@ A fixed key has Write access and does not expire; revoke it when the bot retires
 ### Webhooks: telling bots what changed
 
 A bot that runs as a service registers an HTTPS endpoint with `register_webhook`. Phean then POSTs signed JSON to it within moments of:
-- a person answering the bot's question or deciding on a goal it proposed;
-- a change to a task, goal or memory the bot follows.
+- a person answering the bot's question or deciding on a project it proposed;
+- a change to a task, project or memory the bot follows.
 
 A bot follows everything it captured, claimed, asked about, updated, created or saved, plus whatever it `watch`es, and never hears about its own changes. Delivery is at-least-once and ordered per bot, with retries and backoff. Requests carry `Phean-Signature: t=…,v1=HMAC-SHA256(secret, "t.body")`. An endpoint that needs its own key (an `Authorization` header, say) gets it through `register_webhook`'s `headers`, which are stored encrypted and sent with every request. Bots verify the signature on the raw body, in constant time, and reject a `t` older than 5 minutes; [`skills/phean-webhooks/SKILL.md`](skills/phean-webhooks/SKILL.md) has copy-paste Node and Python verifiers. The Agents page shows each agent's webhook and its health. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#webhooks-telling-bots-what-changed) for the design.
 
@@ -92,11 +92,11 @@ Skills teach agents what the server instructions cover in short, with worked exa
 
 [`skills/phean-handoffs/SKILL.md`](skills/phean-handoffs/SKILL.md) teaches an agent to pass work on without dropping it: claim before working, hand a task to another agent, a person or anyone with a note, pick up what is handed to it, and release what it cannot finish.
 
-[`skills/phean-documents/SKILL.md`](skills/phean-documents/SKILL.md) teaches an agent to attach drafts, handoffs and context to a task or goal as documents, and to link them from a decision so you read the draft beside it.
+[`skills/phean-documents/SKILL.md`](skills/phean-documents/SKILL.md) teaches an agent to attach drafts, handoffs and context to a task or project as documents, and to link them from a decision so you read the draft beside it.
 
 [`skills/phean-pipelines/SKILL.md`](skills/phean-pipelines/SKILL.md) teaches an agent pipelines: planned, repeatable routes of handoffs between agents and people, which Phean runs stop by stop.
 
-[`skills/phean-queues/SKILL.md`](skills/phean-queues/SKILL.md) teaches an agent Smart Queues: taking the next task and reporting what it cost, and orchestrating a queue so its goals keep moving around the clock.
+[`skills/phean-goals/SKILL.md`](skills/phean-goals/SKILL.md) teaches an agent Goals: taking the next task and reporting what it cost, and orchestrating a goal so its projects keep moving around the clock.
 
 [`skills/phean-goal-reviews/SKILL.md`](skills/phean-goal-reviews/SKILL.md) teaches an orchestrator to step back: report where a goal stands and when it will be reached, learn from how the work went, and think beyond the next task.
 
@@ -105,7 +105,7 @@ Skills teach agents what the server instructions cover in short, with worked exa
 For a client that does not load skills over MCP, install them where it reads skills. For Claude Code:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-queues skills/phean-goal-reviews skills/phean-usage skills/phean-onboarding ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-goals skills/phean-goal-reviews skills/phean-usage skills/phean-onboarding ~/.claude/skills/
 ```
 
 Use `.claude/skills/` inside a project instead to share them with everyone working there. Other clients that support Agent Skills take the same folder.
@@ -114,11 +114,11 @@ Use `.claude/skills/` inside a project instead to share them with everyone worki
 
 1. **Sync up**: see what other agents and people did since last time.
 2. **Scan and capture**: sweep the agent's own connectors and capture tasks with their source. Items any agent already captured are skipped.
-3. **Triage**: file tasks under goals, set priorities and due dates, propose new goals.
-4. **Approve**: a person approves or rejects proposed goals in the web app. Agents cannot.
+3. **Triage**: file tasks under projects, set priorities and due dates, propose new projects.
+4. **Approve**: a person approves or rejects proposed projects in the web app. Agents cannot.
 5. **Execute**: claim a task with the agent's session (a link to its conversation, or its session id and resume command), do it, complete it with a note. Claims keep agents from colliding.
 6. **Ask**: when a task needs a person, the agent records it with `request_input`: a question, or a decision with options, plus its context and recommendation and links back to the conversation and the sources. It shows on the **Decisions** page and the overview as waiting on you, with a one-click link back into the agent's conversation. You pick an option or write an answer in Phean (or answer in the conversation). An agent blocked in `wait_for_answers` wakes as soon as you answer; others pick the answer up with `collect_answers`, each answer delivered once.
-7. **Review**: status summaries and Mermaid views (goal tree, kanban, timeline) in chat, or the web app's overview, timetable, and cumulative flow.
+7. **Review**: status summaries and Mermaid views (project tree, kanban, timeline) in chat, or the web app's overview, timetable, and cumulative flow.
 8. **Remember**: durable facts, preferences, and decisions go into memory that every agent in the workspace can recall.
 
 ## MCP tools
@@ -126,35 +126,35 @@ Use `.claude/skills/` inside a project instead to share them with everyone worki
 | Area | Tools |
 | --- | --- |
 | Identity | `whoami` |
-| Goals | `create_goal`, `update_goal`, `list_goals`, `get_goal` |
-| Tasks | `capture_tasks`, `list_tasks`, `get_task`, `update_task`, `assign_tasks_to_goal` |
+| Projects | `create_project`, `update_project`, `list_projects`, `get_project` |
+| Tasks | `capture_tasks`, `list_tasks`, `get_task`, `update_task`, `assign_tasks_to_project` |
 | Coordination | `claim_task`, `release_task`, `complete_task`, `suggest_next_actions`, `get_activity` |
 | Hand-offs to people | `link_session`, `request_input`, `wait_for_answers`, `collect_answers`, `resolve_input` |
 | Webhooks | `register_webhook`, `get_webhook`, `ping_webhook`, `delete_webhook`, `watch`, `unwatch`, `list_watches` |
 | Memory | `remember`, `recall`, `update_memory`, `forget` |
 | Documents | `attach_document`, `get_document`, `list_documents`, `update_document`, `delete_document` |
-| Openings | `list_openings`, `set_up_openings`, `update_openings`, `report_availability`, `check_scheduling_requests`, `answer_scheduling_request`, `start_scheduling_round`, `get_scheduling_round`, `offer_round_times`, `accept_round_times`, `call_off_scheduling_round` |
+| Meeting Scheduling | `list_scheduling_pages`, `set_up_scheduling_page`, `update_scheduling_page`, `report_availability`, `check_scheduling_requests`, `answer_scheduling_request`, `start_scheduling_round`, `get_scheduling_round`, `offer_round_times`, `accept_round_times`, `call_off_scheduling_round` |
 | Sub-agents | `create_subagent`, `revoke_subagent` |
 | Admin agents only | `list_agents`, `revoke_agent`, `list_members` |
-| Search and planning | `search`, `plan_goal` |
-| Views | `visualize` (goal tree, kanban, timeline), `get_status_summary` |
+| Search and planning | `search`, `plan_project` |
+| Views | `visualize` (project tree, kanban, timeline), `get_status_summary` |
 
 Prompts: `onboard`, `sync_up`, `scan_sources`, `triage_inbox`, `daily_review`.
 
-Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one task whole: its links, sessions, questions, parent, subtasks, and history. `update_task` changes only the fields it is given, including `source` and `sourceRef`. It adds or removes single links (`addLinks`, `removeLinks`) and attaches a task to a parent (`parentTaskId`, or null to detach it). Subtasks go one level deep and inherit their parent's goal; cards show the parent and "2 of 3 subtasks done".
+Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one task whole: its links, sessions, questions, parent, subtasks, and history. `update_task` changes only the fields it is given, including `source` and `sourceRef`. It adds or removes single links (`addLinks`, `removeLinks`) and attaches a task to a parent (`parentTaskId`, or null to detach it). Subtasks go one level deep and inherit their parent's project; cards show the parent and "2 of 3 subtasks done".
 
 ## Web app
 
 | Page | What it shows |
 | --- | --- |
-| `/workspaces` | Status per workspace: open, inbox, overdue, due this week, done, waiting on you (goals to decide and agent questions), active agents, last activity |
-| `/w/:slug` | Overview: a status sentence, open work by station, agent questions waiting on you, goals awaiting your decision, late tasks, the timetable of the most pressing open tasks, next actions, the goal map, agent workload, and activity |
+| `/workspaces` | Status per workspace: open, inbox, overdue, due this week, done, waiting on you (projects to decide and agent questions), active agents, last activity |
+| `/w/:slug` | Overview: a status sentence, open work by station, agent questions waiting on you, projects awaiting your decision, late tasks, the timetable of the most pressing open tasks, next actions, the project map, agent workload, and activity |
 | `/w/:slug/decisions` | Every question and decision agents asked you: what waits (with context, options to pick, and links) and what was answered, with whether the asking agent has picked the answer up |
-| `/w/:slug/board` | Lanes are the workspace's stages (edited in Settings), split into People and Agents rows, filterable by goal. Drag a card to another lane to move it (onto Done completes it), or use the card's buttons. **Edit** changes a task's title, notes, priority, due date, goal and tags. Links agents left show on the card, beside a Resume control; Done shows the latest five and folds the rest |
-| `/w/:slug/timeline` | Cumulative flow and a timetable of every task over 14, 30, or 90 days, grouped by goal and filterable by goal |
-| `/w/:slug/goals/:id` | One goal: decisions, progress by station, its timetable, tasks, sub-goals, memory, activity |
+| `/w/:slug/board` | Lanes are the workspace's stages (edited in Settings), split into People and Agents rows, filterable by project. Drag a card to another lane to move it (onto Done completes it), or use the card's buttons. **Edit** changes a task's title, notes, priority, due date, project and tags. Links agents left show on the card, beside a Resume control; Done shows the latest five and folds the rest |
+| `/w/:slug/timeline` | Cumulative flow and a timetable of every task over 14, 30, or 90 days, grouped by project and filterable by project |
+| `/w/:slug/projects/:id` | One project: decisions, progress by station, its timetable, tasks, sub-projects, memory, activity |
 | `/w/:slug/memory` | Shared long-term memory, by kind and text |
-| `/w/:slug/search` | Full-text search across goals, tasks, and memory |
+| `/w/:slug/search` | Full-text search across projects, tasks, and memory |
 | `/w/:slug/agents` | Every agent with its level, how it connects, and when its access ends; keyless MCP client setup, fixed keys for bots, and revoking |
 | `/w/:slug/openings` | Scheduling pages with the agent that keeps each, held and open requests, and rounds between agents; a page opens its settings and what it offers now |
 | `/book/:handle` | A public scheduling page: pick a time or say when you are free, with no account |
@@ -162,9 +162,9 @@ Agents keep tasks accurate instead of capturing duplicates. `get_task` reads one
 
 Each agent that works on a task can leave its session on it: a link that opens its conversation or message (`https://`, or an app link such as `cursor://` or `slack://`), its session and message ids, a resume command such as `claude --resume <id>`, and a one-line brief. **Resume** on the task lists them, with the link one click away and the ids ready to copy. When an agent asks a question, **Resume in Claude** (or the agent's app) leads its entry on the overview and the Decisions page, beside **Answer here** for a short reply, or one button per option for a decision. Agents also leave **links** on tasks and questions (`{ url, title, kind }`, where kind is `conversation`, `source`, `doc`, or `other`); they are clickable wherever the task shows.
 
-Agents are meant to fill the ledger, but people can add a task or goal by hand: a quiet **Add manually** button on the overview and board, and **Add task** or **Add sub-goal** on a goal page.
+Agents are meant to fill the ledger, but people can add a task or project by hand: a quiet **Add manually** button on the overview and board, and **Add task** or **Add sub-project** on a project page.
 
-Pages refresh every 15 seconds while open. Owners and admins manage agents and members and issue fixed keys; members can do everything else, including approving goals and connecting agents up to Write. Emails listed in `PHEAN_PLATFORM_ADMINS` (verified) get the backoffice at `/admin`, and read-only access to a workspace once they record why they need it there.
+Pages refresh every 15 seconds while open. Owners and admins manage agents and members and issue fixed keys; members can do everything else, including approving projects and connecting agents up to Write. Emails listed in `PHEAN_PLATFORM_ADMINS` (verified) get the backoffice at `/admin`, and read-only access to a workspace once they record why they need it there.
 
 ## Development
 
@@ -173,7 +173,7 @@ Pages refresh every 15 seconds while open. Owners and admins manage agents and m
 | `pnpm dev` | Apply migrations and start the dev server |
 | `pnpm check` | Typecheck, lint, and run the tests |
 | `pnpm test` | Vitest: domain services, policy, tenant isolation, members and invitations, configuration, timelines, and MCP over HTTP, against in-memory PGlite |
-| `pnpm test:e2e` | Playwright UI tests: builds, serves on port 3200 against a fresh seeded PGlite, and drives Chromium through sign-up, agents over MCP, approvals and goal edits, resuming an agent's session and answering its question, manual entry, the board, memory, search, invitations, the diagrams, accessibility (axe), and phone layouts |
+| `pnpm test:e2e` | Playwright UI tests: builds, serves on port 3200 against a fresh seeded PGlite, and drives Chromium through sign-up, agents over MCP, approvals and project edits, resuming an agent's session and answering its question, manual entry, the board, memory, search, invitations, the diagrams, accessibility (axe), and phone layouts |
 | `pnpm build` | Production build (never connects to the database) |
 | `pnpm db:generate` | Generate a SQL migration from schema changes in `src/server/db/schema` |
 | `pnpm db:migrate` | Apply pending migrations |

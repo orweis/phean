@@ -32,7 +32,7 @@ export default async function MembersPage({ params }: PageProps<"/w/[slug]/membe
 
   return (
     <>
-      <PageHeader title="Members" description="People who can see this workspace, decide on goals, and manage its agents." />
+      <PageHeader title="Members" description="People who can see this workspace, decide on projects, and manage its agents." />
 
       {/* The team first; inviting someone is a panel in its header, not a form across the page. */}
       <div className="max-w-4xl space-y-6">
@@ -43,7 +43,7 @@ export default async function MembersPage({ params }: PageProps<"/w/[slug]/membe
             action={
               canManage && (
                 <Popover variant="ghost" icon={<UserPlus aria-hidden />} label="Invite" title="Invite someone" className="sm:w-96">
-                  <p className="mb-3 text-xs text-muted">Admins can manage members and agent tokens. Members can do everything else, including approving goals.</p>
+                  <p className="mb-3 text-xs text-muted">Admins can manage members and agent tokens. Members can do everything else, including approving projects.</p>
                   <InviteMemberForm slug={slug} origin={origin} />
                 </Popover>
               )
