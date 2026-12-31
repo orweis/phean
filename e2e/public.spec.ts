@@ -103,6 +103,13 @@ test("answering the hero's question closes it, and the next one comes up", async
   await expect(ask.getByRole("button", { name: "Refund it" })).toBeVisible({ timeout: 15_000 });
 });
 
+test("left alone, the hero goes with what the agent recommends, without saying it aloud", async ({ page }) => {
+  await page.goto("/");
+  const reply = page.locator(".hero-reply");
+  await expect(reply).toHaveText("Release agent: Shipping it now.", { timeout: 20_000 });
+  await expect(reply).toHaveAttribute("aria-hidden", "true");
+});
+
 test("with reduced motion the hero's next question is simply there", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

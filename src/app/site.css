@@ -780,7 +780,7 @@
       background-position: 88.889% 0;
     }
 
-    [data-job] > & {
+    [data-works] > & {
       background-position: 100% 0;
     }
 
@@ -819,7 +819,7 @@
         animation: var(--breathe), var(--sway);
       }
 
-      [data-job] > & {
+      [data-works] > & {
         --sway: hero-nod 1.2s calc(var(--x) * -0.7s) ease-in-out infinite
           alternate;
 
@@ -842,7 +842,7 @@
           hero-cheer 1.7s var(--go) step-end;
       }
 
-      .hero-works[data-closing] [data-job] > & {
+      .hero-works[data-closing] [data-works] > & {
         animation:
           var(--breathe),
           var(--sway),
@@ -1425,9 +1425,96 @@
       background-image: url("/marketing/hero-sheet.webp");
     }
 
+    /* Its back to us: the keys are the agent's, and so their hands are behind it. */
     &[data-thing="typewriter"] {
-      aspect-ratio: 1.376;
+      z-index: 1;
+      aspect-ratio: 1.604;
       background-image: url("/marketing/hero-typewriter.webp");
+    }
+
+    &[data-thing="bag"] {
+      z-index: 1;
+      aspect-ratio: 0.776;
+      background-image: url("/marketing/hero-bag.webp");
+    }
+
+    &[data-thing="xylophone"] {
+      aspect-ratio: 1.887;
+      background-image: url("/marketing/hero-xylophone.webp");
+
+      --note: url("/marketing/hero-note.webp");
+
+      @variant dark {
+        --note: url("/marketing/hero-note-night.webp");
+        --lit: brightness(1.45);
+      }
+    }
+
+    /* What changes as they work on it. */
+    &::before {
+      position: absolute;
+      inset: 0;
+    }
+
+    &[data-thing="apple"] {
+      aspect-ratio: 0.943;
+
+      &::before {
+        content: "";
+        background: url("/marketing/hero-apple.webp") 0 0 / 100% 100%;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: hero-next-apple 2.6s var(--late) step-end infinite;
+        }
+      }
+    }
+
+    &[data-thing="abacus"] {
+      z-index: 1;
+      aspect-ratio: 0.909;
+
+      &::before {
+        content: "";
+        background: url("/marketing/hero-abacus.webp") 0 0 / 200% 100%;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: hero-beads 2.4s var(--late) step-end infinite;
+        }
+      }
+    }
+
+    &[data-thing="canvas"] {
+      aspect-ratio: 1.802;
+
+      &::before {
+        content: "";
+        background: url("/marketing/hero-canvas.webp") 50% 0 / 300% 100%;
+
+        @media (prefers-reduced-motion: no-preference) {
+          animation: hero-picture 7.2s var(--late) step-end infinite;
+        }
+      }
+    }
+
+    /* The notes it gives off. */
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-thing="xylophone"]::before,
+      &[data-thing="xylophone"]::after {
+        content: "";
+        position: absolute;
+        inset: -2% auto auto 73%;
+        width: 15%;
+        aspect-ratio: 0.86;
+        background: var(--note) 0 0 / 100% 100%;
+        filter: var(--lit, none);
+        opacity: 0;
+        animation: hero-note 2.4s var(--late) linear infinite;
+      }
+
+      &[data-thing="xylophone"]::after {
+        left: 91%;
+        animation-delay: calc(var(--late) - 1.2s);
+      }
     }
 
     /* The mark a stamp leaves on it. */
@@ -1486,7 +1573,7 @@
     }
 
     /* Over the stone too, so only the near one. */
-    .hero-hands [data-job] > &::before {
+    .hero-hands [data-works] > &::before {
       content: none;
     }
 
@@ -1500,11 +1587,6 @@
       @media (prefers-reduced-motion: no-preference) {
         [data-seat] & {
           animation: hero-take-up var(--hold) var(--pick);
-        }
-
-        /* Of two piles, the second goes on top of the first. */
-        & + .hero-thing {
-          --lift: 0.085;
         }
 
         /* What lies on the belt stays there while its agent jumps. */
@@ -1553,7 +1635,7 @@
 
     position: absolute;
     inset: 0;
-    background: var(--work) 25% 0 / 500% 100% no-repeat;
+    background: var(--work) 14.286% 0 / 800% 100% no-repeat;
     transform-origin: 42.4% 38.2%;
 
     @variant dark {
@@ -1570,34 +1652,122 @@
     --late: calc(var(--x) * -0.77s);
   }
 
-  [data-job="write"] .hero-arm[data-arm="near"] {
-    background-position: 50% 0;
+  /* Changing jobs: the old work goes down behind the belt, hands with it, and the new comes up. */
+  .hero-arms[data-shift],
+  .hero-thing[data-shift] {
+    --late: 0s;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-works .hero-arms[data-shift="stow"] .hero-arm {
+      animation: hero-reach-down 0.42s ease-in both;
+    }
+
+    .hero-works .hero-arms[data-shift="fetch"] .hero-arm {
+      animation: hero-reach-up 0.5s var(--ease-out) both;
+    }
+
+    /* At rest nothing has a part to play on the belt, so what is new there keeps still. */
+    .hero-works[data-rest] .hero-agent-body > .hero-thing {
+      animation: none;
+    }
+
+    .hero-works:not([data-closing])
+      .hero-agent-body[data-held]
+      > .hero-thing[data-shift="stow"] {
+      animation: hero-stash 0.42s both;
+    }
+
+    .hero-works:not([data-closing])
+      .hero-agent-body[data-held]
+      > .hero-thing[data-shift="fetch"] {
+      animation: hero-unstash 0.5s both;
+    }
+  }
+
+  @keyframes hero-reach-down {
+    from {
+      rotate: var(--from, 0deg);
+    }
+
+    to {
+      rotate: 12deg;
+    }
+  }
+
+  @keyframes hero-reach-up {
+    from {
+      rotate: 12deg;
+    }
+  }
+
+  .hero-arms[data-job="write"] .hero-arm[data-arm="near"] {
+    background-position: 28.571% 0;
     rotate: -14deg;
   }
 
-  [data-job="type"] .hero-arm[data-arm="near"] {
-    rotate: -14deg;
+  .hero-arms[data-job="type"] .hero-arm {
+    rotate: -6deg;
+
+    &[data-arm="near"] {
+      rotate: -32deg;
+    }
   }
 
-  [data-job="stamp"] .hero-arm {
+  .hero-arms[data-job="stamp"] .hero-arm {
     rotate: 2deg;
 
     &[data-arm="near"] {
-      background-position: 75% 0;
+      background-position: 42.857% 0;
       rotate: -38deg;
     }
   }
 
-  [data-job="sort"] .hero-arm[data-arm="far"] {
+  .hero-arms[data-job="sort"] .hero-arm[data-arm="far"] {
     rotate: -6deg;
   }
 
+  .hero-arms[data-job="shop"] .hero-arm {
+    rotate: -14deg;
+
+    &[data-arm="near"] {
+      background-position: 71.429% 0;
+      rotate: 4deg;
+    }
+  }
+
+  .hero-arms[data-job="books"] .hero-arm {
+    rotate: -14deg;
+
+    &[data-arm="near"] {
+      z-index: 2;
+    }
+  }
+
+  .hero-arms[data-job="paint"] .hero-arm {
+    rotate: -2deg;
+
+    &[data-arm="near"] {
+      background-position: 85.714% 0;
+      rotate: -14deg;
+    }
+  }
+
+  .hero-arms[data-job="music"] .hero-arm {
+    rotate: -4deg;
+
+    &[data-arm="near"] {
+      background-position: 100% 0;
+      rotate: -14deg;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    [data-job="write"] .hero-arm[data-arm="near"] {
+    .hero-arms[data-job="write"] .hero-arm[data-arm="near"] {
       animation: hero-write 2.4s var(--late) linear infinite;
     }
 
-    [data-job="type"] .hero-arm {
+    .hero-arms[data-job="type"] .hero-arm {
       animation: hero-type-far 1.6s var(--late) ease-in-out infinite;
 
       &[data-arm="near"] {
@@ -1605,17 +1775,39 @@
       }
     }
 
-    [data-job="stamp"] .hero-arm[data-arm="near"] {
+    .hero-arms[data-job="stamp"] .hero-arm[data-arm="near"] {
       animation: hero-stamp 1.8s var(--late) ease-in-out infinite;
     }
 
-    [data-job="sort"] .hero-arm {
+    .hero-arms[data-job="sort"] .hero-arm {
       animation: hero-pat 2s var(--late) ease-in-out infinite;
 
       &[data-arm="near"] {
         animation:
           hero-sort 2s var(--late) ease-in-out infinite,
           hero-letter 2s var(--late) step-end infinite;
+      }
+    }
+
+    .hero-arms[data-job="shop"] .hero-arm[data-arm="near"] {
+      animation:
+        hero-shop 2.6s var(--late) ease-in-out infinite,
+        hero-shop-hand 2.6s var(--late) step-end infinite;
+    }
+
+    .hero-arms[data-job="books"] .hero-arm[data-arm="near"] {
+      animation: hero-count 2.4s var(--late) ease-in-out infinite;
+    }
+
+    .hero-arms[data-job="paint"] .hero-arm[data-arm="near"] {
+      animation: hero-paint 2.4s var(--late) ease-in-out infinite;
+    }
+
+    .hero-arms[data-job="music"] .hero-arm {
+      animation: hero-play-far 1.2s var(--late) ease-in-out infinite;
+
+      &[data-arm="near"] {
+        animation: hero-play 2.4s var(--late) ease-in-out infinite;
       }
     }
   }
@@ -1744,12 +1936,12 @@
     25%,
     50%,
     100% {
-      rotate: -11deg;
+      rotate: -24deg;
     }
 
     12%,
     37% {
-      rotate: -20deg;
+      rotate: -41deg;
     }
   }
 
@@ -1758,12 +1950,12 @@
     50%,
     75%,
     100% {
-      rotate: 1deg;
+      rotate: 2deg;
     }
 
     62%,
     87% {
-      rotate: -8deg;
+      rotate: -15deg;
     }
   }
 
@@ -1831,11 +2023,193 @@
     0%,
     55%,
     100% {
-      background-position: 25% 0;
+      background-position: 14.286% 0;
     }
 
     5% {
+      background-position: 57.143% 0;
+    }
+  }
+
+  /* An apple off the belt, over in an arc and into the bag. */
+  @keyframes hero-shop {
+    0%,
+    12% {
+      rotate: 4deg;
+      translate: 0 0;
+    }
+
+    30% {
+      rotate: -28deg;
+      translate: 0 -3%;
+    }
+
+    45% {
+      rotate: -56deg;
+      translate: 0 0;
+    }
+
+    55% {
+      rotate: -56deg;
+      translate: 0 3.25%;
+    }
+
+    66% {
+      rotate: -52deg;
+      translate: 0 -2%;
+    }
+
+    95%,
+    100% {
+      rotate: 4deg;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes hero-shop-hand {
+    0%,
+    58%,
+    100% {
+      background-position: 14.286% 0;
+    }
+
+    8% {
+      background-position: 71.429% 0;
+    }
+  }
+
+  @keyframes hero-next-apple {
+    0%,
+    75%,
+    100% {
+      opacity: 1;
+    }
+
+    8% {
+      opacity: 0;
+    }
+  }
+
+  /* Beads pushed along, and back. */
+  @keyframes hero-count {
+    0%,
+    85%,
+    100% {
+      rotate: -12deg;
+    }
+
+    35%,
+    50% {
+      rotate: -32deg;
+    }
+  }
+
+  @keyframes hero-beads {
+    0%,
+    70%,
+    100% {
+      background-position: 0 0;
+    }
+
+    20% {
       background-position: 100% 0;
+    }
+  }
+
+  @keyframes hero-paint {
+    0%,
+    100% {
+      rotate: -8deg;
+    }
+
+    17% {
+      rotate: -5deg;
+    }
+
+    33% {
+      rotate: -14deg;
+    }
+
+    50% {
+      rotate: -17deg;
+    }
+
+    67% {
+      rotate: -24deg;
+    }
+
+    83% {
+      rotate: -15deg;
+    }
+  }
+
+  /* The picture gets on: begun, half done, done, and a fresh one. */
+  @keyframes hero-picture {
+    0%,
+    100% {
+      background-position: 0 0;
+    }
+
+    33.333% {
+      background-position: 50% 0;
+    }
+
+    66.667% {
+      background-position: 100% 0;
+    }
+  }
+
+  @keyframes hero-play {
+    0%,
+    100% {
+      rotate: -6deg;
+      translate: 0 0;
+    }
+
+    25% {
+      rotate: -22deg;
+      translate: 0 0;
+    }
+
+    50% {
+      rotate: -14deg;
+      translate: 0 0;
+    }
+
+    75% {
+      rotate: -30deg;
+      translate: 0 0;
+    }
+
+    12%,
+    37%,
+    62%,
+    87% {
+      rotate: -18deg;
+      translate: 0 -3.25%;
+    }
+  }
+
+  @keyframes hero-play-far {
+    50% {
+      rotate: -7deg;
+    }
+  }
+
+  @keyframes hero-note {
+    0% {
+      opacity: 0;
+      transform: none;
+    }
+
+    20%,
+    60% {
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate(30%, -355%) rotate(14deg);
     }
   }
 
@@ -2620,6 +2994,37 @@
   }
 
   /* What it carries: the question, opening from the desk once it lands. */
+  /*
+   * The time left before the hero goes with what the agent recommends: a line that fills the foot of that
+   * button. It is also the clock (hero-stage.tsx), so whatever holds the line holds the answer.
+   */
+  .hero-soon {
+    display: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      display: block;
+      position: absolute;
+      inset: auto 0 0;
+      height: 3px;
+      background: currentColor;
+      opacity: 0.6;
+      transform-origin: 0 50%;
+      animation: hero-soon 5s calc(var(--land) + 0.9s) linear both;
+
+      [data-paused] &,
+      .hero-works[data-away] ~ .hero-ask &,
+      .hero-ask:is(:focus-visible, :has(:focus-visible)) & {
+        animation-play-state: paused;
+      }
+    }
+  }
+
+  @keyframes hero-soon {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   .hero-ask {
     position: relative;
     z-index: 1;

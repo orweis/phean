@@ -2,35 +2,26 @@ import type { CSSProperties } from "react";
 
 import { Art, type ArtId } from "@/components/marketing/art";
 
-import { JOBS, CREW_PHONE, CREW_WIDE, THINGS_PHONE, THINGS_WIDE, type Lying, type Standing } from "./hero-crew";
+import { CREW_PHONE, CREW_WIDE, THINGS_PHONE, THINGS_WIDE, type Lying, type Standing } from "./hero-crew";
+import { Work } from "./hero-work";
 
 const place = (x: number, y: number, size: number, at?: number) => ({ "--x": x, "--y": y, "--size": size, "--at": at }) as CSSProperties;
 
 /** The figures themselves, or their hands and what is in them: the same bodies in the same places, moving together, but over the belt. */
 function Figures({ crew, held = false, empty = false }: { crew: Standing[]; held?: boolean; empty?: boolean }) {
-  return crew.map(({ place: stands, x, y, height, at, job, main }, index) => (
+  return crew.map(({ place: stands, x, y, height, at, job, main, pitch }, index) => (
     <span
       key={index}
       className="hero-agent"
       data-place={stands}
-      data-job={job}
+      data-works={job && ""}
       data-seat={main && x}
       data-turned={!job && index % 3 === 0 && stands !== "foot" ? "" : undefined}
       data-calm={!main && index % 2 === 1 ? "" : undefined}
       style={place(x, y, height, at)}
     >
       <span className="hero-agent-body" data-held={held ? "" : undefined}>
-        {held && !empty && job && (
-          <>
-            {JOBS[job].map(({ thing, x, y, width }, index) => (
-              <span key={index} className="hero-thing" data-thing={thing} style={place(x, y, width)} />
-            ))}
-            <span className="hero-arms">
-              <span className="hero-arm" data-arm="far" />
-              <span className="hero-arm" data-arm="near" />
-            </span>
-          </>
-        )}
+        {held && !empty && job && <Work job={job} main={main} pitch={pitch} />}
       </span>
     </span>
   ));

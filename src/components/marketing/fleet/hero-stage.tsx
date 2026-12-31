@@ -6,11 +6,15 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Button } from "@/components/ui/button";
 
 import { FIRST, LINE, turnStyle, type Turn } from "./hero-turn";
+import { changeJobs } from "./hero-work";
 import { HERO_CALLS } from "./story";
 import { teleport } from "./teleport";
 
 /** The stone gone, the cheer down the line and what the agent says back, then the next one (`hero-*` in site.css). */
 const SEEN_OFF = 3000;
+
+/** Now and then someone at the belts takes up another job. */
+const CHANGE = 1800;
 
 const cutNow = () => (matchMedia("(min-width: 48rem)").matches ? "wide" : "phone");
 
@@ -33,18 +37,21 @@ function pick(works: HTMLElement, last: Turn): Turn {
 /**
  * The hero at work. An agent brings a glowing stone to the belt, the belt runs it up to the desk, and it opens
  * there as a question. Answering closes it: the stone comes apart into light, the line cheers, the one who
- * asked says what happens now, and someone else brings the next. It waits for the visitor each time. The server
- * sends it finished: the first question open at the desk. With reduced motion the next question is simply there.
+ * asked says what happens now, and someone else brings the next. Left alone for five seconds, it goes with what
+ * the agent recommends (`.hero-soon`), and so plays on. The server sends it finished: the first question open at the desk. With reduced motion the next question is simply there.
  */
 export function HeroStage({ children, ember, sender }: { children: ReactNode; ember: ReactNode; sender: ReactNode }) {
   const [round, setRound] = useState(0);
   const [turn, setTurn] = useState<Turn>(FIRST);
   const [reply, setReply] = useState<{ agent: string; label: string; text: string }>();
+  const [aloud, setAloud] = useState(true);
+  const [rest, setRest] = useState(false);
   const [following, setFollowing] = useState<Turn>();
   const works = useRef<HTMLDivElement>(null);
   const stone = useRef<HTMLSpanElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const held = useRef(false);
+  const soon = useRef<HTMLSpanElement>(null);
   const stop = useRef<() => void>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const call = HERO_CALLS[round % HERO_CALLS.length]!;
@@ -66,6 +73,15 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
     observer.observe(hero);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (closing || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const beat = setInterval(() => {
+      if (document.hidden || works.current?.hasAttribute("data-away") || document.documentElement.hasAttribute("data-paused")) return;
+      changeJobs(rest);
+    }, CHANGE);
+    return () => clearInterval(beat);
+  }, [closing, rest]);
 
   // The crew is the server's, so whoever has the turn is marked rather than drawn again.
   useLayoutEffect(() => {
@@ -89,9 +105,16 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
     setRound((current) => current + 1);
   }
 
-  function answer(label: string, text: string) {
+  /** Whoever is about to answer gets the whole five seconds again. */
+  function stay() {
+    for (const animation of soon.current?.getAnimations() ?? []) if (rest) animation.currentTime = animation.effect?.getTiming().delay ?? 0;
+  }
+
+  function answer(label: string, text: string, byHand = true) {
     if (closing || !works.current) return;
-    held.current = true;
+    held.current = byHand;
+    setAloud(byHand);
+    setRest(false);
     setReply({ agent: call.agent, label, text });
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return next(FIRST);
     const who = pick(works.current, turn);
@@ -106,7 +129,7 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
   const style = { ...turnStyle(turn, "wide"), ...turnStyle(turn, "phone") };
   return (
     <>
-      <div ref={works} className="hero-turn hero-works" style={style} data-by={turn.by} data-next={following?.by} data-closing={closing ? "" : undefined}>
+      <div ref={works} className="hero-turn hero-works" style={style} data-by={turn.by} data-next={following?.by} data-closing={closing ? "" : undefined} data-rest={rest ? "" : undefined}>
         {children}
         <span className="hero-stone-room" aria-hidden>
           <span ref={stone} key={round} className="hero-stone">
@@ -118,7 +141,8 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
           {closing && <span className="hero-arrived" />}
         </span>
         {sender}
-        <p role="status" className="hero-reply" data-said={reply ? "" : undefined}>
+        {/* Read out only to someone who answered. */}
+        <p role={aloud ? "status" : undefined} aria-hidden={!aloud || undefined} className="hero-reply" data-said={reply ? "" : undefined}>
           {reply && (
             <>
               <span className="sr-only">{reply.agent}: </span>
@@ -138,6 +162,7 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
         data-by={turn.by}
         data-closing={closing ? "" : undefined}
         inert={closing}
+        onPointerMove={stay}
       >
         <p className="flex items-center gap-2 text-sm text-ink-2 max-md:text-xs">
           <span aria-hidden className="-my-0.5 size-5 shrink-0">
@@ -163,6 +188,7 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
               data-cta-location="hero"
             >
               {label}
+              {index === 0 && <span ref={soon} aria-hidden className="hero-soon" onAnimationStart={() => setRest(true)} onAnimationEnd={() => answer(label, text, false)} />}
             </Button>
           ))}
         </div>
@@ -173,7 +199,7 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
           <Check className="size-4 shrink-0 text-arrive-ink" />
           <span className="grid justify-items-start *:[grid-area:1/1]">
             <span className="hero-taken">
-              <b className="font-semibold">{reply.label}.</b> {reply.agent} has your answer.
+              <b className="font-semibold">{reply.label}.</b> {reply.agent} has {aloud ? "your" : "its"} answer.
             </span>
             <span className="hero-told md:hidden">
               <b className="font-semibold">{reply.agent}:</b> {reply.text}
