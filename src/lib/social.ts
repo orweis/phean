@@ -34,11 +34,11 @@ export function socialImage(card: SocialCard, alt: string): SocialImage {
   return { url: socialCardPath(card), ...SOCIAL_IMAGE_SIZE, alt, type: "image/jpeg" };
 }
 
-/** The site's own card: the crew pushing the boulder up the hill, under the headline. */
+/** The site's own card: the homepage's hero by night, under its headline (`pnpm social home`). */
 export const BRAND_IMAGE: SocialImage = {
-  url: "/marketing/og-card-1200x630.jpg",
+  url: "/marketing/og-home-1200x630.jpg",
   ...SOCIAL_IMAGE_SIZE,
-  alt: "Phean: AI agents do the tasks. You make the calls. Three lavender agents roll a glowing ember boulder up a violet hill.",
+  alt: "Phean: Run a fleet of agents from one desk. Lavender agents work along a conveyor belt up a violet hill, to one person at a desk with a glowing stone.",
   type: "image/jpeg",
 };
 

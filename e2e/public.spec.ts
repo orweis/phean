@@ -59,7 +59,7 @@ test("the landing page's illustrations load at their size, with words for the on
   // The closing band's hills are decoration behind the words.
   await expect(page.locator('img[data-art="cta-band"]')).toHaveAttribute("alt", "");
   // Shared links show the social card.
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/marketing\/og-card-1200x630\.jpg$/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/marketing\/og-home-1200x630\.jpg$/);
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
 });
 
