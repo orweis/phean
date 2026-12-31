@@ -1,0 +1,297 @@
+diff --git a/src/app/site.css b/src/app/site.css
+index 2c73d6c..99a1ee9 100644
+--- a/src/app/site.css
++++ b/src/app/site.css
+@@ -2448,7 +2448,8 @@
+     }
+   }
+ 
+-  .hero-stone {
++  .hero-stone,
++  .hero-stone-shade {
+     /* The hands at the foot, the line's two ends, the top of the hop, and the desk: measured on each picture. */
+     --stone: 4.4cqw;
+     --hold-x: 9.43cqw;
+@@ -2459,21 +2460,14 @@
+     --rest: 86cqw 27.15cqw;
+     --near: 1;
+     --far: 0.86;
++    /* How the belt and the desk lie under it. */
++    --belt-lies: -13deg;
++    --desk-lies: 1deg;
+     /* Where the one who brings it stands, holds it up, and puts it down. */
+     --low: var(--low-wide);
+     --over: var(--over-wide);
+     --set: var(--set-wide, var(--foot));
+ 
+-    position: absolute;
+-    left: 0;
+-    top: 0;
+-    width: var(--stone);
+-    height: var(--stone);
+-    margin: calc(var(--stone) * -0.97) 0 0 calc(var(--stone) * -0.5);
+-    translate: var(--rest);
+-    scale: var(--far);
+-    transform-origin: 50% 97%;
+-
+     @media (width < 48rem) {
+       --stone: 9.4cqw;
+       --hold-x: 19.6cqw;
+@@ -2484,12 +2478,26 @@
+       --rest: 78.6cqw 46.9cqw;
+       --near: 1.25;
+       --far: 0.7;
++      --belt-lies: 2deg;
++      --desk-lies: 1deg;
+       --low: var(--low-phone);
+       --over: var(--over-phone);
+       --set: var(--set-phone, var(--foot));
+     }
+ 
+     --size-here: calc(var(--near) + (var(--far) - var(--near)) * var(--by));
++  }
++
++  .hero-stone {
++    position: absolute;
++    left: 0;
++    top: 0;
++    width: var(--stone);
++    height: var(--stone);
++    margin: calc(var(--stone) * -0.97) 0 0 calc(var(--stone) * -0.5);
++    translate: var(--rest);
++    scale: var(--far);
++    transform-origin: 50% 97%;
+ 
+     & .art {
+       position: relative;
+@@ -2497,8 +2505,6 @@
+       height: auto;
+     }
+ 
+-    /* Its light on whatever it lies on, and the dark right under it. */
+-    &::before,
+     &::after,
+     & .hero-stone-glow {
+       content: "";
+@@ -2517,22 +2523,6 @@
+       );
+     }
+ 
+-    &::before {
+-      left: -30%;
+-      bottom: -14%;
+-      width: 172%;
+-      height: 34%;
+-      rotate: -12deg;
+-      background:
+-        radial-gradient(
+-          35% 40% at 49% 50%,
+-          oklch(17% 0.1 295),
+-          oklch(20% 0.1 295 / 0.65) 50%,
+-          transparent
+-        ),
+-        radial-gradient(closest-side, oklch(80% 0.17 62 / 0.9), transparent);
+-    }
+-
+     /* The light on it stays where the light is, however it turns. */
+     &::after {
+       inset: 0.5%;
+@@ -2557,10 +2547,6 @@
+           hero-ride var(--trip) var(--lead) linear forwards,
+           hero-hop 0.4s calc(var(--lead) + var(--trip)) forwards;
+ 
+-        &::before {
+-          animation: hero-ground var(--lead) both;
+-        }
+-
+         [data-by="line"] & .hero-stone-glow {
+           animation: hero-kindle calc(var(--lead) * 0.56) both;
+         }
+@@ -2580,11 +2566,6 @@
+ 
+     /* Answered: it comes apart where it lies (teleport.ts). What is drawn is the dust; the stone itself is gone. */
+     [data-closing] & {
+-      &::before {
+-        opacity: 0;
+-        transition: opacity 1.1s 0.5s;
+-      }
+-
+       & .hero-stone-glow {
+         animation: hero-flare 1.3s both;
+       }
+@@ -2601,6 +2582,49 @@
+     }
+   }
+ 
++  /*
++   * Its light on whatever is under it, and the dark where it touches. It lies on the belt or the desk, not on the
++   * stone: held up, it is wide and faint on the spot the stone will come down to.
++   */
++  .hero-stone-shade {
++    position: absolute;
++    left: 0;
++    top: 0;
++    width: calc(var(--stone) * 1.7);
++    height: calc(var(--stone) * 0.36);
++    margin: calc(var(--stone) * -0.15) 0 0 calc(var(--stone) * -0.85);
++    border-radius: 50%;
++    background:
++      radial-gradient(
++        32% 38% at 50% 50%,
++        oklch(17% 0.1 295),
++        oklch(20% 0.1 295 / 0.65) 50%,
++        transparent
++      ),
++      radial-gradient(closest-side, oklch(80% 0.17 62 / 0.9), transparent);
++    translate: var(--rest);
++    rotate: var(--desk-lies);
++    scale: var(--far);
++
++    @media (prefers-reduced-motion: no-preference) {
++      .hero-works:not([data-closing]) & {
++        animation:
++          hero-shade-down var(--lead) both,
++          hero-shade-ride var(--trip) var(--lead) linear forwards,
++          hero-shade-hop 0.4s calc(var(--lead) + var(--trip)) forwards;
++      }
++
++      .hero-works[data-by="line"]:not([data-closing]) & {
++        animation-name: hero-shade-under, hero-shade-ride, hero-shade-hop;
++      }
++    }
++
++    /* Answered: it goes with the stone. */
++    [data-closing] & {
++      animation: hero-shade-gone 1.5s both;
++    }
++  }
++
+   /* The answer, on its way down the belt to the one who asked. */
+   .hero-spark {
+     --off: 86cqw 25.6cqw;
+@@ -2886,15 +2910,110 @@
+     }
+   }
+ 
+-  /* It has no shadow under it until it is on the belt. */
+-  @keyframes hero-ground {
++  /* Carried up from the side: it has no shadow on the belt until it is over it. */
++  @keyframes hero-shade-down {
++    0%,
++    88% {
++      opacity: 0;
++      scale: calc(var(--near) * 1.3);
++    }
++
++    0%,
++    100% {
++      translate: var(--foot);
++      rotate: var(--belt-lies);
++    }
++
++    100% {
++      opacity: 1;
++      scale: var(--near);
++    }
++  }
++
++  /* Held up over the belt: wide and faint under it, and dark as it comes down. */
++  @keyframes hero-shade-under {
+     0%,
+-    95% {
++    34% {
+       opacity: 0;
++      scale: calc(var(--size-here) * 1.45);
+     }
+ 
++    52%,
++    68% {
++      opacity: 0.34;
++      scale: calc(var(--size-here) * 1.35);
++      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
++    }
++
++    90%,
+     100% {
+       opacity: 1;
++      scale: var(--size-here);
++    }
++
++    0%,
++    100% {
++      translate: var(--set);
++      rotate: var(--belt-lies);
++    }
++  }
++
++  @keyframes hero-shade-gone {
++    0%,
++    30% {
++      opacity: 1;
++    }
++
++    100% {
++      opacity: 0;
++    }
++  }
++
++  @keyframes hero-shade-ride {
++    from {
++      translate: var(--set);
++      rotate: var(--belt-lies);
++      scale: var(--size-here);
++    }
++
++    to {
++      translate: var(--head);
++      rotate: var(--belt-lies);
++      scale: var(--far);
++    }
++  }
++
++  /* Off the belt it fades behind the stone, and it is on the desk before the stone is. */
++  @keyframes hero-shade-hop {
++    0% {
++      opacity: 1;
++      translate: var(--head);
++      rotate: var(--belt-lies);
++      scale: var(--far);
++    }
++
++    30% {
++      opacity: 0;
++      translate: var(--head);
++      rotate: var(--belt-lies);
++      scale: calc(var(--far) * 1.25);
++      animation-timing-function: step-end;
++    }
++
++    45% {
++      opacity: 0;
++      translate: var(--rest);
++      rotate: var(--desk-lies);
++      scale: calc(var(--far) * 1.25);
++      animation-timing-function: ease-in;
++    }
++
++    78%,
++    100% {
++      opacity: 1;
++      translate: var(--rest);
++      rotate: var(--desk-lies);
++      scale: var(--far);
+     }
+   }
+ 
+diff --git a/src/components/marketing/fleet/hero-stage.tsx b/src/components/marketing/fleet/hero-stage.tsx
+index e63d882..017ab88 100644
+--- a/src/components/marketing/fleet/hero-stage.tsx
++++ b/src/components/marketing/fleet/hero-stage.tsx
+@@ -132,6 +132,7 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
+       <div ref={works} className="hero-turn hero-works" style={style} data-by={turn.by} data-next={following?.by} data-closing={closing ? "" : undefined} data-rest={rest ? "" : undefined}>
+         {children}
+         <span className="hero-stone-room" aria-hidden>
++          <span key={`shade-${round}`} className="hero-stone-shade" />
+           <span ref={stone} key={round} className="hero-stone">
+             <span className="hero-stone-glow" />
+             {ember}
