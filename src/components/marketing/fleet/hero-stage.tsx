@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot } from "lucide-react";
+import { Bot, Check } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ const BACK_DOWN = 3900;
  */
 export function HeroStage({ children, ember, sender }: { children: ReactNode; ember: ReactNode; sender: ReactNode }) {
   const [round, setRound] = useState(0);
-  const [reply, setReply] = useState<{ agent: string; text: string }>();
+  const [reply, setReply] = useState<{ agent: string; label: string; text: string }>();
   const [closing, setClosing] = useState(false);
   const works = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -40,10 +40,10 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
     setRound((current) => current + 1);
   }
 
-  function answer(text: string) {
+  function answer(label: string, text: string) {
     if (closing) return;
     held.current = true;
-    setReply({ agent: call.agent, text });
+    setReply({ agent: call.agent, label, text });
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return next();
     setClosing(true);
     timer.current = setTimeout(next, BACK_DOWN);
@@ -89,12 +89,30 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
         </p>
         <div className="mt-3.5 grid grid-cols-2 gap-2.5">
           {call.options.map(({ label, reply: text }, index) => (
-            <Button key={label} size="touch" glass variant={index === 0 ? "signal" : "secondary"} onClick={() => answer(text)} className="w-full" data-cta="hero_answer" data-cta-location="hero">
+            <Button
+              key={label}
+              size="touch"
+              glass
+              variant={index === 0 ? "signal" : "secondary"}
+              onClick={() => answer(label, text)}
+              className="w-full"
+              data-cta="hero_answer"
+              data-cta-location="hero"
+            >
               {label}
             </Button>
           ))}
         </div>
       </div>
+      {/* Where the question was: that the answer was taken. The status line in the picture says it aloud. */}
+      {closing && reply && (
+        <p aria-hidden className="hero-receipt">
+          <Check className="size-4 shrink-0 text-arrive-ink" />
+          <span>
+            <b className="font-semibold">{reply.label}.</b> {reply.agent} has your answer.
+          </span>
+        </p>
+      )}
     </>
   );
 }

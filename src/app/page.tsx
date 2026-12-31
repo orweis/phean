@@ -202,9 +202,9 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="floor" data-section="floor" aria-labelledby="floor-heading" className="relative scroll-mt-16">
+        <section id="floor" data-section="floor" aria-labelledby="floor-heading" className="relative">
           <OldAnchors ids={["flip", "handoffs"]} />
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-12">
             <div className="grid items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
               <div>
                 <h2 id="floor-heading" className={cx(HEADING, "text-ink")}>
@@ -222,7 +222,7 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest relative scroll-mt-16 overflow-clip">
+        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="dusk crest relative overflow-clip">
           <div className="relative z-10 mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-28 lg:pt-20 lg:px-12">
             <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
               Only what needs you reaches you.
@@ -237,12 +237,13 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="features" data-section="features" aria-labelledby="features-heading" className="relative scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
+        <section id="features" data-section="features" aria-labelledby="features-heading" className="relative">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-12">
             <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
               This is the desk.
             </h2>
-            <div className="screen-stage mt-10">
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">The questions first. Then who holds what, and what got done.</p>
+            <div className="screen-stage mt-8 sm:mt-10">
               <div className="screen-frame">
                 <Art id="screen-desk-light" sizes="(min-width: 1280px) 66rem, 86vw" className="art-light h-auto w-full max-md:hidden" />
                 <Art id="screen-desk-dark" sizes="(min-width: 1280px) 66rem, 86vw" className="art-dark h-auto w-full max-md:hidden" />
@@ -255,9 +256,9 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="fleet" data-section="fleet" aria-labelledby="fleet-heading" className="relative fleet-wash scroll-mt-16">
+        <section id="fleet" data-section="fleet" aria-labelledby="fleet-heading" className="relative fleet-wash">
           <OldAnchors ids={["assistants"]} />
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-12">
             <h2 id="fleet-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
               The whole fleet, on one page.
             </h2>
@@ -270,8 +271,8 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="use-cases" data-section="use-cases" aria-labelledby="use-cases-heading" className="scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-12">
+        <section id="use-cases" data-section="use-cases" aria-labelledby="use-cases-heading">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-12">
             <h2 id="use-cases-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
               What will your fleet run?
             </h2>
@@ -281,8 +282,8 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="get-started" data-section="get-started" aria-labelledby="steps-heading" className="scroll-mt-16">
-          <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-12 sm:pb-32">
+        <section id="get-started" data-section="get-started" aria-labelledby="steps-heading" className="scroll-mt-12">
+          <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-12 sm:pb-32">
             <div className="lg:grid lg:grid-cols-2 lg:items-end lg:gap-x-10">
               <div>
                 <h2 id="steps-heading" className={cx(HEADING, "text-ink")}>
@@ -317,7 +318,13 @@ export default async function LandingPage() {
                   <h3 className="self-end md:mt-6 font-display text-2xl font-bold tracking-title text-ink">
                     {index + 1}. {title}
                   </h3>
-                  <p className="mt-2 self-start text-md text-ink-2">{body}</p>
+                  <div className="mt-2 self-start text-md text-ink-2">
+                    <p>{body}</p>
+                    <p aria-hidden className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-panel py-1.5 pr-1.5 pl-3 text-sm font-semibold text-ink shadow-card md:hidden">
+                      <span className="truncate">{shows.what}</span>
+                      <span className={cx("shrink-0 rounded-full px-3 py-1 text-xs", index === 2 ? "bg-signal text-on-signal" : "bg-accent text-on-accent")}>{shows.press}</span>
+                    </p>
+                  </div>
                 </li>
               ))}
             </ol>
@@ -335,13 +342,13 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="dusk crest relative isolate scroll-mt-16 overflow-clip">
+        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="dusk crest relative isolate overflow-clip">
           <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:px-12 lg:py-40">
             <h2 id="name-heading" className={cx(HEADING, "max-w-2xl text-dusk-ink")}>
               Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
             </h2>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Phean is short for Sisyphean. Same hill, less pushing.</p>
-            <div data-section="close" className="mt-9 flex flex-wrap gap-3">
+            <div data-section="close" className="mt-9 grid gap-3 sm:flex">
               <ButtonLink href={start.href} variant="signal" size="lg" data-cta={`section_close_${start.cta}`} data-cta-location="section:close">
                 {start.label}
               </ButtonLink>

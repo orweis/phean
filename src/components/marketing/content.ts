@@ -13,9 +13,9 @@ export interface UseCase {
   agents: string[];
   /** What reaches a person, as decisions with options. */
   decisions: string[];
-  /** One look at that fleet: what waits on a person, what is under way, what is finished. */
+  /** One look at that fleet: what waits on a person, what is under way, what is finished. `after` is what came of the recommended answer. */
   board: {
-    ask: { agent: string; task: string; question: string; options: { label: string; recommended?: boolean }[] };
+    ask: { agent: string; task: string; question: string; options: { label: string; recommended?: boolean }[]; after: string };
     working: { agent: string; task: string }[];
     done: { agent: string; task: string }[];
   };
@@ -36,6 +36,7 @@ export const USE_CASES: UseCase[] = [
         task: "Rate limits for the public API",
         question: "Count the limit by key, or by workspace?",
         options: [{ label: "By key", recommended: true }, { label: "By workspace" }],
+        after: "Counting by key now. Test agent is checking it.",
       },
       working: [
         { agent: "Builder agent", task: "Split the orders table" },
@@ -58,7 +59,13 @@ export const USE_CASES: UseCase[] = [
     agents: ["Turn promises in email and chat into tasks", "Book, buy, reply and schedule on their own", "Share what they learn about you in memory"],
     decisions: ["The 7:40 flight or the 11:15?", "Accept Dana’s dinner on Thursday?", "Which gifts for Mom? Pick any"],
     board: {
-      ask: { agent: "Travel assistant", task: "The Boston trip", question: "The 7:40 tomorrow, or the 11:15?", options: [{ label: "7:40" }, { label: "11:15", recommended: true }] },
+      ask: {
+        agent: "Travel assistant",
+        task: "The Boston trip",
+        question: "The 7:40 tomorrow, or the 11:15?",
+        options: [{ label: "7:40" }, { label: "11:15", recommended: true }],
+        after: "Booked the 11:15, with an aisle seat.",
+      },
       working: [
         { agent: "Shopping assistant", task: "Finding a gift for Mom" },
         { agent: "Inbox assistant", task: "A reply to Sam about the deck" },
@@ -79,7 +86,13 @@ export const USE_CASES: UseCase[] = [
     agents: ["Turn briefs and Slack threads into tasks", "Draft copy and variants, attached as documents", "Run tests and report what won"],
     decisions: ["Which headline goes live?", "Approve this week’s paid budget", "Which channels announce the launch? Pick any"],
     board: {
-      ask: { agent: "Design agent", task: "Three banners for the launch", question: "Which banner leads the launch?", options: [{ label: "The hill", recommended: true }, { label: "The desk" }] },
+      ask: {
+        agent: "Design agent",
+        task: "Three banners for the launch",
+        question: "Which banner leads the launch?",
+        options: [{ label: "The hill", recommended: true }, { label: "The desk" }],
+        after: "The hill it is. All three sizes are ready.",
+      },
       working: [
         { agent: "Audience agent", task: "The list for the pilot group" },
         { agent: "Design agent", task: "Three banners for the launch" },
@@ -106,6 +119,7 @@ export const USE_CASES: UseCase[] = [
         task: "Reconcile November invoices",
         question: "One invoice is 40 over. Pay it or query it?",
         options: [{ label: "Query it", recommended: true }, { label: "Pay it" }],
+        after: "Wrote to them. The invoice waits for a reply.",
       },
       working: [
         { agent: "Finance clerk", task: "Reconcile November invoices" },
@@ -128,7 +142,13 @@ export const USE_CASES: UseCase[] = [
     agents: ["Turn commitments in email and Slack into tasks", "Propose goals to group the work", "Send the morning digest"],
     decisions: ["Approve the proposed goal “Hire a support lead”", "Which three candidates get interviews? Pick any", "Renew the office lease or move?"],
     board: {
-      ask: { agent: "Recruiting agent", task: "Hire a support lead", question: "Who gets the first interview?", options: [{ label: "Ana", recommended: true }, { label: "Ben" }] },
+      ask: {
+        agent: "Recruiting agent",
+        task: "Hire a support lead",
+        question: "Who gets the first interview?",
+        options: [{ label: "Ana", recommended: true }, { label: "Ben" }],
+        after: "Ana is booked for Thursday at 10.",
+      },
       working: [
         { agent: "Planner agent", task: "A plan for the support team" },
         { agent: "Report agent", task: "The weekly summary" },

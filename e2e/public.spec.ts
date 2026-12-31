@@ -11,7 +11,7 @@ test("the landing page leads with the value, shows the product at work, and the 
 
   // The fleet: five agents, and the one that waits for a person says so.
   const fleet = page.getByRole("region", { name: "The whole fleet, on one page." });
-  await expect(fleet.getByRole("rowheader")).toHaveCount(5);
+  await expect(fleet.getByRole("rowheader")).toHaveCount(6);
   await expect(fleet.getByRole("row", { name: /^Builder agent/ })).toContainText("Needs you");
 
   // Use cases are tabs: arrow keys move between them and show each team's sample board.

@@ -47,7 +47,7 @@
 
     /* The words, the queue and the question fit one screen together. */
     @media (width >= 64rem) {
-      height: clamp(22rem, 32vw, 32rem);
+      height: clamp(20rem, 28vw, 27rem);
       margin-top: -6.5rem;
     }
 
@@ -1389,6 +1389,54 @@
     }
   }
 
+  /* What is left where the question was, while its answer goes back down the line. */
+  .hero-receipt {
+    position: absolute;
+    z-index: 1;
+    right: 1rem;
+    bottom: 4.5rem;
+    left: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.75rem 1.25rem 0.75rem 1rem;
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-ink);
+    font-size: var(--text-sm);
+    box-shadow: 0 16px 32px -16px oklch(16% 0.09 287 / 0.6);
+    animation: hero-receipt 3.6s 0.22s var(--ease-out) both;
+
+    @media (width >= 64rem) {
+      right: max(1.5rem, var(--wide) * 0.146 - 10rem);
+      bottom: calc(
+        var(--pic) * 0.65 + min(0px, (var(--high) - var(--pic)) * 0.38)
+      );
+      left: auto;
+      margin: 0;
+    }
+  }
+
+  @keyframes hero-receipt {
+    0% {
+      opacity: 0;
+      scale: 0.8;
+    }
+
+    8%,
+    88% {
+      opacity: 1;
+      scale: 1;
+    }
+
+    100% {
+      opacity: 0;
+    }
+  }
+
   @keyframes hero-ask-close {
     to {
       visibility: hidden;
@@ -1486,15 +1534,18 @@
 
   /* The app's own screen, on a hill at night, so it reads as a thing held up and not as more page. */
   .screen-stage {
-    padding: clamp(0.75rem, 4.5vw, 3.75rem);
-    border-radius: clamp(1.5rem, 3vw, 2.75rem);
-    background:
-      radial-gradient(
-        90% 60% at 62% 118%,
-        oklch(50% 0.13 292) 60%,
-        transparent 60.4%
-      ),
-      linear-gradient(oklch(24% 0.1 286), oklch(36% 0.12 292));
+    /* A phone has no room for a frame around a frame. */
+    @media (width >= 40rem) {
+      padding: clamp(0.75rem, 4.5vw, 3.75rem);
+      border-radius: clamp(1.5rem, 3vw, 2.75rem);
+      background:
+        radial-gradient(
+          90% 60% at 62% 118%,
+          oklch(50% 0.13 292) 60%,
+          transparent 60.4%
+        ),
+        linear-gradient(oklch(24% 0.1 286), oklch(36% 0.12 292));
+    }
   }
 
   /* The app itself, held up as a pane. */

@@ -43,7 +43,7 @@ export function FleetBoard() {
   return (
     <div className="fleet-board">
       <table className="w-full border-collapse text-left max-md:block">
-        <caption className="sr-only">A sample fleet of five agents: what each works on, its access and how much of its plan it has used</caption>
+        <caption className="sr-only">A sample fleet of six agents: what each works on, its access and how much of its plan it has used</caption>
         <thead className="max-md:sr-only">
           <tr className="text-sm text-ink-2">
             {["Agent", "Working on", "Access", "Token plan this week"].map((head) => (
@@ -84,13 +84,7 @@ export function FleetBoard() {
           ))}
         </tbody>
       </table>
-      <p className="border-t border-rule px-5 py-4 text-sm text-ink-2 md:hidden">
-        And{" "}
-        {FLEET.slice(3)
-          .map(({ agent }) => agent)
-          .join(" and ")}
-        .
-      </p>
+      <p className="border-t border-rule px-5 py-4 text-sm text-ink-2 md:hidden">And {FLEET.length - 3} more.</p>
     </div>
   );
 }

@@ -130,7 +130,8 @@ export interface FleetRow {
 export const FLEET: FleetRow[] = [
   { agent: "Planner agent", runs: "Claude Code", work: "Setting up a second builder", state: "working", access: "Admin", lifetime: "for 7 more days", used: 34, plan: "On track" },
   { agent: "Builder agent", runs: "Claude Code", work: "Asks: migrate tonight, or next week?", state: "waiting", access: "Write", lifetime: "for 30 more days", used: 71, plan: "Runs out early" },
-  { agent: "Second builder", runs: "Cursor", work: "Rate limits for the public API", state: "working", access: "Write", lifetime: "for 12 more days", used: 48, plan: "On track" },
-  { agent: "Report agent", runs: "Claude", work: "Weekly summary, sent", state: "idle", access: "Read", lifetime: "for a year", used: 22, plan: "On track" },
+  { agent: "Review agent", runs: "Cursor", work: "Test the rate limits", state: "working", access: "Write", lifetime: "for 12 more days", used: 48, plan: "On track" },
+  { agent: "Triage agent", runs: "Claude", work: "Last week’s bug reports, sorted", state: "idle", access: "Write", lifetime: "for a year", used: 22, plan: "On track" },
+  { agent: "Copywriter agent", runs: "Claude", work: "Asks: Monday or Tuesday?", state: "waiting", access: "Write", lifetime: "for 14 more days", used: 40, plan: "On track" },
   { agent: "Finance clerk", runs: "ChatGPT", work: "Reconcile November invoices", state: "working", access: "Write", lifetime: "for 30 more days", used: 88, plan: "Nearly spent" },
 ];

@@ -8,7 +8,7 @@ import { TASK } from "./story";
 /** What an opened task carries, in the order the screen shows it, and where: how far down, wide and on a phone. */
 export const PARTS = [
   { key: "goal", label: "What it’s for", value: "Launch the public API", down: "13.6%", phone: "18%" },
-  { key: "holder", label: "Who holds it", value: "Builder agent, and nobody else", down: "9.8%", phone: "22.4%", right: true },
+  { key: "holder", label: "Who holds it", value: "Builder agent, and nobody else", down: "13.6%", phone: "22.4%", right: true },
   { key: "source", label: "Where it came from", value: "Issue 482, one click away", down: "53.9%", phone: "35.8%" },
   { key: "session", label: "Where to pick it up", value: "The agent’s own session", down: "77.9%", phone: "67.2%" },
   { key: "decided", label: "What was decided", value: "A few first, and the agent has it", down: "92.1%", phone: "85.8%" },
@@ -51,7 +51,7 @@ export function InsideTask({ heading }: { heading: ReactNode }) {
               style={{ "--down": part.down, "--phone": part.phone } as CSSProperties}
               className={cx(
                 "absolute top-(--phone) -translate-y-1/2 sm:top-(--down)",
-                "right" in part ? "right-[6%] translate-x-1/2 sm:right-auto sm:left-[38%]" : "left-0 -translate-x-2/3 sm:-translate-x-1/2",
+                "right" in part ? "left-[77.5%] -translate-x-1/2 sm:left-[78%]" : "left-0 -translate-x-1/2",
               )}
             >
               <Pin>{index + 1}</Pin>

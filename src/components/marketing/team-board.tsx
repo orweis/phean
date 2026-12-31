@@ -1,14 +1,11 @@
 import { Check } from "lucide-react";
-import { useState } from "react";
-
-import { Button } from "@/components/ui/button";
 
 import type { UseCase } from "./content";
 
-/** One look at a team's fleet: what is under way, what is finished, and the one question for a person, which takes an answer. Sample data. */
+/** One look at a team's fleet: what is under way, what is finished, and one question for a person with what came of the answer. Sample data. */
 export function TeamBoard({ useCase }: { useCase: UseCase }) {
   const { ask, working, done } = useCase.board;
-  const [answer, setAnswer] = useState<string>();
+  const picked = ask.options.find((option) => option.recommended)?.label;
   return (
     <div className="product-frame flex flex-col self-start lg:mt-1">
       <div className="grid gap-x-8 gap-y-6 p-5 sm:grid-cols-2 sm:p-7">
@@ -16,37 +13,23 @@ export function TeamBoard({ useCase }: { useCase: UseCase }) {
         <Lane title="Done this morning" rows={done} finished />
       </div>
       <div className="border-t-2 border-signal p-5 sm:p-7">
-        <p className="flex items-center gap-2 text-sm font-semibold text-wait-ink">
-          <span aria-hidden className="size-2 rounded-full bg-wait" />
-          Waiting on you
+        <p className="text-sm text-ink-2">
+          <b className="font-semibold text-ink">{ask.agent}</b> asked you
         </p>
-        <p className="mt-2 font-display text-2xl leading-tight font-bold tracking-title text-ink">{ask.question}</p>
-        <div role="group" aria-label={ask.question} className="mt-5 grid gap-3 sm:grid-cols-2">
-          {ask.options.map(({ label, recommended }) => (
-            <Button
-              key={label}
-              variant={recommended ? "signal" : "secondary"}
-              size="lg"
-              className="w-full"
-              onClick={() => setAnswer(label)}
-              data-cta={`team_answer_${useCase.key}`}
-              data-cta-location="section:use-cases"
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <p role="status" className="mt-4 text-md text-ink-2">
-          {answer ? (
-            <>
-              <b className="font-semibold text-ink">{answer}.</b> {ask.agent} has it and carries on.
-            </>
-          ) : (
-            <>
-              {ask.agent} recommends <b className="font-semibold text-ink">{ask.options.find((option) => option.recommended)?.label}</b>.
-            </>
-          )}
-        </p>
+        <p className="mt-1 font-display text-2xl leading-tight font-bold tracking-title text-ink">{ask.question}</p>
+        <dl className="mt-5 grid gap-3">
+          <div className="flex items-start gap-3">
+            <dt className="w-16 shrink-0 pt-1.5 text-sm text-ink-2">You</dt>
+            <dd className="rounded-full bg-signal px-4 py-1.5 text-sm font-semibold text-on-signal">{picked}</dd>
+          </div>
+          <div className="flex items-start gap-3">
+            <dt className="w-16 shrink-0 pt-0.5 text-sm text-ink-2">Then</dt>
+            <dd className="flex gap-2 text-md font-semibold text-ink">
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-station-done" />
+              {ask.after}
+            </dd>
+          </div>
+        </dl>
       </div>
     </div>
   );
