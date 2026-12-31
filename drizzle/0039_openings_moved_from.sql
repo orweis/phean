@@ -1,0 +1,1 @@
+ALTER TABLE "openings_requests" ADD COLUMN "moved_from" timestamp with time zone;

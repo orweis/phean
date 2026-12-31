@@ -45,6 +45,11 @@ export function RequestList({ slug, requests, showPage = false, asDecision = fal
                     : `Free ${request.windows.map((window) => `${when(window.start)} to ${when(window.end).split(", ").at(-1)}`).join("; ")}`}
               , {request.minutes} min
             </p>
+            {request.movedFrom && (
+              <p className="text-xs text-muted">
+                {request.state === "confirmed" ? "Moved by the visitor from" : "Asks to move the meeting from"} {when(request.movedFrom)}
+              </p>
+            )}
             {request.location && <p className="text-sm wrap-anywhere text-ink-2">{request.location}</p>}
             {request.note && <p className="max-h-40 overflow-auto rounded-md bg-fill p-3 text-sm whitespace-pre-wrap wrap-anywhere text-ink-2">{request.note}</p>}
             {request.state === "held" && !request.question && request.classification && <p className="text-xs text-wait-ink">{request.classification.reason}</p>}
@@ -94,7 +99,7 @@ export function RequestList({ slug, requests, showPage = false, asDecision = fal
                     variant="ghost"
                   >
                     <X aria-hidden />
-                    Turn down
+                    {request.movedFrom ? "Keep the first time" : "Turn down"}
                   </ActionButton>
                 </>
               )}
@@ -117,12 +122,12 @@ export function RequestList({ slug, requests, showPage = false, asDecision = fal
                   action={answerSchedulingRequestAction}
                   workspace={slug}
                   fields={answer({ answer: "decline" })}
-                  notice={`Declined ${request.visitorName}'s request`}
+                  notice={request.movedFrom ? `Kept the first time with ${request.visitorName}` : `Declined ${request.visitorName}'s request`}
                   analytics={{ event: "openings_request_answer", params: { result: "decline" } }}
                   size="sm"
                   variant="ghost"
                 >
-                  Decline
+                  {request.movedFrom ? "Keep the first time" : "Decline"}
                 </ActionButton>
               )}
               {request.state === "confirmed" && request.endsAt && request.endsAt > new Date() && (

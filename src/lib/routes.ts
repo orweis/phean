@@ -133,6 +133,8 @@ export const routes = {
   bookFreshness: (handle: string) => `/book/${handle}/freshness`,
   /** One request, for the visitor who made it. The token is the link's whole secret. */
   bookRequest: (handle: string, token: string) => `/book/${handle}/${token}`,
+  /** The same page, opened at moving the meeting or calling it off: what a calendar invite links to. */
+  changeMeeting: (handle: string, token: string, change: "reschedule" | "cancel") => `/book/${handle}/${token}?change=${change}`,
   /** The open MCP endpoint guest agents join and write through. */
   mcpGuest: "/mcp/guest",
   /**

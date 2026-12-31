@@ -161,7 +161,8 @@ function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   );
 }
 
-function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (slot: Slot) => void }) {
+/** A month of days, and the times of the one picked. */
+export function Times({ slots, zone, onPick }: { slots: Slot[]; zone: string; onPick: (slot: Slot) => void }) {
   const byDay = useMemo(() => {
     const days = new Map<string, Slot[]>();
     for (const slot of slots) {

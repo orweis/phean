@@ -111,6 +111,8 @@ export const openingsRequests = pgTable(
     /** The time picked, or confirmed. */
     startsAt: timestampTz("starts_at"),
     endsAt: timestampTz("ends_at"),
+    /** When the meeting was to start before its visitor moved it. Until the new time is confirmed, the meeting stands at this one. */
+    movedFrom: timestampTz("moved_from"),
     /** When the visitor said they are free, if they offered times rather than picked one. */
     windows: jsonb("windows").$type<Span[]>().notNull().default([]),
     /** Other times the agent offered back. */

@@ -38,11 +38,12 @@ function readJson(text: string): unknown {
   }
 }
 
-/** The visitor takes a time offered back, or calls it off. The token in the address is what proves it is theirs. */
+/** The visitor takes a time offered back, moves the meeting, or calls it off. The token in the address is what proves it is theirs. */
 export async function answerOpeningAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const token = String(formData.get("token") ?? "");
   const accept = String(formData.get("accept") ?? "") || undefined;
-  const result = await attempt(() => answerOpeningAsVisitor(token, { accept, cancel: formData.get("cancel") === "true" || undefined }));
+  const move = String(formData.get("move") ?? "") || undefined;
+  const result = await attempt(() => answerOpeningAsVisitor(token, { accept, move, cancel: formData.get("cancel") === "true" || undefined, keep: formData.get("keep") === "true" || undefined }));
   if (!result.ok) return result.state;
   revalidatePath(routes.bookRequest(result.value.handle, token));
   return { status: "success", at: Date.now() };

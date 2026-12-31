@@ -173,7 +173,7 @@ export const EVENTS = {
   openings_page_save: { params: {} },
   openings_page_status: { params: { status: ["live", "paused"] } },
   openings_request: { params: { how: ["picked", "suggested"], result: ["confirmed", "pending", "held"] } },
-  openings_request_answer: { params: { result: ["accept", "confirm", "decline", "cancel"] } },
+  openings_request_answer: { params: { result: ["accept", "confirm", "decline", "cancel", "move", "keep"] } },
   openings_request_review: { params: { result: ["release", "reject"] } },
   openings_round_end: { params: {} },
 

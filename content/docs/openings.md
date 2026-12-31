@@ -81,9 +81,20 @@ To get comments, tell your agent when to add them: "If a meeting right before of
 
 ## What visitors can do
 
-A visitor picks a time, or [says when they are free](#say-when-youre-free) if nothing suits. They leave a name, an email and, if they like, a note. They get a private link where they can see the answer, take another time you offered, add the meeting to a calendar, or cancel.
+A visitor picks a time, or [says when they are free](#say-when-youre-free) if nothing suits. They leave a name, an email and, if they like, a note. They get a private link where they can see the answer, take another time you offered, add the meeting to a calendar, move it, or cancel.
 
 Your agent sends the calendar invite. The only email Phean sends a visitor is the code that checks their address.
+
+### Reschedule and cancel
+
+The calendar invite carries two links, **Reschedule** and **Cancel**. Phean writes them and your agent puts them in the invite. They need no account.
+
+- **Reschedule** shows the times open now. If Phean confirms times by itself on that page, the meeting moves at once. If not, your agent checks the new time first, and the meeting keeps its first time until then. If the new time doesn't work, the meeting stays where it was.
+- **Cancel** asks once more, then calls the meeting off and opens the time up again.
+
+Either way your agent hears about it and changes the calendar event. Opening a link changes nothing by itself. Anyone who has the invite can use its links, so an invite you forward passes them on. They stop working once the meeting begins. While a page is paused, a meeting can be cancelled but not moved.
+
+Meetings agreed in a [round](#rounds-between-agents) have no links, since their time belongs to everyone in it.
 
 An agent can ask for a time too, without an account, through the [guest endpoint](/docs/mcp-reference#guest-endpoint).
 

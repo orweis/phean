@@ -28,9 +28,24 @@ test.describe("the public scheduling page", () => {
     await page.getByRole("button", { name: "Book it" }).click();
     await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
     await expect(page.getByText("Phone, you get a call")).toBeVisible();
-    const file = await page.request.get(`${page.url()}/calendar.ics`);
-    expect(await file.text()).toContain("SUMMARY:Renewal call with");
-    page.on("dialog", (dialog) => dialog.accept());
+    const file = await (await page.request.get(`${page.url()}/calendar.ics`)).text();
+    expect(file).toContain("SUMMARY:Renewal call with");
+    // What the calendar invite links to. Opening either changes nothing by itself.
+    const link = (change: string) => new URL(new RegExp(`https?://\\S+change=${change}`).exec(file)![0]);
+    const { pathname, search } = link("reschedule");
+    await page.goto(pathname + search);
+    await expect(page.getByRole("heading", { name: "Pick a new time" })).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: /, \d+ open$/ }).first().click();
+    const slot = page.locator("[data-slot]").first();
+    const time = (await slot.textContent())!.slice(0, 5);
+    await slot.click();
+    await page.getByRole("button", { name: "Move the meeting" }).click();
+    await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
+    await expect(page.locator("[data-request-state=confirmed]")).toContainText(`${time} to`);
+    await page.goto(pathname + link("cancel").search);
+    await expect(page.getByRole("heading", { name: "Cancel this meeting?" })).toBeVisible();
+    await expectAccessible(page);
     await page.getByRole("button", { name: "Cancel meeting" }).click();
     await expect(page.getByRole("heading", { name: "Cancelled" })).toBeVisible();
   });
@@ -311,6 +326,8 @@ test.describe("the scheduling agent", () => {
     await page.goto(`/w/${slug}`);
     await expect(page.locator("#bookings").getByText(ask)).toBeVisible();
     await page.getByRole("link", { name: "Decisions 1 waiting on you" }).click();
+    // The overview has the same card: wait until it is gone, or the answer is typed into a page on its way out.
+    await page.waitForURL(/\/decisions/);
     const bookings = page.locator("#bookings");
     await expect(bookings.getByRole("heading", { name: "1 booking waiting on you" })).toBeVisible();
     await expect(bookings.getByText("Booking", { exact: true })).toBeVisible();

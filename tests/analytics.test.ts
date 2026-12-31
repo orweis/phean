@@ -128,6 +128,7 @@ const ROUTE_CASES: [string, string][] = [
   [routes.openingsPage(SLUG, "op_1"), "/w/[slug]/openings/[id]"],
   [routes.book("dana-intro"), "/book/[id]"],
   [routes.bookRequest("dana-intro", "pho_secret"), "/book/[id]/[token]"],
+  [routes.changeMeeting("dana-intro", "pho_secret", "reschedule"), "/book/[id]/[token]"],
   [routes.meet("phi_secret"), "/meet/[id]"],
   [routes.meetMarkdown("phi_secret"), "/meet/[id]/agent.md"],
   [routes.mcpGuest, "/[other]"],

@@ -17,7 +17,7 @@ import { getWorkspaceOverviews, findInvitation, type InvitationView, type Worksp
 import { createPheanMcpHandler } from "./mcp/handler";
 import { createGuestMcpHandler } from "./mcp/guest";
 import { inviteHost, previewInvite, purgeExpiredMessages, type InviteHost, type InvitePreview } from "./domain/agent-messaging";
-import { answerAsVisitor, pageFreshness, publicPage, refreshForVisit, requestByToken, submitRequest, sweepOpenings } from "./domain/openings";
+import { answerAsVisitor, pageFreshness, newTimes, publicPage, refreshForVisit, requestByToken, submitRequest, sweepOpenings, type VisitorAnswer } from "./domain/openings";
 import { logoByHandle } from "./domain/openings-brand";
 import { sweepRounds } from "./domain/opening-rounds";
 import { sweepPipelines, type SweepReport } from "./domain/pipeline-engine";
@@ -169,7 +169,9 @@ export const sendsVisitorCodes = (): boolean => emailConfig() !== null;
 
 /** One request, for the visitor holding its token. */
 export const openingRequestByToken = (token: string): ReturnType<typeof requestByToken> => requestByToken(getDb(), token);
-export const answerOpeningAsVisitor = (token: string, answer: { accept?: string; cancel?: boolean }): ReturnType<typeof answerAsVisitor> => answerAsVisitor(getDb(), token, answer);
+/** The times a confirmed meeting may move to. */
+export const newOpeningTimes = (token: string): ReturnType<typeof newTimes> => newTimes(getDb(), token);
+export const answerOpeningAsVisitor = (token: string, answer: VisitorAnswer): ReturnType<typeof answerAsVisitor> => answerAsVisitor(getDb(), token, answer);
 
 /** The cron run that asks for overdue availability, expires and deletes old requests, and closes rounds past their end (from the pipelines tick). */
 export const sweepOpeningsNow = async (): Promise<Awaited<ReturnType<typeof sweepOpenings>> & Awaited<ReturnType<typeof sweepRounds>>> => ({ ...(await sweepOpenings(getDb())), ...(await sweepRounds(getDb())) });
