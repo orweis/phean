@@ -4,12 +4,13 @@ import Link from "next/link";
 
 import { PageHeader } from "@/components/page-header";
 import { queueAgents } from "@/components/queues/agent-choice";
+import { OutlookBadge } from "@/components/queues/goal-record";
 import { NewQueue } from "@/components/queues/new-queue";
 import { ProposalActions } from "@/components/queues/proposal-actions";
 import { Badge, MetaBadge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/stat";
+import { EmptyState, ProgressBar } from "@/components/ui/stat";
 import { QUEUE_ITEM_STATE_META, QUEUE_STATUS_META, type QueueItemState } from "@/lib/domain";
 import { pluralize, timeAgo } from "@/lib/format";
 import { formatCost, formatTokens, QUEUE_BLOCK_LABEL } from "@/lib/queues";
@@ -48,6 +49,13 @@ function QueueRow({ row, slug }: { row: QueueSummary; slug: string }) {
         </p>
       </div>
       <div className="space-y-1.5 md:text-right">
+        {row.standing && (
+          <div className="flex items-center gap-3">
+            <OutlookBadge body={row.standing} />
+            <ProgressBar value={row.standing.progress / 100} label={`${queue.name}: ${row.standing.progress}% done`} className="min-w-0 flex-1" />
+            <span className="text-sm font-semibold text-ink">{row.standing.progress}%</span>
+          </div>
+        )}
         <p className="flex flex-wrap gap-1.5 md:justify-end">
           {shown.length ? (
             shown.map((state) => (

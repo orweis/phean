@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { removeFromQueueAction, restoreQueueItemAction } from "@/app/w/[slug]/actions";
+import { cx } from "@/lib/cx";
 import { PLAN_REASON_META, RUN_STATUS_META, type QueueItemState } from "@/lib/domain";
-import { percent, pluralize, timeAgo } from "@/lib/format";
+import { formatDueDate, percent, pluralize, timeAgo } from "@/lib/format";
 import { formatCost, formatTokens, passCountsLabel, QUEUE_STALL_LABEL, WORKER_BLOCK_LABEL } from "@/lib/queues";
 import { routes } from "@/lib/routes";
 import type { QueueTaskView, QueueView } from "@/server/domain/queues";
@@ -15,7 +16,7 @@ import { ActionButton } from "../ui/action-button";
 import { MetaBadge } from "../ui/badge";
 import { ButtonLink } from "../ui/button";
 import { Card, CardBody, CardHeader } from "../ui/card";
-import { EmptyState, ProgressBar, Stat, StatStrip } from "../ui/stat";
+import { EmptyState, ProgressBar } from "../ui/stat";
 import { OutlookBadge } from "./goal-record";
 import { AddQueueGoal, AddQueueTask } from "./queue-add";
 import { QueueTaskRow } from "./queue-task-row";
@@ -106,12 +107,7 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
     <div className="space-y-6">
       <Warnings view={view} slug={slug} />
       <WhereItStands view={view} slug={slug} />
-      <StatStrip className="grid-cols-2 sm:grid-cols-4">
-        <Stat label="Under way" value={counts.working} hint={`${pluralize(workers.length, "worker")} connected`} />
-        <Stat label="In line" value={next.length} hint={counts.blocked + counts.held > 0 ? `${counts.blocked + counts.held} blocked or held` : "ready to go out"} />
-        <Stat label="Need someone" value={care.length} hint="waiting or stuck" tone={care.length ? "warning" : undefined} href={care.length ? "#needs-someone" : undefined} />
-        <Stat label="Done this week" value={counts.done} hint={`${formatTokens(view.today.tokens)} tokens${view.today.costMicros > 0 ? `, ${formatCost(view.today.costMicros)}` : ""} today`} />
-      </StatStrip>
+      <WorkLine view={view} inLine={next.length} care={care.length} workers={workers.length} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -201,15 +197,64 @@ export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
 function WhereItStands({ view, slug }: { view: QueueView; slug: string }) {
   const { status } = view.records;
   if (!status) return null;
+  const { progress, estimate } = status.body;
+  const likely = estimate?.likely ?? estimate?.latest ?? null;
   return (
-    <Link href={routes.queue(slug, view.queue.id, { view: "reviews" })} data-standing className="surface flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-rule/80 px-5 py-3 transition-colors duration-(--dur-micro) hover:bg-fill">
-      <OutlookBadge body={status.body} />
-      <span className="min-w-0 flex-1 basis-60 text-sm font-semibold wrap-anywhere text-ink">{status.headline}</span>
-      <span className="flex items-center gap-1 text-xs text-muted">
-        {status.body.progress}% done, {timeAgo(status.createdAt)}
-        <ChevronRight aria-hidden className="size-3.5" />
+    <Link href={routes.queue(slug, view.queue.id, { view: "reviews" })} data-standing className="surface grid items-center gap-x-8 gap-y-3 rounded-lg border border-rule/80 px-5 py-4 transition-colors duration-(--dur-micro) hover:bg-fill lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+        <OutlookBadge body={status.body} />
+        <span className="min-w-0 flex-1 basis-60 text-sm font-semibold wrap-anywhere text-ink">{status.headline}</span>
+      </span>
+      <span className="flex items-center gap-3">
+        <span className="min-w-0 flex-1 space-y-1.5">
+          <span className="flex justify-between gap-3 text-xs text-muted">
+            <span className="font-semibold text-ink">{progress}% done</span>
+            {likely && progress < 100 ? `Most likely ${formatDueDate(likely)}` : timeAgo(status.createdAt)}
+          </span>
+          <ProgressBar value={progress / 100} label={`${progress}% of the goal reached`} />
+        </span>
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" />
       </span>
     </Link>
+  );
+}
+
+/** The goal's work as it moves, from in line to done this week: one bar in proportion, over its figures. */
+function WorkLine({ view, inLine, care, workers }: { view: QueueView; inLine: number; care: number; workers: number }) {
+  const { counts, today } = view;
+  const stops = [
+    { label: "In line", value: inLine, fill: "bg-station-todo", hint: counts.blocked + counts.held > 0 ? `${counts.blocked + counts.held} blocked or held` : "ready to go out" },
+    { label: "Under way", value: counts.working, fill: "bg-station-progress", hint: `${pluralize(workers, "worker")} connected` },
+    { label: "Need someone", value: care, fill: "bg-wait", hint: "waiting or stuck", href: care ? "#needs-someone" : undefined },
+    { label: "Done this week", value: counts.done, fill: "bg-station-done", hint: `${formatTokens(today.tokens)} tokens${today.costMicros > 0 ? `, ${formatCost(today.costMicros)}` : ""} today` },
+  ];
+  const any = stops.some(({ value }) => value > 0);
+  return (
+    <Card className="overflow-hidden">
+      <div aria-hidden className="flex h-4 gap-0.5 px-5 pt-5 box-content motion-safe:animate-reveal-x">
+        {any ? stops.map(({ label, value, fill }) => value > 0 && <span key={label} title={`${label}: ${value}`} className={cx("min-w-1.5 rounded-xs", fill)} style={{ flexGrow: value }} />) : <span className="flex-1 self-center border-t border-dashed border-edge" />}
+      </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 px-5 py-4 sm:grid-cols-4">
+        {stops.map(({ label, value, fill, hint, href }) => (
+          <div key={label} className="relative">
+            <dt className="flex items-center gap-1.5 text-xs text-ink-2">
+              <span aria-hidden className={cx("size-2.5 rounded-xs", fill)} />
+              {label}
+            </dt>
+            <dd className="figure mt-1 text-2xl font-bold text-ink">
+              {href ? (
+                <a href={href} className="link after:absolute after:inset-0">
+                  {value}
+                </a>
+              ) : (
+                value
+              )}
+            </dd>
+            <dd className="text-xs text-muted">{hint}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
   );
 }
 

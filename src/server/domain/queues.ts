@@ -14,6 +14,7 @@ import {
   type TaskStatus,
 } from "@/lib/domain";
 import { COMMS_ENABLED } from "@/lib/features";
+import type { StatusBody } from "@/lib/goal-records";
 import type { WithProgress } from "@/lib/goal-tree";
 import { roleCan } from "@/lib/permissions";
 import {
@@ -48,7 +49,7 @@ import { conflict, forbidden, invalid, isDomainError, notFound } from "./errors"
 import { recordEvent, type EventAction } from "./events";
 import { allGoalsWithProgress, assertGoalsExist, type Goal } from "./goals";
 import { agentsById, findQueue, loadQueue, mayAnswer, plansQueue, reachable, rootOf, seenBy, type Agents, type LoadedQueue, type LoadedTask, type QueueNews } from "./queue-engine";
-import { describeReviews, lessonsForWorker, saveStatus, type ReviewsView } from "./queue-records";
+import { describeReviews, latestStatuses, lessonsForWorker, saveStatus, type ReviewsView } from "./queue-records";
 import { runView } from "./pipeline-engine";
 import { ownerFor } from "./pipelines";
 import { assertCan, can } from "./policy";
@@ -1181,6 +1182,8 @@ export interface QueueSummary {
   goals: number;
   counts: Record<QueueItemState, number>;
   today: { tokens: number; costMicros: number };
+  /** Where its latest status puts it; null before the first. */
+  standing: Pick<StatusBody, "outlook" | "progress"> | null;
   block: QueueBlock | null;
   canManage: boolean;
 }
@@ -1195,13 +1198,14 @@ export const listQueues = service(ListQueuesInput, async (ctx, { archived }): Pr
     .orderBy(sql`case ${queues.status} when 'active' then 0 when 'proposed' then 1 else 2 end`, asc(queues.createdAt))
     .limit(100);
   if (rows.length === 0) return [];
-  const agents = await agentsById(ctx);
+  const [agents, statuses] = await Promise.all([agentsById(ctx), latestStatuses(ctx, rows.map((row) => row.id))]);
   return Promise.all(
     rows.map(async (row) => {
       const loaded = await loadQueue(ctx, row, new Date(), agents);
       const { tenantId: _tenant, ...queue } = row;
       void _tenant;
       const orchestrator = row.orchestratorAgentId ? agents.get(row.orchestratorAgentId) : undefined;
+      const status = statuses.get(row.id)?.body;
       return {
         queue,
         orchestratorName: orchestrator?.name ?? null,
@@ -1210,6 +1214,7 @@ export const listQueues = service(ListQueuesInput, async (ctx, { archived }): Pr
         goals: loaded.goals.length,
         counts: countStates(loaded),
         today: { tokens: loaded.state.tokensToday, costMicros: loaded.state.costMicrosToday },
+        standing: status ? { outlook: status.outlook, progress: status.progress } : null,
         block: queueBlock(loaded.state),
         canManage: canManageQueue(ctx, row),
       };

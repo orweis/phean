@@ -24,7 +24,7 @@ import { requireWorkspace } from "@/server/auth/session";
 import { listAgents } from "@/server/domain/agents";
 import { listGoals } from "@/server/domain/goals";
 import { can } from "@/server/domain/policy";
-import { listRecords } from "@/server/domain/queue-records";
+import { listRecords, progressOver } from "@/server/domain/queue-records";
 import { getQueue, listQueueEdits, queueUsage, type QueueView } from "@/server/domain/queues";
 import { orNotFound } from "@/server/web";
 
@@ -98,12 +98,13 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/w/
   const { queue, block } = view;
   const kindParam = queryParam(query.kind);
   const kind = isOneOf(RECORD_KINDS, kindParam) ? kindParam : "status";
-  const [goals, agents, usage, edits, records] = await Promise.all([
+  const [goals, agents, usage, edits, records, history] = await Promise.all([
     tab === "plan" ? listGoals(ctx, {}) : [],
     tab === "settings" ? listAgents(ctx, {}) : [],
     tab === "usage" ? queueUsage(ctx, { queueId: id, days }) : null,
     tab === "settings" ? listQueueEdits(ctx, { queueId: id }) : [],
     tab === "reviews" ? listRecords(ctx, { queueId: id, kind, limit: 50 }) : [],
+    tab === "reviews" && kind === "status" ? progressOver(ctx, { queueId: id }) : [],
   ]);
   const canWrite = can(ctx.actor, "queue:write");
   const chased = new Set(view.goals.map((goal) => goal.goalId));
@@ -145,7 +146,7 @@ export default async function QueuePage({ params, searchParams }: PageProps<"/w/
       <QueueTabs slug={slug} queueId={queue.id} tab={tab} />
 
       {tab === "plan" && <QueuePlan view={view} slug={slug} canWrite={canWrite} goals={goals.filter((goal) => goal.status === "active" && !chased.has(goal.id))} />}
-      {tab === "reviews" && <GoalReviews view={view} slug={slug} canWrite={canWrite} kind={kind} records={records} recordId={queryParam(query.record)} />}
+      {tab === "reviews" && <GoalReviews view={view} slug={slug} canWrite={canWrite} kind={kind} records={records} recordId={queryParam(query.record)} history={history} />}
       {usage && <QueueUsageView usage={usage} slug={slug} queueId={queue.id} />}
       {tab === "settings" && <QueueSettings view={view} slug={slug} agents={queueAgents(agents)} edits={edits} />}
     </>

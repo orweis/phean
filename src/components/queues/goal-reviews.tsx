@@ -4,6 +4,7 @@ import Link from "next/link";
 import { setLessonAction } from "@/app/w/[slug]/actions";
 import { cx } from "@/lib/cx";
 import { formatDay, timeAgo } from "@/lib/format";
+import type { ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, RECORD_CADENCE_META, RECORD_KIND_META, RECORD_KINDS, type RecordKind } from "@/lib/goal-records";
 import { routes } from "@/lib/routes";
 import type { GoalRecord, LessonView } from "@/server/domain/queue-records";
@@ -33,10 +34,12 @@ interface GoalReviewsProps {
   records: readonly GoalRecord[];
   /** The one to show; the latest when it is not there. */
   recordId?: string;
+  /** The goal's progress over time, for a status. */
+  history: readonly ProgressPoint[];
 }
 
 /** What the orchestrator makes of the goal: its reviews, the lessons that apply, and a conversation with it. */
-export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: GoalReviewsProps) {
+export function GoalReviews({ view, slug, canWrite, kind, records, recordId, history }: GoalReviewsProps) {
   const { queue } = view;
   const at = Math.max(0, records.findIndex((record) => record.id === recordId));
   const record = records[at];
@@ -89,7 +92,7 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
                   )}
                 </p>
               </header>
-              <GoalRecordView record={record} before={records[at + 1] ?? null} />
+              <GoalRecordView record={record} earlier={records.slice(at + 1)} history={history.filter((point) => point.at <= record.createdAt)} now={at === 0 ? new Date() : record.createdAt} latest={at === 0} />
             </CardBody>
           ) : (
             <EmptyState icon={<Compass />} title={every === "off" ? `${RECORD_KIND_META[kind].label} is turned off` : EMPTY[kind].title}>
@@ -107,10 +110,11 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
                     href={href({ kind, record: other.id })}
                     aria-current={other === record ? "true" : undefined}
                     analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
-                    className={cx("flex items-baseline justify-between gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
+                    className={cx("flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
                   >
-                    <span className="min-w-0 truncate">{other.headline}</span>
-                    <time dateTime={other.createdAt.toISOString()} className="shrink-0 text-xs font-normal text-muted">
+                    <span className="min-w-0 flex-1 truncate">{other.headline}</span>
+                    <Glance record={other} />
+                    <time dateTime={other.createdAt.toISOString()} className="w-20 shrink-0 text-right text-xs font-normal text-muted">
                       {timeAgo(other.createdAt)}
                     </time>
                   </TrackedLink>
@@ -125,6 +129,20 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
         <Lessons lessons={view.lessons} slug={slug} queueId={queue.id} canManage={view.canManage && queue.status !== "archived"} />
       </div>
     </div>
+  );
+}
+
+/** One figure of an earlier review with its bar, so the list shows the trend: how far the goal was, or how the team did. */
+function Glance({ record }: { record: GoalRecord }) {
+  if (record.kind === "strategy") return null;
+  const [value, label] = record.kind === "status" ? [record.body.progress, `${record.body.progress}%`] : [record.body.scores.team.score * 10, `${record.body.scores.team.score}/10`];
+  return (
+    <span className="flex shrink-0 items-center gap-2 text-xs font-normal text-ink-2">
+      <span aria-hidden className="h-1.5 w-16 overflow-hidden rounded-full bg-fill max-sm:hidden">
+        <span className="block h-full rounded-full bg-edge" style={{ width: `${value}%` }} />
+      </span>
+      <span className="w-8 text-right">{label}</span>
+    </span>
   );
 }
 
