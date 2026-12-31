@@ -27,7 +27,7 @@ export const USE_CASES: UseCase[] = [
     label: "Software factories",
     headline: "Coding agents in parallel, without stepping on each other.",
     pitch:
-      "Agents pick up issues, open pull requests and fix what CI finds. Claims keep two agents off the same task, and the calls a human must make (an API change, a migration, a release) wait for you in one queue instead of fifty chat windows.",
+      "Agents pick up issues, open pull requests and fix what CI finds. Claims keep two agents off the same task, and the calls a human must make (an API change, a migration, a release) wait for you in one place instead of fifty chat windows.",
     agents: ["Turn issues and failing builds into tasks", "Claim work so no two agents collide", "Leave the PR and the session one click away"],
     decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release project"],
     board: {
