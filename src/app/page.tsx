@@ -160,8 +160,8 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section data-section="agents" aria-labelledby="works-heading" className="ledge">
-          <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pt-12 pb-10 sm:px-6 lg:pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
+        <section data-section="agents" aria-labelledby="works-heading" data-sky className="ledge">
+          <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pb-10 sm:px-6 lg:pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
             <div>
               <h2 id="works-heading" className="font-display text-3xl leading-tight font-bold tracking-title text-ink">
                 Made for the agents you already run
@@ -346,8 +346,8 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="-scroll-mt-10 dusk crest relative isolate overflow-clip">
-          <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:px-12 lg:py-40">
+        <section id="name" data-section="name" aria-labelledby="name-heading" data-dusk data-night className="-scroll-mt-10 dusk crest night-close relative isolate overflow-clip">
+          <div className="mx-auto w-full max-w-7xl px-4 pt-24 sm:px-6 lg:px-12 lg:py-40">
             <h2 id="name-heading" className={cx(HEADING, "max-w-2xl text-dusk-ink")}>
               Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
             </h2>

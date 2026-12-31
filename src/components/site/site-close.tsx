@@ -20,8 +20,8 @@ export function SiteClose({
   "data-section"?: string;
 }) {
   return (
-    <section data-section={section} aria-labelledby={id} data-dusk data-night className="dusk crest relative isolate overflow-hidden">
-      <div className="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:py-40">
+    <section data-section={section} aria-labelledby={id} data-dusk data-night className="dusk crest night-close relative isolate overflow-hidden">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-24 sm:px-6 lg:py-40">
         <div className="max-w-[36rem]">
           <h2 id={id} className="display text-[clamp(2.25rem,4.6vw,4rem)] text-dusk-ink">
             Your agents are already doing the work. Give them one place to ask.

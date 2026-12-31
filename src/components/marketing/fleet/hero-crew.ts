@@ -1,7 +1,8 @@
 /**
  * Who and what stands where in the hero's empty scenes, in hundredths of the scene's width: the point on
  * the ground (or the belt) and the size. `at` is how far along the line it stands, from the foot (0) to
- * the desk (1), which times what it does as the stone goes by. Later ones stand in front of earlier ones.
+ * the desk (1), which times what it does as the stone goes by. Later ones stand in front of earlier ones,
+ * and all of "front" before all of "rear": so no one before a far belt may overlap one behind a nearer belt.
  */
 export interface Standing {
   /** Behind a belt, before one, or the one at the foot of the line who sends the stone off. */
@@ -39,11 +40,10 @@ export const CREW_WIDE: Standing[] = [
   { place: "rear", x: 79.81, y: 47.04, height: 5.36, at: 1 },
   { place: "rear", x: 89.04, y: 43.15, height: 5.36, at: 1 },
   { place: "foot", x: 7.93, y: 51.43, height: 9.21, at: 0 },
-  { place: "front", x: 85.44, y: 41.67, height: 4.93, at: 1 },
-  { place: "front", x: 81.16, y: 43.33, height: 4.93, at: 1 },
+  { place: "front", x: 84.4, y: 42.1, height: 4.93, at: 1 },
   { place: "front", x: 97.89, y: 43.75, height: 4.93, at: 1 },
   { place: "front", x: 93.22, y: 45.83, height: 4.93, at: 1 },
-  { place: "front", x: 71.42, y: 47.37, height: 4.93, at: 0.89 },
+  { place: "front", x: 75.2, y: 45.93, height: 4.93, at: 0.95 },
   { place: "front", x: 86.05, y: 49.01, height: 4.93, at: 1 },
   { place: "front", x: 66.53, y: 49.33, height: 4.93, at: 0.81 },
   { place: "front", x: 61.86, y: 51.14, height: 4.93, at: 0.74 },

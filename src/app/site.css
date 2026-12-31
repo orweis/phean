@@ -17,10 +17,17 @@
   [data-sky] {
     --sky: oklch(85.3% 0.0624 300.7);
     --hillside: oklch(48.2% 0.1192 292.2);
+    --meadow: oklch(54% 0.148 297);
 
     @variant dark {
       --sky: oklch(25.6% 0.1007 286.4);
       --hillside: oklch(26.2% 0.0961 288.9);
+      --meadow: oklch(24.5% 0.095 289);
+    }
+
+    /* Narrow windows already end the hill in its plain colour, under the question. */
+    @media (width < 64rem) {
+      --meadow: var(--hillside);
     }
   }
 
@@ -43,15 +50,28 @@
   /* The night pictures run from edge to edge, and melt into their band above and below. */
   .night-scene {
     height: clamp(17rem, 38vw, 46rem);
-    margin-block: -1rem 2rem;
+    margin-top: -1rem;
 
-    /* The words, the queue and the question fit one screen together. */
+    /*
+     * It fades only where it is empty: the sky ends 16% down, and the last feet stand 91% down. The queue
+     * climbs from under the words, so the picture starts beside them and its first heads stay below them.
+     */
+    mask-image: linear-gradient(transparent, black 22%, black 84%, transparent);
+
     @media (width >= 64rem) {
-      height: clamp(20rem, 28vw, 27rem);
-      margin-top: -6.5rem;
-    }
+      height: 37.3vw;
+      margin-top: max(-15rem, 1.5rem - 15.4vw);
+      mask-image: linear-gradient(
+        transparent,
+        black 16%,
+        black 93%,
+        transparent
+      );
 
-    mask-image: linear-gradient(transparent, black 24%, black 78%, transparent);
+      & .art {
+        object-position: 50% 100%;
+      }
+    }
 
     /* The mist goes dark behind the words that stand in it. */
     @media (width >= 64rem) {
@@ -95,7 +115,17 @@
 
   /* A night picture melts into its band at the top. */
   .night-edge {
-    mask-image: linear-gradient(transparent, black 22%);
+    mask-image: linear-gradient(transparent, black 16%);
+  }
+
+  /* The closing picture keeps clear sky over the stone: however wide the window, no more than its top 14% goes. */
+  .night-close {
+    @media (width >= 64rem) {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 36.5vw;
+    }
   }
 
   /*
@@ -525,6 +555,7 @@
    * its sky goes on above it, for the words. A short, wide window takes a little off its foot and its sky.
    */
   .fleet-hero {
+    --cut: 0px;
     --wide: 100vw;
     --pic: calc(var(--wide) * 0.5581);
 
@@ -554,6 +585,8 @@
         100svh - 4rem,
         max(40rem, var(--pic))
       );
+      /* How much of the picture's foot goes below the hero's: grass only, never the nearest feet. */
+      --cut: clamp(0px, (var(--pic) - var(--high)) * 0.38, var(--pic) * 0.02);
       height: var(--high);
     }
   }
@@ -574,14 +607,27 @@
       position: absolute;
       right: 0;
       margin: 0;
-      /* What a short window can't hold goes mostly off the sky, and never takes a figure off the foot. */
-      bottom: min(0px, (var(--high) - var(--pic)) * 0.38);
+      /* What a short window can't hold goes off the sky, and a little off the foot. */
+      bottom: calc(var(--cut) * -1);
     }
 
     & .hero-picture {
       width: 100%;
       height: 100%;
     }
+
+    /* The grass loses its blades towards the foot, where the next section takes up its colour. */
+    --foot: linear-gradient(
+      to top,
+      var(--meadow) var(--cut),
+      transparent calc(var(--cut) + 17%)
+    );
+  }
+
+  .hero-foot {
+    position: absolute;
+    inset: 0;
+    background: var(--foot);
   }
 
   /* Where that leaves the window's left edge bare, the picture's own edge is folded back over it. */
@@ -598,7 +644,9 @@
         position: absolute;
         inset: 0 calc(100% - 1px) 0 auto;
         width: calc(100vw - var(--wide) + 1px);
-        background: var(--edge-of) 0 0 / 1000% 100% no-repeat;
+        background:
+          var(--foot),
+          var(--edge-of) 0 0 / 1000% 100% no-repeat;
         mask-image: linear-gradient(transparent, black 28%);
         transform: scaleX(-1);
       }
@@ -1372,9 +1420,8 @@
 
       position: absolute;
       right: var(--from-edge);
-      bottom: calc(
-        var(--pic) * 0.65 + min(0px, (var(--high) - var(--pic)) * 0.38)
-      );
+      /* On a short window it stops short of the bar. */
+      bottom: min(var(--pic) * 0.65 - var(--cut), var(--high) - 11rem);
       margin: 0;
     }
 
@@ -1428,9 +1475,7 @@
 
     @media (width >= 64rem) {
       right: max(1.5rem, var(--wide) * 0.146 - 10rem);
-      bottom: calc(
-        var(--pic) * 0.65 + min(0px, (var(--high) - var(--pic)) * 0.38)
-      );
+      bottom: calc(var(--pic) * 0.65 - var(--cut));
       left: auto;
       margin: 0;
     }
@@ -1496,14 +1541,24 @@
     background: linear-gradient(transparent, oklch(20.5% 0.092 285));
   }
 
-  /* The hero's own light, going out over the section below it. */
+  /* The hill goes on under the hero and thins into the page; the words start where it is nearly gone. */
   .ledge {
-    --ledge: oklch(91.5% 0.034 300);
+    --fall: 9rem;
 
-    background: linear-gradient(var(--ledge), var(--color-paper));
+    padding-top: calc(var(--fall) * 0.8);
+    background: linear-gradient(
+        in oklab,
+        var(--meadow),
+        color-mix(in oklab, var(--meadow) 90%, var(--color-paper)) 14%,
+        color-mix(in oklab, var(--meadow) 56%, var(--color-paper)) 36%,
+        color-mix(in oklab, var(--meadow) 26%, var(--color-paper)) 60%,
+        color-mix(in oklab, var(--meadow) 8%, var(--color-paper)) 82%,
+        var(--color-paper)
+      )
+      0 0 / 100% var(--fall) no-repeat;
 
-    @variant dark {
-      --ledge: oklch(20.5% 0.075 286);
+    @media (width >= 64rem) {
+      --fall: 17rem;
     }
   }
 
@@ -1712,7 +1767,8 @@
     margin-inline: auto;
 
     @media (width >= 64rem) {
-      margin-top: -7rem;
+      /* On the grass before the queue, never over it. */
+      margin-top: -6vw;
     }
   }
 

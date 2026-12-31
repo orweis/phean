@@ -24,6 +24,7 @@ function Scene({ day, night, sizes, crew, things, className }: { day: ArtId; nig
       <Art id={day} sizes={sizes} priority className="hero-picture art-light" />
       <Art id={night} sizes={sizes} priority className="hero-picture art-dark" />
       <div aria-hidden>
+        <span className="hero-foot" />
         <Figures crew={crew.filter((figure) => figure.place === "rear")} />
         <div className="hero-belts">
           <Art id={day} sizes={sizes} decorative className="hero-picture art-light" />
