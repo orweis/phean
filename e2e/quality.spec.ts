@@ -147,7 +147,7 @@ async function pipelinePages(page: Page): Promise<string[]> {
 /** The first goal on the overview's goal map, whose id is only known at run time. */
 async function goalPage(page: Page): Promise<string> {
   await page.goto("/w/globex");
-  const href = await card(page, "Goal map").getByRole("link").first().getAttribute("href");
+  const href = await card(page, "Goal map").locator('a[href*="/goals/"]').first().getAttribute("href");
   expect(href).toMatch(/^\/w\/globex\/goals\//);
   return href!;
 }

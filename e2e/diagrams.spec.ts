@@ -37,7 +37,8 @@ test("the overview shows the fleet, the line and the goal map", async ({ page })
   await expect(map.getByRole("link", { name: "Launch the partner portal" })).toBeVisible();
   await expect(map.getByRole("link", { name: "Billing integration" })).toBeVisible();
   await expect(map.getByRole("link", { name: "Renew the office lease" })).toHaveCount(0);
-  await expect(map.getByRole("img", { name: "Migrate the CRM tasks by status: 3 done" })).toBeVisible();
+  // An achieved goal leaves the map; the Goals page keeps it.
+  await expect(map.getByRole("link", { name: "Migrate the CRM" })).toHaveCount(0);
 
   const waiting = card(page, "Waiting on you");
   await expect(waiting).toContainText("2 agent questions and 1 goal to approve.");

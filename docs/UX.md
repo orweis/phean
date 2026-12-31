@@ -205,7 +205,7 @@ Under it, in order of what needs a person:
 3. **Handoffs**, shown only while work passes between agents and people, yours first.
 4. **Up next**: the four most urgent tasks ready to start that no agent holds, asks about or shows in Handoffs, by the ranking agents get from `suggest_next_actions`.
 5. **On the line**: open work as one flow bar by station, then late, due this week and done in the last 7 days; below it the timetable of the six most pressing open tasks (late first, then priority, due date, and age), three on a phone, with a link to the full Timeline.
-6. **Goal map**: every approved goal with its tasks by station, rolled up from sub-goals.
+6. **Goal map**: every active goal with its tasks by station, rolled up from sub-goals.
 7. **Activity**: people and agents, newest first.
 
 On a desktop what waits and the line form the wide left column, and the rest stands on the right; when nothing waits, Up next moves under the line. On a phone both columns dissolve into one stack in the order above. The header holds **Morning digest** and a quiet **Add manually** button for a task or goal.
