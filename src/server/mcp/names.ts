@@ -23,7 +23,6 @@ const WORDS: Words = [
   ["queue", "goal"],
 ];
 const OUTER = new Map(WORDS);
-const INNER = new Map(WORDS.map(([inner, outer]) => [outer, inner] as const));
 
 /** A whole word of a camelCase or snake_case name, with its plural: `goalId`, `parentGoalId`, `goal_tree`, but not `notQueued` or `requeue`. */
 const WORD = /(?:(?<=^|_)(?=[gqp])|(?<=[a-z])(?=[GQP]))(goal|queue|project|Goal|Queue|Project)(s?)(?=[A-Z_]|$)/g;

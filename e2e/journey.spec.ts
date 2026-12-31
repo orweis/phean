@@ -137,7 +137,7 @@ test("an owner and an agent run a workspace end to end", async ({ page }) => {
     await expect(unfiled).toContainText("Done");
     await expect(unfiled.locator('[data-end="arrived"]')).toHaveCount(1);
     await expect(card(page, "How the work moved")).toContainText("The flow fills in after a few days");
-    await expect(page.getByText(/Where every task stood each day since \w+ \d+\./)).toBeVisible();
+    await expect(card(page, "How the work moved")).toContainText(/In these 14 days: \d+ finished/);
 
     await page.getByRole("link", { name: "30 days" }).click();
     await expect(page).toHaveURL(/days=30/);

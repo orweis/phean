@@ -1,4 +1,4 @@
-import { Check, Ellipsis, FolderOpen, Pencil, RotateCcw, Trophy, X, type LucideIcon } from "lucide-react";
+import { Check, Ellipsis, KanbanSquare, Pencil, RotateCcw, Trophy, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
@@ -33,50 +33,62 @@ const MOVES: Record<GoalStatus, readonly Move[]> = {
   abandoned: [{ label: "Reactivate", to: "active", icon: RotateCcw, said: "Reactivated" }],
 };
 
+const quotedTitle = (goal: GoalWithProgress) => `“${truncate(goal.title, 60)}”`;
+const undoOf = (goal: GoalWithProgress) => ({ action: setGoalStatusAction, fields: { goalId: goal.id, status: goal.status }, done: `${quotedTitle(goal)} is ${goal.status} again.` });
+
+/** The one decision a proposed project waits for. */
+export function ApproveProject({ slug, goal, canDecide }: { slug: string; goal: GoalWithProgress; canDecide: boolean }) {
+  if (!canDecide || goal.status !== "proposed") return null;
+  return (
+    <ActionButton
+      action={setGoalStatusAction}
+      workspace={slug}
+      fields={{ goalId: goal.id, status: "active" }}
+      notice={`Approved ${quotedTitle(goal)}`}
+      undo={undoOf(goal)}
+      analytics={{ event: "goal_decide", params: { decision: "approve" } }}
+      size="sm"
+      variant="tinted"
+    >
+      <Check aria-hidden />
+      Approve
+    </ActionButton>
+  );
+}
+
 interface ProjectActionsProps {
   slug: string;
   goal: GoalWithProgress;
   goals: readonly GoalWithProgress[];
   canEdit: boolean;
   canDecide: boolean;
+  /** In a list of projects, where the menu leads to the project's tasks. */
+  listed?: boolean;
 }
 
 /**
- * What a person does to a project without leaving Tasks: approve it while it is proposed, edit it in
- * place, and move it on from its ⋯ menu. A status change is undone from the status region.
+ * What a person does to a project without leaving Tasks: edit it in place, and move it on from its ⋯ menu. A status change is undone from the status region.
  */
-export function ProjectActions({ slug, goal, goals, canEdit, canDecide }: ProjectActionsProps) {
-  const quoted = `“${truncate(goal.title, 60)}”`;
-  const undo = { action: setGoalStatusAction, fields: { goalId: goal.id, status: goal.status }, done: `${quoted} is ${goal.status} again.` };
+export function ProjectActions({ slug, goal, goals, canEdit, canDecide, listed = false }: ProjectActionsProps) {
+  const quoted = quotedTitle(goal);
+  const undo = undoOf(goal);
+  const moves = canDecide ? MOVES[goal.status] : [];
   return (
-    <div className="flex shrink-0 items-center gap-1">
-      {canDecide && goal.status === "proposed" && (
-        <ActionButton
-          action={setGoalStatusAction}
-          workspace={slug}
-          fields={{ goalId: goal.id, status: "active" }}
-          notice={`Approved ${quoted}`}
-          undo={undo}
-          analytics={{ event: "goal_decide", params: { decision: "approve" } }}
-          size="sm"
-          variant="tinted"
-        >
-          <Check aria-hidden />
-          Approve
-        </ActionButton>
-      )}
+    <div className="flex shrink-0 items-center gap-1 max-sm:order-1 max-sm:self-start">
       {canEdit && (
         <Popover lazy variant="ghost" icon={<Pencil aria-hidden />} label={<span className="sr-only">Edit</span>} triggerLabel={`Edit ${goal.title}`} triggerClassName="px-2" title="Edit project">
           <EditProjectForm slug={slug} goal={goal} goals={goals} />
         </Popover>
       )}
-      <Popover menu variant="ghost" label={<Ellipsis aria-hidden />} triggerLabel={`More actions for ${goal.title}`} triggerClassName="px-2">
-        <Link href={routes.goal(slug, goal.id)} className={buttonClasses("ghost", "menu")}>
-          <FolderOpen aria-hidden />
-          Open project
-        </Link>
-        {canDecide &&
-          MOVES[goal.status].map(({ label, to, icon: Icon, said, analytics }) => (
+      {(listed || moves.length > 0) && (
+        <Popover menu variant="ghost" label={<Ellipsis aria-hidden />} triggerLabel={`More actions for ${goal.title}`} triggerClassName="px-2">
+          {listed && (
+            <Link href={routes.board(slug, goal.id)} className={buttonClasses("ghost", "menu")}>
+              <KanbanSquare aria-hidden />
+              Open on the board
+            </Link>
+          )}
+          {moves.map(({ label, to, icon: Icon, said, analytics }) => (
             <ActionButton
               key={to}
               action={setGoalStatusAction}
@@ -93,7 +105,8 @@ export function ProjectActions({ slug, goal, goals, canEdit, canDecide }: Projec
               {label}
             </ActionButton>
           ))}
-      </Popover>
+        </Popover>
+      )}
     </div>
   );
 }

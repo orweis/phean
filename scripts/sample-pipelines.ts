@@ -127,7 +127,7 @@ async function seedStuckRun(db: Db, owner: Ctx, pipelineId: string, now: number)
   await db.update(pipelineRuns).set({ startedAt: handedOffAt, createdAt: handedOffAt }).where(eq(pipelineRuns.id, view.run.id));
   await db
     .update(tasks)
-    .set({ delegatedAt: sql`${tasks.delegatedAt} - ${shift}`, createdAt: sql`${tasks.createdAt} - ${shift}`, archivedAt: new Date(now) })
+    .set({ delegatedAt: sql`${tasks.delegatedAt} - ${shift}`, createdAt: sql`${tasks.createdAt} - ${shift}`, archivedAt: sql`case when ${tasks.status} = 'done' then now() end` })
     .where(and(eq(tasks.tenantId, owner.tenant.id), inArray(tasks.id, [draft, view.run.taskId!])));
 }
 

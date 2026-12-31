@@ -13,7 +13,7 @@ export type DeletionCounts = Record<DeletionCount, number>;
 
 const NOUNS: Record<DeletionCount, [string, string]> = {
   tasks: ["task", "tasks"],
-  goals: ["goal", "goals"],
+  goals: ["project", "projects"],
   decisions: ["decision", "decisions"],
   documents: ["document", "documents"],
   memories: ["memory", "memories"],

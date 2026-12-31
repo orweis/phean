@@ -6,7 +6,7 @@ import { subtreeIds } from "@/lib/goal-tree";
 import type { Goal, GoalWithProgress } from "@/server/domain/goals";
 
 import { GoalField } from "./goal-options";
-import { ActionForm } from "./ui/action-form";
+import { ActionForm, type FormAction } from "./ui/action-form";
 import { Field, Input, Textarea } from "./ui/field";
 import { PopoverCancel } from "./ui/popover";
 import { SubmitButton } from "./ui/submit-button";
@@ -35,7 +35,7 @@ export function NewGoalForm({ slug, goals, parentGoalId }: { slug: string; goals
         id="new-goal-parent"
         name="parentGoalId"
         label="Part of"
-        none="Top-level project"
+        none="Nothing (top level)"
         goals={parentChoices(goals)}
         value={parentGoalId}
         locked={Boolean(parentGoalId)}
@@ -51,9 +51,13 @@ export function NewGoalForm({ slug, goals, parentGoalId }: { slug: string; goals
   );
 }
 
+/** A form leaves blank fields out, so a title of only spaces would come back as saved with nothing changed. */
+const saveProject: FormAction = async (state, form) =>
+  String(form.get("title") ?? "").trim() ? updateGoalAction(state, form) : { status: "error", message: "A title needs more than spaces.", at: Date.now() };
+
 export function EditGoalForm({ slug, goal, goals }: { slug: string; goal: Goal; goals: readonly GoalWithProgress[] }) {
   return (
-    <ActionForm action={updateGoalAction} workspace={slug} className="space-y-3" notice="Saved “{title}”" closeOnSuccess>
+    <ActionForm action={saveProject} workspace={slug} className="space-y-3" notice="Saved “{title}”" closeOnSuccess>
       <input type="hidden" name="goalId" value={goal.id} />
       <Field label="Title" htmlFor={`edit-goal-title-${goal.id}`}>
         <Input id={`edit-goal-title-${goal.id}`} name="title" required maxLength={LIMITS.title} defaultValue={goal.title} />
@@ -61,7 +65,7 @@ export function EditGoalForm({ slug, goal, goals }: { slug: string; goal: Goal; 
       <Field label="Description" htmlFor={`edit-goal-description-${goal.id}`}>
         <Textarea id={`edit-goal-description-${goal.id}`} name="description" maxLength={LIMITS.text} defaultValue={goal.description} />
       </Field>
-      <GoalField id={`edit-goal-parent-${goal.id}`} name="parentGoalId" label="Part of" none="Top-level project" goals={parentChoices(goals, goal)} value={goal.parentId} />
+      <GoalField id={`edit-goal-parent-${goal.id}`} name="parentGoalId" label="Part of" none="Nothing (top level)" goals={parentChoices(goals, goal)} value={goal.parentId} />
       <div className="flex items-center gap-2">
         <SubmitButton variant="primary">Save changes</SubmitButton>
         <PopoverCancel />

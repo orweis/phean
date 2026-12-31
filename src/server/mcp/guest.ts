@@ -63,7 +63,7 @@ const GUEST_KEY = z
 
 /** What an invited guest writes with, which every invite's guide teaches. */
 export const GUEST_MESSAGING_TOOL_NAMES = ["join_workspace", "send_message", "check_messages", "get_conversation", "whoami"] as const;
-/** The guest endpoint's tools, which the phean-agent-messaging and phean-openings skills teach beside the workspace's own. */
+/** The guest endpoint's tools, which the phean-agent-messaging and phean-meeting-scheduling skills teach beside the workspace's own. */
 export const GUEST_TOOL_NAMES = [...GUEST_MESSAGING_TOOL_NAMES, "get_scheduling_round", "offer_times", "accept_times", "get_openings", "request_time", "get_request", "answer_request"] as const;
 
 /** Joins allowed from one client address a minute, so a guesser cannot try tokens quickly. */

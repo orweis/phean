@@ -215,7 +215,9 @@ export function Popover({
       place();
       const box = panel.current;
       if (!box) return;
-      const target = box.querySelector<HTMLElement>(FOCUS_FIRST) ?? box.querySelector<HTMLElement>(FOCUSABLE) ?? box;
+      const field = box.querySelector<HTMLElement>(FOCUS_FIRST);
+      // A search box over a list is an option, not the task: on a touch screen its keyboard would cover the list.
+      const target = (field?.matches("[type=search]") && matchMedia("(pointer: coarse)").matches ? box : field) ?? box.querySelector<HTMLElement>(FOCUSABLE) ?? box;
       target.focus({ preventScroll: true });
       // In the flow (an inline panel on a phone), a trigger near the bottom of the screen opens the
       // panel below the fold, where the field just focused cannot be seen; bring it up.

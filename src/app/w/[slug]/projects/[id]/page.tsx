@@ -7,11 +7,12 @@ import { ActivityFeed } from "@/components/activity-feed";
 import { AddTaskForm } from "@/components/add-task-form";
 import { FlowStat } from "@/components/charts/flow-bar";
 import { Timetable } from "@/components/charts/timetable";
-import { EditGoalForm, NewGoalForm } from "@/components/goal-forms";
+import { NewGoalForm } from "@/components/goal-forms";
 import { GoalStatusActions } from "@/components/goal-status-actions";
 import { CopyLinkButton } from "@/components/ui/copy-link-button";
 import { DocumentChips } from "@/components/documents/document-chips";
 import { GoalTree } from "@/components/goal-tree";
+import { EditProjectForm } from "@/components/project-edit";
 import { MemoryList } from "@/components/memory-list";
 import { QueuePlace } from "@/components/queues/queue-place";
 import { RememberForm } from "@/components/remember-form";
@@ -127,7 +128,7 @@ export default async function GoalPage({ params }: PageProps<"/w/[slug]/goals/[i
           <CopyLinkButton path={routes.goal(slug, goal.id)} subject="link to this project" />
           {canEditGoals && (
             <Popover icon={<Pencil aria-hidden />} label="Edit" variant="ghost" title="Edit project">
-              <EditGoalForm slug={slug} goal={goal} goals={goals} />
+              <EditProjectForm slug={slug} goal={goal} goals={goals} />
             </Popover>
           )}
           {canDecide && <GoalStatusActions goalId={goal.id} status={goal.status} slug={slug} size="sm" openTasks={goal.rollup.open} />}
