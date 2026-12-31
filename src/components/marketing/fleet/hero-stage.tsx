@@ -1,32 +1,79 @@
 "use client";
 
-import { Bot, Check } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 
+import { FIRST, LINE, turnStyle, type Turn } from "./hero-turn";
 import { HERO_CALLS } from "./story";
+import { teleport } from "./teleport";
 
-/** The answer's way back down the line, then the next question sets off (`hero-*` in site.css). */
-const BACK_DOWN = 3900;
+/** The stone gone, the cheer down the line and what the agent says back, then the next one (`hero-*` in site.css). */
+const SEEN_OFF = 3000;
+
+const cutNow = () => (matchMedia("(min-width: 48rem)").matches ? "wide" : "phone");
+
+/** The next one to bring a stone: anyone but the last, whose words and stone would not cover the hero's own. */
+function pick(works: HTMLElement, last: Turn): Turn {
+  const cut = cutNow();
+  const box = works.getBoundingClientRect();
+  const words = [...(works.parentElement?.querySelectorAll("h1, h1 ~ *") ?? [])].map((element) => element.getBoundingClientRect());
+  const seats = LINE[cut].flatMap(({ x, y, height }, seat) => {
+    const unit = box.width / 100;
+    const [left, top, right] = [box.left + (x - height * 0.4) * unit, box.top + (y - height * 1.5) * unit - 24, box.left + x * unit + 208];
+    const covers = words.some((word) => word.right > left && word.left < right && word.bottom > top);
+    return covers || seat === last[cut] ? [] : [seat];
+  });
+  if (last.by !== "foot") seats.push(-1);
+  const seat = seats[Math.floor(Math.random() * seats.length)] ?? -1;
+  return seat < 0 ? FIRST : { by: "line", wide: seat % LINE.wide.length, phone: seat % LINE.phone.length };
+}
 
 /**
- * The hero at work. A question rides the line up to the desk and opens there. Answering it closes it: the
- * answer rolls back down, every agent it passes jumps with its arms up, the one who asked catches it and
- * says what happens now, and the next question sets off. It waits for the visitor each time. The server sends it finished: the first
- * question open at the desk. With reduced motion the next question is simply there.
+ * The hero at work. An agent brings a glowing stone to the belt, the belt runs it up to the desk, and it opens
+ * there as a question. Answering closes it: the stone comes apart into light, the line cheers, the one who
+ * asked says what happens now, and someone else brings the next. It waits for the visitor each time. The server
+ * sends it finished: the first question open at the desk. With reduced motion the next question is simply there.
  */
 export function HeroStage({ children, ember, sender }: { children: ReactNode; ember: ReactNode; sender: ReactNode }) {
   const [round, setRound] = useState(0);
+  const [turn, setTurn] = useState<Turn>(FIRST);
   const [reply, setReply] = useState<{ agent: string; label: string; text: string }>();
-  const [closing, setClosing] = useState(false);
+  const [following, setFollowing] = useState<Turn>();
   const works = useRef<HTMLDivElement>(null);
+  const stone = useRef<HTMLSpanElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const held = useRef(false);
+  const stop = useRef<() => void>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const call = HERO_CALLS[round % HERO_CALLS.length]!;
+  const closing = following !== undefined;
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      stop.current?.();
+    },
+    [],
+  );
+
+  // Nobody moves while nobody can see them.
+  useEffect(() => {
+    const hero = works.current;
+    if (!hero) return;
+    const observer = new IntersectionObserver(([entry]) => hero.toggleAttribute("data-away", !entry?.isIntersecting));
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
+  // The crew is the server's, so whoever has the turn is marked rather than drawn again.
+  useLayoutEffect(() => {
+    const seat = LINE[cutNow()][turn[cutNow()]]?.x;
+    for (const agent of works.current?.querySelectorAll("[data-seat]") ?? []) {
+      agent.toggleAttribute("data-brings", turn.by === "line" && agent.getAttribute("data-seat") === String(seat));
+    }
+  }, [turn]);
 
   // Someone who answered with the keyboard is taken to the next question, not dropped at the top of the page.
   useEffect(() => {
@@ -35,27 +82,40 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
     if (document.activeElement === document.body) card.current?.focus({ preventScroll: true });
   }, [round]);
 
-  function next() {
-    setClosing(false);
+  function next(who: Turn) {
+    stop.current?.();
+    setFollowing(undefined);
+    setTurn(who);
     setRound((current) => current + 1);
   }
 
   function answer(label: string, text: string) {
-    if (closing) return;
+    if (closing || !works.current) return;
     held.current = true;
     setReply({ agent: call.agent, label, text });
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return next();
-    setClosing(true);
-    timer.current = setTimeout(next, BACK_DOWN);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return next(FIRST);
+    const who = pick(works.current, turn);
+    setFollowing(who);
+    if (stone.current) {
+      stop.current = teleport(stone.current, { wait: 120, last: 1150 });
+      if (!stop.current) stone.current.dataset.gone = "soft";
+    }
+    timer.current = setTimeout(() => next(who), SEEN_OFF);
   }
 
+  const style = { ...turnStyle(turn, "wide"), ...turnStyle(turn, "phone") };
   return (
     <>
-      <div ref={works} className="hero-works" data-closing={closing ? "" : undefined} data-again={round > 0 ? "" : undefined}>
+      <div ref={works} className="hero-turn hero-works" style={style} data-by={turn.by} data-next={following?.by} data-closing={closing ? "" : undefined}>
         {children}
-        <span key={`${round}${closing}`} aria-hidden className="hero-stone">
-          <span className="hero-stone-glow" />
-          {ember}
+        <span className="hero-stone-room" aria-hidden>
+          <span ref={stone} key={round} className="hero-stone">
+            <span className="hero-stone-glow" />
+            {ember}
+          </span>
+          {/* The answer goes back down the belt to whoever asked. */}
+          {closing && Array.from({ length: 14 }, (_, index) => <span key={index} className="hero-spark" data-first={index === 0 ? "" : undefined} style={{ "--n": index } as CSSProperties} />)}
+          {closing && <span className="hero-arrived" />}
         </span>
         {sender}
         <p role="status" className="hero-reply" data-said={reply ? "" : undefined}>
@@ -73,21 +133,24 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
         tabIndex={-1}
         role="group"
         aria-labelledby="hero-ask"
-        className="hero-ask"
+        className="hero-turn hero-ask"
+        style={style}
+        data-by={turn.by}
         data-closing={closing ? "" : undefined}
-        data-again={round > 0 ? "" : undefined}
         inert={closing}
       >
-        <p className="flex items-center gap-2 text-sm text-ink-2">
-          <Bot aria-hidden className="size-4 shrink-0" />
+        <p className="flex items-center gap-2 text-sm text-ink-2 max-md:text-xs">
+          <span aria-hidden className="-my-0.5 size-5 shrink-0">
+            {ember}
+          </span>
           <span>
             <span className="font-semibold text-ink">{call.agent}</span> recommends: {call.options[0].label}
           </span>
         </p>
-        <p id="hero-ask" className="mt-1.5 font-display text-[1.0625rem] leading-tight font-bold tracking-title text-ink sm:text-lg sm:whitespace-nowrap">
+        <p id="hero-ask" className="mt-1.5 font-display text-base leading-tight font-bold tracking-title text-ink sm:text-lg sm:whitespace-nowrap">
           {call.question}
         </p>
-        <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+        <div className="mt-3.5 grid gap-2.5 md:grid-cols-2">
           {call.options.map(({ label, reply: text }, index) => (
             <Button
               key={label}

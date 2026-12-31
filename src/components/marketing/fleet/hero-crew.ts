@@ -15,6 +15,12 @@ export interface Standing {
   holds?: Lying;
 }
 
+/** Where the main belt starts and ends, up its middle, and how many of its slats go by in a whole run (`hero-slats*.svg`). */
+export const BELT = {
+  wide: { foot: [15.6, 45.5], head: [80.3, 27.45], slats: 30, shrink: 0.98846 },
+  phone: { foot: [28, 104], head: [72.8, 51.2], slats: 11, shrink: 0.97365 },
+} as const;
+
 export interface Lying {
   thing: "parcel" | "stack" | "envelope";
   x: number;
@@ -23,14 +29,14 @@ export interface Lying {
 }
 
 export const CREW_WIDE: Standing[] = [
-  { place: "rear", x: 20.43, y: 47.39, height: 8.43, at: 0.08, holds: { thing: "envelope", width: 0.475, x: 0.492, y: -0.502 } },
-  { place: "rear", x: 33.39, y: 43.76, height: 8.43, at: 0.29, holds: { thing: "stack", width: 0.458, x: 0.492, y: -0.524 } },
-  { place: "rear", x: 44.21, y: 40.72, height: 8.43, at: 0.46, holds: { thing: "envelope", width: 0.441, x: 0.492, y: -0.502 } },
+  { place: "rear", x: 20.43, y: 47.39, height: 8.43, at: 0.08, holds: { thing: "envelope", width: 0.475, x: 0.2, y: -0.42 } },
+  { place: "rear", x: 33.39, y: 43.76, height: 8.43, at: 0.29, holds: { thing: "stack", width: 0.458, x: 0.2, y: -0.44 } },
+  { place: "rear", x: 44.21, y: 40.72, height: 8.43, at: 0.46, holds: { thing: "envelope", width: 0.441, x: 0.2, y: -0.42 } },
   { place: "rear", x: 50.21, y: 39.04, height: 8.43, at: 0.55 },
-  { place: "rear", x: 56.61, y: 37.24, height: 8.43, at: 0.65, holds: { thing: "stack", width: 0.441, x: 0.492, y: -0.524 } },
-  { place: "rear", x: 62.54, y: 35.58, height: 8.43, at: 0.75, holds: { thing: "parcel", width: 0.373, x: 0.492, y: -0.515 } },
-  { place: "rear", x: 67.71, y: 34.12, height: 8.43, at: 0.83, holds: { thing: "envelope", width: 0.424, x: 0.492, y: -0.507 } },
-  { place: "rear", x: 73.39, y: 32.53, height: 8.43, at: 0.92, holds: { thing: "parcel", width: 0.373, x: 0.492, y: -0.515 } },
+  { place: "rear", x: 56.61, y: 37.24, height: 8.43, at: 0.65, holds: { thing: "stack", width: 0.441, x: 0.2, y: -0.44 } },
+  { place: "rear", x: 62.54, y: 35.58, height: 8.43, at: 0.75, holds: { thing: "parcel", width: 0.373, x: 0.2, y: -0.43 } },
+  { place: "rear", x: 67.71, y: 34.12, height: 8.43, at: 0.83, holds: { thing: "envelope", width: 0.424, x: 0.2, y: -0.42 } },
+  { place: "rear", x: 73.39, y: 32.53, height: 8.43, at: 0.92, holds: { thing: "parcel", width: 0.373, x: 0.2, y: -0.43 } },
   { place: "rear", x: 56.87, y: 48.7, height: 5.36, at: 0.66 },
   { place: "rear", x: 62.25, y: 46.62, height: 5.36, at: 0.74 },
   { place: "rear", x: 67.41, y: 44.67, height: 5.36, at: 0.82 },

@@ -571,6 +571,8 @@
     @media (width < 48rem) {
       --wide: 100vw;
       --pic: calc(var(--wide) * 1.2414);
+      /* Room under the hill for what hangs from the desk. */
+      padding-bottom: 2.75rem;
       background-image: linear-gradient(
         transparent calc(100% - 26rem),
         var(--hillside) calc(100% - 16rem)
@@ -592,6 +594,10 @@
   }
 
   .hero-works {
+    /* From out of sight on the left, wherever the picture starts. */
+    --walk: calc(var(--wide) - 100vw - 15cqw);
+    --run: var(--run-wide, 0.7058);
+
     container-type: inline-size;
     position: relative;
     z-index: -1;
@@ -601,6 +607,11 @@
 
     @media (width < 64rem) {
       margin-top: -5.75rem;
+    }
+
+    @media (width < 48rem) {
+      --walk: -36cqw;
+      --run: var(--run-phone, 0.7456);
     }
 
     @media (width >= 64rem) {
@@ -663,6 +674,7 @@
     &[data-front] {
       z-index: 2;
       pointer-events: none;
+      mask-image: none;
     }
 
     @media (width < 64rem) {
@@ -676,19 +688,24 @@
   }
 
   /*
-   * How long the stone takes up the line, and back down it. It keeps one speed, as a belt does, so
-   * everyone along it can tell when it comes by: `--at` is how far along they stand.
+   * One turn of the hero (hero-stage.tsx). An agent brings a stone to the belt (`--lead`), the belt runs
+   * and takes it up at one speed (`--full` is the whole way), and it hops onto the desk (`--land`). `--by` is
+   * how far along the one who brings it stands, `--at` how far along anyone else does, so each knows when it
+   * comes past. Without a script it is the one at the foot who brings it.
    */
-  .hero-works {
-    --up: 4s;
-    --up-wait: 0.6s;
-    --down: 2.4s;
-    --down-wait: 0.2s;
-    --lamp: none;
+  .hero-turn {
+    --lead: 1.9s;
+    --full: 3s;
+    --by: var(--by-wide, 0);
+    --trip: calc(var(--full) * (1 - var(--by)));
+    --land: calc(var(--lead) + var(--trip) + 0.4s);
 
-    &[data-again] {
-      --up: 3.2s;
-      --up-wait: 0.6s;
+    &[data-by="line"] {
+      --lead: 1.8s;
+    }
+
+    @media (width < 48rem) {
+      --by: var(--by-phone, 0);
     }
   }
 
@@ -717,17 +734,33 @@
     }
   }
 
+  /* Nor do any two cheer alike. */
+  .hero-agent:nth-child(3n + 1) {
+    --hop: 0.55;
+    --tip: 6deg;
+  }
+
+  .hero-agent:nth-child(3n + 2) {
+    --hop: 1.3;
+    --tip: -5deg;
+  }
+
+  .hero-hands .hero-agent[data-holds] {
+    visibility: hidden;
+  }
+
   /* On the small lines some turn the other way, so no two rows stand alike. */
-  .hero-agent[data-place="front"]:nth-of-type(3n),
-  .hero-agent[data-place="rear"]:not([data-holds]):nth-of-type(
-      n + 9
-    ):nth-of-type(3n + 1) {
+  .hero-agent[data-turned] {
     scale: -1 1;
   }
 
-  /* A strip of four poses: at work, crouching, arms out, arms up. The box's foot line stands on the point. */
+  /*
+   * A strip of nine poses: at work on the belt, crouching, arms out, cheering, holding up, carrying, at work again,
+   * scratching a head, looking up the line. The box's foot line stands on the point.
+   */
   .hero-agent-body {
-    --poses: url("/marketing/hero-agent-day.webp");
+    --poses: url("/marketing/hero-crew-day.webp");
+    --frames: 900%;
 
     position: absolute;
     height: calc(var(--tall) * 1.068);
@@ -735,15 +768,20 @@
     left: 0;
     top: 0;
     translate: -51.519% -98.855%;
-    background: var(--poses) 0 0 / 400% 100% no-repeat;
+    background: var(--poses) 0 0 / var(--frames) 100% no-repeat;
     transform-origin: 51.519% 98.855%;
 
     @variant dark {
-      --poses: url("/marketing/hero-agent-night.webp");
+      --poses: url("/marketing/hero-crew-night.webp");
+    }
+
+    [data-place="foot"] > & {
+      background-position: 100% 0;
     }
 
     [data-place="front"] > & {
       --poses: url("/marketing/hero-back-day.webp");
+      --frames: 400%;
 
       @variant dark {
         --poses: url("/marketing/hero-back-night.webp");
@@ -751,45 +789,155 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: hero-lean 0.55s
-        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.2s)
-        var(--ease-out);
+      --past: calc(var(--lead) + var(--full) * (var(--at) - var(--by)));
+      /* The cheer runs down the line from the desk. */
+      --go: calc(0.2s + 0.9s * (1 - var(--at)));
+      /* The belt is about to run: whoever has something on it picks it up, and puts it down when it stops. */
+      --pick: calc(var(--lead) - 0.5s + 0.35s * var(--at));
+      --hold: calc(var(--trip) + 1.2s - 0.7s * var(--at));
+      --breathe: hero-breathe 1.9s calc(var(--x) * -0.37s) ease-in-out infinite
+        alternate;
+      --sway: hero-sway 7.3s calc(var(--x) * -1.3s) ease-in-out infinite;
+      --busy: hero-busy 13s calc(var(--x) * -3.7s) step-end infinite;
+      --lean: hero-lean 0.55s calc(var(--past) - 0.2s) var(--ease-out);
+
+      animation: var(--breathe), var(--sway), var(--busy), var(--lean);
+
+      [data-place="front"] > & {
+        animation: var(--breathe), var(--sway);
+      }
+
+      [data-holds] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          var(--busy),
+          var(--lean),
+          hero-hold-up var(--hold) var(--pick) step-end;
+      }
 
       .hero-works[data-closing] & {
-        --go: calc(
-          var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) -
-            0.75s
-        );
         animation:
-          hero-jump 1.7s var(--go) both,
-          hero-poses 1.7s var(--go) step-end both;
+          var(--breathe),
+          var(--sway),
+          var(--busy),
+          hero-jump 1.7s var(--go),
+          hero-cheer 1.7s var(--go) step-end;
+      }
+
+      .hero-works[data-closing] [data-holds] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          var(--busy),
+          hero-jump 1.7s var(--go),
+          hero-cheer-holding 1.7s var(--go) step-end;
+      }
+
+      .hero-works[data-closing] [data-place="front"] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          hero-jump 1.7s var(--go),
+          hero-cheer-back 1.7s var(--go) step-end;
+      }
+
+      /* Down on the small lines every other one only hops, so the cheer stays with the stone. */
+      .hero-works[data-closing] [data-calm] > & {
+        animation:
+          var(--breathe),
+          var(--sway),
+          hero-jump 1.7s var(--go);
       }
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* Whoever holds something reaches out for it, and stays so until the stone is by. */
-    .hero-works:not([data-closing]) .hero-agent[data-holds] > .hero-agent-body {
-      animation: hero-poses 1.5s
-        calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.75s)
-        step-end;
+    /* Whoever brings the stone puts their own thing away, ducks for it, and heaves it over onto the belt. */
+    .hero-works[data-by="line"]:not([data-closing])
+      .hero-agent[data-brings]
+      > .hero-agent-body {
+      animation:
+        var(--breathe),
+        var(--busy),
+        hero-heave var(--lead),
+        hero-heave-arms var(--lead) step-end;
     }
 
-    /* The one at the foot catches what comes back. */
+    /* Its hands stay on the stone until the belt takes it. */
+    .hero-works[data-by="line"]:not([data-closing])
+      .hero-hands
+      .hero-agent[data-brings] {
+      visibility: visible;
+      animation: hero-hands calc(var(--lead) + 0.3s) step-end both;
+    }
+
+    /* The one at the foot walks in with it, and then watches it go. */
+    .hero-works[data-by="foot"]:not([data-closing])
+      .hero-agent[data-place="foot"] {
+      animation: hero-walk var(--lead) linear both;
+
+      & > .hero-agent-body {
+        animation:
+          var(--breathe),
+          hero-waddle 0.37s linear 4,
+          hero-give 0.8s calc(var(--lead) * 0.78),
+          hero-carry calc(var(--lead) + 0.45s) step-end;
+      }
+    }
+
+    .hero-agent[data-place="foot"] > .hero-agent-body {
+      animation:
+        var(--breathe),
+        var(--sway),
+        hero-wait 11s step-end infinite;
+    }
+
+    /* Its answer is in: it is the happiest of them all. */
     .hero-works[data-closing]
       .hero-agent[data-place="foot"]
       > .hero-agent-body {
-      animation: hero-lean 0.6s calc(var(--down-wait) + var(--down) * 0.93)
-        var(--ease-out);
+      animation:
+        var(--breathe),
+        hero-jump 1.5s 0.75s,
+        hero-cheer-foot 1.5s 0.75s step-end;
+    }
+
+    /* And walks off to fetch the next one, if it is their turn. */
+    .hero-works[data-closing][data-next="foot"] .hero-agent[data-place="foot"] {
+      animation: hero-leave 1.1s 1.9s ease-in both;
+
+      & > .hero-agent-body {
+        animation:
+          hero-jump 1.2s 0.6s,
+          hero-cheer-foot 1.2s 0.6s step-end,
+          hero-waddle 0.37s 1.9s linear 3;
+      }
     }
   }
 
-  /* Down on the small lines every other one only hops, so the cheer stays with the stone. */
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-works[data-closing]
-      .hero-agent:not([data-holds]):nth-of-type(even)
-      > .hero-agent-body {
-      animation-name: hero-jump, none;
+  /* Nobody stands quite still: a breath, and a slow look one way and the other. */
+  @keyframes hero-breathe {
+    to {
+      scale: 0.992 1.018;
+    }
+  }
+
+  @keyframes hero-sway {
+    0%,
+    18%,
+    100% {
+      rotate: 0deg;
+    }
+
+    30%,
+    46% {
+      rotate: 2.4deg;
+    }
+
+    62%,
+    80% {
+      rotate: -2deg;
     }
   }
 
@@ -804,7 +952,223 @@
     }
   }
 
-  /* The answer goes by: down, off the ground with both arms up, and again, lower. */
+  @keyframes hero-walk {
+    0% {
+      translate: var(--walk) 0;
+    }
+
+    78%,
+    100% {
+      translate: 0 0;
+    }
+  }
+
+  @keyframes hero-leave {
+    to {
+      translate: var(--walk) 0;
+    }
+  }
+
+  @keyframes hero-waddle {
+    25% {
+      transform: translateY(-2.5%) rotate(-5deg);
+    }
+
+    50% {
+      transform: none;
+    }
+
+    75% {
+      transform: translateY(-2.5%) rotate(5deg);
+    }
+  }
+
+  @keyframes hero-heave {
+    0% {
+      transform: none;
+    }
+
+    16%,
+    30% {
+      transform: scale(1.08, 0.8);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    }
+
+    50% {
+      transform: translateY(-3%) scale(0.98, 1.05);
+    }
+
+    58%,
+    68% {
+      transform: none;
+      animation-timing-function: ease-in;
+    }
+
+    92% {
+      transform: translateY(3%) scale(1.04, 0.95);
+    }
+
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes hero-hands {
+    0%,
+    100% {
+      visibility: hidden;
+    }
+
+    84% {
+      visibility: visible;
+    }
+  }
+
+  @keyframes hero-heave-arms {
+    0% {
+      background-position: 0% 0;
+    }
+
+    10% {
+      background-position: 12.5% 0;
+    }
+
+    26% {
+      background-position: 62.5% 0;
+    }
+
+    42% {
+      background-position: 50% 0;
+    }
+
+    80% {
+      background-position: 25% 0;
+    }
+
+    86%,
+    100% {
+      background-position: 62.5% 0;
+    }
+  }
+
+  /* Something held up over the head for as long as the belt runs. */
+  @keyframes hero-hold-up {
+    0% {
+      background-position: 75% 0;
+    }
+
+    3% {
+      background-position: 62.5% 0;
+    }
+
+    6% {
+      background-position: 50% 0;
+    }
+
+    94% {
+      background-position: 62.5% 0;
+    }
+
+    97%,
+    100% {
+      background-position: 75% 0;
+    }
+  }
+
+  /* At the belt: hands along it, now and then a scratch of the head. */
+  @keyframes hero-busy {
+    0% {
+      background-position: 0% 0;
+    }
+
+    9% {
+      background-position: 75% 0;
+    }
+
+    14% {
+      background-position: 0% 0;
+    }
+
+    19% {
+      background-position: 75% 0;
+    }
+
+    24% {
+      background-position: 0% 0;
+    }
+
+    52% {
+      background-position: 87.5% 0;
+    }
+
+    62% {
+      background-position: 0% 0;
+    }
+
+    80% {
+      background-position: 75% 0;
+    }
+
+    86%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
+  /* A step up to the belt, and the stone put down on it at arm's length. */
+  @keyframes hero-give {
+    0% {
+      transform: none;
+      animation-timing-function: ease-in-out;
+    }
+
+    22% {
+      transform: translateX(4%) scale(1.04, 0.94);
+      animation-timing-function: ease-out;
+    }
+
+    52%,
+    62% {
+      transform: translateX(15%) rotate(11deg);
+      animation-timing-function: ease-in-out;
+    }
+
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes hero-wait {
+    0%,
+    100% {
+      background-position: 75% 0;
+    }
+
+    38% {
+      background-position: 100% 0;
+    }
+
+    64% {
+      background-position: 0% 0;
+    }
+  }
+
+  @keyframes hero-carry {
+    0% {
+      background-position: 62.5% 0;
+    }
+
+    84% {
+      background-position: 0% 0;
+    }
+
+    97%,
+    100% {
+      background-position: 75% 0;
+    }
+  }
+
+  /* Answered: down, off the ground with both arms up, and again, lower. */
   @keyframes hero-jump {
     0% {
       transform: none;
@@ -817,7 +1181,8 @@
     }
 
     27% {
-      transform: translateY(-15%) scale(0.98, 1.03);
+      transform: translateY(calc(-15% * var(--hop, 1))) rotate(var(--tip, 0deg))
+        scale(0.98, 1.03);
       animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
     }
 
@@ -827,7 +1192,8 @@
     }
 
     57% {
-      transform: translateY(-8%) scale(0.99, 1.02);
+      transform: translateY(calc(-8% * var(--hop, 1)))
+        rotate(calc(var(--tip, 0deg) * -1)) scale(0.99, 1.02);
       animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
     }
 
@@ -842,30 +1208,163 @@
     }
   }
 
-  @keyframes hero-poses {
+  @keyframes hero-cheer {
     0% {
-      background-position: 0 0;
+      background-position: 12.5% 0;
     }
 
-    4% {
-      background-position: 33.333% 0;
+    10% {
+      background-position: 25% 0;
+    }
+
+    16% {
+      background-position: 37.5% 0;
+    }
+
+    88% {
+      background-position: 25% 0;
+    }
+
+    94%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
+  @keyframes hero-cheer-foot {
+    0% {
+      background-position: 12.5% 0;
+    }
+
+    10% {
+      background-position: 25% 0;
+    }
+
+    16% {
+      background-position: 37.5% 0;
+    }
+
+    88% {
+      background-position: 25% 0;
+    }
+
+    96%,
+    100% {
+      background-position: 75% 0;
+    }
+  }
+
+  @keyframes hero-cheer-holding {
+    0% {
+      background-position: 12.5% 0;
+    }
+
+    10% {
+      background-position: 62.5% 0;
+    }
+
+    16% {
+      background-position: 50% 0;
+    }
+
+    88% {
+      background-position: 62.5% 0;
+    }
+
+    94%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+
+  @keyframes hero-cheer-back {
+    0% {
+      background-position: 0% 0;
     }
 
     10% {
       background-position: 66.667% 0;
     }
 
-    16% {
-      background-position: 100% 0;
-    }
-
-    88% {
-      background-position: 66.667% 0;
-    }
-
-    94%,
+    88%,
     100% {
-      background-position: 0 0;
+      background-position: 0% 0;
+    }
+  }
+
+  /*
+   * The belt runs: its own top, without its slats, and slats that go up it. They shrink towards the point where
+   * the belt's edges meet, so moving them is scaling them about it, by a whole number of slats a run.
+   */
+  .hero-belt {
+    --top: url("/marketing/hero-belt-day.webp");
+
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(
+      14.43% 81.14%,
+      78.71% 49.53%,
+      80.86% 49.81%,
+      16.36% 82.47%
+    );
+    background: var(--top) 43.478% 74.291% / 67.143% 34.549% no-repeat;
+
+    @variant dark {
+      --top: url("/marketing/hero-belt-night.webp");
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      left: -71.43%;
+      top: 44.79%;
+      width: 153.57%;
+      height: 79.97%;
+      background: url("/marketing/hero-slats.svg") 0 0 / 100% 100%;
+      transform-origin: 170.47% -62.76%;
+    }
+
+    @media (width < 48rem) {
+      --top: url("/marketing/hero-belt-phone-day.webp");
+
+      clip-path: polygon(
+        21.43% 81.93%,
+        69.71% 37.51%,
+        80.07% 37.51%,
+        36.86% 81.93%
+      );
+      background-position: 51.852% 68.232%;
+      background-size: 61.429% 46.03%;
+
+      @variant dark {
+        --top: url("/marketing/hero-belt-phone-night.webp");
+      }
+
+      &::after {
+        left: -42.86%;
+        top: 34.52%;
+        width: 128.57%;
+        height: 103.57%;
+        background-image: url("/marketing/hero-slats-phone.svg");
+        transform-origin: 168.56% -89.94%;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-works:not([data-closing]) &::after {
+        animation: hero-run calc(var(--trip) + 0.5s) calc(var(--lead) - 0.25s)
+          cubic-bezier(0.12, 0.06, 0.88, 0.94) both;
+      }
+    }
+  }
+
+  @keyframes hero-run {
+    from {
+      transform: scale(1);
+    }
+
+    to {
+      transform: scale(var(--run));
     }
   }
 
@@ -875,14 +1374,14 @@
     inset: 60% 0 0 46%;
     background: radial-gradient(
       62% 60% at 66% 52%,
-      oklch(66% 0.13 300 / 0.42),
+      oklch(69% 0.115 300 / 0.72),
       transparent
     );
 
     @variant dark {
       background: radial-gradient(
         62% 60% at 66% 52%,
-        oklch(30% 0.11 287 / 0.5),
+        oklch(29% 0.11 287 / 0.62),
         transparent
       );
     }
@@ -909,7 +1408,7 @@
     filter: drop-shadow(0 0.12cqw 0.12cqw oklch(28% 0.12 288 / 0.6));
 
     @variant dark {
-      filter: brightness(0.5) saturate(0.85) hue-rotate(-12deg)
+      filter: brightness(0.68) saturate(0.8) hue-rotate(-18deg)
         drop-shadow(0 0.12cqw 0.12cqw oklch(12% 0.08 288 / 0.8));
     }
 
@@ -935,7 +1434,22 @@
    * their arms up it goes along, from hand to hand of the same poses.
    */
   .hero-agent-body[data-held] {
-    background: none;
+    background-image: none;
+
+    --arms: url("/marketing/hero-arms-day.webp");
+
+    @variant dark {
+      --arms: url("/marketing/hero-arms-night.webp");
+    }
+
+    /* The hands, over the belt and what lies on it: the same poses, only the arms. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--arms) 0 0 / 900% 100% no-repeat;
+      background-position: inherit;
+    }
 
     & > .hero-thing {
       left: 51.519%;
@@ -945,52 +1459,95 @@
         calc(var(--y) * var(--tall) - 100%);
 
       @media (prefers-reduced-motion: no-preference) {
-        animation: hero-take 1.5s
-          calc(var(--up-wait) + var(--up) * (0.08 + 0.8 * var(--at)) - 0.75s)
-          both;
+        animation: hero-take-up var(--hold) var(--pick);
 
         .hero-works[data-closing] & {
-          animation: hero-take 1.7s
-            calc(
-              var(--down-wait) + var(--down) * (0.12 + 0.8 * (1 - var(--at))) -
-                0.75s
-            )
-            both;
+          animation: hero-take 1.7s var(--go);
+        }
+
+        .hero-works[data-by="line"]:not([data-closing])
+          .hero-agent[data-brings]
+          & {
+          animation:
+            hero-stash calc(var(--lead) * 0.3) both,
+            hero-unstash 0.6s calc(var(--land) + 0.2s) forwards;
         }
       }
     }
   }
 
-  @keyframes hero-take {
+  @keyframes hero-take-up {
     0%,
-    3% {
+    100% {
       translate: calc(var(--x) * var(--tall) - 50%)
         calc(var(--y) * var(--tall) - 100%);
-      animation-timing-function: ease-in;
     }
 
-    12% {
-      translate: calc(0.31 * var(--tall) - 50%)
-        calc(-0.655 * var(--tall) - 100%);
-      animation-timing-function: ease-out;
+    5%,
+    95% {
+      translate: calc(0.2 * var(--tall) - 50%) calc(-0.47 * var(--tall) - 100%);
     }
 
-    19%,
-    85% {
-      translate: calc(0.25 * var(--tall) - 50%)
-        calc(-0.885 * var(--tall) - 100%);
-      animation-timing-function: ease-in;
-    }
-
+    9%,
     91% {
-      translate: calc(0.31 * var(--tall) - 50%)
-        calc(-0.655 * var(--tall) - 100%);
+      translate: -50% calc(-0.93 * var(--tall) - 100%);
+    }
+  }
+
+  /* Off the belt and tucked away behind it, and back again. */
+  @keyframes hero-stash {
+    0% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
       animation-timing-function: ease-out;
+    }
+
+    50% {
+      translate: calc(0.3 * var(--tall) - 50%) calc(-0.62 * var(--tall) - 100%);
+      scale: 1;
+      animation-timing-function: ease-in;
+    }
+
+    100% {
+      translate: calc(0.2 * var(--tall) - 50%) calc(-0.5 * var(--tall) - 100%);
+      scale: 0;
+    }
+  }
+
+  @keyframes hero-unstash {
+    0% {
+      translate: calc(0.2 * var(--tall) - 50%) calc(-0.5 * var(--tall) - 100%);
+      scale: 0;
+    }
+
+    50% {
+      translate: calc(0.3 * var(--tall) - 50%) calc(-0.62 * var(--tall) - 100%);
+      scale: 1;
     }
 
     100% {
       translate: calc(var(--x) * var(--tall) - 50%)
         calc(var(--y) * var(--tall) - 100%);
+      scale: 1;
+    }
+  }
+
+  @keyframes hero-take {
+    0%,
+    4%,
+    100% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc(var(--y) * var(--tall) - 100%);
+    }
+
+    12%,
+    91% {
+      translate: calc(0.2 * var(--tall) - 50%) calc(-0.47 * var(--tall) - 100%);
+    }
+
+    18%,
+    85% {
+      translate: -50% calc(-0.93 * var(--tall) - 100%);
     }
   }
 
@@ -1096,26 +1653,60 @@
   }
 
   /*
-   * What needs a person: a stone that rolls in, up the middle of the belt, and hops onto the desk. It is
-   * placed by the point it touches, so it sits on the belt at any size. Finished, it is on the desk.
+   * What needs a person: a glowing stone. It is placed by the point it touches, so it sits in a pair of hands, on
+   * the belt or on the desk at any size. Finished, it is on the desk.
    */
+  .hero-stone-room {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+
+    /* While it comes up from behind the belt, the belt's far edge hides the rest of it. */
+    --behind: polygon(0 0, 100% 0, 100% 49.5%, 78.75% 49.5%, 0 88.2%);
+
+    @media (width < 48rem) {
+      --behind: polygon(
+        0 0,
+        100% 0,
+        100% 36.8%,
+        70% 36.8%,
+        20.6% 82.3%,
+        0 100%
+      );
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-works[data-by="line"]:not([data-closing]) & {
+        animation: hero-behind calc(var(--lead) * 0.52) step-end;
+      }
+    }
+  }
+
+  @keyframes hero-behind {
+    from,
+    to {
+      clip-path: var(--behind);
+    }
+  }
+
   .hero-stone {
-    /* The line's two ends, the top of the hop, and the desk: measured on each picture. */
+    /* The hands at the foot, the line's two ends, the top of the hop, and the desk: measured on each picture. */
     --stone: 4.4cqw;
-    --hold: 11.1cqw 47.1cqw;
+    --hold-x: 9.43cqw;
+    --hold-y: 48.84cqw;
     --foot: 15.6cqw 45.5cqw;
     --head: 80.3cqw 27.45cqw;
-    --edge: 82.3cqw 27.1cqw;
-    --rest: 85.4cqw 27.1cqw;
-    /* As many turns as the way is long, for a stone this size. */
-    --turns: -1700deg;
+    --edge: 82.5cqw 26.95cqw;
+    --rest: 86.5cqw 27.15cqw;
     --near: 1;
     --far: 0.86;
-    --rim: transparent;
-    --cold: saturate(0.32) hue-rotate(225deg) contrast(0.5) brightness(1.2);
+    /* Where the one who brings it stands, holds it up, and puts it down. */
+    --low: var(--low-wide);
+    --over: var(--over-wide);
+    --set: var(--set-wide, var(--foot));
 
     position: absolute;
-    z-index: 1;
     left: 0;
     top: 0;
     width: var(--stone);
@@ -1127,20 +1718,20 @@
 
     @media (width < 48rem) {
       --stone: 9.4cqw;
-      --hold: 24cqw 106cqw;
+      --hold-x: 19.6cqw;
+      --hold-y: 109.96cqw;
       --foot: 28cqw 104cqw;
       --head: 72.8cqw 51.2cqw;
-      --edge: 74.4cqw 47.6cqw;
-      --rest: 77cqw 46.7cqw;
-      --turns: -900deg;
+      --edge: 74.4cqw 46.2cqw;
+      --rest: 78.6cqw 46.9cqw;
       --near: 1.25;
       --far: 0.7;
+      --low: var(--low-phone);
+      --over: var(--over-phone);
+      --set: var(--set-phone, var(--foot));
     }
 
-    @variant dark {
-      --cold: saturate(0.4) hue-rotate(225deg) contrast(0.8) brightness(0.72);
-      --rim: oklch(88% 0.06 270 / 0.55);
-    }
+    --size-here: calc(var(--near) + (var(--far) - var(--near)) * var(--by));
 
     & .art {
       position: relative;
@@ -1160,32 +1751,28 @@
     & .hero-stone-glow {
       z-index: -1;
       inset: -55%;
-      background:
-        radial-gradient(
-          36% 11% at 52% 73%,
-          oklch(80% 0.17 62 / 0.95),
-          transparent
-        ),
-        radial-gradient(
-          closest-side,
-          oklch(78% 0.17 60 / 0.6),
-          oklch(78% 0.17 60 / 0.18) 62%,
-          transparent
-        );
+      background: radial-gradient(
+        closest-side,
+        oklch(78% 0.17 60 / 0.6),
+        oklch(78% 0.17 60 / 0.18) 62%,
+        transparent
+      );
     }
 
     &::before {
-      left: -4%;
-      bottom: -10%;
-      width: 122%;
-      height: 27%;
+      left: -30%;
+      bottom: -14%;
+      width: 172%;
+      height: 34%;
       rotate: -12deg;
-      background: radial-gradient(
-        closest-side,
-        oklch(17% 0.1 295),
-        oklch(20% 0.1 295 / 0.65) 50%,
-        transparent
-      );
+      background:
+        radial-gradient(
+          35% 40% at 49% 50%,
+          oklch(17% 0.1 295),
+          oklch(20% 0.1 295 / 0.65) 50%,
+          transparent
+        ),
+        radial-gradient(closest-side, oklch(80% 0.17 62 / 0.9), transparent);
     }
 
     /* The light on it stays where the light is, however it turns. */
@@ -1204,137 +1791,343 @@
         );
     }
 
+    /* The belt carries it, so it only turns over a little on the way. */
     @media (prefers-reduced-motion: no-preference) {
-      animation: hero-ride var(--up) var(--up-wait) linear both;
+      .hero-works:not([data-closing]) & {
+        animation:
+          hero-walked var(--lead) both,
+          hero-ride var(--trip) var(--lead) linear forwards,
+          hero-hop 0.4s calc(var(--lead) + var(--trip)) forwards;
 
-      &::before {
-        animation: hero-ground var(--up) var(--up-wait) linear both;
-      }
+        &::before {
+          animation: hero-ground var(--lead) both;
+        }
 
-      & .art {
-        animation: hero-roll var(--up) var(--up-wait) linear both;
-      }
+        [data-by="line"] & .hero-stone-glow {
+          animation: hero-kindle calc(var(--lead) * 0.56) both;
+        }
 
-      .hero-works[data-again]:not([data-closing]) & {
         & .art {
           animation:
-            hero-roll var(--up) var(--up-wait) linear both,
-            hero-cool 0.6s ease-in reverse backwards;
+            hero-turn-over var(--trip) var(--lead) ease-in-out both,
+            hero-settle 0.5s calc(var(--lead) + var(--trip)) var(--ease-out)
+              forwards;
         }
+      }
 
-        & .hero-stone-glow {
-          animation: hero-dim 0.6s ease-in reverse backwards;
-        }
+      .hero-works[data-by="line"]:not([data-closing]) & {
+        animation-name: hero-lifted, hero-ride, hero-hop;
+      }
+    }
+
+    /* Answered: it comes apart where it lies (teleport.ts). What is drawn is the dust; the stone itself is gone. */
+    [data-closing] & {
+      &::before {
+        opacity: 0;
+        transition: opacity 0.5s 0.4s;
+      }
+
+      & .hero-stone-glow {
+        animation: hero-flare 0.8s both;
+      }
+    }
+
+    &[data-gone]::after,
+    &[data-gone] .art {
+      visibility: hidden;
+    }
+
+    &[data-gone="soft"] .art {
+      visibility: visible;
+      animation: hero-thin 0.9s ease-in both;
+    }
+  }
+
+  /* The answer, on its way down the belt to the one who asked. */
+  .hero-spark {
+    --off: 86.5cqw 25.6cqw;
+    --home: var(--set-wide, 15.6cqw 45.5cqw);
+    --mote: calc(0.4cqw + 0.17cqw * mod(var(--n) * 5, 6));
+
+    position: absolute;
+    left: 0;
+    top: calc(-0.35cqw - 0.2cqw * mod(var(--n) * 3, 7));
+    width: calc(var(--mote) * 5);
+    height: var(--mote);
+    margin: calc(var(--mote) * -0.5) 0 0 calc(var(--mote) * -0.5);
+    border-radius: 999px;
+    background:
+      radial-gradient(
+          closest-side,
+          oklch(97% 0.09 92) 12%,
+          oklch(80% 0.17 64 / 0.85) 48%,
+          transparent
+        )
+        0 0 / var(--mote) 100% no-repeat,
+      linear-gradient(90deg, oklch(76% 0.18 55 / 0.75), transparent) 100% 50% /
+        90% 45% no-repeat;
+    transform-origin: calc(var(--mote) * 0.5) 50%;
+    rotate: -14.8deg;
+    opacity: 0;
+    animation: hero-homeward 0.9s calc(0.22s + 0.055s * var(--n))
+      cubic-bezier(0.45, 0.05, 0.6, 1);
+
+    /* One goes ahead of the rest. */
+    &[data-first] {
+      --mote: 1.5cqw;
+    }
+
+    @media (width < 48rem) {
+      --off: 78.6cqw 44cqw;
+      --home: var(--set-phone, 28cqw 104cqw);
+      --mote: calc(1.2cqw + 0.26cqw * mod(var(--n) * 5, 6));
+      top: calc(-0.8cqw - 0.55cqw * mod(var(--n) * 3, 7));
+      rotate: -49.5deg;
+
+      &[data-first] {
+        --mote: 3.2cqw;
       }
     }
   }
 
-  /* Answered: it cools down to ordinary work, and rolls back to the one who asked. */
-  .hero-works[data-closing] .hero-stone::after {
-    box-shadow: inset 0.15em 0.2em 0.4em var(--rim);
-  }
-
-  .hero-works[data-closing] .hero-stone {
-    animation: hero-ride var(--down) var(--down-wait) linear reverse both;
-
-    &::before {
-      animation: hero-ground var(--down) var(--down-wait) linear reverse both;
-    }
-
-    & .art {
-      animation:
-        hero-roll var(--down) var(--down-wait) linear reverse both,
-        hero-cool 0.5s ease-out both;
-    }
-
-    & .hero-stone-glow {
-      animation: hero-dim 0.4s ease-out both;
-    }
-  }
-
-  @keyframes hero-ride {
+  @keyframes hero-homeward {
     0% {
-      translate: var(--hold);
+      translate: var(--off);
+      scale: 0.2 1;
+      opacity: 0;
+    }
+
+    10% {
+      opacity: 1;
+    }
+
+    40%,
+    90% {
+      scale: 1;
+      opacity: 1;
+    }
+
+    100% {
+      translate: var(--home);
+      opacity: 0;
+    }
+  }
+
+  /* And lights up the place as it gets there. */
+  .hero-arrived {
+    --home: var(--set-wide, 13cqw 44.5cqw);
+    --round: 13cqw;
+
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--round);
+    height: var(--round);
+    margin: calc(var(--round) * -0.6) 0 0 calc(var(--round) * -0.5);
+    translate: var(--home);
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      oklch(88% 0.15 75 / 0.75),
+      oklch(78% 0.17 60 / 0.25) 55%,
+      transparent
+    );
+    opacity: 0;
+    animation: hero-arrive 0.9s 1.02s ease-out;
+
+    @media (width < 48rem) {
+      --home: var(--set-phone, 24cqw 101cqw);
+      --round: 34cqw;
+    }
+  }
+
+  @keyframes hero-arrive {
+    0% {
+      scale: 0.3;
+    }
+
+    25% {
+      opacity: 1;
+    }
+
+    100% {
+      scale: 1.1;
+    }
+  }
+
+  .hero-dust {
+    position: absolute;
+    max-width: none;
+  }
+
+  @keyframes hero-flare {
+    0% {
+      scale: 1;
+      opacity: 1;
+    }
+
+    30% {
+      scale: 1.45;
+      opacity: 1;
+    }
+
+    100% {
+      scale: 1.9 2.6;
+      opacity: 0;
+      translate: 0 -40%;
+    }
+  }
+
+  @keyframes hero-thin {
+    to {
+      opacity: 0;
+      filter: blur(0.5rem);
+      scale: 1.3;
+    }
+  }
+
+  /* In the arms of the one who walks in, then up onto the belt's end. */
+  @keyframes hero-walked {
+    0% {
+      translate: calc(var(--hold-x) + var(--walk)) var(--hold-y);
+      scale: var(--near);
+      animation-timing-function: linear;
+    }
+
+    78%,
+    84% {
+      translate: var(--hold-x) var(--hold-y);
+      scale: var(--near);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+    }
+
+    93% {
+      translate: calc(var(--hold-x) + 3.6cqw) calc(var(--hold-y) - 3.9cqw);
       scale: var(--near);
       animation-timing-function: ease-in;
     }
 
-    8% {
+    100% {
       translate: var(--foot);
       scale: var(--near);
     }
+  }
 
-    88% {
-      translate: var(--head);
-      scale: var(--far);
+  /* Up from behind the belt, over the head of the one who brings it, and down before them. */
+  @keyframes hero-lifted {
+    0%,
+    22% {
+      opacity: 0;
+    }
+
+    30% {
+      opacity: 1;
+    }
+
+    0%,
+    30% {
+      translate: var(--low);
+      scale: var(--size-here);
+      animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    }
+
+    52%,
+    68% {
+      translate: var(--over);
+      scale: var(--size-here);
+      animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
     }
 
     90% {
+      translate: var(--set);
+      scale: calc(var(--size-here) * 1.05) calc(var(--size-here) * 0.93);
+    }
+
+    100% {
+      translate: var(--set);
+      scale: var(--size-here);
+    }
+  }
+
+  @keyframes hero-ride {
+    from {
+      translate: var(--set);
+      scale: var(--size-here);
+    }
+
+    to {
+      translate: var(--head);
+      scale: var(--far);
+    }
+  }
+
+  @keyframes hero-hop {
+    0% {
+      translate: var(--head);
+      scale: var(--far);
+      animation-timing-function: ease-out;
+    }
+
+    45% {
       translate: var(--edge);
-      animation-timing-function: var(--ease-out);
+      animation-timing-function: ease-in;
     }
 
     100% {
       translate: var(--rest);
       scale: var(--far);
-      transform-origin: 50% 97%;
     }
   }
 
-  @keyframes hero-roll {
-    0% {
-      rotate: calc(var(--turns) - 60deg);
-      animation-timing-function: ease-in;
+  @keyframes hero-turn-over {
+    from {
+      rotate: -200deg;
     }
 
-    8% {
-      rotate: var(--turns);
+    to {
+      rotate: -70deg;
+    }
+  }
+
+  @keyframes hero-settle {
+    from {
+      rotate: -70deg;
     }
 
-    88% {
-      rotate: -170deg;
-    }
-
-    90% {
-      rotate: -130deg;
-      animation-timing-function: var(--ease-out);
-    }
-
-    100% {
+    to {
       rotate: 0deg;
+    }
+  }
+
+  /* Its light comes up with it, so whoever ducks for it isn't lit through. */
+  @keyframes hero-kindle {
+    0%,
+    45% {
+      opacity: 0;
     }
   }
 
   /* It has no shadow under it until it is on the belt. */
   @keyframes hero-ground {
     0%,
-    5% {
+    95% {
       opacity: 0;
     }
 
-    9% {
+    100% {
       opacity: 1;
-    }
-  }
-
-  /* The same stone, cooled by the answer and warmed by the next question. */
-  @keyframes hero-cool {
-    to {
-      filter: var(--cold);
-    }
-  }
-
-  @keyframes hero-dim {
-    to {
-      opacity: 0;
     }
   }
 
   /* What the one who asked says back, over its head at the foot of the line. */
   .hero-reply {
     position: absolute;
-    left: 3.4cqw;
-    top: 40.4cqw;
+    --head-x: var(--say-x-wide, 7.93);
+    --head-y: var(--say-y-wide, 41.4);
+    --left: clamp(1cqw, var(--head-x) * 1cqw - 2.5rem, 99cqw - 14rem);
+
+    left: var(--left);
+    top: calc(var(--head-y) * 1cqw);
     z-index: 2;
     padding: 0.625rem 1.125rem;
     border-radius: 1.25rem;
@@ -1347,8 +2140,24 @@
     transform-origin: 1.75rem 110%;
 
     @media (width < 48rem) {
-      left: 3cqw;
-      top: 88.5cqw;
+      --head-x: var(--say-x-phone, 15);
+      --head-y: var(--say-y-phone, 89.5);
+      --left: clamp(4cqw, var(--head-x) * 1cqw - 8.5rem, 50cqw);
+      padding: 0.5rem 0.875rem;
+      font-size: var(--text-sm);
+
+      /* Beside the one at the foot, over the end of the belt, where it hides nobody. */
+      [data-by="foot"] > & {
+        --left: 29cqw;
+        top: 103cqw;
+        transform-origin: 0 60%;
+
+        &::after {
+          left: -0.3125rem;
+          bottom: calc(50% - 0.4375rem);
+          border-radius: 0 0 0 0.25rem;
+        }
+      }
     }
 
     @variant dark {
@@ -1360,7 +2169,7 @@
     &::after {
       content: "";
       position: absolute;
-      left: 1.5rem;
+      left: clamp(1rem, var(--head-x) * 1cqw - var(--left) - 0.4375rem, 12rem);
       bottom: -0.375rem;
       width: 0.875rem;
       height: 0.875rem;
@@ -1375,19 +2184,28 @@
 
     @media (prefers-reduced-motion: no-preference) {
       opacity: 0;
-      transition: opacity var(--dur-short) var(--ease-out);
 
+      /* Gone before the next one starts, whoever that is. */
       .hero-works[data-closing] & {
-        opacity: 1;
-        transition: none;
-        animation: hero-reply 0.35s 2.55s var(--ease-out) backwards;
+        animation: hero-reply 1.85s 1.1s both;
       }
     }
   }
 
   @keyframes hero-reply {
-    from {
+    0% {
       scale: 0;
+      animation-timing-function: var(--ease-out);
+    }
+
+    19%,
+    90% {
+      scale: 1;
+      opacity: 1;
+    }
+
+    100% {
+      opacity: 0;
     }
   }
 
@@ -1414,9 +2232,31 @@
       margin-right: 3rem;
     }
 
+    /* On a phone it hangs from the desk, over the foot of the hill, and leaves the whole line in sight. */
+    @media (width < 48rem) {
+      position: absolute;
+      right: 0.75rem;
+      width: max(11.25rem, 48vw);
+      margin: calc(74vw - var(--pic)) 0 0;
+      padding: 0.75rem;
+      box-shadow: 0 0.75rem 1.5rem -0.75rem oklch(16% 0.09 287 / 0.6);
+      transform-origin: 56% -16vw;
+
+      &::after {
+        content: "";
+        position: absolute;
+        right: 40%;
+        bottom: calc(100% - 1px);
+        width: 1.5rem;
+        height: 16vw;
+        background: inherit;
+        clip-path: polygon(58% 0, 100% 100%, 0 100%);
+      }
+    }
+
     /* It stands over the stone, wherever the window's width puts that. */
     @media (width >= 64rem) {
-      --from-edge: max(1.5rem, var(--wide) * 0.146 - 10rem);
+      --from-edge: max(1.5rem, var(--wide) * 0.135 - 10rem);
 
       position: absolute;
       right: var(--from-edge);
@@ -1429,7 +2269,7 @@
       &::after {
         content: "";
         position: absolute;
-        right: calc(var(--wide) * 0.146 - var(--from-edge) - 0.5rem);
+        right: calc(var(--wide) * 0.135 - var(--from-edge) - 0.5rem);
         bottom: -0.4375rem;
         width: 1rem;
         height: 1rem;
@@ -1440,19 +2280,16 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      animation: hero-ask-open 0.5s 4.5s var(--ease-out) both;
-
-      &[data-again] {
-        animation-delay: 3.7s;
-      }
+      animation: hero-ask-open 0.5s calc(var(--land) + 0.05s) var(--ease-out)
+        both;
 
       &[data-closing] {
-        animation: hero-ask-close 0.28s var(--ease-in, ease-in) both;
+        animation: hero-ask-close 0.2s var(--ease-in, ease-in) both;
       }
     }
   }
 
-  /* What is left where the question was, while its answer goes back down the line. */
+  /* What is left where the question was, while its answer goes out. */
   .hero-receipt {
     position: absolute;
     z-index: 1;
@@ -1471,13 +2308,34 @@
     color: var(--color-ink);
     font-size: var(--text-sm);
     box-shadow: 0 16px 32px -16px oklch(16% 0.09 287 / 0.6);
-    animation: hero-receipt 3.6s 0.22s var(--ease-out) both;
+    animation: hero-receipt 2.6s 0.34s var(--ease-out) both;
 
     @media (width >= 64rem) {
-      right: max(1.5rem, var(--wide) * 0.146 - 10rem);
+      right: max(1.5rem, var(--wide) * 0.135 - 10rem);
       bottom: calc(var(--pic) * 0.65 - var(--cut));
       left: auto;
       margin: 0;
+    }
+
+    @media (width >= 64rem) {
+      --from-edge: max(1.5rem, var(--wide) * 0.135 - 10rem);
+
+      &::after {
+        content: "";
+        position: absolute;
+        right: calc(var(--wide) * 0.135 - var(--from-edge) - 0.5rem);
+        bottom: -0.375rem;
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: 0 0 0.25rem;
+        background: inherit;
+        rotate: 45deg;
+      }
+    }
+
+    /* On a phone what the agent says back is enough, and there is no room for both. */
+    @media (width < 48rem) {
+      display: none;
     }
   }
 
@@ -1501,14 +2359,16 @@
   @keyframes hero-ask-close {
     to {
       visibility: hidden;
-      scale: 0;
+      opacity: 0;
+      scale: 0.94;
     }
   }
 
   @keyframes hero-ask-open {
     from {
       visibility: hidden;
-      scale: 0;
+      opacity: 0;
+      scale: 0.5;
     }
   }
 
@@ -1544,15 +2404,20 @@
   /* The hill goes on under the hero and thins into the page; the words start where it is nearly gone. */
   .ledge {
     --fall: 9rem;
+    --dawn: oklch(88% 0.075 312);
+
+    @variant dark {
+      --dawn: var(--color-paper);
+    }
 
     padding-top: calc(var(--fall) * 0.8);
     background: linear-gradient(
         in oklab,
         var(--meadow),
         color-mix(in oklab, var(--meadow) 90%, var(--color-paper)) 14%,
-        color-mix(in oklab, var(--meadow) 56%, var(--color-paper)) 36%,
-        color-mix(in oklab, var(--meadow) 26%, var(--color-paper)) 60%,
-        color-mix(in oklab, var(--meadow) 8%, var(--color-paper)) 82%,
+        color-mix(in oklab, var(--meadow) 56%, var(--dawn)) 36%,
+        color-mix(in oklab, var(--meadow) 18%, var(--dawn)) 60%,
+        color-mix(in oklab, var(--dawn) 45%, var(--color-paper)) 82%,
         var(--color-paper)
       )
       0 0 / 100% var(--fall) no-repeat;

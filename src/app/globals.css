@@ -1211,7 +1211,8 @@
 }
 
 /* "Pause motion" on the site (WCAG 2.2.2): everything that loops stops where it is. */
-[data-paused] :is([data-handoff] *, [data-demo] *, [data-hill] *, [data-hill] [data-hill-pick]::after, [data-glow]::before, [data-drift], [data-drift]::before) {
+[data-paused] :is([data-handoff] *, [data-demo] *, [data-hill] *, [data-hill] [data-hill-pick]::after, [data-glow]::before, [data-drift], [data-drift]::before, .hero-works *, .hero-works *::before, .hero-works *::after),
+.hero-works[data-away] :is(*, *::before, *::after) {
   animation-play-state: paused !important;
 }
 

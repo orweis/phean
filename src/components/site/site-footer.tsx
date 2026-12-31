@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ConsentLink } from "@/components/analytics";
 import { AppearancePicker } from "@/components/appearance-picker";
 import { LogoMark } from "@/components/logo";
+import { MotionToggle } from "@/components/marketing/motion-toggle";
 import { ThemePicker } from "@/components/theme-picker";
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
@@ -75,6 +76,12 @@ export async function SiteFooter({ roomy = false, night = false }: { roomy?: boo
             <div className="grid gap-4 max-lg:order-last max-lg:max-w-80 lg:mt-8">
               <ThemePicker initial={theme} compact />
               <AppearancePicker initial={appearance} />
+              {/* The homepage's agents never stand quite still. */}
+              {night && (
+                <div className="-ml-3">
+                  <MotionToggle />
+                </div>
+              )}
             </div>
           </div>
           <div className="grid gap-x-6 sm:grid-cols-3 sm:gap-y-10 xl:grid-cols-5">
