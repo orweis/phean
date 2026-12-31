@@ -233,7 +233,7 @@ export default async function LandingPage() {
             <p className="mt-5 max-w-sm text-lg leading-relaxed text-dusk-ink">One agent plans the work, the others take what’s next. You say what matters most.</p>
           </div>
           <div className="night-scene overflow-hidden">
-            <Art id="decisions" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
+            <Art id="goals" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
           </div>
           <div className="desk-row mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-12 sm:pb-20">
             <GoalPlan />

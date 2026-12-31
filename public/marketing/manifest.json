@@ -472,47 +472,47 @@
     "ground": "light"
   },
   {
-    "id": "decisions",
+    "id": "goals",
     "files": [
       {
-        "path": "/marketing/decisions-1000.avif",
+        "path": "/marketing/goals-1000.avif",
         "width": 1000,
         "height": 424,
         "format": "avif"
       },
       {
-        "path": "/marketing/decisions-1000.webp",
+        "path": "/marketing/goals-1000.webp",
         "width": 1000,
         "height": 424,
         "format": "webp"
       },
       {
-        "path": "/marketing/decisions-2000.avif",
+        "path": "/marketing/goals-2000.avif",
         "width": 2000,
         "height": 848,
         "format": "avif"
       },
       {
-        "path": "/marketing/decisions-2000.webp",
+        "path": "/marketing/goals-2000.webp",
         "width": 2000,
         "height": 848,
         "format": "webp"
       },
       {
-        "path": "/marketing/decisions-3000.avif",
+        "path": "/marketing/goals-3000.avif",
         "width": 3000,
         "height": 1273,
         "format": "avif"
       },
       {
-        "path": "/marketing/decisions-3000.webp",
+        "path": "/marketing/goals-3000.webp",
         "width": 3000,
         "height": 1273,
         "format": "webp"
       }
     ],
-    "alt": "Seven fluffy agents queue along a hill at night, each holding up a glowing card; a person in an armchair takes the first one.",
-    "use": "One place to ask",
+    "alt": "At night, five fluffy agents pass blocks up a stair they are building to a glowing star; a sixth stands by with the plan and points the way.",
+    "use": "Goals",
     "ground": "dark"
   },
   {

@@ -546,7 +546,7 @@ The landing (`app/page.tsx`, `components/marketing/`) is the one Persuade surfac
   1. The hero: the promise in the sky and the crew on the hill, ending on a `foot`.
   2. "Made for the agents you already run": two still rows of linked marks and names.
   3. The floor (`#floor`): one task from captured to done in six stops, the person's own burning ember.
-  4. The desk (`#decisions`), a night band under a `crest`: the agents queue to a person's armchair, and under it `DeskCalls`, three real questions the visitor answers.
+  4. Goals (`#goals`), a night band under a `crest`: agents build a stair to a glowing star by one agent's plan, and under it `GoalPlan`, a sample goal whose next tasks reorder with what the visitor says matters most.
   5. Inside a task (`#features`): its source, goal, holder, note and decision.
   6. The fleet (`#fleet`): `FleetBoard`, five agents with what each holds, its access and its token plan. Rows become cards on a phone.
   7. Use cases: tabs that slide sideways on a phone, each with its scene and a sample morning (`#use-case-<key>`).

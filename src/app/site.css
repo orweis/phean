@@ -49,22 +49,22 @@
 
   /* The night pictures run from edge to edge, and melt into their band above and below. */
   .night-scene {
-    height: clamp(17rem, 38vw, 46rem);
-    margin-top: -1rem;
+    height: clamp(20rem, 38vw, 46rem);
+    margin-top: -1.5rem;
 
     /*
-     * It fades only where it is empty: the sky ends 16% down, and the last feet stand 91% down. The queue
+     * It fades only where it is empty: the star's tip is 13% down, and the last feet stand 93% down. The stair
      * climbs from under the words, so the picture starts beside them and its first heads stay below them.
      */
-    mask-image: linear-gradient(transparent, black 22%, black 84%, transparent);
+    mask-image: linear-gradient(transparent, black 11%, black 93%, transparent);
 
     @media (width >= 64rem) {
       height: 37.3vw;
       margin-top: max(-15rem, 1.5rem - 15.4vw);
       mask-image: linear-gradient(
         transparent,
-        black 16%,
-        black 93%,
+        black 10%,
+        black 94%,
         transparent
       );
 
@@ -3639,15 +3639,15 @@
       backwards;
   }
 
-  /* The desk stands under the picture of the queue, its top edge up in it. */
+  /* The goal's card stands under its picture, its top edge up in the grass. */
   .desk-row > .desk-card {
     position: relative;
     max-width: 56rem;
     margin-inline: auto;
 
     @media (width >= 64rem) {
-      /* On the grass before the queue, never over it. */
-      margin-top: -6vw;
+      /* On the grass before the stair, never over anyone. */
+      margin-top: -1.2vw;
     }
   }
 

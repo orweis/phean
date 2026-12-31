@@ -24,7 +24,7 @@ export type ArtId =
   | "agent-sleep"
   | "person"
   | "boulder"
-  | "decisions"
+  | "goals"
   | "capture"
   | "memory"
   | "hearback"

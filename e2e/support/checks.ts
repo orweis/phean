@@ -49,9 +49,16 @@ export async function expectNowClearOfDates(page: Page) {
 
 /**
  * Waits until whatever is fading or sliding in has arrived. Loops, and animations tied to a scroll
- * or paused, have no end to wait for.
+ * or paused, have no end to wait for. Nor has the homepage's hero, which plays on by itself: it is held,
+ * as "Pause motion" holds it, once its question is up.
  */
 async function settled(page: Page) {
+  await page.waitForFunction(() => {
+    const hero = document.querySelector(".hero-works");
+    if (!hero || hero.hasAttribute("data-away") || matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
+    if (hero.hasAttribute("data-rest")) document.documentElement.toggleAttribute("data-paused", true);
+    return hero.hasAttribute("data-rest");
+  });
   await page.waitForFunction(() =>
     document.getAnimations().every((animation) => animation.playState !== "running" || !(animation.timeline instanceof DocumentTimeline) || animation.effect?.getComputedTiming().endTime === Infinity),
   );
