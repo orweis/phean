@@ -236,14 +236,17 @@ Never a queue's name, its guidance, or who works on it.
 | --- | --- | --- | --- | --- |
 | `queue_create` | A person makes a Smart Queue | `has_orchestrator` | | |
 | `queue_status` | A queue is started, paused, resumed or archived, or a proposal answered | `status` (`active`, `paused`, `archived`), `was_proposal` | | |
-| `queue_tab` | A queue's tab opens | `tab` (`plan`, `usage`, `settings`) | | |
+| `queue_tab` | A queue's tab opens | `tab` (`plan`, `reviews`, `usage`, `settings`) | | |
+| `goal_review_view` | A review of a goal opens from the Reviews tab | `kind` (`status`, `retro`, `strategy`), `earlier` | | |
+| `goal_lesson_change` | A person takes a retro's lesson off, or puts it back | `change` (`take_off`, `put_back`) | | |
+| `goal_chat_send` | A person writes to a goal's orchestrator | | | |
 | `queue_usage_window` | The Usage tab's window changes | `days` (`7`, `30`) | | |
 | `queue_add` | A person puts work on a queue | `what` (`new_task`, `task`, `goal`), `from` (`queue`, `task`, `goal`) | | |
 | `queue_item_change` | A person changes one item on a queue | `change` (`top`, `unpin`, `hold`, `let_go`, `assign`, `remove`, `restore`) | | |
 | `queue_plan_now` | A person asks for a fresh plan | | | |
 | `usage_window` | The Usage page's window changes | `days` (`7`, `30`) | | |
 | `usage_reporting_save` | A person says when agents report | `who` (`everyone`, `agent`) | | |
-| `queue_settings_save` | A card of a queue's settings is saved | `section` (`guidance`, `orchestrator`, `limits`) | | |
+| `queue_settings_save` | A card of a queue's settings is saved | `section` (`guidance`, `orchestrator`, `reviews`, `limits`) | | |
 | `queue_worker_change` | A worker is added, changed or taken off | `change` (`save`, `remove`) | | |
 
 ### App: messages

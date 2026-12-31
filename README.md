@@ -98,12 +98,14 @@ Skills teach agents what the server instructions cover in short, with worked exa
 
 [`skills/phean-goals/SKILL.md`](skills/phean-goals/SKILL.md) teaches an agent Goals: taking the next task and reporting what it cost, and orchestrating a goal so its projects keep moving around the clock.
 
+[`skills/phean-goal-reviews/SKILL.md`](skills/phean-goal-reviews/SKILL.md) teaches an orchestrator to step back: report where a goal stands and when it will be reached, learn from how the work went, and think beyond the next task.
+
 [`skills/phean-usage/SKILL.md`](skills/phean-usage/SKILL.md) teaches an agent to report what it used and what is left of its plan, as often as its person asked.
 
 For a client that does not load skills over MCP, install them where it reads skills. For Claude Code:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-goals skills/phean-usage skills/phean-onboarding ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-goals skills/phean-goal-reviews skills/phean-usage skills/phean-onboarding ~/.claude/skills/
 ```
 
 Use `.claude/skills/` inside a project instead to share them with everyone working there. Other clients that support Agent Skills take the same folder.

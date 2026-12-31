@@ -86,8 +86,8 @@ export const routes = {
   pipelineRun: (slug: string, runId: string, query?: { view?: string; stop?: string }) => withQuery(`/w/${slug}/pipelines/runs/${runId}`, query),
   /** Every goal in the workspace: ongoing work an orchestrator keeps moving. */
   queues: (slug: string, query?: { show?: "archived" }) => withQuery(`/w/${slug}/goals`, query),
-  /** One goal, in one of its views: the plan by default, `usage`, or `settings`. */
-  queue: (slug: string, queueId: string, query?: { view?: string; days?: string }) => withQuery(`/w/${slug}/goals/${queueId}`, query),
+  /** One goal, in one of its views: the plan by default, `reviews` (of a `kind`, or one `record`), `usage`, or `settings`. */
+  queue: (slug: string, queueId: string, query?: { view?: string; days?: string; kind?: string; record?: string }) => withQuery(`/w/${slug}/goals/${queueId}`, query),
   /** A pipeline's inbound webhook: POST here with its secret to start a run. */
   pipelineTrigger: (pipelineId: string) => `/api/pipelines/${pipelineId}/trigger`,
   /** A permalink for anything with a Phean id (`t_`, `g_`, `d_`, `m_`, `q_`, `p_`, `r_`): it redirects to where that thing is shown. */

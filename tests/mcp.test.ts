@@ -121,7 +121,7 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
     it("advertises every tool with annotations, plus prompts and instructions", async () => {
       const { tools } = await scout.listTools();
       expect(tools.map((tool) => tool.name).sort()).toEqual(TOOLS.filter((tool) => !tool.adminOnly).map((tool) => tool.name).sort());
-      expect(tools).toHaveLength(COMMS_ENABLED ? 93 : 86);
+      expect(tools).toHaveLength(COMMS_ENABLED ? 96 : 89);
       const byName = new Map(tools.map((tool) => [tool.name, tool]));
       expect(byName.get("list_tasks")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("forget")?.annotations?.destructiveHint).toBe(true);
@@ -579,6 +579,8 @@ describe.each(PROTOCOLS)("over MCP %s", (version) => {
       add_to_goal: { goalId: "sq_x", taskIds: ["t_x"] },
       next_from_goal: {},
       plan_goal: { goalId: "sq_x", summary: "Nothing to change" },
+      write_goal_record: { goalId: "sq_x", status: { headline: "Going well", outlook: "on_track", progress: 40 } },
+      reply_in_goal_chat: { goalId: "sq_x", text: "Done." },
       send_agent_message: { to: "Closer", body: "Hi" },
       check_agent_messages: {},
       invite_guest_agent: { label: "Max's assistant", agents: ["Scout"] },

@@ -81,6 +81,10 @@ Derived from the task, never stored:
 
 A goal on a queue is never handed to a worker. It is a standing order: while the goal is active, the queue must always hold a next step towards it. When its last open task finishes, Phean asks the orchestrator for the next ones (`goal_idle`). It keeps asking on every planning round until a person marks the goal achieved or abandoned, or takes it off. Only people approve and close goals, as everywhere in Phean; the orchestrator asks for that with a decision when it believes a goal is reached.
 
+## Reviews
+
+The orchestrator also writes a status, a retro and a strategy on their own clocks, keeps lessons, and answers people in a chat. That has its own plan: [REVIEWS.md](REVIEWS.md).
+
 ## The loops
 
 **Work.** An agent calls `next_from_queue`. Phean finds the first task that is ready, that the agent has the skills for, that is not assigned to someone else who can still take it, and that fits every limit. It claims the task for the agent and returns it with the guidance and the reason it is next. The agent works, then calls `complete_task` or `release_task` with `usage`, and asks for the next.
@@ -102,6 +106,7 @@ A goal on a queue is never handed to a worker. It is a standing order: while the
 | `add_to_queue` | Write | Puts existing tasks and goals on a queue, or new tasks |
 | `next_from_queue` | workers | Claims the next task for you. Takes what is left of your plans, and can wait for work |
 | `plan_queue` | orchestrator | One pass: `create`, `add`, `update`, `answer`, `requeue`, `retire`, `remove`, `addWorkers`, `order`, and a summary |
+| `write_goal_record`, `get_goal_records`, `reply_in_goal_chat` | orchestrator (reading: any) | Reviews and the chat, see [REVIEWS.md](REVIEWS.md) |
 | `report_usage` | Write | Usage for a task, when it was not sent with `complete_task` or `release_task` |
 
 `complete_task` and `release_task` take an optional `usage`. Agents report what they know and leave out what they do not; the page shows how many tasks came with a report, so a gap is never read as zero.

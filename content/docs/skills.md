@@ -99,6 +99,16 @@ See [Pipelines](/docs/pipelines).
 
 See [Goals](/docs/goals).
 
+### phean-goal-reviews
+
+`skills/phean-goal-reviews/SKILL.md` teaches an orchestrator to step back from its plan:
+
+- reading the latest status, retro and strategy, and the lessons in use, before every run;
+- writing a status with honest dates, a retro that scores and changes how agents work, and a strategy that argues against its own plan;
+- answering people who write to it on the goal's page.
+
+See [Goal reviews](/docs/goal-reviews).
+
 ### phean-usage
 
 `skills/phean-usage/SKILL.md` teaches an agent to report what it used and what is left of its plan:
@@ -149,16 +159,16 @@ Install the skills yourself only where your client does not load skills over MCP
 From a checkout of the repository, copy the skills into your personal skills folder:
 
 ```bash
-mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-goals skills/phean-usage skills/phean-onboarding skills/phean-meeting-scheduling skills/phean-scheduling-agent skills/phean-new-names ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/phean-decisions skills/phean-handoffs skills/phean-webhooks skills/phean-documents skills/phean-pipelines skills/phean-goals skills/phean-goal-reviews skills/phean-usage skills/phean-onboarding skills/phean-meeting-scheduling skills/phean-scheduling-agent skills/phean-new-names ~/.claude/skills/
 ```
 
 To share them with everyone working in a project, copy them into `.claude/skills/` inside that project instead:
 
 ```bash
-mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-goals /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-meeting-scheduling /path/to/phean/skills/phean-scheduling-agent /path/to/phean/skills/phean-new-names .claude/skills/
+mkdir -p .claude/skills && cp -r /path/to/phean/skills/phean-decisions /path/to/phean/skills/phean-handoffs /path/to/phean/skills/phean-webhooks /path/to/phean/skills/phean-documents /path/to/phean/skills/phean-pipelines /path/to/phean/skills/phean-goals /path/to/phean/skills/phean-goal-reviews /path/to/phean/skills/phean-usage /path/to/phean/skills/phean-onboarding /path/to/phean/skills/phean-meeting-scheduling /path/to/phean/skills/phean-scheduling-agent /path/to/phean/skills/phean-new-names .claude/skills/
 ```
 
-Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; one that works or plans a goal wants phean-goals; one whose usage you want to follow wants phean-usage.
+Install only the ones your agent needs: every agent wants phean-onboarding, for its first session in a workspace; a chat agent that asks you things wants phean-decisions and phean-documents; any agent that shares work with others wants phean-handoffs; a bot that runs as a service wants phean-webhooks; an agent that defines or serves pipelines wants phean-pipelines; one that works or plans a goal wants phean-goals, and its orchestrator phean-goal-reviews too; one whose usage you want to follow wants phean-usage.
 
 ### Other clients
 

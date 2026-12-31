@@ -181,14 +181,17 @@ export const EVENTS = {
   // App: queues
   queue_create: { params: { has_orchestrator: BOOL } },
   queue_status: { params: { status: ["active", "paused", "archived"], was_proposal: BOOL } },
-  queue_tab: { params: { tab: ["plan", "usage", "settings"] } },
+  queue_tab: { params: { tab: ["plan", "reviews", "usage", "settings"] } },
+  goal_review_view: { params: { kind: ["status", "retro", "strategy"], earlier: BOOL } },
+  goal_lesson_change: { params: { change: ["take_off", "put_back"] } },
+  goal_chat_send: { params: {} },
   queue_usage_window: { params: { days: ["7", "30"] } },
   usage_window: { params: { days: ["7", "30"] } },
   usage_reporting_save: { params: { who: ["everyone", "agent"] } },
   queue_add: { params: { what: ["new_task", "task", "goal"], from: ["queue", "task", "goal"] } },
   queue_item_change: { params: { change: ["top", "unpin", "hold", "let_go", "assign", "remove", "restore"] } },
   queue_plan_now: { params: {} },
-  queue_settings_save: { params: { section: ["guidance", "orchestrator", "limits"] } },
+  queue_settings_save: { params: { section: ["guidance", "orchestrator", "reviews", "limits"] } },
   queue_worker_change: { params: { change: ["save", "remove"] } },
 
   // App: messages

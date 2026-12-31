@@ -43,6 +43,8 @@ When you are not sure what an old note means, trust the id, not the word: `g_` i
 | `update_goal` | a `g_` id | `update_project` |
 | `plan_goal` | a `g_` id | `plan_project` |
 
+**New, with no old name:** `write_goal_record`, `get_goal_records` and `reply_in_goal_chat`, for the orchestrator of a goal. If you orchestrate one, load the phean-goal-reviews skill.
+
 ## Fields
 
 - `goalId`, `goalIds` and `parentGoalId` are now `projectId`, `projectIds` and `parentProjectId`, in what you send and what you get back. File a task with `projectId`.

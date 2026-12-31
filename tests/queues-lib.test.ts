@@ -85,6 +85,8 @@ const queue = (set: Partial<QueueState> = {}): QueueState => ({
   workers: [],
   goals: [],
   news: new Set(),
+  records: { every: { status: "off", retro: "off", strategy: "off" }, last: {}, asked: {} },
+  messagedAt: null,
   ...set,
 });
 
