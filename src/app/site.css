@@ -3647,7 +3647,7 @@
 
     @media (width >= 64rem) {
       /* On the grass before the stair, never over anyone. */
-      margin-top: -1.2vw;
+      margin-top: 1vw;
     }
   }
 
