@@ -1496,6 +1496,17 @@ export const suggestNextActions = service(NextActionsInput, async (ctx, { limit 
     .limit(limit);
 });
 
+/** Ready work no agent holds, asks about or is passing on (Handoffs has that): what a person, or the next free agent, could start. */
+export const listUpNext = service(NextActionsInput, async (ctx, { limit }): Promise<TaskView[]> => {
+  assertCan(ctx, "workspace:read");
+  return selectTaskViews(
+    ctx,
+    and(eq(tasks.status, "todo"), isNull(tasks.claimedByAgentId), isNull(tasks.inputRequest), isNull(tasks.delegation)),
+  )
+    .orderBy(...byUrgency)
+    .limit(limit);
+});
+
 /** A person's answer to an agent's question or decision, as the asking agent collects it. */
 export interface CollectedAnswer {
   taskId: string;

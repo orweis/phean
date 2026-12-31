@@ -32,6 +32,7 @@ import {
   updateCommsAccount,
   updateConversation,
 } from "@/server/domain/comms";
+import { getFleet } from "@/server/domain/fleet";
 import { getUsage, myUsageReporting, reportUsage, saveUsageReporting } from "@/server/domain/agent-usage";
 import type { Ctx } from "@/server/domain/context";
 import { pairKey } from "@/lib/agent-messaging";
@@ -125,6 +126,7 @@ import {
   listDecisions,
   listGoalTasks,
   listTasks,
+  listUpNext,
   requestInput,
   retractAnswer,
   snoozeRequest,
@@ -620,6 +622,19 @@ describe("tenant isolation", () => {
     expect(await myUsageReporting(globexAgent, {})).toBeNull();
     await expect(saveUsageReporting(globexOwner, { agentId: acme.scout.agentId, every: "off" })).rejects.toMatchObject({ code: "not_found" });
     await expect(reportUsage(globexAgent, { taskId: acmeTask.id, usage: { tokens: 5 } })).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("shows a fleet its own agents, work and plans alone", async () => {
+    await claimTask(acme.scout.ctx, { taskId: acmeTask.id });
+    await reportUsage(acme.scout.ctx, { plans: [{ name: "Acme plan", limits: [{ name: "Weekly", usedPercent: 50 }] }] });
+    expect((await getFleet(acmeOwner, {})).find((agent) => agent.id === acme.scout.agentId)?.holding).toMatchObject([{ id: acmeTask.id }]);
+    for (const ctx of [globexOwner, globexAgent]) {
+      const seen = await getFleet(ctx, {});
+      expect(seen.map((agent) => agent.id)).toContain(globex.scout.agentId);
+      expect(JSON.stringify(seen)).not.toMatch(/acme/i);
+      expect(seen.flatMap((agent) => agent.holding)).toEqual([]);
+    }
+    expect((await listUpNext(globexOwner, {})).map((task) => task.id)).not.toContain(acmeTask.id);
   });
 
   it("reconnects, lists and hands over claims only among one workspace's own agents", async () => {

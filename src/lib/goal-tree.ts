@@ -1,5 +1,5 @@
 /** Pure hierarchy helpers shared by the MCP views and the web UI. */
-import type { TaskStatus } from "./domain";
+import type { GoalStatus, TaskStatus } from "./domain";
 
 export interface TaskCounts {
   inbox: number;
@@ -117,4 +117,15 @@ export function withProgress<G extends HierarchyItem>(
 
   for (const root of toTree(goals)) visit(root, 0);
   return result;
+}
+
+/** Goals still being worked on, in the order given, with any settled one that has such a goal under it, so the tree keeps its shape. */
+export function unsettled<G extends HierarchyItem & { status: GoalStatus }>(goals: readonly G[]): G[] {
+  const isActive = (goal: G) => goal.status !== "achieved" && goal.status !== "abandoned";
+  const byId = new Map(goals.map((goal) => [goal.id, goal]));
+  const kept = new Set<string>();
+  for (const goal of goals.filter(isActive)) {
+    for (let one: G | undefined = goal; one && !kept.has(one.id); one = one.parentId ? byId.get(one.parentId) : undefined) kept.add(one.id);
+  }
+  return goals.filter((goal) => kept.has(goal.id));
 }

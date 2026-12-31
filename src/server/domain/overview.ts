@@ -333,7 +333,8 @@ export interface AgentLoad {
   completedLast7Days: number;
 }
 
-const isCompletion = or(
+/** An event that finished a task. */
+export const isCompletion = or(
   eq(events.action, "task.completed"),
   and(eq(events.action, "task.updated"), sql`${events.data}->>'status' = 'done'`),
 );

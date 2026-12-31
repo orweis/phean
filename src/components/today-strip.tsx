@@ -6,11 +6,11 @@ import type { WorkspaceStats } from "@/server/domain/overview";
 import { FlowStat } from "./charts/flow-bar";
 import { Stat, StatStrip } from "./ui/stat";
 
-/** Open work by station, then the figures that say whether the line is on time. */
+/** Open work by station, then the figures that say whether the line is on time: the top of the On the line card. */
 export function TodayStrip({ stats, slug }: { stats: WorkspaceStats; slug: string }) {
   return (
     <section aria-label="Today on the line">
-      <StatStrip className="grid-cols-2 sm:grid-cols-4 lg:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))]">
+      <StatStrip className="grid-cols-3 lg:grid-cols-[minmax(0,2.2fr)_repeat(3,minmax(0,1fr))]" inCard>
         <FlowStat
           label="Open work by status"
           figure={pluralize(stats.openTasks, "task")}
@@ -27,7 +27,6 @@ export function TodayStrip({ stats, slug }: { stats: WorkspaceStats; slug: strin
           hint="on the timeline"
           href={routes.timeline(slug, { days: "14" })}
         />
-        <Stat label="Agents active" value={stats.activeAgents} hint={`of ${stats.agents} connected`} href={routes.agents(slug)} />
       </StatStrip>
     </section>
   );

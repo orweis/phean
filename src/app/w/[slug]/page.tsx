@@ -1,12 +1,12 @@
-import { Bot, CalendarRange, ListTodo, Mail } from "lucide-react";
+import { CalendarRange, ListTodo, Mail } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ActivityFeed } from "@/components/activity-feed";
 import { AnalyticsSignals } from "@/components/analytics-signals";
-import { AgentWorkload } from "@/components/agent-list";
 import { Timetable, TimetableLegend } from "@/components/charts/timetable";
 import { FirstTaskSeen } from "@/components/first-task-seen";
+import { FleetBoard } from "@/components/fleet-board";
 import { GoalTree } from "@/components/goal-tree";
 import { HandoffList } from "@/components/handoffs";
 import { ManualEntry } from "@/components/manual-entry";
@@ -20,19 +20,23 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/stat";
 import { pluralize } from "@/lib/format";
-import { routes } from "@/lib/routes";
+import { unsettled } from "@/lib/goal-tree";
+import { queryParam, routes } from "@/lib/routes";
 import { journeyTotals, mostPressing } from "@/lib/timeline";
 import { requireWorkspace } from "@/server/auth/session";
 import { listActivity } from "@/server/domain/events";
+import { getFleet } from "@/server/domain/fleet";
 import { listGoals } from "@/server/domain/goals";
-import { getAgentWorkload, getJourneys, getStatusSummary, type WorkspaceStats } from "@/server/domain/overview";
+import { getJourneys, getStatusSummary, type WorkspaceStats } from "@/server/domain/overview";
 import { listBookingsWaiting } from "@/server/domain/openings-waiting";
 import { can } from "@/server/domain/policy";
-import { listHandoffs, suggestNextActions } from "@/server/domain/tasks";
+import { listHandoffs, listUpNext } from "@/server/domain/tasks";
 
-const NEXT_ACTIONS = 6;
-/** Tracks the overview's timetable draws; the Timeline tab has the rest. */
-const PRESSING_TRACKS = 8;
+const UP_NEXT = 4;
+/** Tracks the overview's timetable draws; the Timeline view has the rest. */
+const PRESSING_TRACKS = 6;
+/** Lines of activity shown before the rest fold. */
+const ACTIVITY = 5;
 
 /** Up to this many waiting items share one "Waiting on you" card; more get a card each. */
 const MERGED_WAITING = 3;
@@ -40,10 +44,10 @@ const MERGED_WAITING = 3;
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
 /**
- * The one sentence an owner needs first: what waits on them, what is late, how much is moving.
+ * The one sentence an owner needs first: what waits on them, and what is late.
  * Each clause links to the card that holds it.
  */
-function statusSentence(stats: WorkspaceStats, bookings: number, slug: string): ReactNode {
+function statusSentence(stats: WorkspaceStats, bookings: number): ReactNode {
   const parts = [
     stats.awaitingInput > 0 && {
       href: "#questions",
@@ -55,7 +59,6 @@ function statusSentence(stats: WorkspaceStats, bookings: number, slug: string): 
     },
     bookings > 0 && { href: "#bookings", text: `${pluralize(bookings, "booking")} ${bookings === 1 ? "needs" : "need"} your answer` },
     stats.overdue > 0 && { href: "#late", text: `${pluralize(stats.overdue, "task")} ${stats.overdue === 1 ? "is" : "are"} late` },
-    stats.openTasks > 0 && { href: routes.board(slug), text: `${pluralize(stats.openTasks, "task")} ${stats.openTasks === 1 ? "is" : "are"} open` },
   ].filter((part): part is { href: string; text: string } => Boolean(part));
   if (parts.length === 0) return "Nothing is waiting on you.";
   const words = list.formatToParts(parts.map((part) => part.text));
@@ -66,14 +69,10 @@ function statusSentence(stats: WorkspaceStats, bookings: number, slug: string): 
         if (word.type === "literal") return <span key={index}>{word.value}</span>;
         const { href, text } = parts[clause++]!;
         const label = index === 0 ? text.replace(/^./, (first) => first.toUpperCase()) : text;
-        return href.startsWith("#") ? (
+        return (
           <a key={index} href={href} className="link">
             {label}
           </a>
-        ) : (
-          <Link key={index} href={href} className="link">
-            {label}
-          </Link>
         );
       })}
       .
@@ -81,32 +80,59 @@ function statusSentence(stats: WorkspaceStats, bookings: number, slug: string): 
   );
 }
 
-export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) {
+export default async function DashboardPage({ params, searchParams }: PageProps<"/w/[slug]">) {
   const { slug } = await params;
   const { ctx } = await requireWorkspace(slug);
-  const [summary, goals, bookings, activity, workload, nextActions, { window, journeys }, handoffs] = await Promise.all([
+  const wholeFleet = queryParam((await searchParams).fleet) === "all";
+  const [summary, goals, bookings, activity, fleet, upNext, { window, journeys }, handoffs] = await Promise.all([
     getStatusSummary(ctx, {}),
     listGoals(ctx, {}),
     listBookingsWaiting(ctx, {}),
     listActivity(ctx, { limit: 30 }),
-    getAgentWorkload(ctx, {}),
-    // Tasks with an open question are already in the card above; ask for enough to fill the list without them.
-    suggestNextActions(ctx, { limit: 20 }),
+    getFleet(ctx, {}),
+    listUpNext(ctx, { limit: UP_NEXT }),
     getJourneys(ctx, { days: 14 }),
     listHandoffs(ctx, {}),
   ]);
   const proposed = goals.filter((goal) => goal.status === "proposed");
+  const goalMap = unsettled(goals.filter((goal) => goal.status !== "proposed"));
   const pressing = mostPressing(journeys, PRESSING_TRACKS, window.now);
   const openTracks = journeyTotals(journeys, window).open;
   const canWrite = can(ctx.actor, "task:write");
-  const connectFirst = workload.length === 0 && can(ctx.actor, "agent:connect");
   const asked = new Set(summary.awaitingInputTasks.map((task) => task.id));
-  const actions = nextActions.filter((task) => !task.inputRequest).slice(0, NEXT_ACTIONS);
   const merged = summary.awaitingInputTasks.length > 0 && proposed.length > 0 && summary.awaitingInputTasks.length + proposed.length <= MERGED_WAITING;
   const questions = (
     <OpenQuestions tasks={summary.awaitingInputTasks} slug={slug} canAnswer={canWrite} via="inbox" />
   );
   const approvals = <PendingApprovals goals={proposed} slug={slug} canDecide={can(ctx.actor, "goal:decide")} />;
+  // Beside what waits, so the columns end together; under the line when nothing does.
+  const anyWaiting = summary.waitingOnYou + bookings.length > 0;
+  const upNextCard = (
+    <Card className="max-lg:order-3">
+      <CardHeader
+        title="Up next"
+        description="Ready to start and held by no agent. Most urgent first: priority, then due date, then age."
+        action={
+          <ButtonLink href={routes.board(slug)} size="sm" variant="ghost" className="-mr-3">
+            Open tasks
+          </ButtonLink>
+        }
+      />
+      <CardBody className="py-1">
+        {upNext.length === 0 ? (
+          <EmptyState icon={<ListTodo />} title="Nothing to start right now">
+            Tasks move here once they are triaged out of the inbox.
+          </EmptyState>
+        ) : (
+          <ul>
+            {upNext.map((task) => (
+              <TaskRow key={task.id} task={task} slug={slug} canWrite={canWrite} goals={goals} compact={anyWaiting} />
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  );
 
   return (
     <>
@@ -115,8 +141,8 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
       <FirstTaskSeen slug={slug} hasTasks={Object.values(summary.tasksByStatus).some((count) => count > 0)} />
       <PageHeader
         title={ctx.tenant.name}
-        description={statusSentence(summary, bookings.length, slug)}
-        inlineActions={!connectFirst}
+        lead={statusSentence(summary, bookings.length)}
+        inlineActions
         actions={
           <>
             <ButtonLink href={routes.digest(slug)} variant="ghost" size="sm">
@@ -124,21 +150,16 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
               Morning digest
             </ButtonLink>
             <ManualEntry slug={slug} goals={goals} canAddTask={canWrite} canAddGoal={can(ctx.actor, "goal:write")} />
-            {connectFirst && (
-              <ButtonLink href={routes.agents(slug)} variant="primary">
-                <Bot aria-hidden />
-                Connect an agent
-              </ButtonLink>
-            )}
           </>
         }
       />
 
-      {/* On phones everything dissolves into one stack, ordered by what needs a person first: the figures come after what waits. */}
+      <div className="mb-6 lg:mt-10">
+        <FleetBoard fleet={fleet} slug={slug} all={wholeFleet} answeredHere={asked} canAnswer={canWrite} canConnect={can(ctx.actor, "agent:connect")} />
+      </div>
+
+      {/* On phones both columns dissolve into one stack, ordered by what needs a person first. */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 max-lg:order-2 lg:col-span-3">
-          <TodayStrip stats={summary} slug={slug} />
-        </div>
         <div className="min-w-0 max-lg:contents lg:col-span-2 lg:space-y-6">
           {merged ? (
             <Card id="questions" tone="wait" className="scroll-mt-2 max-lg:order-1">
@@ -191,21 +212,23 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
           )}
           <BookingsWaiting slug={slug} requests={bookings} className="scroll-mt-2 max-lg:order-1" />
 
-          <Card className="max-lg:order-3">
+          <Card className="max-lg:order-4">
             <CardHeader
               title="On the line"
               description={
                 pressing.length < openTracks
-                  ? `The ${pressing.length} most pressing of ${openTracks} open tasks: late first, then by priority. A long flat run is stuck work.`
+                  ? `The most pressing of ${openTracks} open tasks: late first, then by priority. A long flat run is stuck work.`
                   : "Every open task, from the day it was captured. A long flat run is stuck work."
               }
               action={
-                <ButtonLink href={routes.timeline(slug)} size="sm" variant="ghost">
+                <ButtonLink href={routes.timeline(slug)} size="sm" variant="ghost" className="-mr-3">
                   Open timeline
                 </ButtonLink>
               }
             />
-            <CardBody>
+            <TodayStrip stats={summary} slug={slug} />
+            {/* A phone draws the three most pressing; Open timeline has the rest. */}
+            <CardBody className="max-sm:[&_ol>li:nth-child(n+4)]:hidden">
               {pressing.length > 0 && <TimetableLegend className="mb-4" />}
               <Timetable
                 window={window}
@@ -220,45 +243,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
             </CardBody>
           </Card>
 
-          <Card className="max-lg:order-4">
-            <CardHeader
-              title="Next actions"
-              description="Most urgent first: priority, then due date, then age."
-              action={
-                <ButtonLink href={routes.board(slug)} size="sm" variant="ghost">
-                  Open tasks
-                </ButtonLink>
-              }
-            />
-            <CardBody className="py-1">
-              {actions.length === 0 ? (
-                <EmptyState icon={<ListTodo />} title="Nothing to do right now">
-                  Tasks move here once they are triaged out of the inbox.
-                </EmptyState>
-              ) : (
-                <ul>
-                  {actions.map((task) => (
-                    <TaskRow key={task.id} task={task} slug={slug} canWrite={canWrite} goals={goals} />
-                  ))}
-                </ul>
-              )}
-            </CardBody>
-          </Card>
-
-          <Card className="max-lg:order-5">
-            <CardHeader title="Project map" description="Each project with its tasks by status, rolled up from its sub-projects." />
-            <CardBody className="py-1">
-              <GoalTree
-                goals={goals.filter((goal) => goal.status !== "proposed")}
-                slug={slug}
-                empty={
-                  proposed.length > 0
-                    ? { title: "No approved projects yet", hint: "Approve a proposed project above and it will show up here with its progress." }
-                    : undefined
-                }
-              />
-            </CardBody>
-          </Card>
+          {!anyWaiting && upNextCard}
         </div>
 
         <div className="min-w-0 max-lg:contents lg:space-y-6">
@@ -286,7 +271,7 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
                 title="Handoffs"
                 description="Work passing between agents and people, yours first."
                 action={
-                  <ButtonLink href={routes.board(slug, { view: "table", handoff: "any" })} size="sm" variant="ghost">
+                  <ButtonLink href={routes.board(slug, { view: "table", handoff: "any" })} size="sm" variant="ghost" className="-mr-3">
                     See all
                   </ButtonLink>
                 }
@@ -296,24 +281,33 @@ export default async function DashboardPage({ params }: PageProps<"/w/[slug]">) 
               </CardBody>
             </Card>
           )}
-          <Card className="max-lg:order-6">
-            <CardHeader
-              title="Agents"
-              description="What each holds now and finished this week."
+          {anyWaiting && upNextCard}
+          <Card className="max-lg:order-5">
+            <CardHeader title="Project map" description="Each active project with its tasks by status, rolled up from its sub-projects."
               action={
-                <ButtonLink href={routes.agents(slug)} size="sm" variant="ghost">
-                  Manage
+                <ButtonLink href={routes.goals(slug)} size="sm" variant="ghost" className="-mr-3">
+                  All projects
                 </ButtonLink>
-              }
-            />
-            <CardBody>
-              <AgentWorkload loads={workload} href={routes.agents(slug)} />
+              } />
+            <CardBody className="py-1">
+              <GoalTree
+                goals={goalMap}
+                slug={slug}
+                narrow
+                empty={
+                  proposed.length > 0
+                    ? { title: "No approved projects yet", hint: "Approve a proposed project above and it will show up here with its progress." }
+                    : goals.length > 0
+                      ? { title: "No active projects", hint: "Every project so far is achieved or abandoned. Agents propose new ones as they triage the inbox." }
+                      : undefined
+                }
+              />
             </CardBody>
           </Card>
-          <Card className="max-lg:order-7">
+          <Card className="max-lg:order-6">
             <CardHeader title="Activity" description="Humans and agents, newest first." />
             <CardBody>
-              <ActivityFeed events={activity} slug={slug} />
+              <ActivityFeed events={activity} slug={slug} shown={handoffs.length > 0 ? 3 : ACTIVITY} />
             </CardBody>
           </Card>
         </div>
