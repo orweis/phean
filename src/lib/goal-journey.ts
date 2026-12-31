@@ -39,6 +39,10 @@ const TICK_CLEARANCE = 0.09;
 /** Whether the goal is reached, so that nothing is left to forecast. */
 export const hasArrived = ({ outlook, progress }: Pick<StatusBody, "outlook" | "progress">) => outlook === "reached" || progress >= 100;
 
+/** Whether there is anything to put on a time axis: two statuses, a forecast or a dated milestone. */
+export const hasJourney = (history: readonly ProgressPoint[], body: Pick<StatusBody, "estimate" | "milestones" | "outlook" | "progress">) =>
+  history.length > 1 || body.milestones.some(({ by }) => by) || (!hasArrived(body) && Boolean(body.estimate?.likely ?? body.estimate?.latest ?? body.estimate?.earliest));
+
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export function goalJourney({ history, body, now }: { history: readonly ProgressPoint[]; body: Pick<StatusBody, "progress" | "estimate" | "milestones" | "outlook">; now: Date }): JourneyPlot {
@@ -51,8 +55,11 @@ export function goalJourney({ history, body, now }: { history: readonly Progress
   const open = latest !== null && !isPastDue(isoDate(latest), now);
 
   const all = [now, ...history.map(({ at }) => at), ...dates, ...(open ? [latest] : [])].map((date) => date.getTime());
-  const first = Math.min(...all);
-  const span = Math.max(Math.max(...all) - first, MIN_SPAN_DAYS * DAY_MS);
+  const last = Math.max(...all);
+  // With nothing ahead of today the spare room goes before it, so the axis ends at now.
+  const spare = Math.max(0, MIN_SPAN_DAYS * DAY_MS - (last - Math.min(...all)));
+  const first = Math.min(...all) - (last <= now.getTime() ? spare : 0);
+  const span = Math.max(last - first, MIN_SPAN_DAYS * DAY_MS);
   const total = span * (1 + PAD);
   const xOf = (date: Date) => clamp((date.getTime() - first) / total);
 

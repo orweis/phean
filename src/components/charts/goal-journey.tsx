@@ -35,7 +35,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
     <figure className="min-w-0 [--label:13.5rem]" data-chart="goal-journey">
       <div className="grid gap-x-4 gap-y-6 sm:grid-cols-[var(--label)_minmax(0,1fr)]">
         <div className="flex flex-wrap gap-x-10 gap-y-4 max-sm:grid max-sm:grid-cols-2 sm:flex-col sm:justify-center sm:gap-y-8">{children}</div>
-        <div aria-hidden className="relative mt-4 ml-9 h-40 sm:ml-8 sm:h-48">
+        <div aria-hidden className="relative mt-5 ml-9 h-40 sm:ml-8 sm:h-48">
           <div className="absolute inset-y-0 right-0 bg-fill/60" style={{ left: at(plot.now) }} />
           {[0, 50, 100].map((share) => (
             <div key={share} className="absolute inset-x-0 border-t border-rule" style={{ top: `${y(share)}%` }}>
@@ -49,7 +49,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
             <path d={`M${line.join("L")}`} className="fill-none stroke-accent" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           <NowLine x={plot.now} latest={latest} />
-          <span className={cx("absolute -top-5 -translate-x-1/2 text-2xs font-bold whitespace-nowrap", latest ? "text-late-ink" : "text-ink-2")} style={{ left: at(plot.now) }}>
+          <span className={cx("absolute -top-6 -translate-x-1/2 text-2xs font-bold whitespace-nowrap", latest ? "text-late-ink" : "text-ink-2")} style={{ left: at(plot.now) }}>
             {nowLabel}
           </span>
           {points.map((point) => (
@@ -84,7 +84,9 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
             const early = due !== null && x !== null && x < due;
             const date = milestone.by ? `${early ? "Due " : ""}${formatDueDate(milestone.by)}` : "No date";
             // The date goes on the side of its station with room for it, clear of the now line.
-            const flip = x !== null && (x > 1 - DATE_ROOM || (x > DATE_ROOM && x <= plot.now && plot.now - x < DATE_ROOM));
+            // A late one's date follows its red stretch, past the now line.
+            const labelAt = late ? plot.now : x;
+            const flip = !late && x !== null && (x > 1 - DATE_ROOM || (x > DATE_ROOM && x <= plot.now && plot.now - x < DATE_ROOM));
             return (
               <li key={milestone.title} className="grid gap-x-4 sm:grid-cols-[var(--label)_minmax(0,1fr)]">
                 <span className={cx("flex min-w-0 items-center justify-between gap-3 pt-2 text-sm wrap-anywhere sm:py-1.5", milestone.done ? "text-muted" : "text-ink")}>
@@ -98,7 +100,8 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
                 <span className="relative ml-9 flex min-h-7 items-center sm:min-h-8 sm:ml-8">
                   <span aria-hidden className="absolute inset-y-0 right-0 bg-fill/60" style={{ left: at(plot.now) }} />
                   <NowLine x={plot.now} latest={latest} />
-                  <span aria-hidden className={cx("absolute left-0 border-t-2", milestone.done ? "border-station-done" : late ? "border-late" : "border-dashed border-edge")} style={{ width: at(x ?? 1) }} />
+                  <span aria-hidden className={cx("absolute left-0 border-t-2", milestone.done ? "border-station-done" : "border-dashed border-edge")} style={{ width: at(x ?? 1) }} />
+                  {late && <span aria-hidden className="absolute border-t-2 border-late" style={{ left: at(x!), width: at(plot.now - x!) }} />}
                   {x === null ? (
                     <span className="absolute right-0 bg-panel pl-1.5 text-xs text-muted max-sm:hidden">{date}</span>
                   ) : (
@@ -113,7 +116,7 @@ export function GoalJourney({ history, body, now, latest, children }: { history:
                       >
                         {milestone.done && <Check className="size-2.5" strokeWidth={4} />}
                       </span>
-                      <span className={cx("absolute rounded-xs bg-panel px-1 text-xs max-sm:hidden", late ? "font-semibold text-late-ink" : "text-ink-2", flip && "-translate-x-full pr-1.5")} style={{ left: `calc(${at(x)} ${flip ? "- 0.5rem" : "+ 0.875rem"})` }}>
+                      <span className={cx("absolute rounded-xs bg-panel px-1 text-xs whitespace-nowrap max-sm:hidden", late ? "font-semibold text-late-ink" : "text-ink-2", flip && "-translate-x-full pr-1.5")} style={{ left: `calc(${at(labelAt!)} ${flip ? "- 0.5rem" : "+ 0.875rem"})` }}>
                         {date}
                       </span>
                     </>

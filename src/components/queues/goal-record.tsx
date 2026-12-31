@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { isPastDue } from "@/lib/dates";
 import { formatDueDate } from "@/lib/format";
-import { hasArrived, type ProgressPoint } from "@/lib/goal-journey";
+import { hasArrived, hasJourney, type ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, BELIEF_VERDICT_META, BELIEF_VERDICTS, OUTLOOK_META, type BeliefVerdict, type RetroBody, type Score, type StatusBody, type StrategyBody } from "@/lib/goal-records";
 import type { GoalRecord } from "@/server/domain/queue-records";
 
@@ -13,6 +13,7 @@ import { RouteList, RouteMap } from "../charts/route";
 import { ScoreMeter, ScoreTrend } from "../charts/score-meter";
 import { MetaBadge } from "../ui/badge";
 import { More } from "../ui/more";
+import { ProgressBar } from "../ui/stat";
 
 /** A part of a review under its own small heading. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -109,10 +110,8 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
   const arrived = hasArrived(body);
   const past = isPastDue(likely, now);
   const change = before && moved(body.progress, before.progress);
-  return (
-    <div className="space-y-8">
-      <div className="space-y-4">
-      <GoalJourney history={history} body={body} now={now} latest={latest}>
+  const figures = (
+    <>
         <Figure value={`${body.progress}%`} unit="done">
           {change && `${change} since the last status`}
         </Figure>
@@ -123,7 +122,21 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
         ) : (
           <p className="text-sm text-muted">No date yet: too little to base one on.</p>
         )}
-      </GoalJourney>
+    </>
+  );
+  return (
+    <div className="space-y-8">
+      <div className="space-y-4">
+        {hasJourney(history, body) ? (
+          <GoalJourney history={history} body={body} now={now} latest={latest}>
+            {figures}
+          </GoalJourney>
+        ) : (
+          <div className="space-y-4">
+            {figures}
+            <ProgressBar value={body.progress / 100} label={`${body.progress}% of the goal reached`} />
+          </div>
+        )}
         {!arrived && estimate && likely && (
           <p className="max-w-prose text-sm text-ink-2">
             <span className="font-semibold text-ink">{`${estimate.confidence[0]!.toUpperCase()}${estimate.confidence.slice(1)} confidence.`}</span> {estimate.basis}
@@ -162,8 +175,10 @@ function StatusView({ body, before, history, now, latest }: StatusViewProps) {
 
 function ScoreRow({ name, score, before, trend }: { name: string; score: Score; before: Score | null; trend: readonly (number | null)[] }) {
   const change = before && moved(score.score, before.score);
+  // One retro has no trend, so its rows keep no room for one.
+  const trended = trend.length > 1;
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[9rem_minmax(0,1fr)_5rem_5rem]">
+    <li className={cx("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-4 first:pt-0 last:pb-0", trended ? "sm:grid-cols-[9rem_minmax(0,1fr)_5rem_5rem]" : "sm:grid-cols-[9rem_minmax(0,1fr)_5rem]")}>
       <p className="text-sm font-semibold wrap-anywhere text-ink">{name}</p>
       <ScoreMeter score={score.score} before={before?.score ?? null} className="max-sm:order-1 max-sm:col-span-2" />
       <p className="text-right whitespace-nowrap">
@@ -171,7 +186,11 @@ function ScoreRow({ name, score, before, trend }: { name: string; score: Score; 
         <span className="text-xs text-muted"> /10</span>
         {change && <span className={cx("block text-xs font-semibold", score.score > before!.score ? "text-arrive-ink" : "text-wait-ink")}>{change}</span>}
       </p>
-      <ScoreTrend scores={trend} label={`${name}, score at each retro`} className="mr-1.5 max-sm:hidden" />
+      {trended && (
+        <div className="mr-1.5 max-sm:hidden">
+          <ScoreTrend scores={trend} label={`${name}, score at each retro`} />
+        </div>
+      )}
       <p className="text-sm wrap-anywhere text-ink-2 max-sm:order-2 max-sm:col-span-2 sm:col-span-2 sm:col-start-2">{score.why}</p>
     </li>
   );
