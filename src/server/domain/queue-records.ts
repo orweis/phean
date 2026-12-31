@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { publicColumns } from "@byo/core/db";
 
 import { DAY_MS } from "@/lib/dates";
 import { dueRecords, RECORD_KIND_META, RECORD_KINDS, RECORD_LIMITS, RECORD_REASON, type LessonAudience, type RecordBodies, type RecordContent, type RecordKind } from "@/lib/goal-records";
+import type { ProgressPoint } from "@/lib/goal-journey";
 import type { PassCounts } from "@/lib/queues";
 
 import { newId } from "../db/ids";
@@ -14,7 +15,7 @@ import { recordEvent } from "./events";
 import { assertCan, can } from "./policy";
 import { agentsById, findQueue, plansQueue, recordTimes, rootOf, type Agents } from "./queue-engine";
 import { RECORD_PROMPTS } from "./queue-prompts";
-import { LessonRefInput, ListRecordsInput, QueueMessageInput, RetroInput, StatusInput, WriteRecordInput } from "./schemas";
+import { LessonRefInput, ListRecordsInput, ProgressInput, QueueMessageInput, RetroInput, StatusInput, WriteRecordInput } from "./schemas";
 import { service } from "./service";
 import { spendByAgent } from "./usage-reports";
 
@@ -280,6 +281,34 @@ export const listRecords = service(ListRecordsInput, async (ctx, input): Promise
   assertCan(ctx, "workspace:read");
   await findQueue(ctx, input.queueId);
   return recordsOf(ctx, input);
+});
+
+/** The latest status of each of these goals, by the goal's id. The caller has checked who may read them. */
+export async function latestStatuses(ctx: Ctx, queueIds: readonly string[]): Promise<Map<string, Extract<GoalRecord, { kind: "status" }>>> {
+  if (queueIds.length === 0) return new Map();
+  const rows = await ctx.db
+    .selectDistinctOn([queueRecords.queueId], { ...recordColumns, queueId: queueRecords.queueId })
+    .from(queueRecords)
+    .where(and(inTenant(ctx, queueRecords), inArray(queueRecords.queueId, [...queueIds]), eq(queueRecords.kind, "status")))
+    .orderBy(queueRecords.queueId, desc(queueRecords.createdAt), desc(queueRecords.id));
+  return new Map(rows.map(({ queueId, ...row }) => [queueId, asRecord(row) as Extract<GoalRecord, { kind: "status" }>]));
+}
+
+/** Days of progress the journey chart reaches back; it draws the last status of each. */
+const JOURNEY_DAYS = 120;
+
+/** How far along a goal was at the end of each day it had a status, oldest first, up to `until`. */
+export const progressOver = service(ProgressInput, async (ctx, { queueId, until }): Promise<ProgressPoint[]> => {
+  assertCan(ctx, "workspace:read");
+  await findQueue(ctx, queueId);
+  const day = sql`date_trunc('day', ${queueRecords.createdAt} at time zone 'UTC')`;
+  const rows = await ctx.db
+    .selectDistinctOn([day], { at: queueRecords.createdAt, progress: sql<number>`(${queueRecords.body}->>'progress')::float`.mapWith(Number) })
+    .from(queueRecords)
+    .where(and(ofQueue(ctx, queueRecords, queueId), eq(queueRecords.kind, "status"), until ? lte(queueRecords.createdAt, until) : undefined))
+    .orderBy(desc(day), desc(queueRecords.createdAt))
+    .limit(JOURNEY_DAYS);
+  return rows.reverse();
 });
 
 /** A goal's reviews with what the next retro should rest on: the active lessons, and the work Phean counted. */

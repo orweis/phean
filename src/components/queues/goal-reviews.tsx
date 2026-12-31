@@ -1,9 +1,10 @@
-import { Compass, MessageCircle } from "lucide-react";
+import { ChevronDown, Compass, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
 import { setLessonAction } from "@/app/w/[slug]/actions";
 import { cx } from "@/lib/cx";
 import { formatDay, timeAgo } from "@/lib/format";
+import type { ProgressPoint } from "@/lib/goal-journey";
 import { audienceLabel, RECORD_CADENCE_META, RECORD_KIND_META, RECORD_KINDS, type RecordKind } from "@/lib/goal-records";
 import { routes } from "@/lib/routes";
 import type { GoalRecord, LessonView } from "@/server/domain/queue-records";
@@ -13,10 +14,14 @@ import { TrackedLink } from "../tracked-link";
 import { ActionButton } from "../ui/action-button";
 import { ButtonLink } from "../ui/button";
 import { Card, CardBody, CardHeader } from "../ui/card";
+import { More } from "../ui/more";
 import { segment, SEGMENTED } from "../ui/segmented";
 import { EmptyState } from "../ui/stat";
 import { GoalChat } from "./goal-chat";
 import { GoalRecordView, OutlookBadge } from "./goal-record";
+
+/** Earlier reviews listed at once; the rest is one press away. */
+const EARLIER_SHOWN = 5;
 
 const EMPTY: Record<RecordKind, { title: string; text: string }> = {
   status: { title: "No status yet", text: "The orchestrator writes one after its next run: how far along the goal is, what comes next, and when it expects to get there." },
@@ -33,10 +38,12 @@ interface GoalReviewsProps {
   records: readonly GoalRecord[];
   /** The one to show; the latest when it is not there. */
   recordId?: string;
+  /** The goal's progress over time, for a status. */
+  history: readonly ProgressPoint[];
 }
 
 /** What the orchestrator makes of the goal: its reviews, the lessons that apply, and a conversation with it. */
-export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: GoalReviewsProps) {
+export function GoalReviews({ view, slug, canWrite, kind, records, recordId, history }: GoalReviewsProps) {
   const { queue } = view;
   const at = Math.max(0, records.findIndex((record) => record.id === recordId));
   const record = records[at];
@@ -49,6 +56,22 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
   );
   // The latest is what the page shows by itself, so the list holds only what came before it.
   const earlier = records.slice(1);
+  const row = (other: GoalRecord) => (
+    <li key={other.id}>
+      <TrackedLink
+        href={href({ kind, record: other.id })}
+        aria-current={other === record ? "true" : undefined}
+        analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
+        className={cx("flex items-center gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
+      >
+        <span className="min-w-0 flex-1 max-sm:line-clamp-2 sm:truncate">{other.headline}</span>
+        <Glance record={other} />
+        <time dateTime={other.createdAt.toISOString()} className="w-20 shrink-0 text-right text-xs font-normal text-muted">
+          {timeAgo(other.createdAt)}
+        </time>
+      </TrackedLink>
+    </li>
+  );
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -89,7 +112,7 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
                   )}
                 </p>
               </header>
-              <GoalRecordView record={record} before={records[at + 1] ?? null} />
+              <GoalRecordView record={record} earlier={records.slice(at + 1)} history={history.filter((point) => point.at <= record.createdAt)} now={at === 0 ? new Date() : record.createdAt} latest={at === 0} />
             </CardBody>
           ) : (
             <EmptyState icon={<Compass />} title={every === "off" ? `${RECORD_KIND_META[kind].label} is turned off` : EMPTY[kind].title}>
@@ -100,23 +123,12 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
         {earlier.length > 0 && (
           <Card>
             <CardHeader title="Earlier" />
-            <ul className="max-h-96 divide-y divide-rule overflow-y-auto">
-              {earlier.map((other) => (
-                <li key={other.id}>
-                  <TrackedLink
-                    href={href({ kind, record: other.id })}
-                    aria-current={other === record ? "true" : undefined}
-                    analytics={{ event: "goal_review_view", params: { kind, earlier: true } }}
-                    className={cx("flex items-baseline justify-between gap-4 px-5 py-2.5 text-sm transition-colors duration-(--dur-micro) hover:bg-fill", other === record ? "bg-accent-tint font-semibold text-ink" : "text-ink-2")}
-                  >
-                    <span className="min-w-0 truncate">{other.headline}</span>
-                    <time dateTime={other.createdAt.toISOString()} className="shrink-0 text-xs font-normal text-muted">
-                      {timeAgo(other.createdAt)}
-                    </time>
-                  </TrackedLink>
-                </li>
-              ))}
-            </ul>
+            <ul className="divide-y divide-rule">{earlier.slice(0, EARLIER_SHOWN).map(row)}</ul>
+            {earlier.length > EARLIER_SHOWN && (
+              <More count={earlier.length - EARLIER_SHOWN} open={at > EARLIER_SHOWN}>
+                <ul className="divide-y divide-rule border-t border-rule">{earlier.slice(EARLIER_SHOWN).map(row)}</ul>
+              </More>
+            )}
           </Card>
         )}
       </div>
@@ -125,6 +137,20 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
         <Lessons lessons={view.lessons} slug={slug} queueId={queue.id} canManage={view.canManage && queue.status !== "archived"} />
       </div>
     </div>
+  );
+}
+
+/** One figure of an earlier review with its bar, so the list shows the trend: how far the goal was, or how the team did. */
+function Glance({ record }: { record: GoalRecord }) {
+  if (record.kind === "strategy") return null;
+  const [value, label] = record.kind === "status" ? [record.body.progress, `${record.body.progress}%`] : [record.body.scores.team.score * 10, `${record.body.scores.team.score}/10`];
+  return (
+    <span className="flex shrink-0 items-center gap-2 text-xs font-normal text-ink-2">
+      <span aria-hidden className="h-1.5 w-16 overflow-hidden rounded-full bg-fill max-sm:hidden">
+        <span className="block h-full rounded-full bg-edge" style={{ width: `${value}%` }} />
+      </span>
+      <span className="w-8 text-right">{label}</span>
+    </span>
   );
 }
 
@@ -162,7 +188,13 @@ function Lessons({ lessons, slug, queueId, canManage }: { lessons: readonly Less
                 )}
               </div>
               <p className="text-sm wrap-anywhere text-ink">{lesson.text}</p>
-              <p className="text-xs wrap-anywhere text-muted">{lesson.because}</p>
+              <details className="group/why text-xs text-muted">
+                <summary className="relative flex w-fit cursor-pointer list-none items-center gap-1 font-semibold text-ink-2 after:absolute after:-inset-x-2 after:-inset-y-3 hover:text-ink [&::-webkit-details-marker]:hidden">
+                  Why
+                  <ChevronDown aria-hidden className="size-3.5 transition-transform group-open/why:rotate-180" />
+                </summary>
+                <p className="mt-1 wrap-anywhere">{lesson.because}</p>
+              </details>
             </li>
           ))}
         </ul>

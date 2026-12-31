@@ -1389,6 +1389,7 @@ export const StrategyInput = z.object({
 });
 export const WriteRecordInput = z.object({ queueId, status: StatusInput.optional(), retro: RetroInput.optional(), strategy: StrategyInput.optional() });
 export const ListRecordsInput = z.object({ queueId, kind: z.enum(RECORD_KINDS).optional().describe("Only this kind"), limit: z.number().int().min(1).max(50).default(10).describe("How many, latest first") });
+export const ProgressInput = z.object({ queueId, until: z.date().optional() });
 export const LessonRefInput = z.object({ queueId, lessonId: z.string().trim().min(1), active: z.stringbool().or(z.boolean()) });
 export const QueueMessageInput = z.object({ queueId, text: z.string().trim().min(1).max(RECORD_LIMITS.message) });
 

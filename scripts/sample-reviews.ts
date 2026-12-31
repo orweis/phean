@@ -1,6 +1,6 @@
 /** What the sample goal's orchestrator wrote over its last days: statuses, retros and strategies, the lessons in use, and a short exchange with its owner. */
 import { isoDate } from "../src/lib/dates";
-import type { RecordContent } from "../src/lib/goal-records";
+import type { Outlook, RecordContent } from "../src/lib/goal-records";
 import type { Db } from "../src/server/db/client";
 import { newId } from "../src/server/db/ids";
 import { queueLessons, queueMessages, queueRecords } from "../src/server/db/schema";
@@ -22,7 +22,7 @@ export async function seedSampleReviews(db: Db, owner: Ctx, { queueId, orchestra
   const inDays = (days: number) => isoDate(new Date(now + days * DAY));
   const base = { tenantId: owner.tenant.id, queueId };
   const record = (hoursAgo: number, headline: string, content: RecordContent) => ({ ...base, id: newId("qr"), headline, ...content, agentId: orchestrator.id, agentName: orchestrator.name, createdAt: ago(hoursAgo) });
-  const earlier = (hoursAgo: number, progress: number, outlook: "on_track" | "at_risk", headline: string) =>
+  const earlier = (hoursAgo: number, progress: number, outlook: Outlook, headline: string) =>
     record(hoursAgo, headline, { kind: "status", body: { outlook, progress, done: [], next: [], milestones: [], estimate: null, predictions: [], swot: { strengths: [], weaknesses: [], opportunities: [], threats: [] } } });
 
   const lesson = {
@@ -58,6 +58,12 @@ export async function seedSampleReviews(db: Db, owner: Ctx, { queueId, orchestra
     earlier(28, 57, "at_risk", "Legal has not seen the agreement yet, and it needs a week"),
     earlier(52, 51, "on_track", "The quickstart is out, and applications keep coming"),
     earlier(76, 45, "on_track", "Sign-up works; the first eight applicants are screened"),
+    earlier(6 * 24, 41, "on_track", "A partner can sign up without help"),
+    earlier(8 * 24, 34, "at_risk", "The sign-up form still loses one applicant in five"),
+    earlier(10 * 24, 33, "at_risk", "Two days went into the books; the launch stood still"),
+    earlier(13 * 24, 26, "on_track", "The portal is up, and the first applicants are in"),
+    earlier(16 * 24, 14, "on_track", "The invoice webhooks are half wired"),
+    earlier(19 * 24, 6, "unclear", "The first tasks are out"),
   ];
   const retros = [
     record(9, "Good pace, but two tasks came back because I left out how to check them", {
@@ -95,6 +101,31 @@ export async function seedSampleReviews(db: Db, owner: Ctx, { queueId, orchestra
       },
     }),
   ];
+  // Older retros, for how the scores moved: orchestrator, team, clerk, sweeper.
+  const olderRetro = (hoursAgo: number, headline: string, [orchestratorScore, team, clerkScore, sweeperScore]: readonly [number, number, number, number]) =>
+    record(hoursAgo, headline, {
+      kind: "retro",
+      body: {
+        scores: {
+          orchestrator: { score: orchestratorScore, why: "" },
+          team: { score: team, why: "" },
+          workers: [
+            { agentId: clerk, name: "Finance clerk", score: clerkScore, why: "" },
+            { agentId: sweeper, name: "Inbox sweeper", score: sweeperScore, why: "" },
+          ],
+        },
+        wentWell: [],
+        wentBadly: [],
+        added: [],
+        dropped: [],
+      },
+    });
+  retros.push(
+    olderRetro(58, "The clerk was given two jobs at once", [6, 6, 5, 7]),
+    olderRetro(82, "Applicants move; the books hold everything else up", [5, 6, 6, 6]),
+    olderRetro(130, "Too many tasks out at once, and half came back", [3, 4, 5, 5]),
+    olderRetro(154, "The first week went into finding out who does what", [4, 4, 4, 6]),
+  );
   const strategies = [
     record(8, "Pay the first ten partners by hand while the rest is being built", {
       kind: "strategy",

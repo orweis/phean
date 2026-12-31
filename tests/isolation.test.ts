@@ -105,7 +105,7 @@ import { callOffRound, getRound, listRounds, startRound } from "@/server/domain/
 import { getSchedulingAgent, setSchedulingAgent } from "@/server/domain/scheduling-agent";
 import { getOpeningsBrand, setOpeningsBrand } from "@/server/domain/openings-brand";
 import { answerSchedulingRequest, createOpeningsPage, getOpeningsPage, listOpenings, listSchedulingRequests, publicPage, reportAvailability, submitRequest, updateOpeningsPage } from "@/server/domain/openings";
-import { listRecords, messageOrchestrator, readRecords, replyInChat, setLesson, writeRecord } from "@/server/domain/queue-records";
+import { listRecords, messageOrchestrator, progressOver, readRecords, replyInChat, setLesson, writeRecord } from "@/server/domain/queue-records";
 import { pulseWorkspace } from "@/server/domain/queue-engine";
 import { pipelineRuns } from "@/server/db/schema";
 import { answerFromNotification, muteWorkspace, openDecisions, undoFromNotification } from "@/server/domain/notifications";
@@ -498,6 +498,7 @@ describe("tenant isolation", () => {
     for (const ctx of [globexOwner, globexAgent]) {
       await expect(listRecords(ctx, { queueId })).rejects.toMatchObject(missing);
       await expect(readRecords(ctx, { queueId })).rejects.toMatchObject(missing);
+      await expect(progressOver(ctx, { queueId })).rejects.toMatchObject(missing);
     }
     await expect(messageOrchestrator(globexOwner, { queueId, text: "Mine" })).rejects.toMatchObject(missing);
     await expect(setLesson(globexOwner, { queueId, lessonId: lessons[0]!.id, active: false })).rejects.toMatchObject(missing);

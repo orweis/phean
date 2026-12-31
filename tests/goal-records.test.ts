@@ -5,8 +5,8 @@ import { dueRecords, recordsToAsk, type RecordClock } from "@/lib/goal-records";
 import { events, queueRecords, queues, realtimeStreams } from "@/server/db/schema";
 import type { Ctx } from "@/server/domain/context";
 import { pulseQueue } from "@/server/domain/queue-engine";
-import { listRecords, messageOrchestrator, readRecords, replyInChat, setLesson, writeRecord } from "@/server/domain/queue-records";
-import { addQueueTask, defineQueue, editQueue, getQueue, nextFromQueue, planQueue, updateQueue } from "@/server/domain/queues";
+import { listRecords, messageOrchestrator, progressOver, readRecords, replyInChat, setLesson, writeRecord } from "@/server/domain/queue-records";
+import { addQueueTask, defineQueue, editQueue, getQueue, listQueues, nextFromQueue, planQueue, updateQueue } from "@/server/domain/queues";
 import { completeTask, releaseTask } from "@/server/domain/tasks";
 import { setQueueScheduler } from "@/server/queues/trigger";
 
@@ -152,6 +152,20 @@ describe("a goal's reviews", () => {
     const second = await writeRecord(scout, { queueId, retro: retro({ lessons: twelve(5), dropLessons: [{ lessonId: first.lessons[0]!.id, reason: "Done" }] }) } as never);
     expect(second.lessons).toHaveLength(12);
     expect((await listRecords(human, { queueId, kind: "retro" }))[0]!.body).toMatchObject({ dropped: [{ reason: "Done" }] });
+  });
+
+  it("gives the goal's progress as the last status of each day, and where it stands in the list", async () => {
+    const at = async (progress: number, daysAgo: number) => {
+      await writeRecord(scout, { queueId, status: { headline: `At ${progress}`, outlook: "on_track", progress } } as never);
+      const [latest] = await listRecords(human, { queueId, kind: "status", limit: 1 });
+      await testDb.db.update(queueRecords).set({ createdAt: new Date(Date.UTC(2026, 0, 10 - daysAgo, 8, progress)) }).where(eq(queueRecords.id, latest!.id));
+    };
+    expect((await listQueues(human, {}))[0]!.standing).toBeNull();
+    await at(10, 2);
+    await at(30, 0);
+    await at(35, 0);
+    expect((await progressOver(human, { queueId })).map((point) => point.progress)).toEqual([10, 35]);
+    expect((await listQueues(human, {}))[0]!.standing).toEqual({ outlook: "on_track", progress: 35 });
   });
 
   it("lets a person take a lesson off and put it back, and tells the orchestrator", async () => {

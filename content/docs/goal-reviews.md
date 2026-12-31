@@ -17,17 +17,18 @@ The orchestrator reads the latest of each before every run, so the next plan fol
 
 ## Status
 
-- how far along the goal is, in percent, and whether it is on track;
-- the most likely date, with the earliest and the latest, how sure the orchestrator is and what it bases that on;
-- milestones with their dates;
-- what comes next, what was done, and what it predicts;
-- strengths, weaknesses, opportunities and threats, in a few words each.
+The chart shows how far the goal has come and when it should arrive. The line is its progress so far; the band ahead of **Now** runs from the earliest to the latest date, with the most likely one marked. Milestones sit on the same dates below it: green when reached, red for each day they are late. Beside and under it:
 
-The goal's **Plan** tab shows the latest status in one line. When there is too little to base a date on, it says so instead of guessing.
+- how far along the goal is, in percent, and whether it is on track;
+- how sure the orchestrator is of the date, and what it bases that on;
+- what was done and what comes next;
+- its predictions, with strengths, weaknesses, opportunities and threats, folded at the end.
+
+The goal's **Plan** tab shows the latest status in one line, and the list of goals shows each one's progress. When there is too little to base a date on, it says so instead of guessing.
 
 ## Retro
 
-The orchestrator scores itself, each worker and the team from 1 to 10, with a reason for each score. It gets the numbers Phean counted since the last retro: tasks finished, let go and taken back, questions asked, tokens reported, and how often a person overruled it.
+The orchestrator scores itself, each worker and the team from 1 to 10, with a reason for each score. Ten cells show each score, with what it gained since the last retro in green, and a line shows how it moved over the last twelve. It gets the numbers Phean counted since the last retro: tasks finished, let go and taken back, questions asked, tokens reported, and how often a person overruled it.
 
 What it learns becomes **lessons**, and they apply at once:
 

@@ -36,6 +36,15 @@ export function formatDueDate(isoDate: string): string {
   return dateFormat.format(dayOf(isoDate));
 }
 
+const FAR_DAYS = 300;
+const yearDateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+/** A calendar date as `formatDueDate` has it, with its year when it is far enough from today to be mistaken for this one. */
+export function formatFarDate(date: string | Date, now = new Date()): string {
+  const day = typeof date === "string" ? dayOf(date) : date;
+  return (Math.abs(daysBetween(now, day)) > FAR_DAYS ? yearDateFormat : dateFormat).format(day);
+}
+
 /** "Nov 3" for a moment, read as a UTC calendar day like due dates are. */
 export function formatDay(date: Date): string {
   return dateFormat.format(date);
