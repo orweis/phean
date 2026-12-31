@@ -171,8 +171,13 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
       {closing && reply && (
         <p aria-hidden className="hero-receipt">
           <Check className="size-4 shrink-0 text-arrive-ink" />
-          <span>
-            <b className="font-semibold">{reply.label}.</b> {reply.agent} has your answer.
+          <span className="grid justify-items-start *:[grid-area:1/1]">
+            <span className="hero-taken">
+              <b className="font-semibold">{reply.label}.</b> {reply.agent} has your answer.
+            </span>
+            <span className="hero-told md:hidden">
+              <b className="font-semibold">{reply.agent}:</b> {reply.text}
+            </span>
           </span>
         </p>
       )}

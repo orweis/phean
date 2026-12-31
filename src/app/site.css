@@ -898,8 +898,8 @@
       > .hero-agent-body {
       animation:
         var(--breathe),
-        hero-jump 1.5s 0.95s,
-        hero-cheer-foot 1.5s 0.95s step-end;
+        hero-jump 1.5s 1.15s,
+        hero-cheer-foot 1.5s 1.15s step-end;
     }
 
     /* And walks off to fetch the next one, if it is their turn. */
@@ -983,11 +983,12 @@
   }
 
   @keyframes hero-heave {
-    0% {
+    0%,
+    8% {
       transform: none;
     }
 
-    16%,
+    22%,
     30% {
       transform: scale(1.08, 0.8);
       animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
@@ -1028,7 +1029,7 @@
       background-position: 0% 0;
     }
 
-    10% {
+    17% {
       background-position: 12.5% 0;
     }
 
@@ -1506,7 +1507,7 @@
     }
 
     100% {
-      translate: calc((var(--x) - 0.08) * var(--tall) - 50%)
+      translate: calc((var(--x) - 0.24) * var(--tall) - 50%)
         calc((var(--y) + 0.02) * var(--tall));
       clip-path: inset(-20% -20% 100%);
     }
@@ -1514,7 +1515,7 @@
 
   @keyframes hero-unstash {
     0% {
-      translate: calc((var(--x) - 0.08) * var(--tall) - 50%)
+      translate: calc((var(--x) - 0.24) * var(--tall) - 50%)
         calc((var(--y) + 0.02) * var(--tall));
       clip-path: inset(-20% -20% 100%);
     }
@@ -1592,7 +1593,7 @@
 
     @media (prefers-reduced-motion: no-preference) {
       .hero-works[data-closing] &::after {
-        animation: hero-thumb 1.7s 0.1s step-end both;
+        animation: hero-thumb 1.7s 0.2s step-end;
       }
     }
   }
@@ -1858,7 +1859,7 @@
     rotate: -14.8deg;
     opacity: 0;
     animation: hero-homeward 0.9s
-      calc(0.2s + 0.05s * var(--n) + 0.03s * mod(var(--n) * 7, 5)) ease-in;
+      calc(0.42s + 0.05s * var(--n) + 0.03s * mod(var(--n) * 7, 5)) ease-in;
 
     /* One goes ahead of the rest. */
     &[data-first] {
@@ -1907,7 +1908,7 @@
 
   /* And lights up the place as it gets there. */
   .hero-arrived {
-    --home: var(--set-wide, 13cqw 44.5cqw);
+    --home: var(--set-wide, 8.6cqw 47.4cqw);
     --round: 13cqw;
 
     position: absolute;
@@ -1925,10 +1926,10 @@
       transparent
     );
     opacity: 0;
-    animation: hero-arrive 0.9s 1.02s ease-out;
+    animation: hero-arrive 0.9s 1.24s ease-out;
 
     @media (width < 48rem) {
-      --home: var(--set-phone, 24cqw 101cqw);
+      --home: var(--set-phone, 16.5cqw 107cqw);
       --round: 34cqw;
     }
   }
@@ -2189,7 +2190,12 @@
 
       /* Gone before the next one starts, whoever that is. */
       .hero-works[data-closing] & {
-        animation: hero-reply 1.7s 1.25s both;
+        animation: hero-reply 1.6s 1.35s both;
+
+        /* A phone has no room by its head; the line over the desk says it. */
+        @media (width < 48rem) {
+          animation: none;
+        }
       }
     }
   }
@@ -2318,7 +2324,7 @@
     color: var(--color-ink);
     font-size: var(--text-sm);
     box-shadow: 0 16px 32px -16px oklch(16% 0.09 287 / 0.6);
-    animation: hero-receipt 2.6s 0.34s var(--ease-out) both;
+    animation: hero-receipt 2.75s 0.2s var(--ease-out) both;
 
     @variant dark {
       background: var(--color-raised);
@@ -2351,6 +2357,23 @@
 
     @media (width < 48rem) {
       bottom: calc(var(--pic) - 30vw);
+    }
+  }
+
+  /* On a phone it also says what the agent says back, once the answer has reached them. */
+  @media (width < 48rem) {
+    .hero-taken {
+      animation: hero-hush 0.25s 1.35s both;
+    }
+
+    .hero-told {
+      animation: hero-hush 0.25s 1.45s reverse both;
+    }
+  }
+
+  @keyframes hero-hush {
+    to {
+      opacity: 0;
     }
   }
 

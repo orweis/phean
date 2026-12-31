@@ -54,7 +54,7 @@ void main() {
   /* What has let go rises and sways, slowly at first. */
   float far = q.y / H + (noise(q / H * 1.9 + vec2(0., -v)) - .5) * .3 - front;
   float m = smoothstep(-.06, 1.5, far);
-  vec2 sway = vec2(noise(q / H * 1.7 + vec2(v * 1.3, 4.)) - .62, 0.) * .9;
+  vec2 sway = vec2(noise(q / H * 1.7 + vec2(v * 1.3, 4.)) - .85, 0.) * .9;
   vec2 lift = (vec2(sway.x, .62) + (vec2(noise(q / H * 5. + v), noise(q / H * 5. + 20. - v)) - .5) * .07) * m * H * .95;
   vec2 src = p - lift;
   float loose = 1. - solid;
