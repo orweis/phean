@@ -16,7 +16,7 @@ export interface Stage {
 
 export const STAGES: Stage[] = [
   { key: "captured", label: "Captured", time: "10:05", who: "Triage agent", line: "Filed from issue 482, with the link." },
-  { key: "queued", label: "Lined up", time: "10:06", who: "Planner agent", line: "Put next in the API queue." },
+  { key: "queued", label: "Lined up", time: "10:06", who: "Planner agent", line: "Put it next on the API goal." },
   { key: "claimed", label: "Claimed", time: "10:11", who: "Builder agent", line: "Took it. A second builder got the next task instead." },
   { key: "decided", label: "Your call", time: "11:52", who: "You", line: "Chose a few customers first." },
   { key: "handed", label: "Handed on", time: "12:10", who: "Builder agent", line: "To the review agent: “Check empty pages.”" },
@@ -110,8 +110,23 @@ export const HERO_CALLS: HeroCall[] = [
   },
 ];
 
-/** The questions in the decision inbox, each from another corner of the fleet. */
-export const QUEUE = [CALLS[1]!, CALLS[2]!, CALLS[0]!];
+export type PlannedKey = "payout" | "guide" | "form" | "email";
+
+/** The sample goal: its next tasks, and what the planner makes of what you tell it. */
+export const GOAL = { name: "Partner launch", status: "On track for 12 June. Seven of eleven done." };
+
+export const PLAN: Record<PlannedKey, { task: string; agent: string }> = {
+  payout: { task: "Send a first test payout", agent: "Finance clerk" },
+  form: { task: "Fix the sign-up form on phones", agent: "Builder agent" },
+  guide: { task: "Write the partner guide", agent: "Copywriter agent" },
+  email: { task: "Draft the launch email", agent: "Launch agent" },
+};
+
+export const GUIDANCE: { label: string; order: PlannedKey[]; why: string }[] = [
+  { label: "Partners get paid", order: ["payout", "form", "guide", "email"], why: "The test payout goes first. Nothing else counts if that fails." },
+  { label: "Sign-up is easy", order: ["form", "guide", "payout", "email"], why: "The form goes first, then the guide it links to. The payout can wait a day." },
+  { label: "People hear about it", order: ["email", "guide", "form", "payout"], why: "The email goes first, and the guide after it, so its link leads somewhere." },
+];
 
 export type PlanState = "On track" | "Runs out early" | "Nearly spent";
 

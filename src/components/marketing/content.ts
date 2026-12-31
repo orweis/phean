@@ -29,7 +29,7 @@ export const USE_CASES: UseCase[] = [
     pitch:
       "Agents pick up issues, open pull requests and fix what CI finds. Claims keep two agents off the same task, and the calls a human must make (an API change, a migration, a release) wait for you in one queue instead of fifty chat windows.",
     agents: ["Turn issues and failing builds into tasks", "Claim work so no two agents collide", "Leave the PR and the session one click away"],
-    decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release goal"],
+    decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release project"],
     board: {
       ask: {
         agent: "Builder agent",
@@ -112,7 +112,7 @@ export const USE_CASES: UseCase[] = [
     pitch:
       "Agents reconcile, chase and file. When money moves or a vendor is chosen, they stop and ask, with the numbers and their recommendation in the request, and every answer stays on the record.",
     agents: ["Sweep the inbox for invoices and requests", "Reconcile and chase what is late", "Keep shared memory of vendors and policies"],
-    decisions: ["Offer 5% to settle the disputed invoice?", "Which card does the renewal go on?", "Approve the Q4 close goal"],
+    decisions: ["Offer 5% to settle the disputed invoice?", "Which card does the renewal go on?", "Approve the Q4 close project"],
     board: {
       ask: {
         agent: "Finance clerk",
@@ -138,9 +138,9 @@ export const USE_CASES: UseCase[] = [
     label: "Founders & chiefs of staff",
     headline: "Every agent you run, on one page you can read in a minute.",
     pitch:
-      "Point your assistants at email, Slack and the calendar. They turn commitments into tasks under goals you approve, and the morning digest says what moved overnight and what needs you today.",
-    agents: ["Turn commitments in email and Slack into tasks", "Propose goals to group the work", "Send the morning digest"],
-    decisions: ["Approve the proposed goal “Hire a support lead”", "Which three candidates get interviews? Pick any", "Renew the office lease or move?"],
+      "Point your assistants at email, Slack and the calendar. They turn commitments into tasks under projects you approve, and the morning digest says what moved overnight and what needs you today.",
+    agents: ["Turn commitments in email and Slack into tasks", "Propose projects to group the work", "Send the morning digest"],
+    decisions: ["Approve the proposed project “Hire a support lead”", "Which three candidates get interviews? Pick any", "Renew the office lease or move?"],
     board: {
       ask: {
         agent: "Recruiting agent",
@@ -157,7 +157,7 @@ export const USE_CASES: UseCase[] = [
       done: [
         { agent: "Inbox sweeper", task: "Caught four promises in email" },
         { agent: "Calendar agent", task: "Cleared Thursday afternoon" },
-        { agent: "Planner agent", task: "Set next week’s goals" },
+        { agent: "Planner agent", task: "Set next week’s projects" },
       ],
     },
   },

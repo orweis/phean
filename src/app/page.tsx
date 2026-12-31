@@ -12,9 +12,9 @@ import { SiteHeader } from "@/components/site/site-header";
 import { JsonLd } from "@/components/site/json-ld";
 import { SectionViews } from "@/components/site/site-analytics";
 import { Answer } from "@/components/marketing/fleet/answer";
-import { DeskCalls } from "@/components/marketing/fleet/desk-calls";
 import { FleetBoard } from "@/components/marketing/fleet/fleet-board";
 import { FloorLine } from "@/components/marketing/fleet/floor-line";
+import { GoalPlan } from "@/components/marketing/fleet/goal-plan";
 import { HeroScene, HeroSender } from "@/components/marketing/fleet/hero-scene";
 import { HeroStage } from "@/components/marketing/fleet/hero-stage";
 import { InsideTask } from "@/components/marketing/fleet/inside-task";
@@ -146,11 +146,11 @@ export default async function LandingPage() {
                   <ButtonLink href={start.href} variant="primary" size="lg" className="max-sm:px-5" data-cta={`hero_${start.cta}`} data-cta-location="hero">
                     {start.label}
                   </ButtonLink>
-                  <ButtonLink href="#decisions" variant="secondary" size="lg" className="max-sm:hidden" data-cta="hero_see_decisions" data-cta-location="hero">
-                    Try a decision
+                  <ButtonLink href="#goals" variant="secondary" size="lg" className="max-sm:hidden" data-cta="hero_see_goals" data-cta-location="hero">
+                    See a goal at work
                   </ButtonLink>
-                  <a href="#decisions" className="px-2 py-3 font-semibold underline underline-offset-4 link sm:hidden" data-cta="hero_see_decisions" data-cta-location="hero">
-                    Try a decision
+                  <a href="#goals" className="px-2 py-3 font-semibold underline underline-offset-4 link sm:hidden" data-cta="hero_see_goals" data-cta-location="hero">
+                    See a goal at work
                   </a>
                 </div>
               </div>
@@ -225,28 +225,30 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section id="decisions" data-section="decisions" aria-labelledby="decisions-heading" data-dusk data-night className="-scroll-mt-10 dusk crest relative overflow-clip">
+        <section id="goals" data-section="goals" aria-labelledby="goals-heading" data-dusk data-night className="-scroll-mt-10 dusk crest relative overflow-clip">
           <div className="relative z-10 mx-auto max-w-7xl px-4 pt-24 sm:px-6 sm:pt-28 lg:pt-20 lg:px-12">
-            <h2 id="decisions-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
-              Only what needs you reaches you.
+            <h2 id="goals-heading" className={cx(HEADING, "max-w-3xl text-dusk-ink")}>
+              Set a goal. They run at it day and night.
             </h2>
-            <p className="mt-5 max-w-sm text-lg leading-relaxed text-dusk-ink">Each question comes with its options and a recommendation. Try three.</p>
+            <p className="mt-5 max-w-sm text-lg leading-relaxed text-dusk-ink">One agent plans the work, the others take what’s next. You say what matters most.</p>
           </div>
           <div className="night-scene overflow-hidden">
             <Art id="decisions" sizes="(min-width: 64rem) 100vw, 170vw" className="h-full w-full object-cover object-[92%_50%]" />
           </div>
           <div className="desk-row mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-12 sm:pb-20">
-            <DeskCalls />
+            <GoalPlan />
+            <p className="mt-4 text-center text-sm text-dusk-muted">A sample goal. Try each one.</p>
           </div>
         </section>
 
         <section id="features" data-section="features" aria-labelledby="features-heading" className="-scroll-mt-10 relative">
+          <OldAnchors ids={["decisions"]} />
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-12">
             <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
               This is the desk.
             </h2>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">
-              The questions first.<span className="max-md:hidden"> Then who holds what, and what got done.</span>
+              Only what needs you reaches it, each question with a recommendation.<span className="max-md:hidden"> Then who holds what, and what got done.</span>
             </p>
             <div className="screen-stage mt-8 sm:mt-10">
               <div className="screen-frame">
@@ -257,7 +259,13 @@ export default async function LandingPage() {
               </div>
             </div>
             <p className="mt-4 mb-16 text-sm text-muted sm:mb-20">Phean itself, with sample data.</p>
-            <InsideTask heading={<h3 className="display text-[clamp(2rem,3.4vw,3rem)] text-ink">Open any task. It’s all there.</h3>} />
+            <InsideTask
+              heading={
+                <h3 id="inside-a-task" className="scroll-mt-24 display text-[clamp(2rem,3.4vw,3rem)] text-ink">
+                  Open any task. It’s all there.
+                </h3>
+              }
+            />
           </div>
         </section>
 

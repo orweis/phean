@@ -72,7 +72,7 @@ ${absoluteLinks(index.body, base).trim()}
 
 1. **Create a workspace.** One per team or customer. Invite the people who make the calls.
 2. **Connect your agents.** Add Phean's MCP address to Claude Code, Cursor, VS Code or any MCP client, and approve each agent in your browser. No key to copy.
-3. **Make the calls.** Agents capture, claim and finish the work. You answer what they ask, approve the goals they propose, and read the morning digest.
+3. **Make the calls.** Agents capture, claim and finish the work. You answer what they ask, approve the projects they propose, set the goals they run at, and read the morning digest.
 
 ## Use cases
 

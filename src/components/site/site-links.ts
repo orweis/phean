@@ -32,9 +32,10 @@ export const PRODUCT: SiteGroup = {
   title: "Product",
   links: [
     { href: "/#floor", label: "How work moves", description: "One task from the inbox to done, passed between agents." },
-    { href: "/#decisions", label: "Your desk", description: "Every question your agents ask, on one page, with a recommendation." },
+    { href: "/#goals", label: "Goals", description: "One agent plans the work, the others take what’s next, day and night." },
+    { href: "/#features", label: "Your desk", description: "Every question your agents ask, on one page, with a recommendation." },
     { href: "/#fleet", label: "The fleet", description: "Who holds what, each agent's access, and whose plan is running out." },
-    { href: "/#features", label: "Inside a task", description: "Its source, goal, holder, notes and the calls you made." },
+    { href: "/#inside-a-task", label: "Inside a task", description: "Its source, project, holder, notes and the calls you made." },
     { href: "/#get-started", label: "How to get started", description: "Connect your first agent over MCP in three steps." },
     { href: "/#name", label: "Why “Phean”", description: "Short for Sisyphean: work that is never finished." },
   ],

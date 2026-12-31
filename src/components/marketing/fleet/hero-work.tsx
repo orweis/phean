@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { JOBS, type Job } from "./hero-crew";
+import { JOBS, type Job, type Lying } from "./hero-crew";
 
 /** Someone who can be given another job, in the order they stand. */
 interface Worker {
@@ -68,24 +68,14 @@ export function Work({ job: first, main = false, pitch = 0 }: { job: Job; main?:
     };
   }, [main]);
 
+  const spot = ({ x, y, width, lift }: Lying) => ({ "--x": x, "--y": +(y - pitch * x).toFixed(3), "--size": width, "--lift": lift }) as CSSProperties;
+
   return (
     <>
-      {JOBS[job].map(({ thing, x, y, width, lift }, index) => (
-        <span
-          key={`${job}${index}`}
-          className="hero-thing"
-          data-thing={thing}
-          data-shift={shift}
-          style={{ "--x": x, "--y": +(y - pitch * x).toFixed(3), "--size": width, "--lift": lift } as CSSProperties}
-        />
+      {JOBS[job].map((lying, index) => (
+        <span key={`${job}${index}`} className="hero-thing" data-thing={lying.thing} data-shift={shift} style={spot(lying)} />
       ))}
-      {job === "music" && (
-        <span
-          className="hero-notes"
-          data-shift={shift}
-          style={{ "--x": JOBS.music[0].x, "--y": +(JOBS.music[0].y - pitch * JOBS.music[0].x).toFixed(3), "--size": JOBS.music[0].width } as CSSProperties}
-        />
-      )}
+      {job === "music" && <span className="hero-notes" data-shift={shift} style={spot(JOBS.music[0]!)} />}
       <span ref={arms} className="hero-arms" data-job={job} data-shift={shift}>
         <span className="hero-arm" data-arm="far" />
         <span className="hero-arm" data-arm="near" />

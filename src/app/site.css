@@ -3558,7 +3558,7 @@
   /* The desk stands under the picture of the queue, its top edge up in it. */
   .desk-row > .desk-card {
     position: relative;
-    max-width: 48rem;
+    max-width: 56rem;
     margin-inline: auto;
 
     @media (width >= 64rem) {
@@ -3574,7 +3574,7 @@
     }
   }
 
-  /* The desk: one pane on the night, big enough to be the thing you do here. */
+  /* The goal and its plan: one pane on the night, big enough to be the thing you do here. */
   .desk-card {
     overflow: clip;
     border-radius: clamp(1.25rem, 2vw, 1.75rem);
@@ -3583,27 +3583,6 @@
       inset 0 1px 0 oklch(100% 0 0 / 0.3),
       0 2px 6px oklch(14% 0.07 287 / 0.4),
       0 30px 60px -24px oklch(12% 0.08 287 / 0.8);
-  }
-
-  /* An ember for each question that still waits; answered, it goes out. */
-  .desk-lamp {
-    width: 0.875rem;
-    height: 0.875rem;
-    border-radius: 50%;
-    background: var(--color-rule);
-    transition:
-      background-color var(--dur-long) var(--ease-out),
-      box-shadow var(--dur-long) var(--ease-out);
-  }
-
-  .desk-lamp-lit {
-    background: radial-gradient(
-      circle at 35% 30%,
-      color-mix(in oklch, var(--color-signal) 55%, white),
-      var(--color-signal) 60%
-    );
-    box-shadow: 0 0 0.75rem
-      color-mix(in oklch, var(--color-signal) 65%, transparent);
   }
 
   .fleet-board {
@@ -3620,19 +3599,6 @@
       background: none;
       box-shadow: inset 3px 0 0 var(--color-signal);
     }
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .desk-call {
-    animation: desk-next var(--dur-long) var(--ease-out);
-  }
-}
-
-@keyframes desk-next {
-  from {
-    opacity: 0;
-    transform: translateX(1.25rem);
   }
 }
 

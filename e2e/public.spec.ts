@@ -73,25 +73,17 @@ test("the landing page names the agents it works with, each with its mark and it
   await expect(page).toHaveURL("/docs/grok");
 });
 
-test("a visitor answers the desk's questions, and each agent goes back to work", async ({ page }) => {
-  await page.goto("/#decisions");
-  const desk = page.locator("[data-desk]");
-  await expect(desk).toContainText("3 waiting on you");
+test("a visitor says what matters, and the goal's plan changes", async ({ page }) => {
+  await page.goto("/#goals");
+  const goal = page.locator("[data-goal]");
+  await expect(goal.getByRole("listitem").first()).toContainText("Send a first test payout");
   // Click until it is taken: a click that lands before the page hydrates does nothing.
   await expect(async () => {
-    await desk.getByRole("button", { name: "Company card" }).click({ timeout: 1000 });
-    await expect(desk.getByRole("status")).toHaveText("Finance clerk has your answer and is back at work.", { timeout: 1000 });
+    await goal.getByRole("button", { name: "People hear about it" }).click({ timeout: 1000 });
+    await expect(goal.getByRole("status")).toContainText("The email goes first", { timeout: 1000 });
   }).toPass();
-  await expect(desk).toContainText("2 waiting on you");
-  // The next question takes the focus, so the keyboard carries on from there.
-  await expect(desk.getByRole("heading", { name: "Which subject line goes out?" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await desk.getByRole("button", { name: "Everyone" }).click();
-  await expect(desk).toContainText("Nothing waiting on you");
-  await expect(desk.getByRole("listitem")).toHaveText([/Company card\./, /The spring update\./, /Everyone\./]);
-  await desk.getByRole("button", { name: "Ask me again" }).click();
-  await expect(desk).toContainText("3 waiting on you");
+  await expect(goal.getByRole("button", { name: "People hear about it" })).toHaveAttribute("aria-pressed", "true");
+  await expect(goal.getByRole("listitem")).toContainText(["Draft the launch email", "Write the partner guide", "Fix the sign-up form on phones", "Send a first test payout"]);
 });
 
 test("answering the hero's question closes it, and the next one comes up", async ({ page }) => {
