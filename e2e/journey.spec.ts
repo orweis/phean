@@ -72,10 +72,10 @@ test("an owner and an agent run a workspace end to end", async ({ page }) => {
   await test.step("the owner approves the proposed project", async () => {
     await openTab(page, workspace.slug, "Overview");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(workspace.name);
-    const sentence = page.getByText("1 project awaits your approval and 1 task is late.");
+    const sentence = page.getByText("1 project needs you. 1 task is late.");
     await expect(sentence).toBeVisible();
-    // Each clause leads to the card that holds it.
-    await expect(sentence.getByRole("link", { name: "1 task is late" })).toHaveAttribute("href", "#late");
+    // Each count leads to the card that holds it.
+    await expect(sentence.getByRole("link", { name: "1 task", exact: true })).toHaveAttribute("href", "#late");
 
     const pending = page.locator(`[data-goal="${goalId}"]`);
     await expect(card(page, "1 project to approve")).toBeVisible();

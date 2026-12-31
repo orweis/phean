@@ -6,7 +6,7 @@
 @layer components {
   .scene {
     /* The picture's box: its height, its left edge and its width in percent of the window. */
-    --scene-h: 27rem;
+    --scene-h: 29.5rem;
     --pic-x: 0;
     --pic-w: 100;
     /* The ridge, in percent of the picture's height: where it starts at the left, and how far it climbs. */
@@ -17,7 +17,7 @@
     height: var(--scene-h);
 
     @media (width < 48rem) {
-      --scene-h: 34.5rem;
+      --scene-h: 33.5rem;
       --pic-x: -62;
       --pic-w: 215;
     }
@@ -131,7 +131,7 @@
     transition: transform var(--dur-short) var(--ease-out);
 
     @media (width < 48rem) {
-      max-width: 6.9rem;
+      max-width: 8.5rem;
     }
   }
 
@@ -162,7 +162,7 @@
     width: calc(var(--head) * 2.24);
     margin-bottom: -0.6rem;
     translate: -50% 0;
-    --head: clamp(4rem, 7vw, 6.5rem);
+    --head: clamp(3.75rem, 5.6vw, 5.25rem);
 
     & img {
       width: 100%;
@@ -240,6 +240,11 @@
     &[data-seat="agent-sleep"] {
       width: 7rem;
     }
+  }
+
+  /* The night the loop runs through, lighter at its crest so the curve shows on a dark page too. */
+  .loop-band {
+    background: linear-gradient(var(--color-dusk-2), var(--color-dusk) 70%);
   }
 
   /* The loop: one line through its stops, down the left on a phone and across each row on a wide screen. */
@@ -336,7 +341,7 @@
       transform: scale(1.05, 0.93);
     }
     48% {
-      transform: translateY(-0.7rem) scale(0.97, 1.04);
+      transform: translateY(-1.1rem) scale(0.96, 1.06);
     }
     72% {
       transform: scale(1.03, 0.97);

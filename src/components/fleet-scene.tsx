@@ -30,7 +30,7 @@ const ON_PHONE = 3;
 
 /** Where each stands, in percent of the window, from the top of the hill down; closer together as more come. */
 function places(count: number, from: number, span: number): number[] {
-  const step = count > 1 ? Math.min(span / (count - 1), span / 2.4) : 0;
+  const step = count > 1 ? Math.min(span / (count - 1), span / 2.6) : 0;
   return Array.from({ length: count }, (_, index) => from - index * step);
 }
 
@@ -52,8 +52,8 @@ export function SceneGround() {
  */
 export function FleetScene({ fleet, slug, answeredHere }: { fleet: readonly FleetAgent[]; slug: string; answeredHere: ReadonlySet<string> }) {
   const crowd = fleet.slice(0, CROWD);
-  const wide = places(crowd.length, 87, 40);
-  const phone = places(Math.min(crowd.length, ON_PHONE), 83, 66);
+  const wide = places(crowd.length, 85, 38);
+  const phone = places(Math.min(crowd.length, ON_PHONE), 82, 66);
   return (
     <div className="scene" data-fleet-scene aria-hidden>
       <SceneGround />

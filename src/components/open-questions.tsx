@@ -203,9 +203,10 @@ function OptionButtons({ taskId, slug, request, via }: { taskId: string; slug: s
       analytics={answerEvent(request, via, false)}
       data-option={index < 9 ? String(index + 1) : undefined}
       aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-      variant="tinted"
+      // The agent's own pick is the tinted one; with no pick, every answer weighs the same.
+      variant={recommended.size > 0 && !recommended.has(index) ? "secondary" : "tinted"}
       size="choice"
-      className="max-sm:w-full"
+      className="max-sm:min-h-11 max-sm:w-full"
     >
       {index < 9 && (
         <kbd aria-hidden className="hidden h-5 min-w-5 shrink-0 items-center justify-center self-start rounded-xs bg-panel/70 px-1 font-sans text-2xs pointer-fine:inline-flex">
@@ -234,6 +235,10 @@ function RequestBrief({ request, folded, className }: { request: InputRequest; f
     </FoldOnPhone>
   );
 }
+
+/** A context of a few lines is the reason itself, so it stands between the question and the answers. */
+const SHORT_REASON = 280;
+const reasonFirst = (request: InputRequest) => !request.summary && request.context.trim().length > 0 && request.context.length <= SHORT_REASON;
 
 const pipelineContext = (pipelines: Record<string, PipelineRequestContext> | undefined, request: InputRequest) =>
   request.pipeline ? pipelines?.[`${request.pipeline.runId}:${request.pipeline.stopId}`] : undefined;
@@ -344,6 +349,7 @@ export function OpenQuestions({
             </p>
             <blockquote className="mt-2 max-w-[60ch] text-md font-semibold text-pretty wrap-anywhere text-ink">{request.question}</blockquote>
             {request.summary && <RequestSummary request={request} className="mt-2 text-ink" />}
+            {reasonFirst(request) && <RequestContextBody request={request} className="mt-1.5" />}
             {options ? (
               <>
                 <div
@@ -364,19 +370,22 @@ export function OpenQuestions({
                     <Resume session={session} prominent={false} />
                   </span>
                   <MoreAnswers taskId={task.id} slug={slug} request={request} title={task.title} />
-                  <span className="max-sm:-mr-3 max-sm:-ml-2">
-                    <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
-                  </span>
+                  {/* The overview is for answering; the link to share stands on the Decisions page. */}
+                  {via !== "inbox" && (
+                    <span className="max-sm:-mr-3 max-sm:-ml-2">
+                      <CopyLinkButton path={routes.request(slug, request.id)} subject={`link to the request on ${task.title}`} compact />
+                    </span>
+                  )}
                 </div>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestBrief request={request} folded={via === "inbox"} className="mt-2.5" />
+                {!reasonFirst(request) && <RequestBrief request={request} folded={via === "inbox"} className="mt-2.5" />}
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
               </>
             ) : (
               <>
                 {request.pipeline && <PipelineContext slug={slug} request={request} context={pipelineContext(pipelines, request)} />}
-                <RequestBrief request={request} folded={via === "inbox"} className="mt-2" />
+                {!reasonFirst(request) && <RequestBrief request={request} folded={via === "inbox"} className="mt-2" />}
                 <TaskLinks links={request.links} className="mt-2.5" />
                 <DocumentChips documents={task.documents} slug={slug} className="mt-2" />
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">

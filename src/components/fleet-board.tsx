@@ -60,9 +60,9 @@ function Facts({ facts }: { facts: readonly (string | null)[] }) {
 const WORK = "line-clamp-2 min-w-0 text-sm wrap-anywhere text-ink";
 
 /** The one line that matters: what it asks, else what it holds, else what it last did. */
-function Work({ agent, slug, now }: { agent: FleetAgent; slug: string; now: Date }) {
+function Work({ agent, slug, short, now }: { agent: FleetAgent; slug: string; short: boolean; now: Date }) {
   const [ask] = agent.asks;
-  if (ask) return <p className={WORK}>Asks: {ask.words}</p>;
+  if (ask) return <p className={short ? "line-clamp-1 min-w-0 text-sm wrap-anywhere text-ink" : WORK}>Asks: {ask.words}</p>;
   const [task] = agent.holding;
   if (task) {
     return (
@@ -112,10 +112,10 @@ function More({ agent, slug }: { agent: FleetAgent; slug: string }) {
 
 const MINUTE_MS = 60_000;
 
-const FILL: Partial<Record<FleetPlan["state"], string>> = { fast: "bg-wait", near: "bg-wait", beyond: "bg-wait", spent: "bg-late" };
-const PLAN_INK: Partial<Record<FleetPlan["state"], string>> = { fast: "text-wait-ink", near: "text-wait-ink", beyond: "text-wait-ink", spent: "text-late-ink" };
+const FILL: Partial<Record<FleetPlan["state"], string>> = { fast: "bg-station-todo", near: "bg-station-todo", beyond: "bg-station-todo", spent: "bg-late" };
+const PLAN_INK: Partial<Record<FleetPlan["state"], string>> = { spent: "text-late-ink" };
 
-/** What an agent's plan has left, as it last said: the word, the figure, and a bar that only repeats them. */
+/** Ember is kept for what waits on a person, so a plan to watch turns rose. What an agent's plan has left, as it last said: the word, the figure, and a bar that only repeats them. */
 function Plan({ plan, now }: { plan: FleetPlan | null; now: Date }) {
   if (!plan) return <p className="text-xs text-muted">Not reported</p>;
   const age = now.getTime() - plan.reportedAt.getTime();
@@ -299,6 +299,8 @@ function Fold({ href, target, className, children }: { href: string; target: "al
 
 function FleetRow({ agent, slug, foldedOnPhone, answeredHere, canAnswer, canConnect, now }: Omit<FleetBoardProps, "fleet" | "all"> & { agent: FleetAgent; foldedOnPhone: boolean; now: Date }) {
   const [ask] = agent.asks;
+  // Asked in full further down this page, so here it is one line and a quiet way there.
+  const below = ask !== undefined && answeredHere.has(ask.taskId);
   return (
     <tr
       role="row"
@@ -318,15 +320,15 @@ function FleetRow({ agent, slug, foldedOnPhone, answeredHere, canAnswer, canConn
           <div className="min-w-0 space-y-0.5">
             <State agent={agent} />
             <div className="flex flex-wrap items-baseline gap-x-2 lg:flex-nowrap lg:[&>a]:shrink-0">
-              <Work agent={agent} slug={slug} now={now} />
+              <Work agent={agent} slug={slug} short={below} now={now} />
               <More agent={agent} slug={slug} />
             </div>
           </div>
           {ask && (
             <TrackedAnchor
               analytics={opened("answer")}
-              href={answeredHere.has(ask.taskId) ? `#task-${ask.taskId}` : routes.request(slug, ask.requestId)}
-              className={buttonClasses("tinted", "sm")}
+              href={below ? `#task-${ask.taskId}` : routes.request(slug, ask.requestId)}
+              className={buttonClasses(below ? "secondary" : "tinted", "sm")}
             >
               {canAnswer ? "Answer" : "View question"}
               <span className="sr-only">

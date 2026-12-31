@@ -75,15 +75,15 @@ export function RequestList({ slug, requests, showPage = false, asDecision = fal
             <div className="flex flex-wrap gap-2 empty:hidden">
               {request.state === "held" && (
                 <>
-                  {!request.question && (
-                    <ActionButton
+                  {/* Held because it looks risky, so neither answer is pushed. */}
+                  {!request.question && (                    <ActionButton
                       action={reviewSchedulingRequestAction}
                       workspace={slug}
                       fields={answer({ release: "true" })}
                       notice="Passed to the scheduling agent"
                       analytics={{ event: "openings_request_review", params: { result: "release" } }}
                       size="sm"
-                      variant="primary"
+                      variant="secondary"
                     >
                       <Check aria-hidden />
                       Release
@@ -96,7 +96,7 @@ export function RequestList({ slug, requests, showPage = false, asDecision = fal
                     notice={`Turned down ${request.visitorName}'s request`}
                     analytics={{ event: "openings_request_review", params: { result: "reject" } }}
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
                   >
                     <X aria-hidden />
                     {request.movedFrom ? "Keep the first time" : "Turn down"}

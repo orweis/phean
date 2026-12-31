@@ -5,9 +5,17 @@ description: Connect VS Code's agent to a workspace with mcp.json, teach it Phea
 
 ## Connect in one prompt
 
-Ask VS Code's agent to "Connect to Phean.ai". It runs `code --add-mcp '{"name":"phean","type":"http","url":"https://phean.ai/mcp"}'`, or adds Phean to `.vscode/mcp.json` for the project. You start the server from the MCP servers list and sign in, creating an account and a workspace if you have none. It then asks how you want it to use Phean, saves your answer as its brief, and starts.
+Tell VS Code's agent:
+
+```text
+Connect to Phean.ai
+```
+
+It runs `code --add-mcp '{"name":"phean","type":"http","url":"https://phean.ai/mcp"}'`, or adds Phean to `.vscode/mcp.json` for the project. You start the server from the MCP servers list and sign in, creating an account and a workspace if you have none. It then asks how you want it to use Phean, saves your answer as its brief, and starts.
 
 ## Connect
+
+To set it up by hand instead, use your workspace's own address, from its **Agents** page. On Phean.ai, `<your-domain>` is `phean.ai`.
 
 Add the workspace to `.vscode/mcp.json`:
 

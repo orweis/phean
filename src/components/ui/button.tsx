@@ -54,7 +54,8 @@ const KEYS: Partial<Record<ButtonVariant, string>> = {
 
 export function buttonClasses(variant: ButtonVariant = "secondary", size: ButtonSize = "md", className?: string, glass = size === "lg") {
   const key = glass ? KEYS[variant] : undefined;
-  if (key) return cx("inline-flex shrink-0 items-center font-semibold whitespace-nowrap", key, SIZES[size], className);
+  // Its glare takes the pseudo-element a small button widens its target with, so on a phone the pane itself is 44px.
+  if (key) return cx("inline-flex shrink-0 items-center font-semibold whitespace-nowrap", key, SIZES[size], size === "sm" && "max-md:h-11 max-md:min-w-11", className);
   return cx(
     "inline-flex shrink-0 items-center font-semibold transition-[color,background-color,box-shadow,scale] duration-(--dur-micro) ease-out",
     size !== "choice" && size !== "answer" && "whitespace-nowrap",

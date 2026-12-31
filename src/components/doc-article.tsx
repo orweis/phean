@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 
 import { MarkdownView } from "@/components/documents/markdown-view";
@@ -36,9 +37,24 @@ export function DocArticle({ page, previous, next }: { page: DocPage; previous: 
             </ol>
           </nav>
           <h1 className="display mt-4 text-[clamp(2.125rem,4vw,3rem)] text-ink">{page.title}</h1>
-          {page.description && <p className="mt-3 text-lg text-pretty text-ink-2">{page.description}</p>}
+          {page.description && <p className="mt-3 text-md sm:text-lg text-pretty text-ink-2">{page.description}</p>}
           <span aria-hidden data-seat={seat} className="doc-seat"><Art id={seat} sizes="8rem" decorative eager /></span>
         </header>
+        {page.outline.length > 1 && (
+          <details className="group mt-5 rounded-lg bg-fill/70 xl:hidden">
+            <summary className="flex h-11 items-center justify-between px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              On this page
+              <ChevronDown aria-hidden className="size-4 text-muted motion-safe:transition-transform group-open:rotate-180" />
+            </summary>
+            <ul className="px-4 pb-3">
+              {page.outline.map(({ id, title }) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="flex min-h-11 items-center text-sm text-ink-2 hover:text-accent-ink">{title}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <div className="docs-body mt-8" data-docs-body data-section={headingId(section.title)}>
           <MarkdownView source={page.body} headings="anchored" agentMarks />
         </div>

@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
-import { DOC_SECTIONS, type DocPage, type DocSlug } from "@/server/docs";
+import { DOC_SECTIONS, docsEntries, type DocPage, type DocSlug } from "@/server/docs";
 
+import { DocsSearch, type DocsEntry } from "./docs-search";
 import { SceneGround } from "./fleet-scene";
 import { AgentMark, AGENTS } from "./marketing/agent-logo";
 import { Art } from "./marketing/art";
@@ -64,8 +65,8 @@ function Agents() {
       <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {GUIDES.map(({ name, docs, mark }) => (
           <li key={docs}>
-            <Link href={routes.docs(docs)} className="surface hover-lift flex h-full min-h-28 flex-col justify-between gap-6 rounded-xl border border-rule/80 p-5 text-md font-semibold text-ink">
-              {mark === "bot" ? <Bot aria-hidden className="size-7 text-accent-ink" /> : <AgentMark mark={mark} name={name} className="size-7 text-ink" />}
+            <Link href={routes.docs(docs)} className="surface hover-lift flex h-full min-h-16 items-center gap-3 rounded-xl border border-rule/80 px-4 py-3 text-sm sm:text-md font-semibold text-ink">
+              {mark === "bot" ? <Bot aria-hidden className="size-6 shrink-0 text-accent-ink" /> : <AgentMark mark={mark} name={name} className="size-6 shrink-0 text-ink" />}
               {name}
             </Link>
           </li>
@@ -77,8 +78,8 @@ function Agents() {
 
 function Loop({ steps }: { steps: { name: string; text: string }[] }) {
   return (
-    <section aria-labelledby="docs-loop" data-dusk className="crest dusk">
-      <div className="mx-auto max-w-7xl px-4 pt-20 pb-20 sm:px-6 md:pt-28 md:pb-28">
+    <section aria-labelledby="docs-loop" data-dusk className="crest dusk loop-band">
+      <div className="mx-auto max-w-7xl px-4 pt-20 pb-16 sm:px-6 md:pt-24 md:pb-20">
         <h2 id="docs-loop" className="display max-w-[18ch] text-[clamp(1.875rem,3.4vw,2.75rem)]">Agents run the loop. Two stops are yours.</h2>
         <ol className="loop-line mt-12 grid gap-x-8 md:grid-cols-4 md:gap-y-14">
           {steps.map(({ name, text }) => {
@@ -107,10 +108,11 @@ const LISTED = DOC_SECTIONS.filter((section) => section.title !== "Agents");
 /** The longest list takes the middle, in two columns; the two shortest share the last one. */
 const AREAS: Record<string, string> = { "Start here": "lg:row-span-2", "Using Phean": "lg:col-span-2 lg:row-span-2" };
 
-function Directory({ titles }: { titles: ReadonlyMap<DocSlug, string> }) {
+function Directory({ titles, entries }: { titles: ReadonlyMap<DocSlug, string>; entries: readonly DocsEntry[] }) {
   return (
     <section aria-labelledby="docs-all" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 md:py-28">
       <h2 id="docs-all" className="display text-[clamp(1.875rem,3.4vw,2.75rem)] text-ink">Look something up</h2>
+      <DocsSearch entries={entries} className="mt-6 max-w-xl" />
       <div className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-[auto_1fr]">
         {LISTED.map((section) => (
           <nav key={section.title} aria-label={section.title} className={AREAS[section.title]}>
@@ -138,7 +140,7 @@ export function DocsHome({ page, pages }: { page: DocPage; pages: readonly DocPa
       <Masthead />
       <Agents />
       <Loop steps={loopSteps(page.body)} />
-      <Directory titles={new Map(pages.map(({ slug, title }) => [slug, title]))} />
+      <Directory titles={new Map(pages.map(({ slug, title }) => [slug, title]))} entries={docsEntries(pages)} />
     </main>
   );
 }

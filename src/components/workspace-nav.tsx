@@ -123,7 +123,8 @@ export function WorkspaceNav({ slug, counts }: { slug: string; counts: NavCounts
         </nav>
         {/* Messages' count can sit past the rail's edge on a phone; a dot there says something waits. Its words are the tab's own. */}
         {messagesOutOfSight && <span aria-hidden data-more-waits className="-ml-1.5 size-2 shrink-0 rounded-full bg-signal" />}
-        {counts.decisions > 0 && (
+        {/* The overview has its own Decide, under the count it answers. */}
+        {counts.decisions > 0 && open?.key !== "overview" && (
           <Link
             href={routes.quickDecisions(slug, { from: "rail" })}
             className={buttonClasses("signal", "sm", "text-sm max-sm:h-11 max-sm:px-3.5", true)}
