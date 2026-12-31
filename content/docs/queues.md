@@ -72,6 +72,7 @@ Phean asks for a pass when something calls for one:
 
 | Reason | When |
 | --- | --- |
+| A person wrote to it | Someone [asked the orchestrator](/docs/goal-reviews#talk-to-the-orchestrator) something. |
 | An agent has a question | A worker asked something the orchestrator may answer. |
 | A task is stuck | It was handed out and let go three times. |
 | A task went quiet | No sign of work for longer than the queue allows (two hours unless you change it). |
@@ -85,9 +86,14 @@ Phean asks for a pass when something calls for one:
 | New work to place | Something was added. |
 | Something new in the workspace | Someone else changed a task or goal on the queue, attached a document to it, or noted something about it. Or a task, goal or decision came in elsewhere; turn that part off in Settings to keep the orchestrator to the queue's own work. |
 | The guidance changed | You or another agent edited it. |
+| A status, a retro or a strategy review is due | As often as [you choose](/docs/goal-reviews#choose-how-often). |
 | Time for a regular look | Nothing else happened for an hour, or as long as you set. |
 
 What holds work up asks within about a minute, even while an earlier request is still open. Other news waits up to five, so a burst of changes costs one pass.
+
+## Status, lessons and strategy
+
+The orchestrator also steps back from the plan: it reports where the work stands and when it will be done, scores itself and the workers once a day and applies what it learned, and thinks about the bigger picture. The **Reviews** tab shows it all and lets you talk to the orchestrator. See [Goal reviews](/docs/goal-reviews).
 
 ## If the orchestrator does not answer
 

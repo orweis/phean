@@ -10,19 +10,19 @@ import { Badge, MetaBadge } from "../ui/badge";
 import { ProgressBar } from "../ui/stat";
 
 /** A part of a review under its own small heading; nothing at all when it has nothing to say. */
-function Part({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+function Part({ title, children, small = false }: { title: string; children: ReactNode; small?: boolean }) {
   return (
-    <section className={cx("min-w-0 space-y-2", className)}>
-      <h3 className="text-md font-semibold text-ink">{title}</h3>
+    <section className="min-w-0 space-y-2">
+      <h3 className={cx("font-semibold text-ink", small ? "text-sm" : "text-md")}>{title}</h3>
       {children}
     </section>
   );
 }
 
-function Lines({ title, items }: { title: string; items: readonly string[] }) {
+function Lines({ title, items, small }: { title: string; items: readonly string[]; small?: boolean }) {
   if (items.length === 0) return null;
   return (
-    <Part title={title}>
+    <Part title={title} small={small}>
       <ul className="space-y-1.5 text-sm text-ink-2">
         {items.map((item) => (
           <li key={item} className="flex gap-2 wrap-anywhere">
@@ -60,7 +60,7 @@ function StatusView({ body, before }: { body: StatusBody; before: StatusBody | n
         <div className="space-y-2">
           <p className="flex items-baseline gap-2">
             <span className="figure text-2xl font-bold text-ink">{progress}%</span>
-            <span className="text-xs text-muted">done{moved !== 0 && `, ${moved > 0 ? "up" : "down"} ${Math.abs(moved)} since the last status`}</span>
+            <span className="text-xs text-muted">done{moved !== 0 && `, ${moved > 0 ? "up" : "down"} ${Math.abs(moved)} since the one before`}</span>
           </p>
           <ProgressBar value={progress / 100} label={`${progress}% of the goal reached`} />
         </div>
@@ -86,7 +86,7 @@ function StatusView({ body, before }: { body: StatusBody; before: StatusBody | n
           <ol className="space-y-1.5">
             {milestones.map((milestone) => (
               <li key={milestone.title} className="flex items-start gap-2 text-sm">
-                {milestone.done ? <Check aria-label="Reached" className="mt-0.5 size-4 shrink-0 text-arrive-ink" /> : <Circle aria-label="Ahead" className="mt-0.5 size-4 shrink-0 text-faint" />}
+                {milestone.done ? <Check aria-label="Reached" className="mt-0.5 size-4 shrink-0 text-arrive-ink" /> : <Circle aria-label="Ahead" className="mt-0.5 size-4 shrink-0 text-edge" />}
                 <span className={cx("min-w-0 flex-1 wrap-anywhere", milestone.done ? "text-muted" : "text-ink")}>{milestone.title}</span>
                 {milestone.by && <span className="shrink-0 text-xs text-muted">{formatDueDate(milestone.by)}</span>}
               </li>
@@ -103,11 +103,11 @@ function StatusView({ body, before }: { body: StatusBody; before: StatusBody | n
         <details className="group border-t border-rule pt-4">
           <summary className="flex min-h-8 items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
             <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
-            Strengths, weaknesses, opportunities, threats
+            Strengths and risks
           </summary>
           <div className="mt-3 grid gap-x-6 gap-y-5 sm:grid-cols-2">
             {SWOT.map(([key, label]) => (
-              <Lines key={key} title={label} items={swot[key]} />
+              <Lines key={key} title={label} items={swot[key]} small />
             ))}
           </div>
         </details>

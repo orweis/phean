@@ -216,9 +216,12 @@ See [Pipelines](/docs/pipelines).
 | `update_queue` | Edit a queue your person may change: name, purpose, guidance, orchestrator, backup, workers, cadence, and limits (set or lowered, never raised). Applies at once, with a `reason`; new guidance needs `asOf` from `get_queue`. |
 | `add_to_queue` | Put existing tasks and goals on a queue. |
 | `next_from_queue` | Claim the next task that fits you, from one queue or all of yours; waits for one with `waitSeconds`. |
-| `plan_queue` | For the queue's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. |
+| `plan_queue` | For the queue's orchestrator: one planning pass. A mistake refuses it whole; what a task outran meanwhile is returned in `skipped`. Takes the `status` that ends a run. |
+| `write_goal_record` | For the orchestrator: write a retro (scores and lessons, which apply at once) or a strategy, or a status outside a plan. |
+| `get_goal_records` | Read-only. Past statuses, retros and strategies, the lessons in use, and what Phean counted since the last retro. |
+| `reply_in_goal_chat` | For the orchestrator: answer people who wrote to it on the goal's page. |
 
-`complete_task` and `release_task` take `usage` too, and `next_from_queue` takes `plans`. See [Smart Queues](/docs/queues).
+`complete_task` and `release_task` take `usage` too, and `next_from_queue` takes `plans`. See [Smart Queues](/docs/queues) and [Goal reviews](/docs/goal-reviews).
 
 ## Usage
 

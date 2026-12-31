@@ -55,7 +55,7 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
         <div className="flex items-center justify-between gap-3">
           <nav aria-label="Kinds of review" className={cx(SEGMENTED, "w-fit max-w-full")}>
             {RECORD_KINDS.map((one) => (
-              <TrackedLink key={one} href={href({ kind: one })} aria-current={one === kind ? "page" : undefined} analytics={one === kind ? undefined : { event: "goal_review_view", params: { kind: one, earlier: false } }} className={cx(segment(one === kind), "after:absolute after:inset-x-0 after:-inset-y-1.5")}>
+              <TrackedLink key={one} href={href({ kind: one })} aria-current={one === kind ? "page" : undefined} analytics={one === kind ? undefined : { event: "goal_review_view", params: { kind: one, earlier: false } }} className={cx(segment(one === kind), "after:absolute after:inset-x-0 after:-inset-y-2")}>
                 {RECORD_KIND_META[one].label}
               </TrackedLink>
             ))}
@@ -72,7 +72,7 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
               {at > 0 && (
                 <p className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-fill px-3 py-2 text-sm text-ink-2">
                   Earlier {RECORD_KIND_META[kind].label.toLowerCase()}, {formatDay(record.createdAt)}
-                  <TrackedLink href={href({ kind })} analytics={{ event: "goal_review_view", params: { kind, earlier: false } }} className="font-semibold text-accent-ink hover:underline">
+                  <TrackedLink href={href({ kind })} analytics={{ event: "goal_review_view", params: { kind, earlier: false } }} className="relative font-semibold text-accent-ink after:absolute after:-inset-x-2 after:-inset-y-3 hover:underline">
                     See the latest
                   </TrackedLink>
                 </p>
@@ -81,7 +81,12 @@ export function GoalReviews({ view, slug, canWrite, kind, records, recordId }: G
                 {record.kind === "status" && <OutlookBadge body={record.body} />}
                 <h2 className="text-lg font-semibold tracking-title wrap-anywhere text-ink">{record.headline}</h2>
                 <p className="text-xs text-muted">
-                  {record.agentName}, {timeAgo(record.createdAt)}. {every === "off" ? "Now" : "Written"} {cadence}.
+                  {record.agentName}, {timeAgo(record.createdAt)}
+                  {at === 0 && (
+                    <>
+                      . {every === "off" ? "Now" : "Written"} {cadence}.
+                    </>
+                  )}
                 </p>
               </header>
               <GoalRecordView record={record} before={records[at + 1] ?? null} />
