@@ -81,7 +81,7 @@ interface QueuePlanProps {
 
 /** The queue as it runs: what is under way, what needs someone, what goes out next and why, and what the orchestrator did about it. */
 export function QueuePlan({ view, slug, canWrite, goals }: QueuePlanProps) {
-  const { queue, counts, tasks } = view;
+  const { queue, tasks } = view;
   const working = tasks.filter((task) => UNDER_WAY.includes(task.state));
   const care = tasks.filter((task) => NEEDS_CARE.includes(task.state));
   const next = tasks.filter((task) => ![...UNDER_WAY, ...NEEDS_CARE].includes(task.state));
