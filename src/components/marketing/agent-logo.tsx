@@ -80,6 +80,13 @@ export function markForDocsPage(href: string): { mark: Agent["mark"] | "bot"; na
   return { mark: BY_DOCS.get(slug)!, name: AGENTS.find((agent) => agent.docs === slug)?.name ?? slug };
 }
 
+/** The mark for an app by the name it gave itself ("Claude Code", "Cursor 1.4"), or a plain bot for one Phean does not know. */
+export function markForApp(app: string): Agent["mark"] | "bot" {
+  const said = app.toLowerCase();
+  const [known] = AGENTS.filter(({ name }) => said.includes(name.toLowerCase())).sort((a, b) => b.name.length - a.name.length);
+  return known ? known.mark : "bot";
+}
+
 /**
  * One agent's mark, decorative beside its visible name: the vendor's path in `currentColor`, or a
  * monogram chip (the name's initial in a hairline ring). Sized by `className` (default 1em square).

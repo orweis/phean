@@ -115,22 +115,36 @@ export interface Allowance {
   beyond: boolean;
 }
 
+/** Where one plan stands: its general limits that still count, and what they leave. */
+export interface PlanStanding<P extends ReportedPlan = ReportedPlan> extends Allowance {
+  plan: P;
+  /** The limits that count now; empty when every one has renewed since the report. */
+  limits: PlanLimit[];
+}
+
 /**
- * What an agent has left. A plan is as spent as its tightest limit; an agent with several plans works
- * on the one with the most left. Limits on one model or feature do not stop the agent, so they do not
- * count, nor do limits that have renewed since, or old reports that never said when they would.
+ * The plan an agent works on: with several, the one with the most left. A plan is as spent as its
+ * tightest limit. Limits on one model or feature do not stop the agent, so they do not count, nor do
+ * limits that have renewed since, or old reports that never said when they would. Null when nothing
+ * reported can still be trusted.
  */
-export function allowanceOf(plans: readonly ReportedPlan[], now: Date): Allowance | null {
-  const each = plans.flatMap((plan): Allowance[] => {
+export function standingPlan<P extends ReportedPlan>(plans: readonly P[], now: Date): PlanStanding<P> | null {
+  const each = plans.flatMap((plan): PlanStanding<P>[] => {
     const standing = plan.limits.filter((limit) => !limit.only && (limit.resetsAt ? !hasRenewed(limit, now) : now.getTime() - plan.reportedAt.getTime() < TRUST_MS));
-    if (standing.length === 0) return plan.limits.some((limit) => !limit.only && hasRenewed(limit, now)) ? [{ left: 100, resetsAt: null, beyond: false }] : [];
+    if (standing.length === 0) return plan.limits.some((limit) => !limit.only && hasRenewed(limit, now)) ? [{ plan, limits: [], left: 100, resetsAt: null, beyond: false }] : [];
     const left = Math.max(0, Math.min(...standing.map((limit) => 100 - limit.usedPercent)));
     // Work goes on once the last of the spent limits renews.
     const tightest = standing.filter((limit) => Math.max(0, 100 - limit.usedPercent) === left);
     const ends = tightest.map((limit) => at(limit.resetsAt)?.getTime() ?? plan.reportedAt.getTime() + TRUST_MS);
-    return [{ left: Math.round(left), resetsAt: new Date(Math.max(...ends)), beyond: left === 0 && beyondOpen(plan.beyond) }];
+    return [{ plan, limits: standing, left: Math.round(left), resetsAt: new Date(Math.max(...ends)), beyond: left === 0 && beyondOpen(plan.beyond) }];
   });
   return each.sort((a, b) => b.left - a.left || Number(b.beyond) - Number(a.beyond))[0] ?? null;
+}
+
+/** What an agent has left, of the plan it works on. */
+export function allowanceOf(plans: readonly ReportedPlan[], now: Date): Allowance | null {
+  const standing = standingPlan(plans, now);
+  return standing && { left: standing.left, resetsAt: standing.resetsAt, beyond: standing.beyond };
 }
 
 /** A plan several agents may draw on: what was said of it last, and by whom. */

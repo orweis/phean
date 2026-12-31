@@ -160,6 +160,7 @@ server sends it (**only**); server copies carry `source_side=server`, and key-ev
 | `decision_view` | The Decisions page is viewed | `pending_count_bucket` | | |
 | `decision_answer` | A person answers a request | `via` (`page`, `inbox`, `notification`, `desktop`, `pipeline_card`, `quick`), `kind` (`decision`, `question`), `with_options`, `multiple`, `custom_answer`, `is_pipeline`, `first_answer` (the person's first answer in this workspace, from the server; a person-wide count would read across workspaces), `gesture` (Quick Decisions only: `swipe`, `tap` on an option or Send, `dock` in the full context, `composer` for a written answer, `keyboard`) | | also (answers from a notification or the desktop app, which no page sees) |
 | `first_decision_answer` | Sent beside a `decision_answer` whose `first_answer` is true, from the same side (`derivedEvents`): GA's own derived events cannot test a parameter | `via` | **key** | also (beside the server's `decision_answer`) |
+| `fleet_open` | A link on the Overview's fleet board is followed | `target`: `answer` (a request), `task`, `tasks` (all it holds), `agent` (its row on Agents), `agents`, `all`, `fewer` | | |
 | `decision_snooze` | A request is snoozed | `gesture` (Quick Decisions only: `swipe`, `button`, `keyboard`) | | |
 | `decision_undo` | An answer is taken back | | | |
 | `decision_mark_answered` | A request is marked answered | | | |
