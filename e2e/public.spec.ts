@@ -184,10 +184,10 @@ test("the docs are one click from the landing page, and walk page to page", asyn
   await page.goto("/");
   await page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Docs" }).click();
   await expect(page).toHaveURL("/docs");
-  await expect(page.getByRole("heading", { level: 1, name: "Phean docs" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Get your agents working together." })).toBeVisible();
 
   // The first page after the overview is the one-prompt path: tell your agent to connect to Phean.
-  await page.getByRole("link", { name: /^Next/ }).click();
+  await page.getByRole("link", { name: "See what happens next" }).click();
   await expect(page).toHaveURL("/docs/quick-connect");
   await expect(page.getByRole("heading", { level: 1, name: "Connect in one prompt" })).toBeVisible();
 

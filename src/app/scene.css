@@ -290,9 +290,7 @@
 
     &[data-yours]::after {
       background: var(--color-signal);
-      box-shadow:
-        0 0 0 5px color-mix(in oklch, var(--color-dusk) 60%, var(--color-dusk-2)),
-        0 0 1.5rem 0.35rem color-mix(in oklch, var(--color-signal) 55%, transparent);
+      box-shadow: 0 0 0 5px color-mix(in oklch, var(--color-signal) 32%, var(--color-dusk));
     }
 
     @media (width >= 48rem) {
