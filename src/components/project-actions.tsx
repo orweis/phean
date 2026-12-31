@@ -57,8 +57,8 @@ export function ApproveProject({ slug, goal, canDecide }: { slug: string; goal: 
   );
 }
 
-/** In a list the pencil waits for the row a mouse or the keyboard is on, so many rows stay quiet; touch always shows it. */
-const LISTED_EDIT = "sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover/row:opacity-100 sm:pointer-fine:group-focus-within/row:opacity-100 sm:pointer-fine:group-has-[:popover-open]/row:opacity-100";
+/** In a list the pencils stay faint until the row is pointed at or holds focus, so many rows stay quiet and each still shows it can be edited. */
+const LISTED_EDIT = "text-muted group-hover/row:text-ink group-focus-within/row:text-ink";
 
 interface ProjectActionsProps {
   slug: string;

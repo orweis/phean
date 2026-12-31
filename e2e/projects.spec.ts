@@ -48,7 +48,7 @@ test("a person filters Tasks by project, and edits and closes one without leavin
     await expect(title).toBeFocused();
     await title.fill("   ");
     await edit.getByRole("button", { name: "Save changes" }).click();
-    await expect(edit.getByRole("alert")).toContainText("A title needs more than spaces.");
+    await expect(edit.getByRole("alert")).toContainText("Give the project a title.");
     await title.fill("Move to the new office");
     await edit.getByRole("button", { name: "Save changes" }).click();
     await expect(bar.getByRole("link", { name: "Move to the new office" })).toBeVisible();

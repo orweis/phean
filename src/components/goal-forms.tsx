@@ -80,7 +80,7 @@ export function EditGoalForm({ slug, goal, goals }: { slug: string; goal: Goal; 
             />
             {state.code === BLANK_TITLE && (
               <p ref={focusTitle} id={`edit-goal-title-error-${goal.id}`} role="alert" className="text-xs font-semibold text-late-ink">
-                A title needs more than spaces.
+                Give the project a title.
               </p>
             )}
           </Field>

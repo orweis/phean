@@ -116,7 +116,7 @@ export async function ProjectsView({ ctx, slug, view, goals, selected, unfiled }
                   <ExpandableRow
                     subject={`in ${goal.title}`}
                     count="Tasks"
-                    header={<ProjectLine slug={slug} goal={goal} within={goal.parentId && !listed.has(goal.parentId) ? titles.get(goal.parentId) : undefined} late={lateIn(goal.id)} approve={<ApproveProject slug={slug} goal={goal} canDecide={canDecide} />} />}
+                    header={<ProjectLine slug={slug} goal={goal} selected={goal.id === selected} within={goal.parentId && !listed.has(goal.parentId) ? titles.get(goal.parentId) : undefined} late={lateIn(goal.id)} approve={<ApproveProject slug={slug} goal={goal} canDecide={canDecide} />} />}
                     actions={<ProjectActions slug={slug} goal={goal} goals={goals} canEdit={canEdit} canDecide={canDecide} listed />}
                     panel={<GoalPeek goal={goal} tasks={own} slug={slug} />}
                   />

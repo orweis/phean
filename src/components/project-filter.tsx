@@ -135,7 +135,9 @@ export function ProjectFilter({ projects, selected, unfiled }: ProjectFilterProp
             ),
           )}
         </ul>
-        {searching && shown.length === 0 && <p className="px-1 py-2 text-sm text-muted">No project by that name.</p>}
+        <p role="status" className="px-1 text-sm text-muted not-empty:py-2">
+          {searching && shown.length === 0 ? "No project by that name." : null}
+        </p>
       </div>
     </Popover>
   );
