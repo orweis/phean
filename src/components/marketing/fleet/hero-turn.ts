@@ -38,6 +38,6 @@ export function turnStyle(turn: Turn, cut: Cut): CSSProperties | undefined {
     [`--set-${cut}`]: point(along(0), along(1)),
     [`--run-${cut}`]: (shrink ** Math.round(slats * (1 - by))).toFixed(4),
     [`--say-x-${cut}`]: x,
-    [`--say-y-${cut}`]: (y - height * 1.12).toFixed(2),
+    [`--say-y-${cut}`]: (y - height * 1.24).toFixed(2),
   } as CSSProperties;
 }

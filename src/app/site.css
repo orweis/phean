@@ -571,8 +571,6 @@
     @media (width < 48rem) {
       --wide: 100vw;
       --pic: calc(var(--wide) * 1.2414);
-      /* Room under the hill for what hangs from the desk. */
-      padding-bottom: 2.75rem;
       background-image: linear-gradient(
         transparent calc(100% - 26rem),
         var(--hillside) calc(100% - 16rem)
@@ -611,6 +609,8 @@
 
     @media (width < 48rem) {
       --walk: -36cqw;
+      /* Sky enough over the desk for the question. */
+      margin-top: 1.25rem;
       --run: var(--run-phone, 0.7456);
     }
 
@@ -792,9 +792,9 @@
       --past: calc(var(--lead) + var(--full) * (var(--at) - var(--by)));
       /* The cheer runs down the line from the desk. */
       --go: calc(0.2s + 0.9s * (1 - var(--at)));
-      /* The belt is about to run: whoever has something on it picks it up, and puts it down when it stops. */
-      --pick: calc(var(--lead) - 0.5s + 0.35s * var(--at));
-      --hold: calc(var(--trip) + 1.2s - 0.7s * var(--at));
+      /* Whoever has something on the belt lifts it out of the stone's way, and puts it back once that has gone by. */
+      --pick: calc(var(--past) - 0.72s);
+      --hold: 1.45s;
       --breathe: hero-breathe 1.9s calc(var(--x) * -0.37s) ease-in-out infinite
         alternate;
       --sway: hero-sway 7.3s calc(var(--x) * -1.3s) ease-in-out infinite;
@@ -823,15 +823,6 @@
           var(--busy),
           hero-jump 1.7s var(--go),
           hero-cheer 1.7s var(--go) step-end;
-      }
-
-      .hero-works[data-closing] [data-holds] > & {
-        animation:
-          var(--breathe),
-          var(--sway),
-          var(--busy),
-          hero-jump 1.7s var(--go),
-          hero-cheer-holding 1.7s var(--go) step-end;
       }
 
       .hero-works[data-closing] [data-place="front"] > & {
@@ -1019,7 +1010,7 @@
       visibility: hidden;
     }
 
-    84% {
+    58% {
       visibility: visible;
     }
   }
@@ -1041,10 +1032,6 @@
       background-position: 50% 0;
     }
 
-    80% {
-      background-position: 25% 0;
-    }
-
     86%,
     100% {
       background-position: 62.5% 0;
@@ -1057,19 +1044,19 @@
       background-position: 75% 0;
     }
 
-    3% {
+    7% {
       background-position: 62.5% 0;
     }
 
-    6% {
+    13% {
       background-position: 50% 0;
     }
 
-    94% {
+    85% {
       background-position: 62.5% 0;
     }
 
-    97%,
+    93%,
     100% {
       background-position: 75% 0;
     }
@@ -1251,29 +1238,6 @@
     96%,
     100% {
       background-position: 75% 0;
-    }
-  }
-
-  @keyframes hero-cheer-holding {
-    0% {
-      background-position: 12.5% 0;
-    }
-
-    10% {
-      background-position: 62.5% 0;
-    }
-
-    16% {
-      background-position: 50% 0;
-    }
-
-    88% {
-      background-position: 62.5% 0;
-    }
-
-    94%,
-    100% {
-      background-position: 0% 0;
     }
   }
 
@@ -1461,8 +1425,9 @@
       @media (prefers-reduced-motion: no-preference) {
         animation: hero-take-up var(--hold) var(--pick);
 
+        /* What lies on the belt stays there while its agent jumps. */
         .hero-works[data-closing] & {
-          animation: hero-take 1.7s var(--go);
+          animation: hero-stay 1.7s var(--go);
         }
 
         .hero-works[data-by="line"]:not([data-closing])
@@ -1483,71 +1448,79 @@
         calc(var(--y) * var(--tall) - 100%);
     }
 
-    5%,
-    95% {
+    9%,
+    91% {
       translate: calc(0.2 * var(--tall) - 50%) calc(-0.47 * var(--tall) - 100%);
     }
 
-    9%,
-    91% {
+    19%,
+    82% {
       translate: -50% calc(-0.93 * var(--tall) - 100%);
     }
   }
 
   /* Off the belt and tucked away behind it, and back again. */
-  @keyframes hero-stash {
-    0% {
-      translate: calc(var(--x) * var(--tall) - 50%)
-        calc(var(--y) * var(--tall) - 100%);
-      animation-timing-function: ease-out;
+  @keyframes hero-stay {
+    0%,
+    10% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
     }
 
-    50% {
-      translate: calc(0.3 * var(--tall) - 50%) calc(-0.62 * var(--tall) - 100%);
-      scale: 1;
+    27% {
+      transform: translateY(calc(0.16 * var(--hop, 1) * var(--tall)));
+      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+    }
+
+    43% {
+      transform: none;
+      animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+    }
+
+    57% {
+      transform: translateY(calc(0.085 * var(--hop, 1) * var(--tall)));
+      animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+    }
+
+    71%,
+    100% {
+      transform: none;
+    }
+  }
+
+  /* Tucked away behind the belt while their hands are full, and out again. */
+  @keyframes hero-stash {
+    20% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc((var(--y) - 0.04) * var(--tall) - 100%);
+      clip-path: inset(-20% -20% -20%);
       animation-timing-function: ease-in;
     }
 
     100% {
-      translate: calc(0.2 * var(--tall) - 50%) calc(-0.5 * var(--tall) - 100%);
-      scale: 0;
+      translate: calc((var(--x) - 0.08) * var(--tall) - 50%)
+        calc((var(--y) + 0.02) * var(--tall));
+      clip-path: inset(-20% -20% 100%);
     }
   }
 
   @keyframes hero-unstash {
     0% {
-      translate: calc(0.2 * var(--tall) - 50%) calc(-0.5 * var(--tall) - 100%);
-      scale: 0;
+      translate: calc((var(--x) - 0.08) * var(--tall) - 50%)
+        calc((var(--y) + 0.02) * var(--tall));
+      clip-path: inset(-20% -20% 100%);
     }
 
-    50% {
-      translate: calc(0.3 * var(--tall) - 50%) calc(-0.62 * var(--tall) - 100%);
-      scale: 1;
+    80% {
+      translate: calc(var(--x) * var(--tall) - 50%)
+        calc((var(--y) - 0.04) * var(--tall) - 100%);
+      clip-path: inset(-20% -20% -20%);
     }
 
     100% {
       translate: calc(var(--x) * var(--tall) - 50%)
         calc(var(--y) * var(--tall) - 100%);
-      scale: 1;
-    }
-  }
-
-  @keyframes hero-take {
-    0%,
-    4%,
-    100% {
-      translate: calc(var(--x) * var(--tall) - 50%)
-        calc(var(--y) * var(--tall) - 100%);
-    }
-
-    12%,
-    91% {
-      translate: calc(0.2 * var(--tall) - 50%) calc(-0.47 * var(--tall) - 100%);
-    }
-
-    18%,
-    85% {
-      translate: -50% calc(-0.93 * var(--tall) - 100%);
+      clip-path: inset(-20% -20% -20%);
     }
   }
 
@@ -1698,7 +1671,7 @@
     --foot: 15.6cqw 45.5cqw;
     --head: 80.3cqw 27.45cqw;
     --edge: 82.5cqw 26.95cqw;
-    --rest: 86.5cqw 27.15cqw;
+    --rest: 86cqw 27.15cqw;
     --near: 1;
     --far: 0.86;
     /* Where the one who brings it stands, holds it up, and puts it down. */
@@ -1753,8 +1726,8 @@
       inset: -55%;
       background: radial-gradient(
         closest-side,
-        oklch(78% 0.17 60 / 0.6),
-        oklch(78% 0.17 60 / 0.18) 62%,
+        oklch(78% 0.18 58 / 0.78),
+        oklch(78% 0.17 60 / 0.24) 60%,
         transparent
       );
     }
@@ -1824,11 +1797,11 @@
     [data-closing] & {
       &::before {
         opacity: 0;
-        transition: opacity 0.5s 0.4s;
+        transition: opacity 1.1s 0.5s;
       }
 
       & .hero-stone-glow {
-        animation: hero-flare 0.8s both;
+        animation: hero-flare 1.3s both;
       }
     }
 
@@ -1845,13 +1818,16 @@
 
   /* The answer, on its way down the belt to the one who asked. */
   .hero-spark {
-    --off: 86.5cqw 25.6cqw;
+    --off: 86cqw 25.6cqw;
+    /* The near side of the belt, clear of what lies on it. */
+    --lane: 80.3cqw 28.3cqw;
+    --aside: 0.75cqw;
     --home: var(--set-wide, 15.6cqw 45.5cqw);
     --mote: calc(0.4cqw + 0.17cqw * mod(var(--n) * 5, 6));
 
     position: absolute;
     left: 0;
-    top: calc(-0.35cqw - 0.2cqw * mod(var(--n) * 3, 7));
+    top: calc(-0.1cqw * mod(var(--n) * 3, 7));
     width: calc(var(--mote) * 5);
     height: var(--mote);
     margin: calc(var(--mote) * -0.5) 0 0 calc(var(--mote) * -0.5);
@@ -1859,33 +1835,39 @@
     background:
       radial-gradient(
           closest-side,
-          oklch(97% 0.09 92) 12%,
-          oklch(80% 0.17 64 / 0.85) 48%,
+          oklch(98% 0.08 95) 18%,
+          oklch(82% 0.17 66 / 0.9) 46%,
           transparent
         )
         0 0 / var(--mote) 100% no-repeat,
-      linear-gradient(90deg, oklch(76% 0.18 55 / 0.75), transparent) 100% 50% /
-        90% 45% no-repeat;
+      radial-gradient(
+        ellipse 88% 34% at 10% 50%,
+        oklch(77% 0.18 57 / 0.95),
+        oklch(76% 0.18 52 / 0.4) 45%,
+        transparent
+      );
     transform-origin: calc(var(--mote) * 0.5) 50%;
     rotate: -14.8deg;
     opacity: 0;
-    animation: hero-homeward 0.9s calc(0.22s + 0.055s * var(--n))
-      cubic-bezier(0.45, 0.05, 0.6, 1);
+    animation: hero-homeward 0.9s
+      calc(0.2s + 0.05s * var(--n) + 0.03s * mod(var(--n) * 7, 5)) ease-in;
 
     /* One goes ahead of the rest. */
     &[data-first] {
-      --mote: 1.5cqw;
+      --mote: 1.9cqw;
     }
 
     @media (width < 48rem) {
       --off: 78.6cqw 44cqw;
+      --lane: 74.6cqw 53cqw;
+      --aside: 2.2cqw;
       --home: var(--set-phone, 28cqw 104cqw);
-      --mote: calc(1.2cqw + 0.26cqw * mod(var(--n) * 5, 6));
-      top: calc(-0.8cqw - 0.55cqw * mod(var(--n) * 3, 7));
+      --mote: calc(1.4cqw + 0.4cqw * mod(var(--n) * 5, 6));
+      top: calc(-0.3cqw * mod(var(--n) * 3, 7));
       rotate: -49.5deg;
 
       &[data-first] {
-        --mote: 3.2cqw;
+        --mote: 4.4cqw;
       }
     }
   }
@@ -1897,11 +1879,13 @@
       opacity: 0;
     }
 
-    10% {
+    16% {
+      translate: var(--lane);
+      scale: 0.6 1;
       opacity: 1;
+      animation-timing-function: linear;
     }
 
-    40%,
     90% {
       scale: 1;
       opacity: 1;
@@ -2002,7 +1986,7 @@
     }
 
     93% {
-      translate: calc(var(--hold-x) + 3.6cqw) calc(var(--hold-y) - 3.9cqw);
+      translate: calc(var(--hold-x) + 3.4cqw) calc(var(--hold-y) - 2.7cqw);
       scale: var(--near);
       animation-timing-function: ease-in;
     }
@@ -2073,6 +2057,16 @@
       animation-timing-function: ease-in;
     }
 
+    78% {
+      translate: var(--rest);
+      scale: var(--far);
+    }
+
+    88% {
+      translate: var(--rest);
+      scale: calc(var(--far) * 1.06) calc(var(--far) * 0.92);
+    }
+
     100% {
       translate: var(--rest);
       scale: var(--far);
@@ -2123,7 +2117,7 @@
   .hero-reply {
     position: absolute;
     --head-x: var(--say-x-wide, 7.93);
-    --head-y: var(--say-y-wide, 41.4);
+    --head-y: var(--say-y-wide, 40.2);
     --left: clamp(1cqw, var(--head-x) * 1cqw - 2.5rem, 99cqw - 14rem);
 
     left: var(--left);
@@ -2232,25 +2226,27 @@
       margin-right: 3rem;
     }
 
-    /* On a phone it hangs from the desk, over the foot of the hill, and leaves the whole line in sight. */
+    /* On a phone it stands in the sky over the desk, so the line under it stays in sight. */
     @media (width < 48rem) {
       position: absolute;
-      right: 0.75rem;
-      width: max(11.25rem, 48vw);
-      margin: calc(74vw - var(--pic)) 0 0;
-      padding: 0.75rem;
-      box-shadow: 0 0.75rem 1.5rem -0.75rem oklch(16% 0.09 287 / 0.6);
-      transform-origin: 56% -16vw;
+      right: 1rem;
+      bottom: calc(var(--pic) - 37.5vw);
+      left: 1rem;
+      width: auto;
+      margin: 0;
+      padding: 0.875rem 1rem;
+      transform-origin: 82% 100%;
 
       &::after {
         content: "";
         position: absolute;
-        right: 40%;
-        bottom: calc(100% - 1px);
-        width: 1.5rem;
-        height: 16vw;
+        right: calc(21.4vw - 1.5rem);
+        bottom: -0.4375rem;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 0 0 0.25rem;
         background: inherit;
-        clip-path: polygon(58% 0, 100% 100%, 0 100%);
+        rotate: 45deg;
       }
     }
 
@@ -2333,9 +2329,8 @@
       }
     }
 
-    /* On a phone what the agent says back is enough, and there is no room for both. */
     @media (width < 48rem) {
-      display: none;
+      bottom: calc(var(--pic) - 30vw);
     }
   }
 

@@ -147,10 +147,10 @@ export function HeroStage({ children, ember, sender }: { children: ReactNode; em
             <span className="font-semibold text-ink">{call.agent}</span> recommends: {call.options[0].label}
           </span>
         </p>
-        <p id="hero-ask" className="mt-1.5 font-display text-base leading-tight font-bold tracking-title text-ink sm:text-lg sm:whitespace-nowrap">
+        <p id="hero-ask" className="mt-1.5 font-display text-[1.0625rem] leading-tight font-bold tracking-title text-ink sm:text-lg sm:whitespace-nowrap">
           {call.question}
         </p>
-        <div className="mt-3.5 grid gap-2.5 md:grid-cols-2">
+        <div className="mt-3.5 grid grid-cols-2 gap-2.5">
           {call.options.map(({ label, reply: text }, index) => (
             <Button
               key={label}

@@ -32,7 +32,7 @@ export const CREW_WIDE: Standing[] = [
   { place: "rear", x: 20.43, y: 47.39, height: 8.43, at: 0.08, holds: { thing: "envelope", width: 0.475, x: 0.2, y: -0.42 } },
   { place: "rear", x: 33.39, y: 43.76, height: 8.43, at: 0.29, holds: { thing: "stack", width: 0.458, x: 0.2, y: -0.44 } },
   { place: "rear", x: 44.21, y: 40.72, height: 8.43, at: 0.46, holds: { thing: "envelope", width: 0.441, x: 0.2, y: -0.42 } },
-  { place: "rear", x: 50.21, y: 39.04, height: 8.43, at: 0.55 },
+  { place: "rear", x: 50.21, y: 39.04, height: 8.43, at: 0.55, holds: { thing: "parcel", width: 0.373, x: 0.2, y: -0.43 } },
   { place: "rear", x: 56.61, y: 37.24, height: 8.43, at: 0.65, holds: { thing: "stack", width: 0.441, x: 0.2, y: -0.44 } },
   { place: "rear", x: 62.54, y: 35.58, height: 8.43, at: 0.75, holds: { thing: "parcel", width: 0.373, x: 0.2, y: -0.43 } },
   { place: "rear", x: 67.71, y: 34.12, height: 8.43, at: 0.83, holds: { thing: "envelope", width: 0.424, x: 0.2, y: -0.42 } },
