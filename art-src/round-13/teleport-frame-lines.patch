@@ -1,0 +1,37 @@
+--- a/src/components/marketing/fleet/teleport.ts
++++ b/src/components/marketing/fleet/teleport.ts
+@@ -19,6 +19,7 @@
+ uniform float v;     /* 1 is whole, 0 is gone */
+ uniform float grain; /* a grain of dust, px */
+ uniform float dpr;
++uniform float lod;  /* which copy of the picture is as fine as the canvas */
+ uniform vec3 glow;
+ uniform vec3 pale;
+ out vec4 o;
+@@ -32,7 +33,8 @@
+ vec4 at(vec2 p) {
+   vec2 uv = (p - box.xy) / box.zw;
+   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return vec4(0);
+-  return texture(tex, vec2(uv.x, 1. - uv.y), -.6);
++  /* The copy is named, never left to the card: beside this early way out it would guess, and draw the box's edges. */
++  return textureLod(tex, vec2(uv.x, 1. - uv.y), lod);
+ }
+ 
+ void main() {
+@@ -155,6 +157,8 @@
+   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+   gl.generateMipmap(gl.TEXTURE_2D);
+   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
++  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
++  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+ 
+   const high = stone.getBoundingClientRect().height;
+   const dpr = Math.min(devicePixelRatio || 1, 2);
+@@ -173,6 +177,7 @@
+   gl.uniform4f(at("box"), AIR.side * high, AIR.foot * high, high, high);
+   gl.uniform1f(at("grain"), Math.min(3.2, Math.max(1.5, high / 30)));
+   gl.uniform1f(at("dpr"), dpr);
++  gl.uniform1f(at("lod"), Math.max(0, Math.log2(picture.width / (high * dpr)) - 0.6));
+   gl.uniform3f(at("glow"), 1, 0.56, 0.2);
+   gl.uniform3f(at("pale"), 1, 0.93, 0.78);
+   const [front, whole] = [at("front"), at("v")];
