@@ -4,6 +4,9 @@
  * with the page's words on the left and one of the crew on the slope, rendered by Chrome as a
  * 1200x630 JPEG. Run `pnpm social` after adding or retitling a docs page.
  *
+ * The site's own card is the homepage's hero by night, photographed from a running site:
+ * `SITE_URL=http://localhost:3000 pnpm social home`.
+ *
  * Uses the system Chrome (`CHROME_PATH`, or Playwright's `chrome` channel).
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -120,6 +123,8 @@ const FONTS = {
 const HILL = dataUrl(path.join(ROOT, "public/marketing/hill-dark-2560.webp"), "image/webp");
 const art = (file: string) => dataUrl(path.join(ROOT, "public/marketing", file), "image/webp");
 
+const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="${MARK.hill}" fill="#8d71e6"/><circle cx="${MARK.boulder.cx}" cy="${MARK.boulder.cy}" r="${MARK.boulder.r}" fill="#d96533"/><path d="${MARK.lit}" fill="#fa934e"/></svg>`;
+
 /** The slope's crest on the hill art, as drawn at 1200 wide: y at x. */
 const crest = (x: number) => 612 - 0.262 * x;
 
@@ -145,7 +150,7 @@ p { margin-top: 20px; max-width: 600px; font-size: 25px; line-height: 1.35; colo
 <div class="glow"></div>
 <img class="crew" src="${art(pose.file)}" alt="">
 <div class="copy">
-  <div class="brand"><svg viewBox="0 0 32 32"><path d="${MARK.hill}" fill="#8d71e6"/><circle cx="${MARK.boulder.cx}" cy="${MARK.boulder.cy}" r="${MARK.boulder.r}" fill="#d96533"/><path d="${MARK.lit}" fill="#fa934e"/></svg>Phean</div>
+  <div class="brand">${MARK_SVG}Phean</div>
   <div class="eyebrow">${escape(card.eyebrow)}</div>
   <h1>${escape(card.title)}</h1>
   ${card.description ? `<p>${escape(card.description)}</p>` : ""}
@@ -154,10 +159,30 @@ p { margin-top: 20px; max-width: 600px; font-size: 25px; line-height: 1.35; colo
 </body></html>`;
 }
 
+/** The homepage's hero with only its headline: the first question on the desk, the crew at work. */
+const HOME_CARD = `
+  header, nextjs-portal, .hero-ask, [data-consent], .fleet-hero h1 ~ * { display: none !important; }
+  .fleet-hero { height: 630px; }
+  .fleet-hero > :first-child { padding: 56px 0 0 60px !important; max-width: none !important; }
+  .fleet-hero h1 { font-size: 84px !important; }
+  .fleet-hero h1::before { content: "Phean"; display: flex; align-items: center; height: 44px; margin-bottom: 34px; padding-left: 58px; font-size: 34px; letter-spacing: -0.01em; background: url("data:image/svg+xml,${encodeURIComponent(MARK_SVG)}") 0 0 / 44px no-repeat; }
+`;
+
 const only = process.argv.slice(2);
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" });
 const page = await browser.newPage({ viewport: SOCIAL_IMAGE_SIZE, deviceScaleFactor: 1 });
 mkdirSync(OUT, { recursive: true });
+if (only.includes("home")) {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(process.env.SITE_URL ?? "http://localhost:3000", { waitUntil: "load" });
+  await page.addStyleTag({ content: HOME_CARD });
+  await page.evaluate(() => document.fonts.ready);
+  // The first stone is on the desk by now, and nobody has answered for the visitor yet.
+  await page.waitForTimeout(6200);
+  const target = path.join(ROOT, "public/marketing/og-home-1200x630.jpg");
+  writeFileSync(target, await page.screenshot({ type: "jpeg", quality: 88 }));
+  console.log(`Wrote ${path.relative(process.cwd(), target)}`);
+}
 for (const card of await cards()) {
   if (only.length > 0 && !only.includes(card.id)) continue;
   await page.setContent(html(card), { waitUntil: "load" });

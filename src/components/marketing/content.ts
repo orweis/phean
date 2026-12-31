@@ -165,17 +165,3 @@ export const USE_CASES: UseCase[] = [
 
 /** The MCP clients the docs show setup for; Phean works with any MCP client. */
 export const CLIENTS = ["Claude Code", "Cursor", "VS Code"];
-
-/**
- * Personal assistants, the agents most people will run first, named as the kind of agent Phean is
- * for. The page claims no setup guide or partnership for them: an assistant that can reach an MCP
- * server connects, and the copy says so.
- */
-export const ASSISTANTS = ["Grok", "Dots", "Instinct", "Muse"];
-
-/** What a morning of personal assistants asks you, as the Decisions page shows it. Illustrative. */
-export const ASSISTANT_REQUESTS = [
-  { agent: "Travel assistant", ask: "The 7:40 to Boston or the 11:15?", options: ["7:40", "11:15"], note: "Recommends 11:15: your 8:30 call stays put." },
-  { agent: "Calendar assistant", ask: "Accept Dana’s dinner on Thursday?", options: ["Accept", "Suggest Friday"], note: "You’re free after 7." },
-  { agent: "Shopping assistant", ask: "Which gifts for Mom? Pick any", options: ["Scarf", "Cookbook", "Spa day"], note: "All arrive before Sunday." },
-] as const;

@@ -732,26 +732,6 @@
     "ground": "any"
   },
   {
-    "id": "og-card",
-    "files": [
-      {
-        "path": "/marketing/og-card-1200x630.jpg",
-        "width": 1200,
-        "height": 630,
-        "format": "jpeg"
-      },
-      {
-        "path": "/marketing/og-card-1200x630.webp",
-        "width": 1200,
-        "height": 630,
-        "format": "webp"
-      }
-    ],
-    "alt": "Three tiny lavender figures roll a glowing ember boulder up a violet hill near its crest at the right, under a deep violet sky fading to amber at the horizon.",
-    "use": "Open Graph / social card background (1200x630); title text goes on the empty left two thirds",
-    "ground": "dark"
-  },
-  {
     "id": "blog-launch",
     "files": [
       {

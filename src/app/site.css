@@ -373,84 +373,6 @@
       stroke-linecap: round;
     }
   }
-
-  .lane-boulder {
-    position: absolute;
-    top: -0.4375rem;
-    left: -0.4375rem;
-    width: 0.875rem;
-    height: 0.875rem;
-    border-radius: 50%;
-    box-shadow: 0 0 0.625rem oklch(76% 0.15 60 / 0.3);
-    /* At rest, on its way. */
-    translate: 34.4cqw calc((var(--from) + (50 - var(--from)) * 0.216) * 1cqh);
-
-    & img {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* Its light stays put while it turns, as the big one's does. */
-    &::after {
-      content: "";
-      position: absolute;
-      inset: 3%;
-      border-radius: 50%;
-      background:
-        radial-gradient(
-          circle at 34% 26%,
-          oklch(94% 0.12 90 / 0.65),
-          transparent 38%
-        ),
-        radial-gradient(
-          circle at 36% 30%,
-          transparent 42%,
-          oklch(44% 0.15 30 / 0.7) 78%
-        );
-    }
-  }
-
-  /* The name's climb, arrived: words, the scene, then the three beats. */
-  .climb-scene {
-    position: relative;
-    height: min(107vw, 35rem);
-    margin-top: -3rem;
-  }
-
-  .climb-scene .crew {
-    --x: 0.61;
-    --travel: 17.5;
-
-    @media (width >= 80rem) {
-      --x: 0.26;
-      --travel: 52.5;
-    }
-  }
-
-  .climb-beats {
-    position: relative;
-    display: grid;
-    gap: 2rem;
-    max-width: 80rem;
-    margin-inline: auto;
-    padding: 2.5rem 1rem 0;
-
-    @media (width >= 40rem) {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      padding-inline: 1.5rem;
-    }
-  }
-
-  @media (width >= 64rem) {
-    .climb-scene {
-      height: calc(56.25vw - 11rem);
-
-      @media (width >= 80rem) {
-        height: calc(56.25vw - 18rem);
-      }
-    }
-  }
 }
 
 /* Outside the layers, to win over the `dusk` utility: the night is one flat indigo, as its pictures are. */
@@ -459,14 +381,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lane-boulder {
-    animation: lane 9s linear calc(var(--beat) * -9s) infinite;
-  }
-
-  .lane-boulder img {
-    animation: lane-roll 4s linear infinite;
-  }
-
   .perched img {
     animation: breathe 4.5s ease-in-out infinite;
   }
@@ -536,12 +450,6 @@
 
   100% {
     translate: 132cqw 50cqh;
-  }
-}
-
-@keyframes lane-roll {
-  to {
-    rotate: 360deg;
   }
 }
 

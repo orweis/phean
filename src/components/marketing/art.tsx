@@ -50,7 +50,6 @@ export type ArtId =
   | "make-operations"
   | "spot-boulder"
   | "spot-signal"
-  | "og-card"
   | BlogCoverId;
 
 /** Daytime scenes painted again by night, for the dark appearance. */
