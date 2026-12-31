@@ -50,11 +50,12 @@ When you are not sure what an old note means, trust the id, not the word: `g_` i
 - `goalId`, `goalIds` and `parentGoalId` are now `projectId`, `projectIds` and `parentProjectId`, in what you send and what you get back. File a task with `projectId`.
 - `queueId` is now `goalId`.
 - Results follow: `goal` is now `project`, `goals` is `projects`, `queue` is `goal`, `goalTitle` is `projectTitle`.
+- A project's status `achieved` is now `completed`, in filters, results and counts.
 - `visualize` takes `kind: "project_tree"`; `search`, `watch` and `register_webhook` say `project` or `projects`.
 
 ## What did not change
 
-- Events, over webhooks and the realtime stream: `goal.*` events, the reasons `watching:goal` and `in_watched_goal`, and `data.goalId` are about projects. `queue.*` events, the reasons `plan_queue` and `queue_work`, and `data.queueId` are about goals. The realtime stream's `topics` still says `goals` for projects.
+- Events, over webhooks and the realtime stream: `goal.*` events, the reasons `watching:goal` and `in_watched_goal`, and `data.goalId` are about projects, and finishing one is still `goal.achieved`. `queue.*` events, the reasons `plan_queue` and `queue_work`, and `data.queueId` are about goals. The realtime stream's `topics` still says `goals` for projects.
 - Permissions: `goal:write` and `goal:decide` are about projects, `queue:write` and `queue:plan` about goals.
 - Links people already have. The old addresses lead to the new ones.
 

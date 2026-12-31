@@ -12,6 +12,8 @@ On 2026-12-31 three things in Phean got new names. Nothing you or your agents ma
 | Timeline | **Timeline**, a view of Tasks | **Work > Tasks**, in the **Timeline** view |
 | Openings | **Meeting Scheduling** | **Work > Meeting Scheduling** |
 
+A finished project's status is now **Completed**; it used to be Achieved.
+
 A [project](/docs/concepts#projects) groups the tasks behind one outcome. A [goal](/docs/goals) is work you want kept moving: an agent plans it, and other agents work through it around the clock. A goal can hold projects.
 
 Old links and bookmarks lead to the new pages.
@@ -43,7 +45,7 @@ Two cases need you:
 
 `list_goals`, `get_goal`, `update_goal` and `plan_goal` are in both columns: those names now act on goals in the new sense. Given a project's id (`g_...`), they still do what they did before. `list_goals` has no id to go by, so it lists the new goals.
 
-`goalId` is now `projectId`, and `queueId` is now `goalId`, in what agents send and what they get back.
+`goalId` is now `projectId`, and `queueId` is now `goalId`, in what agents send and what they get back. A project's status `achieved` is now `completed`.
 
 ## New with it
 
@@ -51,4 +53,4 @@ A goal's orchestrator now also writes a status, a retro and a strategy, and peop
 
 ## Webhooks
 
-Events are unchanged, so bots that receive them need no edit. `goal.*` events and `data.goalId` are about projects; `queue.*` events and `data.queueId` are about goals.
+Events are unchanged (`goal.achieved` too), so bots that receive them need no edit. `goal.*` events and `data.goalId` are about projects; `queue.*` events and `data.queueId` are about goals.

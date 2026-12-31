@@ -11,16 +11,19 @@ import { HandoffFilter } from "./handoff-filter";
 import { StatusFilter } from "./status-filter";
 import { Popover } from "./ui/popover";
 
+/** The board shows every status as a lane, and the timeline draws them all, so neither filters by one. */
+const byStatus = (layout: TaskLayout) => layout !== "board" && layout !== "timeline";
+
 /** How many of the panel's filters narrow the list, for the count on its trigger. */
 export function activeOptions(layout: TaskLayout, query: TaskQuery): number {
-  const status = layout !== "board" && parseStatusFilter(query.status) !== "open";
+  const status = byStatus(layout) && parseStatusFilter(query.status) !== "open";
   const handoff = parseHandoffFilter(query.handoff) !== "all";
   return Number(status) + Number(handoff);
 }
 
 /**
  * The Tasks page's less used controls behind one button, so the toolbar is the layout and the goal:
- * status (outside the board) and handoff, and on the board its rows and, for those who may, its
+ * status (outside the board and the timeline) and handoff, and on the board its rows and, for those who may, its
  * lanes. The trigger counts the filters in force, so a narrowed list never passes for all of it.
  */
 export function TaskOptions({ slug, layout, query, rows, canEditLanes }: { slug: string; layout: TaskLayout; query: TaskQuery; rows: BoardRows; canEditLanes: boolean }) {
@@ -44,7 +47,7 @@ export function TaskOptions({ slug, layout, query, rows, canEditLanes }: { slug:
     >
       <div className="flex flex-col gap-2">
         <Suspense>
-          {layout !== "board" && <StatusFilter className="w-full" />}
+          {byStatus(layout) && <StatusFilter className="w-full" />}
           <HandoffFilter className="w-full" />
         </Suspense>
       </div>

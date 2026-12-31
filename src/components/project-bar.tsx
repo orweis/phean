@@ -21,7 +21,7 @@ interface ProjectBarProps {
 /** The project the Tasks page is narrowed to: where it stands, with its editing in reach. */
 export function ProjectBar({ slug, goal, goals, late, canEdit, canDecide, clearHref }: ProjectBarProps) {
   return (
-    <section aria-label="Selected project" data-project-bar className="surface mb-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg max-sm:gap-x-2 max-sm:[--row-buttons:9.5rem] border border-rule/80 py-2 pr-2 pl-4">
+    <section aria-label="Selected project" data-project-bar className="surface mb-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg max-sm:gap-x-2 max-sm:[--row-buttons:9.5rem] border border-rule/80 py-2 pr-2 pl-4 max-sm:pr-3 max-sm:pl-3">
       <ProjectLine slug={slug} goal={goal} late={late} approve={<ApproveProject slug={slug} goal={goal} canDecide={canDecide} />} />
       <div className="flex shrink-0 items-center gap-1 max-sm:order-1 max-sm:self-start">
         <ProjectActions slug={slug} goal={goal} goals={goals} canEdit={canEdit} canDecide={canDecide} />
@@ -30,6 +30,7 @@ export function ProjectBar({ slug, goal, goals, late, canEdit, canDecide, clearH
           <span className="sr-only">Show every project</span>
         </Link>
       </div>
+      {goal.description && <p className="line-clamp-1 w-full pr-2 text-sm text-muted max-sm:hidden lg:hidden">{goal.description}</p>}
     </section>
   );
 }

@@ -9,6 +9,7 @@ const CONTROL =
   "w-full border border-edge bg-panel px-3 text-sm text-ink placeholder:text-muted hover:border-ink-2 " +
   "transition-[border-color,outline-color] duration-(--dur-micro) " +
   "focus:border-focus focus:outline-3 focus:outline-offset-0 focus:outline-focus/30 " +
+  "aria-invalid:border-late-ink aria-invalid:focus:outline-late/25 " +
   "disabled:cursor-not-allowed disabled:bg-fill disabled:text-muted";
 
 /** "field" is a form's rectangle; "pill" is a toolbar's capsule, such as a search box above a list. */

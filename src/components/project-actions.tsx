@@ -1,8 +1,9 @@
-import { Check, Ellipsis, KanbanSquare, Pencil, RotateCcw, Trophy, X, type LucideIcon } from "lucide-react";
+import { Ban, Check, CircleCheckBig, Ellipsis, FileText, Pencil, RotateCcw, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
-import type { GoalStatus } from "@/lib/domain";
+import { cx } from "@/lib/cx";
+import { GOAL_STATUS_META, type GoalStatus } from "@/lib/domain";
 import { pluralize, truncate } from "@/lib/format";
 import { routes } from "@/lib/routes";
 import type { Tracked } from "@/lib/tracked";
@@ -24,17 +25,17 @@ interface Move {
 
 /** The status changes a project's menu offers; each can be undone, so none asks first. */
 const MOVES: Record<GoalStatus, readonly Move[]> = {
-  proposed: [{ label: "Reject", to: "abandoned", icon: X, said: "Rejected", analytics: { event: "goal_decide", params: { decision: "reject" } } }],
+  proposed: [{ label: "Reject", to: "abandoned", icon: Ban, said: "Rejected", analytics: { event: "goal_decide", params: { decision: "reject" } } }],
   active: [
-    { label: "Mark achieved", to: "achieved", icon: Trophy, said: "Achieved", analytics: { event: "goal_decide", params: { decision: "achieved" } } },
-    { label: "Abandon", to: "abandoned", icon: X, said: "Abandoned", analytics: { event: "goal_decide", params: { decision: "abandon" } } },
+    { label: "Mark completed", to: "achieved", icon: CircleCheckBig, said: "Completed", analytics: { event: "goal_decide", params: { decision: "achieved" } } },
+    { label: "Abandon", to: "abandoned", icon: Ban, said: "Abandoned", analytics: { event: "goal_decide", params: { decision: "abandon" } } },
   ],
   achieved: [{ label: "Reopen", to: "active", icon: RotateCcw, said: "Reopened" }],
-  abandoned: [{ label: "Reactivate", to: "active", icon: RotateCcw, said: "Reactivated" }],
+  abandoned: [{ label: "Reopen", to: "active", icon: RotateCcw, said: "Reopened" }],
 };
 
 const quotedTitle = (goal: GoalWithProgress) => `“${truncate(goal.title, 60)}”`;
-const undoOf = (goal: GoalWithProgress) => ({ action: setGoalStatusAction, fields: { goalId: goal.id, status: goal.status }, done: `${quotedTitle(goal)} is ${goal.status} again.` });
+const undoOf = (goal: GoalWithProgress) => ({ action: setGoalStatusAction, fields: { goalId: goal.id, status: goal.status }, done: `${quotedTitle(goal)} is ${GOAL_STATUS_META[goal.status].label.toLowerCase()} again.` });
 
 /** The one decision a proposed project waits for. */
 export function ApproveProject({ slug, goal, canDecide }: { slug: string; goal: GoalWithProgress; canDecide: boolean }) {
@@ -56,13 +57,16 @@ export function ApproveProject({ slug, goal, canDecide }: { slug: string; goal: 
   );
 }
 
+/** In a list the pencils stay faint until the row is pointed at or holds focus, so many rows stay quiet and each still shows it can be edited. */
+const LISTED_EDIT = "text-muted group-hover/row:text-ink group-focus-within/row:text-ink";
+
 interface ProjectActionsProps {
   slug: string;
   goal: GoalWithProgress;
   goals: readonly GoalWithProgress[];
   canEdit: boolean;
   canDecide: boolean;
-  /** In a list of projects, where the menu leads to the project's tasks. */
+  /** In a list of projects, where the name leads to the project's tasks and the menu to its page. */
   listed?: boolean;
 }
 
@@ -76,16 +80,16 @@ export function ProjectActions({ slug, goal, goals, canEdit, canDecide, listed =
   return (
     <div className="flex shrink-0 items-center gap-1 max-sm:order-1 max-sm:self-start">
       {canEdit && (
-        <Popover lazy variant="ghost" icon={<Pencil aria-hidden />} label={<span className="sr-only">Edit</span>} triggerLabel={`Edit ${goal.title}`} triggerClassName="px-2" title="Edit project">
+        <Popover lazy variant="ghost" icon={<Pencil aria-hidden />} label={<span className="sr-only">Edit</span>} triggerLabel={`Edit ${goal.title}`} triggerClassName={cx("px-2", listed && LISTED_EDIT)} title="Edit project">
           <EditProjectForm slug={slug} goal={goal} goals={goals} />
         </Popover>
       )}
       {(listed || moves.length > 0) && (
         <Popover menu variant="ghost" label={<Ellipsis aria-hidden />} triggerLabel={`More actions for ${goal.title}`} triggerClassName="px-2">
           {listed && (
-            <Link href={routes.board(slug, goal.id)} className={buttonClasses("ghost", "menu")}>
-              <KanbanSquare aria-hidden />
-              Open on the board
+            <Link href={routes.goal(slug, goal.id)} className={buttonClasses("ghost", "menu")}>
+              <FileText aria-hidden />
+              Open project page
             </Link>
           )}
           {moves.map(({ label, to, icon: Icon, said, analytics }) => (

@@ -69,7 +69,7 @@ const AGENT_WORK: readonly Action[] = ["usage:report", "comms:report", "message:
 const ADMIN: readonly Action[] = ACTIONS.filter((action) => action !== "workspace:delete" && !AGENT_WORK.includes(action));
 
 /**
- * The whole authorization model. `goal:decide` (approve, achieve, abandon) is human-only:
+ * The whole authorization model. `goal:decide` (approve, complete, abandon) is human-only:
  * this is the server-side enforcement of "the agent proposes, the human disposes".
  */
 export const PERMISSIONS: Record<PolicyRole, readonly Action[]> = {

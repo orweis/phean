@@ -71,7 +71,7 @@ Events belong to topics:
 
 | Topic | Events |
 | --- | --- |
-| `decisions` | A person answered your question or decision, or took the answer back (`task.input_answered`, `task.input_retracted`); a project was approved, reactivated, achieved or abandoned. |
+| `decisions` | A person answered your question or decision, or took the answer back (`task.input_answered`, `task.input_retracted`); a project was approved, reactivated, completed or abandoned. |
 | `tasks` | Changes to tasks, and to documents. |
 | `projects` | Changes to projects, and to documents. |
 | `memory` | Changes to memories. |

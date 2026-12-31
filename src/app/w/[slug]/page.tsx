@@ -298,7 +298,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
                   proposed.length > 0
                     ? { title: "No approved projects yet", hint: "Approve a proposed project above and it will show up here with its progress." }
                     : goals.length > 0
-                      ? { title: "No active projects", hint: "Every project so far is achieved or abandoned. Agents propose new ones as they triage the inbox." }
+                      ? { title: "No active projects", hint: "Every project so far is completed or abandoned. Agents propose new ones as they triage the inbox." }
                       : undefined
                 }
               />

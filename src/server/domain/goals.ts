@@ -185,7 +185,7 @@ function statusEvent(from: GoalStatus, to: GoalStatus): { action: EventAction; v
       ? { action: "goal.approved", verb: "approved" }
       : { action: "goal.reactivated", verb: "reactivated" };
   }
-  if (to === "achieved") return { action: "goal.achieved", verb: "marked achieved" };
+  if (to === "achieved") return { action: "goal.achieved", verb: "completed" };
   if (to === "abandoned") return { action: "goal.abandoned", verb: "abandoned" };
   return { action: "goal.updated", verb: `moved back to ${GOAL_STATUS_META[to].label.toLowerCase()}` };
 }

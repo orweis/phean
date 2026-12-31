@@ -7,7 +7,7 @@ const ACTION_BATCH_PHRASES = {
   "goal.updated": ["updated", "project"],
   "goal.approved": ["approved", "project"],
   "goal.reactivated": ["reactivated", "project"],
-  "goal.achieved": ["achieved", "project"],
+  "goal.achieved": ["completed", "project"],
   "goal.abandoned": ["abandoned", "project"],
   "task.captured": ["captured", "task"],
   "task.updated": ["updated", "task"],
@@ -187,7 +187,9 @@ const NAMES_NOW: Readonly<Record<string, string>> = { goal: "project", queue: "g
  * 2026-12-31 says `proposed goal "Close the quarter"` for what is now a project. Only entries about a
  * project or a goal are read this way, and never the words inside quotes, which are people's titles.
  */
-export function inTodaysNames(action: string, summary: string): string {
+export function inTodaysNames(action: string, logged: string): string {
+  // A project's last status was called achieved until then, too.
+  const summary = action === "goal.achieved" ? logged.replace(/^marked achieved/, "completed") : logged;
   const parts = summary.split('"');
   const old = action.startsWith("goal.") ? /\bgoals?\b/i : action.startsWith("queue.") ? /\bqueues?\b/i : null;
   if (!old || !parts.some((part, index) => index % 2 === 0 && old.test(part))) return summary;

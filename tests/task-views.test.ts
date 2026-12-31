@@ -51,7 +51,8 @@ describe("the project filter and the Projects view", () => {
   });
 
   it("lists open projects unless asked for another view it knows", () => {
-    expect(parseProjectView("achieved")).toBe("achieved");
+    expect(parseProjectView("completed")).toBe("completed");
+    expect(parseProjectView("achieved")).toBe("completed");
     expect(parseProjectView("toString")).toBe("open");
     expect(parseProjectView(undefined)).toBe("open");
   });

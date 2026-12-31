@@ -92,8 +92,8 @@ test("an owner manages projects, memory, search, agents and members", async ({ p
 
     await page.getByRole("button", { name: "Approve" }).click();
     await page.getByRole("button", { name: "Abandon" }).click();
-    await page.getByRole("button", { name: "Reactivate" }).click();
-    await expect(page.getByRole("button", { name: "Mark achieved" })).toBeVisible();
+    await page.getByRole("button", { name: "Reopen", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Mark completed" })).toBeVisible();
     await expect(card(page, "Activity")).toContainText("reactivated project");
     await expect(card(page, "Activity")).toContainText("abandoned project");
   });

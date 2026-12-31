@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarRange, FolderKanban, KanbanSquare, Network, Table2 } from "lucide-react";
+import { CalendarDays, ChartGantt, FolderKanban, KanbanSquare, Network, Table2 } from "lucide-react";
 
 import { cx } from "@/lib/cx";
 import { routes } from "@/lib/routes";
@@ -8,7 +8,7 @@ import { TrackedLink } from "./tracked-link";
 import { ChipRail } from "./ui/chip-rail";
 import { segment, SEGMENTED } from "./ui/segmented";
 
-const ICONS: Record<TaskLayout, typeof KanbanSquare> = { board: KanbanSquare, table: Table2, projects: FolderKanban, timeline: CalendarRange, calendar: CalendarDays, map: Network };
+const ICONS: Record<TaskLayout, typeof KanbanSquare> = { board: KanbanSquare, table: Table2, projects: FolderKanban, timeline: ChartGantt, calendar: CalendarDays, map: Network };
 
 /**
  * Board, Table, Projects, Timeline, Calendar and Map: one segmented control of links, so each layout
@@ -28,9 +28,10 @@ export function TaskLayoutSwitcher({ slug, layout, query }: { slug: string; layo
             analytics={key === layout ? undefined : { event: "tasks_layout", params: { layout: key } }}
             aria-current={key === layout ? "page" : undefined}
             title={TASK_LAYOUT_META[key].hint}
-            className={cx(segment(key === layout), "inline-flex items-center gap-1.5 whitespace-nowrap")}
+            className={cx(segment(key === layout), "inline-flex items-center gap-1.5 whitespace-nowrap max-sm:px-2")}
           >
-            <Icon aria-hidden className="size-3.5" />
+            {/* Six names fit a phone's width; with their icons two of them would be out of sight. */}
+            <Icon aria-hidden className="size-3.5 max-sm:hidden" />
             {TASK_LAYOUT_META[key].label}
           </TrackedLink>
         );

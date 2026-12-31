@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { inTodaysNames } from "@/lib/activity";
-import { createGoal } from "@/server/domain/goals";
+import { createGoal, setGoalStatus } from "@/server/domain/goals";
 import { defineQueue } from "@/server/domain/queues";
 import { createPheanMcpHandler } from "@/server/mcp/handler";
 import { inNewNames, modernCall, outerName, RENAMED_TOOLS, REUSED_TOOLS } from "@/server/mcp/names";
@@ -17,6 +17,12 @@ describe("the names agents see", () => {
     expect(["goalId", "parentGoalId", "subGoals", "goal_tree", "queueId", "queues", "notQueued", "requeue", "project_updates"].map(outerName)).toEqual([
       "projectId", "parentProjectId", "subProjects", "project_tree", "goalId", "goals", "notQueued", "requeue", "project_updates",
     ]);
+  });
+
+  it("calls a finished project completed, in filters and results", () => {
+    const filter = tools.find((tool) => tool.name === "list_projects")!.inputSchema;
+    expect(filter.safeParse({ status: "completed" }).success).toBe(true);
+    expect(modernCall("list_projects", { status: "achieved" }, tools)).toMatchObject({ name: "list_projects", args: { status: "completed" } });
   });
 
   it("never offers a queue, and names each tool once", () => {
@@ -70,6 +76,9 @@ describe.each(PROTOCOLS)("old names over MCP %s", (protocol) => {
     expect(made.renamed).toMatch(/You called create_goal; use create_project\..+\/docs\/new-names/);
     const read = dataOf<{ project: { title: string } }>(await call("get_goal", { goalId: made.project.id }));
     expect(read.project.title).toBe("Close the books");
+    await setGoalStatus(ws.human, { goalId: made.project.id, status: "achieved" });
+    const finished = dataOf<{ projects: { status: string }[] }>(await call("list_projects", { status: "completed" }));
+    expect(finished.projects.map((project) => project.status)).toEqual(["completed"]);
     const now = await call("get_project", { projectId: made.project.id });
     expect(textOf(now)).not.toContain("Names changed");
   });
@@ -92,6 +101,7 @@ describe.each(PROTOCOLS)("old names over MCP %s", (protocol) => {
 describe("entries logged before the names changed", () => {
   it("read in today's names, titles untouched", () => {
     expect(inTodaysNames("goal.proposed", 'proposed goal "Win the goal race"')).toBe('proposed project "Win the goal race"');
+    expect(inTodaysNames("goal.achieved", 'marked achieved goal "Ship"')).toBe('completed project "Ship"');
     expect(inTodaysNames("queue.items_added", 'added goal "Ship" to the queue "Inbox queue"')).toBe('added project "Ship" to the goal "Inbox queue"');
     expect(inTodaysNames("queue.items_added", 'added project "Ship" to the goal "Inbox queue"')).toBe('added project "Ship" to the goal "Inbox queue"');
     expect(inTodaysNames("task.captured", 'captured "Set a goal"')).toBe('captured "Set a goal"');
