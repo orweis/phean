@@ -1,4 +1,4 @@
-import { Ban, Check, CircleCheckBig, Ellipsis, KanbanSquare, Pencil, RotateCcw, type LucideIcon } from "lucide-react";
+import { Ban, Check, CircleCheckBig, Ellipsis, FileText, Pencil, RotateCcw, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { setGoalStatusAction } from "@/app/w/[slug]/actions";
@@ -66,7 +66,7 @@ interface ProjectActionsProps {
   goals: readonly GoalWithProgress[];
   canEdit: boolean;
   canDecide: boolean;
-  /** In a list of projects, where the menu leads to the project's tasks. */
+  /** In a list of projects, where the name leads to the project's tasks and the menu to its page. */
   listed?: boolean;
 }
 
@@ -87,9 +87,9 @@ export function ProjectActions({ slug, goal, goals, canEdit, canDecide, listed =
       {(listed || moves.length > 0) && (
         <Popover menu variant="ghost" label={<Ellipsis aria-hidden />} triggerLabel={`More actions for ${goal.title}`} triggerClassName="px-2">
           {listed && (
-            <Link href={routes.board(slug, goal.id)} className={buttonClasses("ghost", "menu")}>
-              <KanbanSquare aria-hidden />
-              Open on the board
+            <Link href={routes.goal(slug, goal.id)} className={buttonClasses("ghost", "menu")}>
+              <FileText aria-hidden />
+              Open project page
             </Link>
           )}
           {moves.map(({ label, to, icon: Icon, said, analytics }) => (

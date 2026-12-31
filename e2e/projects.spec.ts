@@ -70,6 +70,7 @@ test("a person filters Tasks by project, and edits and closes one without leavin
   await test.step("mark it completed from the Projects view, and undo it", async () => {
     await page.goto(`/w/${slug}/board?view=projects`);
     const row = page.locator(`li[data-goal="${officeId}"]`);
+    await expect(row.getByRole("link", { name: "Move to the new office" })).toHaveAttribute("href", `/w/${slug}/board?project=${officeId}`);
     await row.locator('summary[aria-label^="More actions"]').click();
     await row.getByRole("button", { name: "Mark completed" }).click();
     await expect(row).toHaveCount(0);

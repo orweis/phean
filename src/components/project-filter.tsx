@@ -112,7 +112,7 @@ export function ProjectFilter({ projects, selected, unfiled }: ProjectFilterProp
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Find a project, open or finished"
+              placeholder="Find any project"
               className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted pointer-coarse:text-md"
             />
           </label>
