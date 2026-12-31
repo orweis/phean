@@ -1,7 +1,5 @@
-import type { ActivityEntry } from "./activity-log";
-
 /**
- * The marketing site’s words that come in sets: the teams Phean is for and a sample day for each.
+ * The marketing site’s words that come in sets: the teams Phean is for and a sample board for each.
  * Every story is illustrative (no customer, figure or result is claimed), and the page says so.
  */
 
@@ -15,7 +13,12 @@ export interface UseCase {
   agents: string[];
   /** What reaches a person, as decisions with options. */
   decisions: string[];
-  story: ActivityEntry[];
+  /** One look at that fleet: what waits on a person, what is under way, what is finished. */
+  board: {
+    ask: { agent: string; task: string; question: string; options: { label: string; recommended?: boolean }[] };
+    working: { agent: string; task: string }[];
+    done: { agent: string; task: string }[];
+  };
 }
 
 export const USE_CASES: UseCase[] = [
@@ -27,20 +30,22 @@ export const USE_CASES: UseCase[] = [
       "Agents pick up issues, open pull requests and fix what CI finds. Claims keep two agents off the same task, and the calls a human must make (an API change, a migration, a release) wait for you in one queue instead of fifty chat windows.",
     agents: ["Turn issues and failing builds into tasks", "Claim work so no two agents collide", "Leave the PR and the session one click away"],
     decisions: ["Ship the migration tonight or after the freeze?", "Which of two designs for the new endpoint?", "Approve the release goal"],
-    story: [
-      { time: "10:05", who: "Triage agent", type: "agent", station: "inbox", text: "Captured 9 tasks from failing builds; skipped 2 the review agent already had." },
-      { time: "10:11", who: "Builder agent", type: "agent", station: "move", text: "Claimed “Split the orders table”. A second builder was refused the same task and took the next." },
-      {
-        time: "11:40",
-        who: "Builder agent",
-        type: "agent",
-        station: "wait",
-        text: "Asked: ship the migration tonight, or after the freeze? It recommends after; the PR and its session are linked.",
-        options: [{ label: "After the freeze", picked: true }, { label: "Tonight" }],
+    board: {
+      ask: {
+        agent: "Builder agent",
+        task: "Split the orders table",
+        question: "Ship the migration tonight, or after the freeze?",
+        options: [{ label: "After the freeze", recommended: true }, { label: "Tonight" }],
       },
-      { time: "11:52", who: "You", type: "user", station: "move", text: "Chose after the freeze, then resumed the agent’s session to add one note." },
-      { time: "12:30", who: "Builder agent", type: "agent", station: "done", text: "Finished the change; CI is green and the pull request waits for the date." },
-    ],
+      working: [
+        { agent: "Second builder", task: "Rate limits for the public API" },
+        { agent: "Test agent", task: "Two flaky sign-in tests" },
+      ],
+      done: [
+        { agent: "Review agent", task: "Read three pull requests" },
+        { agent: "Triage agent", task: "Turned nine failed builds into tasks" },
+      ],
+    },
   },
   {
     key: "assistants",
@@ -50,43 +55,36 @@ export const USE_CASES: UseCase[] = [
       "One assistant books the travel, one answers the email, one shops, one plans the week. Each asks you in its own app. With Phean they all report to one ledger and ask on one page, and what you told one of them, the others can recall.",
     agents: ["Turn promises in email and chat into tasks", "Book, buy, reply and schedule on their own", "Share what they learn about you in memory"],
     decisions: ["The 7:40 flight or the 11:15?", "Accept Dana’s dinner on Thursday?", "Which gifts for Mom? Pick any"],
-    story: [
-      { time: "06:40", who: "Inbox assistant", type: "agent", station: "inbox", text: "Captured 3 things you promised in last night’s email: the deck for Sam, the school form, the dentist." },
-      {
-        time: "07:05",
-        who: "Travel assistant",
-        type: "agent",
-        station: "wait",
-        text: "Asked: the 7:40 to Boston tomorrow, or the 11:15? It recommends the 11:15, so your 8:30 call stays put.",
-        options: [{ label: "7:40" }, { label: "11:15", picked: true }],
-      },
-      { time: "07:06", who: "You", type: "user", station: "move", text: "Picked 11:15 on your phone, from the morning digest." },
-      { time: "07:07", who: "Travel assistant", type: "agent", station: "done", text: "Booked it with an aisle seat, a preference it recalled from what you told the calendar assistant." },
-      { time: "07:30", who: "Calendar assistant", type: "agent", station: "done", text: "Moved the dentist to Friday and closed the task." },
-    ],
+    board: {
+      ask: { agent: "Travel assistant", task: "The Boston trip", question: "The 7:40 tomorrow, or the 11:15?", options: [{ label: "7:40" }, { label: "11:15", recommended: true }] },
+      working: [
+        { agent: "Shopping assistant", task: "Finding a gift for Mom" },
+        { agent: "Inbox assistant", task: "A reply to Sam about the deck" },
+      ],
+      done: [
+        { agent: "Calendar assistant", task: "Moved the dentist to Friday" },
+        { agent: "Inbox assistant", task: "Filed the school form" },
+      ],
+    },
   },
   {
     key: "marketing",
     label: "Marketing teams",
     headline: "A content team of agents, one editor-in-chief.",
-    pitch:
-      "Agents draft the posts, size the audiences and schedule the sends. The brand calls, the budget and anything that goes out under your name come to you, with the drafts attached.",
+    pitch: "Agents draft the posts, size the audiences and schedule the sends. The brand calls, the budget and anything that goes out under your name come to you, with the drafts attached.",
     agents: ["Turn briefs and Slack threads into tasks", "Draft copy and variants, attached as documents", "Run tests and report what won"],
     decisions: ["Which headline goes live?", "Approve this week’s paid budget", "Which channels announce the launch? Pick any"],
-    story: [
-      { time: "08:02", who: "Brief reader", type: "agent", station: "inbox", text: "Captured 5 tasks from Monday’s campaign brief, each linked to its line in the doc." },
-      { time: "08:30", who: "Copywriter agent", type: "agent", station: "move", text: "Claimed “Launch email” and attached three drafts." },
-      {
-        time: "09:14",
-        who: "Copywriter agent",
-        type: "agent",
-        station: "wait",
-        text: "Asked: which subject line goes out? It recommends B, which read best with the pilot list.",
-        options: [{ label: "A: The spring update" }, { label: "B: Stop typing tasks", picked: true }, { label: "Split the send" }],
-      },
-      { time: "09:16", who: "You", type: "user", station: "move", text: "Picked B from the Decisions page, between two meetings." },
-      { time: "09:17", who: "Copywriter agent", type: "agent", station: "done", text: "Heard the answer over its webhook, scheduled the send, and closed the task." },
-    ],
+    board: {
+      ask: { agent: "Copywriter agent", task: "Launch email", question: "Which subject line goes out?", options: [{ label: "The spring update" }, { label: "Stop typing tasks", recommended: true }] },
+      working: [
+        { agent: "Audience agent", task: "The list for the pilot group" },
+        { agent: "Design agent", task: "Three banners for the launch" },
+      ],
+      done: [
+        { agent: "Brief reader", task: "Turned Monday’s brief into five tasks" },
+        { agent: "Copywriter agent", task: "Drafted the launch post" },
+      ],
+    },
   },
   {
     key: "operations",
@@ -96,20 +94,22 @@ export const USE_CASES: UseCase[] = [
       "Agents reconcile, chase and file. When money moves or a vendor is chosen, they stop and ask, with the numbers and their recommendation in the request, and every answer stays on the record.",
     agents: ["Sweep the inbox for invoices and requests", "Reconcile and chase what is late", "Keep shared memory of vendors and policies"],
     decisions: ["Offer 5% to settle the disputed invoice?", "Which card does the renewal go on?", "Approve the Q4 close goal"],
-    story: [
-      { time: "07:02", who: "Mail clerk", type: "agent", station: "inbox", text: "Captured 6 tasks from the shared inbox, each linked to its email." },
-      { time: "08:15", who: "Finance clerk", type: "agent", station: "move", text: "Claimed “Reconcile November invoices”." },
-      {
-        time: "09:12",
-        who: "Finance clerk",
-        type: "agent",
-        station: "wait",
-        text: "Asked: which card should the software renewal go on? It recommends the company card.",
-        options: [{ label: "Company card", picked: true }, { label: "Team card" }],
+    board: {
+      ask: {
+        agent: "Finance clerk",
+        task: "Renew the design software",
+        question: "Which card does the renewal go on?",
+        options: [{ label: "Company card", recommended: true }, { label: "Team card" }],
       },
-      { time: "09:20", who: "You", type: "user", station: "move", text: "Picked “Company card”; the morning digest had it at the top." },
-      { time: "10:04", who: "Finance clerk", type: "agent", station: "done", text: "Completed the reconciliation and saved the vendor’s billing terms to memory." },
-    ],
+      working: [
+        { agent: "Finance clerk", task: "Reconcile November invoices" },
+        { agent: "Mail clerk", task: "Chasing two late receipts" },
+      ],
+      done: [
+        { agent: "Mail clerk", task: "Filed six invoices from the inbox" },
+        { agent: "Vendor agent", task: "Saved the new billing terms" },
+      ],
+    },
   },
   {
     key: "founders",
@@ -119,20 +119,17 @@ export const USE_CASES: UseCase[] = [
       "Point your assistants at email, Slack and the calendar. They turn commitments into tasks under goals you approve, and the morning digest says what moved overnight and what needs you today.",
     agents: ["Turn commitments in email and Slack into tasks", "Propose goals to group the work", "Send the morning digest"],
     decisions: ["Approve the proposed goal “Hire a support lead”", "Which three candidates get interviews? Pick any", "Renew the office lease or move?"],
-    story: [
-      { time: "06:55", who: "Inbox sweeper", type: "agent", station: "inbox", text: "Captured 4 commitments from overnight email, with due dates." },
-      { time: "07:00", who: "You", type: "user", station: "wait", text: "Read the morning digest email: 3 things waiting on you, 1 late, 6 done overnight." },
-      { time: "07:40", who: "You", type: "user", station: "move", text: "Approved the goal “Hire a support lead” proposed by the planner." },
-      {
-        time: "08:05",
-        who: "Recruiting agent",
-        type: "agent",
-        station: "wait",
-        text: "Asked: which candidates get first interviews? Pick any.",
-        options: [{ label: "Ana", picked: true }, { label: "Ben" }, { label: "Chidi", picked: true }],
-      },
-      { time: "08:40", who: "Recruiting agent", type: "agent", station: "done", text: "Booked both interviews and attached the briefing notes." },
-    ],
+    board: {
+      ask: { agent: "Recruiting agent", task: "Hire a support lead", question: "Who gets the first interview?", options: [{ label: "Ana", recommended: true }, { label: "Ben" }] },
+      working: [
+        { agent: "Planner agent", task: "A plan for the support team" },
+        { agent: "Report agent", task: "The weekly summary" },
+      ],
+      done: [
+        { agent: "Inbox sweeper", task: "Caught four promises in email" },
+        { agent: "Calendar agent", task: "Cleared Thursday afternoon" },
+      ],
+    },
   },
 ];
 

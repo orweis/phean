@@ -124,7 +124,7 @@ export default async function LandingPage() {
   const connect = `claude mcp add --transport http phean ${exampleMcpUrl()}`;
 
   return (
-    <div className="min-h-dvh">
+    <div className="fleet-page min-h-dvh">
       <JsonLd data={[organizationSchema(), websiteSchema(), softwareSchema()]} />
       <SiteHeader current="home" roomy />
       <NightBar />
@@ -158,7 +158,7 @@ export default async function LandingPage() {
         </section>
 
         <section data-section="agents" aria-labelledby="works-heading" className="ledge">
-          <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pt-14 pb-20 sm:px-6 lg:pb-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
+          <div className="mx-auto grid max-w-7xl gap-x-14 gap-y-8 px-4 pt-12 pb-10 sm:px-6 lg:pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:px-12">
             <div>
               <h2 id="works-heading" className="font-display text-3xl leading-tight font-bold tracking-title text-ink">
                 Made for the agents you already run
@@ -236,30 +236,17 @@ export default async function LandingPage() {
 
         <section id="features" data-section="features" aria-labelledby="features-heading" className="relative scroll-mt-16">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12">
-            <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
-              This is the desk.
-            </h2>
-            <div className="mt-10 grid gap-y-8">
-              <div>
-                <div className="screen-stage">
-                  <div className="screen-frame">
-                    <Art id="screen-desk-light" sizes="(min-width: 1280px) 66rem, 86vw" className="art-light h-auto w-full max-md:hidden" />
-                    <Art id="screen-desk-dark" sizes="(min-width: 1280px) 66rem, 86vw" className="art-dark h-auto w-full max-md:hidden" />
-                    <Art id="screen-desk-phone-light" sizes="86vw" className="art-light aspect-[39/74] h-auto w-full object-cover object-top md:hidden" />
-                    <Art id="screen-desk-phone-dark" sizes="86vw" className="art-dark aspect-[39/74] h-auto w-full object-cover object-top md:hidden" />
-                  </div>
-                </div>
-                <p className="mt-4 text-sm text-muted">Phean at 11:50, with sample data.</p>
-              </div>
-              <div>
-                <h3 className="mb-6 mt-4 font-display text-2xl font-bold tracking-title text-ink sm:text-3xl">Open one, and it’s all there.</h3>
-                <InsideTask />
-              </div>
-            </div>
+            <InsideTask
+              heading={
+                <h2 id="features-heading" className={cx(HEADING, "text-ink")}>
+                  Open one, and it’s all there.
+                </h2>
+              }
+            />
           </div>
         </section>
 
-        <section id="fleet" data-section="fleet" aria-labelledby="fleet-heading" className="relative scroll-mt-16 bg-fill/50">
+        <section id="fleet" data-section="fleet" aria-labelledby="fleet-heading" className="relative fleet-wash scroll-mt-16">
           <OldAnchors ids={["assistants"]} />
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-12">
             <h2 id="fleet-heading" className={cx(HEADING, "max-w-3xl text-ink")}>
@@ -344,7 +331,7 @@ export default async function LandingPage() {
             <h2 id="name-heading" className={cx(HEADING, "max-w-2xl text-dusk-ink")}>
               Camus said one must imagine Sisyphus happy. <span className="text-signal">We imagine him delegating.</span>
             </h2>
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Phean is short for Sisyphean. This time the boulder stays up.</p>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-dusk-muted">Phean is short for Sisyphean. Same hill, less pushing.</p>
             <div data-section="close" className="mt-9 flex flex-wrap gap-3">
               <ButtonLink href={start.href} variant="signal" size="lg" data-cta={`section_close_${start.cta}`} data-cta-location="section:close">
                 {start.label}

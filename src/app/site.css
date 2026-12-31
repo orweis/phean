@@ -1360,16 +1360,18 @@
       margin: 0;
     }
 
-    /* On a phone it opens below the hill, tied to the stone it came from. */
+    /* On a phone it opens below the hill, and points up at the stone it came from. */
     @media (width < 48rem) {
       &::before {
         content: "";
         position: absolute;
-        bottom: 100%;
-        right: calc(23vw - 1rem);
-        width: 0;
-        height: calc(66.5vw - 7.75rem);
-        border-right: 2px dashed var(--color-signal);
+        top: -0.4375rem;
+        right: calc(23vw - 1.5rem);
+        width: 1rem;
+        height: 1rem;
+        border-radius: 0.25rem 0 0;
+        background: inherit;
+        rotate: 45deg;
       }
     }
 
@@ -1451,6 +1453,34 @@
 
     @variant dark {
       --ledge: oklch(20.5% 0.075 286);
+    }
+  }
+
+  /* The homepage's own night: the dark appearance takes the pictures' violet, so the two are one. */
+  .fleet-page {
+    background: var(--color-paper);
+
+    [data-theme="dusk"] & {
+      @variant dark {
+        --color-paper: oklch(16.5% 0.05 285);
+        --color-panel: oklch(21% 0.056 285);
+        --color-fill: oklch(27.5% 0.06 285);
+        --color-raised: oklch(33% 0.065 285);
+        --color-rule: oklch(31% 0.055 285);
+        --color-ink-2: oklch(84% 0.03 295);
+        --color-muted: oklch(74% 0.035 295);
+      }
+    }
+  }
+
+  /* The fleet's page of the page: the hill's light comes up through it and goes again, with no seam. */
+  .fleet-wash {
+    --wash: oklch(91% 0.036 300);
+
+    background: linear-gradient(transparent, var(--wash) 38% 72%, transparent);
+
+    @variant dark {
+      --wash: oklch(22% 0.085 286);
     }
   }
 

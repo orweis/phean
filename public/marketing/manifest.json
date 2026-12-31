@@ -968,110 +968,6 @@
     "ground": "light"
   },
   {
-    "id": "screen-desk-light",
-    "files": [
-      {
-        "path": "/marketing/screen-desk-light-1200.avif",
-        "width": 1200,
-        "height": 918,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/screen-desk-light-1200.webp",
-        "width": 1200,
-        "height": 918,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/screen-desk-light-2250.avif",
-        "width": 2250,
-        "height": 1720,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/screen-desk-light-2250.webp",
-        "width": 2250,
-        "height": 1720,
-        "format": "webp"
-      }
-    ],
-    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
-    "use": "The product itself, captured from the app with sample data",
-    "ground": "light"
-  },
-  {
-    "id": "screen-desk-dark",
-    "files": [
-      {
-        "path": "/marketing/screen-desk-dark-1200.avif",
-        "width": 1200,
-        "height": 918,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/screen-desk-dark-1200.webp",
-        "width": 1200,
-        "height": 918,
-        "format": "webp"
-      },
-      {
-        "path": "/marketing/screen-desk-dark-2250.avif",
-        "width": 2250,
-        "height": 1720,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/screen-desk-dark-2250.webp",
-        "width": 2250,
-        "height": 1720,
-        "format": "webp"
-      }
-    ],
-    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
-    "use": "The product itself, captured from the app with sample data",
-    "ground": "dark"
-  },
-  {
-    "id": "screen-desk-phone-light",
-    "files": [
-      {
-        "path": "/marketing/screen-desk-phone-light-1170.avif",
-        "width": 1170,
-        "height": 4023,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/screen-desk-phone-light-1170.webp",
-        "width": 1170,
-        "height": 4023,
-        "format": "webp"
-      }
-    ],
-    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
-    "use": "The product itself, captured from the app with sample data",
-    "ground": "light"
-  },
-  {
-    "id": "screen-desk-phone-dark",
-    "files": [
-      {
-        "path": "/marketing/screen-desk-phone-dark-1170.avif",
-        "width": 1170,
-        "height": 4023,
-        "format": "avif"
-      },
-      {
-        "path": "/marketing/screen-desk-phone-dark-1170.webp",
-        "width": 1170,
-        "height": 4023,
-        "format": "webp"
-      }
-    ],
-    "alt": "Phean’s Decisions page with three requests waiting: which card a renewal goes on, which subject line goes out, and whether a release goes to everyone or a few first. Each has its options and the agent’s recommendation.",
-    "use": "The product itself, captured from the app with sample data",
-    "ground": "dark"
-  },
-  {
     "id": "hero-day",
     "files": [
       {
@@ -1393,5 +1289,261 @@
     ],
     "alt": "",
     "ground": "any"
+  },
+  {
+    "id": "make-software",
+    "files": [
+      {
+        "path": "/marketing/make-software-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-software-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-software-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-software-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Five agents build a stone arch on a hill. One stands on top and lowers the glowing keystone, the last piece.",
+    "use": "Use cases, software",
+    "ground": "light"
+  },
+  {
+    "id": "make-software-night",
+    "files": [
+      {
+        "path": "/marketing/make-software-night-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-software-night-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-software-night-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-software-night-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "Five agents build a stone arch on a hill. One stands on top and lowers the glowing keystone, the last piece.",
+    "use": "Use cases, software, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "make-founders",
+    "files": [
+      {
+        "path": "/marketing/make-founders-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-founders-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-founders-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-founders-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "A person stands at a round table of model hills while four agents bring flags and a rolled note. One flag glows, waiting for the person.",
+    "use": "Use cases, founders",
+    "ground": "light"
+  },
+  {
+    "id": "make-founders-night",
+    "files": [
+      {
+        "path": "/marketing/make-founders-night-800.avif",
+        "width": 800,
+        "height": 537,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-founders-night-800.webp",
+        "width": 800,
+        "height": 537,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/make-founders-night-1536.avif",
+        "width": 1536,
+        "height": 1030,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/make-founders-night-1536.webp",
+        "width": 1536,
+        "height": 1030,
+        "format": "webp"
+      }
+    ],
+    "alt": "A person stands at a round table of model hills while four agents bring flags and a rolled note. One flag glows, waiting for the person.",
+    "use": "Use cases, founders, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "screen-task-light",
+    "files": [
+      {
+        "path": "/marketing/screen-task-light-800.avif",
+        "width": 800,
+        "height": 814,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-light-800.webp",
+        "width": 800,
+        "height": 814,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-task-light-1400.avif",
+        "width": 1400,
+        "height": 1424,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-light-1400.webp",
+        "width": 1400,
+        "height": 1424,
+        "format": "webp"
+      }
+    ],
+    "alt": "A task opened in Phean, “Paginate the events API”: its goal, the agent that holds it, the issue it came from, a button that resumes the agent’s session, and the decision, a few first.",
+    "use": "Homepage, an opened task",
+    "ground": "light"
+  },
+  {
+    "id": "screen-task-dark",
+    "files": [
+      {
+        "path": "/marketing/screen-task-dark-800.avif",
+        "width": 800,
+        "height": 814,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-dark-800.webp",
+        "width": 800,
+        "height": 814,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-task-dark-1400.avif",
+        "width": 1400,
+        "height": 1424,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-dark-1400.webp",
+        "width": 1400,
+        "height": 1424,
+        "format": "webp"
+      }
+    ],
+    "alt": "A task opened in Phean, “Paginate the events API”: its goal, the agent that holds it, the issue it came from, a button that resumes the agent’s session, and the decision, a few first.",
+    "use": "Homepage, an opened task, in the dark appearance",
+    "ground": "dark"
+  },
+  {
+    "id": "screen-task-phone-light",
+    "files": [
+      {
+        "path": "/marketing/screen-task-phone-light-780.avif",
+        "width": 780,
+        "height": 1632,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-phone-light-780.webp",
+        "width": 780,
+        "height": 1632,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-task-phone-light-1170.avif",
+        "width": 1170,
+        "height": 2448,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-phone-light-1170.webp",
+        "width": 1170,
+        "height": 2448,
+        "format": "webp"
+      }
+    ],
+    "alt": "A task opened in Phean, “Paginate the events API”: its goal, the agent that holds it, the issue it came from, a button that resumes the agent’s session, and the decision, a few first.",
+    "use": "Homepage, an opened task on a phone",
+    "ground": "light"
+  },
+  {
+    "id": "screen-task-phone-dark",
+    "files": [
+      {
+        "path": "/marketing/screen-task-phone-dark-780.avif",
+        "width": 780,
+        "height": 1632,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-phone-dark-780.webp",
+        "width": 780,
+        "height": 1632,
+        "format": "webp"
+      },
+      {
+        "path": "/marketing/screen-task-phone-dark-1170.avif",
+        "width": 1170,
+        "height": 2448,
+        "format": "avif"
+      },
+      {
+        "path": "/marketing/screen-task-phone-dark-1170.webp",
+        "width": 1170,
+        "height": 2448,
+        "format": "webp"
+      }
+    ],
+    "alt": "A task opened in Phean, “Paginate the events API”: its goal, the agent that holds it, the issue it came from, a button that resumes the agent’s session, and the decision, a few first.",
+    "use": "Homepage, an opened task on a phone, in the dark appearance",
+    "ground": "dark"
   }
 ]

@@ -14,7 +14,7 @@ test("the landing page leads with the value, shows the product at work, and the 
   await expect(fleet.getByRole("rowheader")).toHaveCount(5);
   await expect(fleet.getByRole("row", { name: /^Builder agent/ })).toContainText("Needs you");
 
-  // Use cases are tabs: arrow keys move between them and show each team's sample morning.
+  // Use cases are tabs: arrow keys move between them and show each team's sample board.
   const tabs = page.getByRole("tablist", { name: "Who runs a fleet of agents" });
   // Click until the tab takes it: a click that lands before the page hydrates does nothing.
   await expect(async () => {
@@ -24,13 +24,13 @@ test("the landing page leads with the value, shows the product at work, and the 
   await page.keyboard.press("Home");
   await expect(tabs.getByRole("tab", { name: "Software factories" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toContainText("Coding agents in parallel");
-  await expect(page.getByRole("list", { name: "A sample morning for software factories" })).toContainText("ship the migration tonight, or after the freeze");
+  await expect(page.getByRole("tabpanel")).toContainText("Ship the migration tonight, or after the freeze?");
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Founders & chiefs of staff" })).toBeFocused();
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
   await expect(tabs.getByRole("tab", { name: "Personal assistants" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("list", { name: "A sample morning for personal assistants" })).toContainText("aisle seat");
+  await expect(page.getByRole("tabpanel")).toContainText("The 7:40 tomorrow, or the 11:15?");
 
   await expect(page.getByRole("region", { name: /We imagine him delegating/ })).toContainText("short for Sisyphean");
 
@@ -41,7 +41,7 @@ test("the landing page leads with the value, shows the product at work, and the 
 
 test("the landing page's illustrations load at their size, with words for the ones that carry meaning", async ({ page }) => {
   await page.goto("/");
-  for (const id of ["hero-day", "capture", "decisions", "screen-desk-light", "blog-fleets"]) {
+  for (const id of ["hero-day", "capture", "decisions", "screen-task-light", "make-software"]) {
     const art = page.locator(`img[data-art="${id}"]`);
     await art.scrollIntoViewIfNeeded();
     await expect(art).toHaveAttribute("alt", /\w{4,}/);

@@ -558,8 +558,8 @@ test.describe("in the dark appearance", () => {
 
   test("the landing page's own screen of the app is the dark one, and only it", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator('[data-section=features] img[data-art="screen-desk-dark"]')).toBeVisible();
-    await expect(page.locator('[data-section=features] img[data-art="screen-desk-light"]')).toBeHidden();
+    await expect(page.locator('[data-section=features] img[data-art="screen-task-dark"]')).toBeVisible();
+    await expect(page.locator('[data-section=features] img[data-art="screen-task-light"]')).toBeHidden();
   });
 
   test.describe("signed in", () => {

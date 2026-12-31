@@ -36,11 +36,13 @@ export type ArtId =
   | "hero-night"
   | "hero-phone-day"
   | "hero-phone-night"
-  | "screen-desk-light"
-  | "screen-desk-dark"
-  | "screen-desk-phone-light"
-  | "screen-desk-phone-dark"
   | "make-marketing"
+  | "make-software"
+  | "make-founders"
+  | "screen-task-light"
+  | "screen-task-dark"
+  | "screen-task-phone-light"
+  | "screen-task-phone-dark"
   | "make-operations"
   | "spot-boulder"
   | "spot-signal"
@@ -48,7 +50,7 @@ export type ArtId =
   | BlogCoverId;
 
 /** Daytime scenes painted again by night, for the dark appearance. */
-export type NightArtId = "capture-night" | "assistants-night" | "make-marketing-night" | "make-operations-night";
+export type NightArtId = "capture-night" | "assistants-night" | "make-marketing-night" | "make-operations-night" | "make-software-night" | "make-founders-night";
 
 /** The blog's covers, one per post, drawn for it (public/blog/covers). */
 export type BlogCoverId = "blog-launch" | "blog-flip" | "blog-assistants" | "blog-fleets";

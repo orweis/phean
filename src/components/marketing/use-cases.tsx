@@ -8,23 +8,22 @@ import { cx } from "@/lib/cx";
 
 import { anchorForUseCase } from "@/components/site/site-links";
 
-import { ActivityLog } from "./activity-log";
-
-import { Art, DayNightArt, type ArtId, type NightArtId } from "./art";
+import { DayNightArt, type ArtId, type NightArtId } from "./art";
 import { USE_CASES } from "./content";
+import { TeamBoard } from "./team-board";
 
 /** Each team's picture of its fleet at work. */
-const SCENE: Record<string, { day: ArtId; night?: NightArtId }> = {
+const SCENE: Record<string, { day: ArtId; night: NightArtId }> = {
   assistants: { day: "assistants", night: "assistants-night" },
   marketing: { day: "make-marketing", night: "make-marketing-night" },
-  software: { day: "blog-fleets" },
+  software: { day: "make-software", night: "make-software-night" },
   operations: { day: "make-operations", night: "make-operations-night" },
-  founders: { day: "blog-assistants" },
+  founders: { day: "make-founders", night: "make-founders-night" },
 };
 
 /**
- * The teams Phean is for, as tabs (the WAI-ARIA tabs pattern: arrow keys move between them): what
- * the agents run, what reaches a person, and a sample day as the activity log shows it.
+ * The teams Phean is for, as tabs (the WAI-ARIA tabs pattern: arrow keys move between them): its
+ * picture, and one look at its board: what waits on a person, what is under way, what is finished.
  */
 export function UseCases() {
   const [selected, setSelected] = useState(0);
@@ -86,19 +85,10 @@ export function UseCases() {
         <div>
           <h3 className="display text-[clamp(1.75rem,3.2vw,2.75rem)] text-ink">{current.headline}</h3>
           <div className="art-window mt-8">
-            {scene.night ? (
-              <DayNightArt key={current.key} id={scene.day} night={scene.night} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
-            ) : (
-              <Art key={current.key} id={scene.day} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
-            )}
+            <DayNightArt key={current.key} id={scene.day} night={scene.night} sizes="(min-width: 1280px) 35rem, (min-width: 1024px) 45vw, 100vw" className="aspect-[3/2] h-auto w-full object-cover" />
           </div>
         </div>
-        <div className="product-frame p-5">
-          <p className="mb-2 flex items-center justify-between gap-3 text-xs">
-            <span className="text-sm font-semibold text-ink">A sample morning</span>
-          </p>
-          <ActivityLog key={current.key} entries={current.story} label={`A sample morning for ${current.label.toLowerCase()}`} />
-        </div>
+        <TeamBoard key={current.key} useCase={current} />
       </div>
     </div>
   );
