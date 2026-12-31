@@ -1,0 +1,47 @@
+/* B. The boulder under glass, toned down. The stone lies still; only the glare (`.key::after`, keys.css) moves. */
+[data-keys="stone"] .key {
+  --molten: url("/marketing/keys/molten-calm.webp");
+  --spot: 0px;
+  --rim: oklch(34% 0.09 42);
+  --veil: oklch(41% 0.13 42 / 0.6);
+  --gleam: 0.24;
+  border-color: transparent;
+  color: oklch(98% 0.015 85);
+  text-shadow: 0 1px 2px oklch(24% 0.08 40 / 0.75);
+  background:
+    linear-gradient(oklch(100% 0 0 / 0.16), oklch(100% 0 0 / 0.03) 42%, transparent 46%) padding-box,
+    radial-gradient(75% 130% at 50% 50%, var(--veil) 35%, transparent) padding-box,
+    var(--molten) var(--spot) 50% / auto 77px padding-box,
+    var(--bezel);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.38),
+    inset 0 0 0 1px var(--rim),
+    inset 0 0 10px 1px oklch(30% 0.1 38 / 0.5),
+    0 1px 2px oklch(25% 0.06 40 / 0.4),
+    0 10px 20px -12px oklch(45% 0.12 45 / 0.6);
+
+  /* No light rising from the foot: under the hand only the glare answers. */
+  &::before {
+    content: none;
+  }
+}
+
+/* No two show the same side of it. */
+[data-keys="stone"] .key:nth-child(even) {
+  --spot: -118px;
+}
+
+/* The same stone gone cold. */
+[data-keys="stone"] :is(.key-clear, .key-night) {
+  --molten: url("/marketing/keys/molten-violet-calm.webp");
+  --rim: oklch(24% 0.08 285);
+  --veil: oklch(24% 0.08 285 / 0.4);
+  --gleam: 0.2;
+  text-shadow: 0 1px 2px oklch(14% 0.07 285 / 0.85);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.26),
+    inset 0 0 0 1px var(--rim),
+    inset 0 0 10px 1px oklch(16% 0.07 285 / 0.55),
+    0 1px 2px oklch(18% 0.05 285 / 0.45),
+    0 10px 20px -12px oklch(30% 0.1 285 / 0.65);
+}
