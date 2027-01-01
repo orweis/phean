@@ -1,0 +1,149 @@
+{
+ "model": "gemini-3-pro-image",
+ "style": "Match the reference pictures exactly: the same plush, fluffy, felt-like little characters with a big round head with NO face at all (no eyes, no mouth, no nose), a pear-shaped body, short round limbs with mitten hands, in soft lavender violet; the same matte, soft 3D render, the same materials, camera and calm mood. No text, letters, numbers, logos or signs anywhere. No frame or border.",
+ "jobs": {
+  "docs-hero-day": {
+   "prompt": "Light: the end of a clear day. Soft lilac sky at the top, warming through pale pink to peach at the horizon, distant hazy violet hills. A very wide panorama. The LEFT HALF is only calm sky and low far hills: completely empty, because a headline goes there. On the RIGHT HALF, on a gentle rounded hill of short violet grass, stands one enormous open cream book, upright like a stage set, about three agents tall, its pages thick and softly curved, blank, with no writing at all. One agent stands on a small cream step stool and turns a page with both arms. Two agents sit on the grass in front with their backs partly to us, looking up at the book. One agent at the far right walks away holding a small cream booklet to its chest. One long ribbon bookmark hangs from the book and glows warm ember orange, the only orange thing in the picture. The grass runs down to the bottom edge and fades to a plain smooth violet there. Everyone is the same size. ",
+   "refs": [
+    "ref/hero-day.webp",
+    "ref/agent-carry.webp",
+    "ref/memory.webp"
+   ],
+   "n": 2,
+   "ratio": "21:9",
+   "scale": "2K"
+  },
+  "docs-hero-night": {
+   "prompt": "Light: deep indigo night, sky near #1f1650, a few tiny stars, a thin ember glow far on the horizon, violet hills in shadow with a soft moonlit edge. A very wide panorama. The LEFT HALF is only calm sky and low far hills: completely empty, because a headline goes there. On the RIGHT HALF, on a gentle rounded hill of short violet grass, stands one enormous open cream book, upright like a stage set, about three agents tall, its pages thick and softly curved, blank, with no writing at all. One agent stands on a small cream step stool and turns a page with both arms. Two agents sit on the grass in front with their backs partly to us, looking up at the book. One agent at the far right walks away holding a small cream booklet to its chest. One long ribbon bookmark hangs from the book and glows warm ember orange, the only orange thing in the picture. The grass runs down to the bottom edge and fades to a plain smooth violet there. Everyone is the same size. ",
+   "refs": [
+    "ref/hero-night.webp",
+    "ref/agent-carry.webp",
+    "ref/capture-night.webp"
+   ],
+   "n": 2,
+   "ratio": "21:9",
+   "scale": "2K"
+  },
+  "docs-hero-phone-day": {
+   "prompt": "Light: the end of a clear day. Soft lilac sky at the top, warming through pale pink to peach at the horizon, distant hazy violet hills. A nearly square picture for a phone. The upper third is only calm empty sky. Below it, on a gentle rounded hill of short violet grass, stands one enormous open cream book, upright like a stage set, about three agents tall, its pages blank with no writing. One agent on a small cream step stool turns a page with both arms; two agents sit on the grass in front with their backs partly to us, looking up. A ribbon bookmark glows warm ember orange, the only orange thing. The grass fades to plain smooth violet at the bottom edge. ",
+   "refs": [
+    "ref/hero-day.webp",
+    "ref/agent-carry.webp",
+    "ref/memory.webp"
+   ],
+   "n": 1,
+   "ratio": "5:4",
+   "scale": "2K"
+  },
+  "docs-hero-phone-night": {
+   "prompt": "Light: deep indigo night, sky near #1f1650, a few tiny stars, a thin ember glow far on the horizon, violet hills in shadow with a soft moonlit edge. A nearly square picture for a phone. The upper third is only calm empty sky. Below it, on a gentle rounded hill of short violet grass, stands one enormous open cream book, upright like a stage set, about three agents tall, its pages blank with no writing. One agent on a small cream step stool turns a page with both arms; two agents sit on the grass in front with their backs partly to us, looking up. A ribbon bookmark glows warm ember orange, the only orange thing. The grass fades to plain smooth violet at the bottom edge. ",
+   "refs": [
+    "ref/hero-night.webp",
+    "ref/agent-carry.webp",
+    "ref/capture-night.webp"
+   ],
+   "n": 1,
+   "ratio": "5:4",
+   "scale": "2K"
+  },
+  "overview-ridge-day": {
+   "prompt": "Light: the end of a clear day. Soft lilac sky at the top, warming through pale pink to peach at the horizon, distant hazy violet hills. A very wide, low panorama with no characters and no objects at all: an empty stage. The LEFT 45% is calm open sky above a far, low, hazy violet hill line near the bottom. From about the middle, one near hill of short soft violet grass rises in a single smooth gentle curve to the right, its ridge about a quarter of the picture height from the bottom at the middle and just under half the height at the right edge, nearly level over the last third. The ridge is crisp and clean, with a thin rim of warm light. The bottom edge fades to plain smooth violet grass. ",
+   "refs": [
+    "ref/hero-day.webp",
+    "ref/agent-carry.webp",
+    "ref/memory.webp"
+   ],
+   "n": 2,
+   "ratio": "21:9",
+   "scale": "2K"
+  },
+  "overview-ridge-night": {
+   "prompt": "Light: deep indigo night, sky near #1f1650, a few tiny stars, a thin ember glow far on the horizon, violet hills in shadow with a soft moonlit edge. A very wide, low panorama with no characters and no objects at all: an empty stage. The LEFT 45% is calm open sky above a far, low, hazy violet hill line near the bottom. From about the middle, one near hill of short soft violet grass rises in a single smooth gentle curve to the right, its ridge about a quarter of the picture height from the bottom at the middle and just under half the height at the right edge, nearly level over the last third. The ridge is crisp and clean, with a thin rim of warm light. The bottom edge fades to plain smooth violet grass. ",
+   "refs": [
+    "ref/hero-night.webp",
+    "ref/agent-carry.webp",
+    "ref/capture-night.webp"
+   ],
+   "n": 2,
+   "ratio": "21:9",
+   "scale": "2K"
+  },
+  "overview-ridge-phone-day": {
+   "prompt": "Light: the end of a clear day. Soft lilac sky at the top, warming through pale pink to peach at the horizon, distant hazy violet hills. A picture for a phone, empty, with no characters and no objects. The upper 60% is calm open sky with far hazy violet hills. Below, one near hill of short soft violet grass whose ridge runs almost level across the whole width with a very slight rise to the right. The ridge is crisp, with a thin rim of warm light. The bottom fades to plain smooth violet grass. ",
+   "refs": [
+    "ref/hero-day.webp",
+    "ref/agent-carry.webp",
+    "ref/memory.webp"
+   ],
+   "n": 1,
+   "ratio": "5:4",
+   "scale": "2K"
+  },
+  "overview-ridge-phone-night": {
+   "prompt": "Light: deep indigo night, sky near #1f1650, a few tiny stars, a thin ember glow far on the horizon, violet hills in shadow with a soft moonlit edge. A picture for a phone, empty, with no characters and no objects. The upper 60% is calm open sky with far hazy violet hills. Below, one near hill of short soft violet grass whose ridge runs almost level across the whole width with a very slight rise to the right. The ridge is crisp, with a thin rim of warm light. The bottom fades to plain smooth violet grass. ",
+   "refs": [
+    "ref/hero-night.webp",
+    "ref/agent-carry.webp",
+    "ref/capture-night.webp"
+   ],
+   "n": 1,
+   "ratio": "5:4",
+   "scale": "2K"
+  },
+  "crew-asks": {
+   "prompt": "Exactly one character, alone, whole body in frame with a little empty margin, no ground, no shadow on the ground, nothing else. Seen from the side and slightly in front, evenly and softly lit so it can stand in a day scene and a night scene. It stands upright and holds one glowing warm ember-orange square card high above its head with both hands, stretching up on its toes so somebody will notice.",
+   "refs": [
+    "ref/agent-carry.webp",
+    "ref/agent-card.webp",
+    "ref/capture.webp"
+   ],
+   "transparent": true,
+   "ratio": "1:1",
+   "scale": "1K"
+  },
+  "crew-works": {
+   "prompt": "Exactly one character, alone, whole body in frame with a little empty margin, no ground, no shadow on the ground, nothing else. Seen from the side and slightly in front, evenly and softly lit so it can stand in a day scene and a night scene. It walks to the right, up a slight slope, leaning forward a little, carrying one cream paper parcel in front of it with both arms.",
+   "refs": [
+    "ref/agent-carry.webp",
+    "ref/agent-card.webp",
+    "ref/capture.webp"
+   ],
+   "transparent": true,
+   "ratio": "1:1",
+   "scale": "1K"
+  },
+  "crew-free": {
+   "prompt": "Exactly one character, alone, whole body in frame with a little empty margin, no ground, no shadow on the ground, nothing else. Seen from the side and slightly in front, evenly and softly lit so it can stand in a day scene and a night scene. It sits on the ground with its legs straight out in front of it and its hands on its knees, relaxed and awake, facing right, ready for something to do.",
+   "refs": [
+    "ref/agent-carry.webp",
+    "ref/agent-card.webp",
+    "ref/capture.webp"
+   ],
+   "transparent": true,
+   "ratio": "1:1",
+   "scale": "1K"
+  },
+  "crew-quiet": {
+   "prompt": "Exactly one character, alone, whole body in frame with a little empty margin, no ground, no shadow on the ground, nothing else. Seen from the side and slightly in front, evenly and softly lit so it can stand in a day scene and a night scene. It lies curled on its side, fast asleep, head resting on its folded arms, facing right.",
+   "refs": [
+    "ref/agent-carry.webp",
+    "ref/agent-card.webp",
+    "ref/capture.webp"
+   ],
+   "transparent": true,
+   "ratio": "1:1",
+   "scale": "1K"
+  },
+  "crew-locked": {
+   "prompt": "Exactly one character, alone, whole body in frame with a little empty margin, no ground, no shadow on the ground, nothing else. Seen from the side and slightly in front, evenly and softly lit so it can stand in a day scene and a night scene. It stands puzzled, one hand on its head, looking down at a cream-coloured key it holds in its other hand.",
+   "refs": [
+    "ref/agent-carry.webp",
+    "ref/agent-card.webp",
+    "ref/capture.webp"
+   ],
+   "transparent": true,
+   "ratio": "1:1",
+   "scale": "1K"
+  }
+ }
+}
