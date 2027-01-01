@@ -4,7 +4,7 @@ import base64, json, os, pathlib, re, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 HERE = pathlib.Path(__file__).parent
 API = "https://generativelanguage.googleapis.com/v1beta/"
-NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY")
+NAMES = ("GOOGLE_AI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY")
 def key():
     for n in NAMES:
         if os.environ.get(n): return os.environ[n]
